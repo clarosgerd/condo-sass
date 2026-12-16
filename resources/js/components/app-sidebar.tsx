@@ -4,6 +4,7 @@ import {
     Building2,
     DoorOpen,
     FolderGit2,
+    MailPlus,
     LayoutGrid,
     Settings2,
 } from 'lucide-react';
@@ -22,6 +23,7 @@ import {
     SidebarMenuItem,
 } from '@/components/ui/sidebar';
 import { dashboard } from '@/routes';
+import { index as invitations } from '@/routes/condominium/invitations';
 import { edit as condominiumSettings } from '@/routes/condominium/settings';
 import { index as units } from '@/routes/condominium/units';
 import { index as organizations } from '@/routes/platform/organizations';
@@ -61,6 +63,9 @@ export function AppSidebar() {
     const condominiumNavItems: NavItem[] = [
         ...(can('units.view')
             ? [{ title: unitsTitle, href: units(), icon: DoorOpen }]
+            : []),
+        ...(can('members.manage')
+            ? [{ title: 'Invitaciones', href: invitations(), icon: MailPlus }]
             : []),
         ...(can('condominium.update')
             ? [

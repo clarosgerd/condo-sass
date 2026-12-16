@@ -31,6 +31,12 @@ enum CondominiumRole: string
         };
     }
 
+    /** Roles de residente: se invitan con una vivienda y la vivienda da el rol (C4, C7). */
+    public function isResident(): bool
+    {
+        return $this === self::Owner || $this === self::Tenant;
+    }
+
     /**
      * Matriz de 01-producto-y-alcance.md §3, limitada a los recursos que ya existen. Los módulos
      * siguientes (cobranza, portería, reservas…) suman sus permisos aquí.

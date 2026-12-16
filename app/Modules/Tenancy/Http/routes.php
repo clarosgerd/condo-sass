@@ -5,6 +5,8 @@ declare(strict_types=1);
 use App\Modules\Tenancy\Authorization\Permission;
 use App\Modules\Tenancy\Http\Controllers\CondominiumSettingsController;
 use App\Modules\Tenancy\Http\Controllers\CondominiumSwitchController;
+use App\Modules\Tenancy\Http\Controllers\InvitationAcceptanceController;
+use App\Modules\Tenancy\Http\Controllers\InvitationController;
 use App\Modules\Tenancy\Http\Controllers\Platform\CondominiumController;
 use App\Modules\Tenancy\Http\Controllers\Platform\OrganizationController;
 use App\Modules\Tenancy\Http\Controllers\UnitController;
@@ -12,11 +14,23 @@ use App\Modules\Tenancy\Http\Controllers\UnitResidentController;
 use App\Modules\Tenancy\Models\Condominium;
 use App\Modules\Tenancy\Models\Organization;
 use App\Modules\Tenancy\Models\Unit;
+use App\Modules\Tenancy\Models\UserInvitation;
 use Illuminate\Support\Facades\Route;
 
 /*
  * Rutas web del módulo Tenancy. Todas llevan `can:` (B6): lo verifica RoutesAuthorizationTest.
+ * Excepción: las públicas de la invitación, donde el token del enlace es la autorización.
  */
+
+// C7: la persona invitada abre el enlace.
+Route::middleware('throttle:30,1')->group(function () {
+    Route::get('invitaciones/{invitationToken}', [InvitationAcceptanceController::class, 'show'])
+        ->name('invitations.show');
+    Route::post('invitaciones/{invitationToken}/registrarme', [InvitationAcceptanceController::class, 'register'])
+        ->middleware('guest')->name('invitations.register');
+    Route::post('invitaciones/{invitationToken}/aceptar', [InvitationAcceptanceController::class, 'accept'])
+        ->middleware('auth')->name('invitations.accept')->can('accept', 'invitationToken');
+});
 
 // Plataforma (superadmin): administradoras y condominios. No usa condominio activo.
 Route::middleware(['auth', 'verified'])->prefix('plataforma')->name('platform.')->group(function () {
@@ -68,6 +82,16 @@ Route::middleware(['auth', 'verified', 'condominium'])->group(function () {
         ->name('condominium.units.update')->can('update', 'unit');
     Route::delete('condominio/viviendas/{unit}', [UnitController::class, 'destroy'])
         ->name('condominium.units.destroy')->can('delete', 'unit');
+
+    // C7: invitaciones.
+    Route::get('condominio/invitaciones', [InvitationController::class, 'index'])
+        ->name('condominium.invitations.index')->can('viewAny', UserInvitation::class);
+    Route::post('condominio/invitaciones', [InvitationController::class, 'store'])
+        ->name('condominium.invitations.store')->can('create', UserInvitation::class);
+    Route::post('condominio/invitaciones/{invitation}/reenviar', [InvitationController::class, 'resend'])
+        ->name('condominium.invitations.resend')->can('update', 'invitation');
+    Route::delete('condominio/invitaciones/{invitation}', [InvitationController::class, 'destroy'])
+        ->name('condominium.invitations.destroy')->can('delete', 'invitation');
 
     // C4: residentes de una vivienda. scopeBindings: el residente tiene que ser de esa vivienda.
     Route::scopeBindings()->group(function () {
