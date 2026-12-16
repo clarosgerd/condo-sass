@@ -16,9 +16,13 @@ use Illuminate\Support\Facades\Route;
  * B6: todas las rutas de los módulos verifican permiso con `can:`.
  */
 
+// Públicas a propósito: el token del enlace de la invitación es la autorización (C7).
+const PUBLIC_MODULE_ROUTES = ['invitations.show', 'invitations.register'];
+
 it('toda ruta de un módulo lleva can:', function () {
     $routes = collect(Route::getRoutes()->getRoutes())
-        ->filter(fn (RoutingRoute $route) => str_starts_with($route->getActionName(), 'App\\Modules\\'));
+        ->filter(fn (RoutingRoute $route) => str_starts_with($route->getActionName(), 'App\\Modules\\'))
+        ->reject(fn (RoutingRoute $route) => in_array($route->getName(), PUBLIC_MODULE_ROUTES, true));
 
     expect($routes)->not->toBeEmpty();
 

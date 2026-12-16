@@ -11,10 +11,12 @@ use App\Modules\Tenancy\Models\Condominium;
 use App\Modules\Tenancy\Models\Organization;
 use App\Modules\Tenancy\Models\Unit;
 use App\Modules\Tenancy\Models\UnitResident;
+use App\Modules\Tenancy\Models\UserInvitation;
 use App\Modules\Tenancy\Policies\CondominiumPolicy;
 use App\Modules\Tenancy\Policies\OrganizationPolicy;
 use App\Modules\Tenancy\Policies\UnitPolicy;
 use App\Modules\Tenancy\Policies\UnitResidentPolicy;
+use App\Modules\Tenancy\Policies\UserInvitationPolicy;
 use App\Shared\Tenancy\TenantContext;
 use Illuminate\Routing\Router;
 use Illuminate\Support\Facades\Gate;
@@ -42,6 +44,10 @@ final class TenancyServiceProvider extends ServiceProvider
         Gate::policy(Condominium::class, CondominiumPolicy::class);
         Gate::policy(Unit::class, UnitPolicy::class);
         Gate::policy(UnitResident::class, UnitResidentPolicy::class);
+        Gate::policy(UserInvitation::class, UserInvitationPolicy::class);
+
+        // El enlace de la invitación trae el token; se busca por su hash en cualquier condominio.
+        Route::bind('invitationToken', fn (string $token): UserInvitation => UserInvitation::findByToken($token) ?? abort(404));
 
         // Las rutas de negocio de la web van con ['auth', 'condominium'].
         $router->aliasMiddleware('condominium', ResolveCondominium::class);
