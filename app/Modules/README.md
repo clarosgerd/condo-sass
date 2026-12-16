@@ -60,5 +60,7 @@ tenancy `TenancyArchTest.php`.
 
 1. Crear la carpeta con su `<Modulo>ServiceProvider` y registrarlo en `bootstrap/providers.php`.
 2. Cada modelo de negocio: columna `condominium_id`, trait `BelongsToCondominium` y un test de
-   aislamiento entre condominios.
-3. Tests en `tests/Feature/Modules/<Modulo>/`.
+   aislamiento entre condominios por HTTP (B8): con los ids del otro condominio, listar no los
+   muestra y abrir, editar o borrar da 404. Plantilla: `tests/Feature/Modules/Tenancy/UnitsIsolationTest.php`.
+3. Rutas anidadas (`{unit}/residentes/{resident}`) con `scopeBindings()`.
+4. Tests en `tests/Feature/Modules/<Modulo>/`.

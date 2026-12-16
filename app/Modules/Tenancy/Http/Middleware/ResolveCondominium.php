@@ -53,6 +53,10 @@ final class ResolveCondominium
         $request->session()->put(self::SESSION_KEY, $condominiumId);
         $this->tenant->set($condominiumId);
 
+        // Los roles de spatie quedan cargados en el modelo; si este usuario ya se usó en otro
+        // condominio (mismo proceso), se vuelven a leer para el condominio activo.
+        $user->unsetRelation('roles')->unsetRelation('permissions');
+
         return $next($request);
     }
 

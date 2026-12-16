@@ -4,10 +4,14 @@ declare(strict_types=1);
 
 use App\Modules\Tenancy\Authorization\Permission;
 use App\Modules\Tenancy\Http\Controllers\CondominiumSettingsController;
+use App\Modules\Tenancy\Http\Controllers\CondominiumSwitchController;
 use App\Modules\Tenancy\Http\Controllers\Platform\CondominiumController;
 use App\Modules\Tenancy\Http\Controllers\Platform\OrganizationController;
+use App\Modules\Tenancy\Http\Controllers\UnitController;
+use App\Modules\Tenancy\Http\Controllers\UnitResidentController;
 use App\Modules\Tenancy\Models\Condominium;
 use App\Modules\Tenancy\Models\Organization;
+use App\Modules\Tenancy\Models\Unit;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -41,8 +45,44 @@ Route::middleware(['auth', 'verified'])->prefix('plataforma')->name('platform.')
         ->name('condominiums.update')->can('update', 'condominium');
 });
 
+// B4: cambiar de condominio. No usa el condominio activo: lo cambia.
+Route::middleware(['auth', 'verified'])->group(function () {
+    Route::post('condominio/cambiar/{condominium}', CondominiumSwitchController::class)
+        ->name('condominium.switch')->can('switchTo', 'condominium');
+});
+
 // Dentro del condominio activo.
 Route::middleware(['auth', 'verified', 'condominium'])->group(function () {
+    // C3: viviendas.
+    Route::get('condominio/viviendas', [UnitController::class, 'index'])
+        ->name('condominium.units.index')->can('viewAny', Unit::class);
+    Route::get('condominio/viviendas/crear', [UnitController::class, 'create'])
+        ->name('condominium.units.create')->can('create', Unit::class);
+    Route::post('condominio/viviendas', [UnitController::class, 'store'])
+        ->name('condominium.units.store')->can('create', Unit::class);
+    Route::get('condominio/viviendas/{unit}', [UnitController::class, 'show'])
+        ->name('condominium.units.show')->can('view', 'unit');
+    Route::get('condominio/viviendas/{unit}/editar', [UnitController::class, 'edit'])
+        ->name('condominium.units.edit')->can('update', 'unit');
+    Route::put('condominio/viviendas/{unit}', [UnitController::class, 'update'])
+        ->name('condominium.units.update')->can('update', 'unit');
+    Route::delete('condominio/viviendas/{unit}', [UnitController::class, 'destroy'])
+        ->name('condominium.units.destroy')->can('delete', 'unit');
+
+    // C4: residentes de una vivienda. scopeBindings: el residente tiene que ser de esa vivienda.
+    Route::scopeBindings()->group(function () {
+        Route::get('condominio/viviendas/{unit}/residentes/agregar', [UnitResidentController::class, 'create'])
+            ->name('condominium.residents.create')->can('addResident', 'unit');
+        Route::post('condominio/viviendas/{unit}/residentes', [UnitResidentController::class, 'store'])
+            ->name('condominium.residents.store')->can('addResident', 'unit');
+        Route::get('condominio/viviendas/{unit}/residentes/{resident}/editar', [UnitResidentController::class, 'edit'])
+            ->name('condominium.residents.edit')->can('update', 'resident');
+        Route::put('condominio/viviendas/{unit}/residentes/{resident}', [UnitResidentController::class, 'update'])
+            ->name('condominium.residents.update')->can('update', 'resident');
+        Route::delete('condominio/viviendas/{unit}/residentes/{resident}', [UnitResidentController::class, 'destroy'])
+            ->name('condominium.residents.destroy')->can('delete', 'resident');
+    });
+
     Route::get('condominio/ajustes', [CondominiumSettingsController::class, 'edit'])
         ->name('condominium.settings.edit')->can(Permission::CondominiumUpdate->value);
     Route::put('condominio/ajustes', [CondominiumSettingsController::class, 'update'])

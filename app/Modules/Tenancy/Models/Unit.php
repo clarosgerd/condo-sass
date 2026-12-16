@@ -28,6 +28,7 @@ use Illuminate\Support\Carbon;
  * @property bool $is_active
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
+ * @property-read int|null $residents_count
  */
 class Unit extends Model
 {
@@ -69,6 +70,11 @@ class Unit extends Model
     public function residents(): HasMany
     {
         return $this->hasMany(UnitResident::class);
+    }
+
+    public function isAdministration(): bool
+    {
+        return $this->type === UnitType::Administration;
     }
 
     protected static function newFactory(): UnitFactory

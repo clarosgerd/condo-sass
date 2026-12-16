@@ -14,10 +14,14 @@ use Illuminate\Support\Facades\DB;
 /**
  * C2: el superadmin da de alta un condominio de una administradora. Opcionalmente le asigna su
  * primer administrador (un usuario que ya existe); las invitaciones por correo llegan en C7.
+ * Nace con su unidad "Administración" (C3).
  */
 final class CreateCondominium
 {
-    public function __construct(private readonly AddMember $addMember) {}
+    public function __construct(
+        private readonly AddMember $addMember,
+        private readonly EnsureAdministrationUnit $administrationUnit,
+    ) {}
 
     /**
      * @param  array{name: string, country: string, currency: string, timezone: string, unit_label: string, address?: string|null}  $data
@@ -26,6 +30,7 @@ final class CreateCondominium
     {
         return DB::transaction(function () use ($organization, $data, $admin): Condominium {
             $condominium = $organization->condominiums()->create(CondominiumData::from($data));
+            $this->administrationUnit->handle($condominium);
 
             if ($admin !== null) {
                 $this->addMember->handle($condominium, $admin, CondominiumRole::Admin);

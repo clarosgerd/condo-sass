@@ -7,6 +7,7 @@ namespace App\Modules\Tenancy\Policies;
 use App\Models\User;
 use App\Modules\Tenancy\Authorization\Permission;
 use App\Modules\Tenancy\Models\Condominium;
+use App\Modules\Tenancy\Models\Membership;
 use App\Shared\Tenancy\TenantContext;
 
 /**
@@ -23,6 +24,15 @@ final class CondominiumPolicy extends TenantPolicy
     public function create(User $user): bool
     {
         return $user->is_superadmin;
+    }
+
+    /** B4: cambiar al condominio, si tiene una membresía con la que puede entrar. */
+    public function switchTo(User $user, Condominium $condominium): bool
+    {
+        return Membership::query()->usable()
+            ->where('memberships.user_id', $user->id)
+            ->where('memberships.condominium_id', $condominium->id)
+            ->exists();
     }
 
     public function update(User $user, Condominium $condominium): bool

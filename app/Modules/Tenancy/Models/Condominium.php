@@ -74,6 +74,12 @@ class Condominium extends Model
         return $this->hasMany(Membership::class);
     }
 
+    /** "vivienda" → "viviendas", "local" → "locales". */
+    public function unitLabelPlural(): string
+    {
+        return preg_match('/[aeiou]$/u', $this->unit_label) === 1 ? $this->unit_label.'s' : $this->unit_label.'es';
+    }
+
     protected static function newFactory(): CondominiumFactory
     {
         return CondominiumFactory::new();

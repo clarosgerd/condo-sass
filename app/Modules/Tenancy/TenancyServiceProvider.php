@@ -9,8 +9,12 @@ use App\Modules\Tenancy\Console\CondominiumSummaryCommand;
 use App\Modules\Tenancy\Http\Middleware\ResolveCondominium;
 use App\Modules\Tenancy\Models\Condominium;
 use App\Modules\Tenancy\Models\Organization;
+use App\Modules\Tenancy\Models\Unit;
+use App\Modules\Tenancy\Models\UnitResident;
 use App\Modules\Tenancy\Policies\CondominiumPolicy;
 use App\Modules\Tenancy\Policies\OrganizationPolicy;
+use App\Modules\Tenancy\Policies\UnitPolicy;
+use App\Modules\Tenancy\Policies\UnitResidentPolicy;
 use App\Shared\Tenancy\TenantContext;
 use Illuminate\Routing\Router;
 use Illuminate\Support\Facades\Gate;
@@ -36,6 +40,8 @@ final class TenancyServiceProvider extends ServiceProvider
 
         Gate::policy(Organization::class, OrganizationPolicy::class);
         Gate::policy(Condominium::class, CondominiumPolicy::class);
+        Gate::policy(Unit::class, UnitPolicy::class);
+        Gate::policy(UnitResident::class, UnitResidentPolicy::class);
 
         // Las rutas de negocio de la web van con ['auth', 'condominium'].
         $router->aliasMiddleware('condominium', ResolveCondominium::class);

@@ -1,4 +1,4 @@
-import type { Auth, Tenant } from '@/types/auth';
+import type { Auth, CondominiumChoice, Tenant } from '@/types/auth';
 
 declare module 'react' {
     interface InputHTMLAttributes<T> {
@@ -12,6 +12,7 @@ declare module '@inertiajs/core' {
             name: string;
             auth: Auth;
             tenant: Tenant;
+            condominiums: CondominiumChoice[];
             sidebarOpen: boolean;
             [key: string]: unknown;
         };
