@@ -1,4 +1,5 @@
 import { usePage } from '@inertiajs/react';
+import { DEFAULT_TIMEZONE } from '@/lib/format';
 
 /**
  * Condominio activo y ayudas para la interfaz: la etiqueta de la unidad ("vivienda",
@@ -14,6 +15,7 @@ export function useTenant() {
         tenant,
         unitLabel,
         unitLabelPlural,
+        timezone: tenant?.timezone ?? DEFAULT_TIMEZONE,
         UnitLabel: capitalize(unitLabel),
         UnitLabelPlural: capitalize(unitLabelPlural),
         can: (permission: string) =>

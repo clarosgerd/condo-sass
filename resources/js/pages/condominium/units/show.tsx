@@ -10,6 +10,7 @@ import {
     edit as editResident,
 } from '@/routes/condominium/residents';
 import { destroy, edit, index, show } from '@/routes/condominium/units';
+import { formatDate, formatNumber } from '@/lib/format';
 import type { Resident, Unit } from '@/types';
 
 type Can = {
@@ -54,8 +55,8 @@ export default function UnitsShow({
         ['Tipo', unit.type_label],
         ['Bloque', unit.block ?? '—'],
         ['Piso', unit.floor ?? '—'],
-        ['Alícuota', unit.aliquot ? `${unit.aliquot} %` : '—'],
-        ['Superficie', unit.area_m2 ? `${unit.area_m2} m²` : '—'],
+        ['Alícuota', unit.aliquot ? `${formatNumber(unit.aliquot, 5)} %` : '—'],
+        ['Superficie', unit.area_m2 ? `${formatNumber(unit.area_m2)} m²` : '—'],
     ];
 
     return (
@@ -146,7 +147,10 @@ export default function UnitsShow({
                                                 )}
                                                 {resident.until && (
                                                     <Badge variant="outline">
-                                                        Hasta {resident.until}
+                                                        Hasta{' '}
+                                                        {formatDate(
+                                                            resident.until,
+                                                        )}
                                                     </Badge>
                                                 )}
                                             </div>

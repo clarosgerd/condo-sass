@@ -44,7 +44,7 @@ final class ResolveCondominium
             : (int) $usable->value('memberships.condominium_id');
 
         if ($condominiumId === 0) {
-            abort_if($mode !== self::OPTIONAL, 403, __('No tienes acceso a ningún condominio activo.'));
+            abort_if($mode !== self::OPTIONAL, 403, __('No tenés acceso a ningún condominio activo.'));
             $request->session()->forget(self::SESSION_KEY);
 
             return $next($request);

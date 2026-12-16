@@ -60,7 +60,7 @@ class HandleInertiaRequests extends Middleware
     /**
      * Condominio activo y permisos del usuario en él, para el menú. Nulo fuera de un condominio.
      *
-     * @return array{id: int, name: string, unitLabel: string, unitLabelPlural: string, permissions: list<string>}|null
+     * @return array{id: int, name: string, unitLabel: string, unitLabelPlural: string, timezone: string, permissions: list<string>}|null
      */
     private function tenant(Request $request): ?array
     {
@@ -78,6 +78,8 @@ class HandleInertiaRequests extends Middleware
             'name' => $condominium->name,
             'unitLabel' => $condominium->unit_label,
             'unitLabelPlural' => $condominium->unitLabelPlural(),
+            // D2: las fechas se muestran en la zona del condominio.
+            'timezone' => $condominium->timezone,
             'permissions' => app(TenantAuthorization::class)->permissionsOf($user),
         ];
     }

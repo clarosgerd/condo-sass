@@ -5,6 +5,7 @@ import Heading from '@/components/heading';
 import { NativeSelect } from '@/components/tenancy/native-select';
 import { Badge } from '@/components/ui/badge';
 import { useTenant } from '@/hooks/use-tenant';
+import { formatDate } from '@/lib/format';
 import { index } from '@/routes/condominium/residents';
 import { show } from '@/routes/condominium/units';
 import type { Option, Paginated, Resident } from '@/types';
@@ -71,7 +72,7 @@ export default function ResidentsIndex({
             key: 'since',
             label: 'Desde',
             sortable: true,
-            render: (resident) => resident.since ?? '—',
+            render: (resident) => formatDate(resident.since),
         },
     ];
 
