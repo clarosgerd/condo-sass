@@ -21,6 +21,7 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
         Route::post('auth/logout', [AuthController::class, 'logout'])->name('auth.logout');
         Route::post('auth/logout-all', [AuthController::class, 'logoutAll'])->name('auth.logout-all');
         Route::get('me', [MeController::class, 'show'])->name('me');
+        Route::delete('me', [MeController::class, 'destroy'])->name('me.destroy');
         Route::post('devices', [DeviceController::class, 'store'])->name('devices.store');
         Route::delete('devices/{device}', [DeviceController::class, 'destroy'])->whereNumber('device')->name('devices.destroy');
     });

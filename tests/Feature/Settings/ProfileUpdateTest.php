@@ -107,6 +107,7 @@ class ProfileUpdateTest extends TestCase
     public function test_user_can_delete_their_account()
     {
         $user = User::factory()->create();
+        $email = $user->email;
 
         $response = $this
             ->actingAs($user)
@@ -119,7 +120,9 @@ class ProfileUpdateTest extends TestCase
             ->assertRedirect(route('home'));
 
         $this->assertGuest();
-        $this->assertNull($user->fresh());
+        // D7: la cuenta se anonimiza, no se borra.
+        $this->assertNotNull($user->fresh()->anonymized_at);
+        $this->assertNotSame($email, $user->fresh()->email);
     }
 
     public function test_correct_password_must_be_provided_to_delete_account()
