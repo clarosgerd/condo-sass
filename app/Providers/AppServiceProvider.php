@@ -2,6 +2,8 @@
 
 namespace App\Providers;
 
+use App\Shared\Navigation\Navigation;
+use App\Shared\Navigation\NavigationItem;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
@@ -15,7 +17,7 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        $this->app->singleton(Navigation::class);
     }
 
     /**
@@ -24,6 +26,20 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->configureDefaults();
+        $this->configureNavigation();
+    }
+
+    /**
+     * D1: secciones comunes del menú. Cada módulo suma las suyas en su provider.
+     */
+    protected function configureNavigation(): void
+    {
+        $navigation = $this->app->make(Navigation::class);
+        $navigation->section('general', __('General'), order: 0);
+        $navigation->section('administration', __('Administración'), order: 50);
+        $navigation->section('platform', __('Plataforma'), order: 90);
+
+        $navigation->add(new NavigationItem('general', __('Panel'), 'dashboard', 'layout-grid', order: 0));
     }
 
     /**

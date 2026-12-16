@@ -52,6 +52,10 @@ Modelo de referencia: `Tenancy` (administradoras).
   activas, cada uno con su contexto). Ejemplo: `php artisan condominios:resumen`.
 - **Correlativos** (tareas, recibos): `App\Shared\Tenancy\Sequences::next('clave')`, nunca el `id`.
   Su prueba de concurrencia está en `tests/Concurrency/`.
+- **Menú** (D1): cada módulo registra sus ítems en su provider con
+  `Navigation::add(new NavigationItem(sección, título, ruta, ícono))` (secciones: `general`,
+  `condominium`, `administration`, `platform`). Un ítem aparece solo si su ruta deja entrar al
+  usuario (mismo `can:` y condominio activo). El ícono se mapea en `resources/js/lib/nav-icons.ts`.
 - **Listados** (C8): en el controlador `App\Shared\Http\Listing::fromRequest($request, [clave => columna])`
   lee `q`, `sort`, `direction` y `per_page` (10/25/50/100); `search()`, `sort()` y `paginate()`
   sobre la query y `filters()` para la página. Solo se ordena por las claves declaradas. En el
@@ -77,5 +81,5 @@ tenancy `TenancyArchTest.php`.
    aislamiento entre condominios por HTTP (B8): con los ids del otro condominio, listar no los
    muestra y abrir, editar o borrar da 404. Plantilla: `tests/Feature/Modules/Tenancy/UnitsIsolationTest.php`.
 3. Rutas anidadas (`{unit}/residentes/{resident}`) con `scopeBindings()`.
-4. Listados con `Listing` + `DataTable`, y los modelos con `Audited`.
+4. Listados con `Listing` + `DataTable`, los modelos con `Audited` y sus pantallas en el menú.
 5. Tests en `tests/Feature/Modules/<Modulo>/`.

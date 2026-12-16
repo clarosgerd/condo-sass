@@ -5,6 +5,7 @@ namespace App\Http\Middleware;
 use App\Modules\Tenancy\Authorization\TenantAuthorization;
 use App\Modules\Tenancy\Models\Condominium;
 use App\Modules\Tenancy\Models\Membership;
+use App\Shared\Navigation\Navigation;
 use App\Shared\Tenancy\TenantContext;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
@@ -48,6 +49,8 @@ class HandleInertiaRequests extends Middleware
             ],
             // Se resuelve al armar la respuesta, cuando el middleware `condominium` ya fijó el contexto.
             'tenant' => fn () => $this->tenant($request),
+            // D1: menú según lo que el usuario puede abrir (ver App\Shared\Navigation\Navigation).
+            'navigation' => fn () => $request->user() === null ? [] : app(Navigation::class)->for($request->user()),
             // B4: condominios a los que puede cambiar (selector del menú).
             'condominiums' => fn () => $this->condominiums($request),
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',

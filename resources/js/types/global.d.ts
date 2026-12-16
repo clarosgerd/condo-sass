@@ -1,4 +1,5 @@
 import type { Auth, CondominiumChoice, Tenant } from '@/types/auth';
+import type { NavSection } from '@/types/navigation';
 import type { ImportResult } from '@/types/tenancy';
 import type { FlashToast } from '@/types/ui';
 
@@ -22,6 +23,7 @@ declare module '@inertiajs/core' {
             auth: Auth;
             tenant: Tenant;
             condominiums: CondominiumChoice[];
+            navigation: NavSection[];
             sidebarOpen: boolean;
             [key: string]: unknown;
         };

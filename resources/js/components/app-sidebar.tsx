@@ -1,17 +1,5 @@
 import { Link, usePage } from '@inertiajs/react';
-import {
-    BookOpen,
-    Building2,
-    DoorOpen,
-    FolderGit2,
-    History,
-    MailPlus,
-    LayoutGrid,
-    Settings2,
-    Users,
-} from 'lucide-react';
 import AppLogo from '@/components/app-logo';
-import { NavFooter } from '@/components/nav-footer';
 import { NavMain } from '@/components/nav-main';
 import { NavUser } from '@/components/nav-user';
 import { CondominiumSwitcher } from '@/components/tenancy/condominium-switcher';
@@ -24,73 +12,15 @@ import {
     SidebarMenuButton,
     SidebarMenuItem,
 } from '@/components/ui/sidebar';
+import { navIcon } from '@/lib/nav-icons';
 import { dashboard } from '@/routes';
-import { index as audit } from '@/routes/condominium/audit';
-import { index as invitations } from '@/routes/condominium/invitations';
-import { index as residents } from '@/routes/condominium/residents';
-import { edit as condominiumSettings } from '@/routes/condominium/settings';
-import { index as units } from '@/routes/condominium/units';
-import { index as organizations } from '@/routes/platform/organizations';
-import type { NavItem } from '@/types';
 
-const mainNavItems: NavItem[] = [
-    {
-        title: 'Dashboard',
-        href: dashboard(),
-        icon: LayoutGrid,
-    },
-];
-
-const footerNavItems: NavItem[] = [
-    {
-        title: 'Repository',
-        href: 'https://github.com/laravel/react-starter-kit',
-        icon: FolderGit2,
-    },
-    {
-        title: 'Documentation',
-        href: 'https://laravel.com/docs/starter-kits#react',
-        icon: BookOpen,
-    },
-];
-
+/**
+ * D1: menú lateral. Las secciones e ítems los arma el servidor según lo que el usuario puede abrir
+ * en el condominio activo; acá solo se dibujan.
+ */
 export function AppSidebar() {
-    const { auth, tenant } = usePage().props;
-
-    const can = (permission: string) =>
-        tenant?.permissions.includes(permission) ?? false;
-    const unitsTitle = tenant
-        ? tenant.unitLabelPlural.charAt(0).toUpperCase() +
-          tenant.unitLabelPlural.slice(1)
-        : '';
-
-    const condominiumNavItems: NavItem[] = [
-        ...(can('units.view')
-            ? [{ title: unitsTitle, href: units(), icon: DoorOpen }]
-            : []),
-        ...(can('residents.view')
-            ? [{ title: 'Residentes', href: residents(), icon: Users }]
-            : []),
-        ...(can('members.manage')
-            ? [{ title: 'Invitaciones', href: invitations(), icon: MailPlus }]
-            : []),
-        ...(can('audit.view')
-            ? [{ title: 'Auditoría', href: audit(), icon: History }]
-            : []),
-        ...(can('condominium.update')
-            ? [
-                  {
-                      title: 'Ajustes',
-                      href: condominiumSettings(),
-                      icon: Settings2,
-                  },
-              ]
-            : []),
-    ];
-
-    const platformNavItems: NavItem[] = auth.isSuperadmin
-        ? [{ title: 'Administradoras', href: organizations(), icon: Building2 }]
-        : [];
+    const { navigation } = usePage().props;
 
     return (
         <Sidebar collapsible="icon" variant="inset">
@@ -108,20 +38,20 @@ export function AppSidebar() {
             </SidebarHeader>
 
             <SidebarContent>
-                <NavMain items={mainNavItems} />
-                {condominiumNavItems.length > 0 && (
+                {navigation.map((section) => (
                     <NavMain
-                        items={condominiumNavItems}
-                        label={tenant?.name ?? 'Condominio'}
+                        key={section.key}
+                        label={section.label}
+                        items={section.items.map((item) => ({
+                            title: item.title,
+                            href: item.href,
+                            icon: navIcon(item.icon),
+                        }))}
                     />
-                )}
-                {platformNavItems.length > 0 && (
-                    <NavMain items={platformNavItems} label="Plataforma" />
-                )}
+                ))}
             </SidebarContent>
 
             <SidebarFooter>
-                <NavFooter items={footerNavItems} className="mt-auto" />
                 <NavUser />
             </SidebarFooter>
         </Sidebar>
