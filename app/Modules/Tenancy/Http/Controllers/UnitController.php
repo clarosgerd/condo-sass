@@ -10,9 +10,12 @@ use App\Modules\Tenancy\Actions\DeleteUnit;
 use App\Modules\Tenancy\Actions\UpdateUnit;
 use App\Modules\Tenancy\Enums\UnitType;
 use App\Modules\Tenancy\Http\Requests\UnitRequest;
+use App\Modules\Tenancy\Models\Condominium;
 use App\Modules\Tenancy\Models\Unit;
 use App\Modules\Tenancy\Models\UnitResident;
+use App\Modules\Tenancy\Support\OrganizationUsage;
 use App\Shared\Http\Listing;
+use App\Shared\Tenancy\TenantContext;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -52,6 +55,8 @@ final class UnitController extends Controller
             'filters' => [...$listing->filters(), 'type' => $type?->value],
             'types' => $this->types(UnitType::cases()),
             'can' => ['create' => Gate::allows('create', Unit::class), 'import' => Gate::allows('import', Unit::class)],
+            // D8: solo quien da de alta viviendas ve el aviso de plan superado.
+            'plan_notice' => Gate::allows('create', Unit::class) ? $this->planNotice() : null,
         ]);
     }
 
@@ -141,5 +146,15 @@ final class UnitController extends Controller
     private function types(array $types): array
     {
         return array_map(fn (UnitType $type) => ['value' => $type->value, 'label' => $type->label()], $types);
+    }
+
+    /**
+     * @return array{plan: string, units: int, max_units: int}|null
+     */
+    private function planNotice(): ?array
+    {
+        $organization = Condominium::query()->with('organization.plan')->find(app(TenantContext::class)->idOrFail())?->organization;
+
+        return $organization === null ? null : OrganizationUsage::exceededNotice($organization);
     }
 }

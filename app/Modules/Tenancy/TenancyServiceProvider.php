@@ -10,11 +10,13 @@ use App\Modules\Tenancy\Http\Middleware\ResolveApiCondominium;
 use App\Modules\Tenancy\Http\Middleware\ResolveCondominium;
 use App\Modules\Tenancy\Models\Condominium;
 use App\Modules\Tenancy\Models\Organization;
+use App\Modules\Tenancy\Models\Plan;
 use App\Modules\Tenancy\Models\Unit;
 use App\Modules\Tenancy\Models\UnitResident;
 use App\Modules\Tenancy\Models\UserInvitation;
 use App\Modules\Tenancy\Policies\CondominiumPolicy;
 use App\Modules\Tenancy\Policies\OrganizationPolicy;
+use App\Modules\Tenancy\Policies\PlanPolicy;
 use App\Modules\Tenancy\Policies\UnitPolicy;
 use App\Modules\Tenancy\Policies\UnitResidentPolicy;
 use App\Modules\Tenancy\Policies\UserInvitationPolicy;
@@ -44,6 +46,7 @@ final class TenancyServiceProvider extends ServiceProvider
         $this->loadMigrationsFrom(__DIR__.'/Database/Migrations');
 
         Gate::policy(Organization::class, OrganizationPolicy::class);
+        Gate::policy(Plan::class, PlanPolicy::class);
         Gate::policy(Condominium::class, CondominiumPolicy::class);
         Gate::policy(Unit::class, UnitPolicy::class);
         Gate::policy(UnitResident::class, UnitResidentPolicy::class);
@@ -97,5 +100,6 @@ final class TenancyServiceProvider extends ServiceProvider
         $navigation->add(new NavigationItem('administration', __('Ajustes del condominio'), 'condominium.settings.edit', 'settings', order: 30));
 
         $navigation->add(new NavigationItem('platform', __('Administradoras'), 'platform.organizations.index', 'building', order: 10));
+        $navigation->add(new NavigationItem('platform', __('Planes'), 'platform.plans.index', 'layers', order: 20));
     }
 }

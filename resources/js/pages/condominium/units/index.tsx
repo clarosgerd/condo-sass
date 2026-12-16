@@ -3,13 +3,14 @@ import UnitImportController from '@/actions/App/Modules/Tenancy/Http/Controllers
 import type { Column, ListingFilters } from '@/components/data-table';
 import { DataTable, useListing } from '@/components/data-table';
 import Heading from '@/components/heading';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { NativeSelect } from '@/components/tenancy/native-select';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { useTenant } from '@/hooks/use-tenant';
 import { formatNumber } from '@/lib/format';
 import { create, index, show } from '@/routes/condominium/units';
-import type { Option, Paginated, Unit } from '@/types';
+import type { Option, Paginated, PlanNotice, Unit } from '@/types';
 
 type Row = Unit & { residents_count: number };
 
@@ -18,11 +19,13 @@ export default function UnitsIndex({
     filters,
     types,
     can,
+    plan_notice,
 }: {
     units: Paginated<Row>;
     filters: ListingFilters & { type: string | null };
     types: Option[];
     can: { create: boolean; import: boolean };
+    plan_notice: PlanNotice | null;
 }) {
     const { UnitLabelPlural, unitLabel, unitLabelPlural } = useTenant();
     const url = index().url;
@@ -105,6 +108,20 @@ export default function UnitsIndex({
                         )}
                     </div>
                 </div>
+
+                {plan_notice && (
+                    <Alert>
+                        <AlertTitle>Superaste el plan contratado</AlertTitle>
+                        <AlertDescription>
+                            La administradora tiene{' '}
+                            {formatNumber(plan_notice.units)} viviendas y el
+                            plan {plan_notice.plan} cubre hasta{' '}
+                            {formatNumber(plan_notice.max_units)}. Podés seguir
+                            trabajando; hablá con la plataforma para cambiar de
+                            plan.
+                        </AlertDescription>
+                    </Alert>
+                )}
 
                 <DataTable
                     url={url}

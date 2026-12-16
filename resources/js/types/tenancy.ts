@@ -4,10 +4,32 @@ export type Organization = {
     id: number;
     name: string;
     country: string;
+    plan_id: number | null;
     plan: string | null;
     contact_email: string | null;
     status: OrganizationStatus;
 };
+
+/** D8: plan de la plataforma por cantidad de viviendas. */
+export type Plan = {
+    id: number;
+    name: string;
+    max_units: number | null;
+    monthly_price: { amount: number; currency: string } | null;
+    monthly_price_input: string;
+    is_active: boolean;
+};
+
+export type PlanOption = Pick<Plan, 'id' | 'name' | 'max_units' | 'is_active'>;
+
+/** D8: viviendas facturables frente al tope del plan. */
+export type PlanUsage = {
+    units_count: number;
+    max_units: number | null;
+    exceeds_plan: boolean;
+};
+
+export type PlanNotice = { plan: string; units: number; max_units: number };
 
 export type Condominium = {
     id: number;

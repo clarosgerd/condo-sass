@@ -10,12 +10,14 @@ use App\Modules\Tenancy\Http\Controllers\InvitationAcceptanceController;
 use App\Modules\Tenancy\Http\Controllers\InvitationController;
 use App\Modules\Tenancy\Http\Controllers\Platform\CondominiumController;
 use App\Modules\Tenancy\Http\Controllers\Platform\OrganizationController;
+use App\Modules\Tenancy\Http\Controllers\Platform\PlanController;
 use App\Modules\Tenancy\Http\Controllers\ResidentController;
 use App\Modules\Tenancy\Http\Controllers\UnitController;
 use App\Modules\Tenancy\Http\Controllers\UnitImportController;
 use App\Modules\Tenancy\Http\Controllers\UnitResidentController;
 use App\Modules\Tenancy\Models\Condominium;
 use App\Modules\Tenancy\Models\Organization;
+use App\Modules\Tenancy\Models\Plan;
 use App\Modules\Tenancy\Models\Unit;
 use App\Modules\Tenancy\Models\UnitResident;
 use App\Modules\Tenancy\Models\UserInvitation;
@@ -52,6 +54,20 @@ Route::middleware(['auth', 'verified'])->prefix('plataforma')->name('platform.')
         ->name('organizations.suspend')->can('update', 'organization');
     Route::post('organizaciones/{organization}/activar', [OrganizationController::class, 'activate'])
         ->name('organizations.activate')->can('update', 'organization');
+
+    // D8: planes por cantidad de viviendas.
+    Route::get('planes', [PlanController::class, 'index'])
+        ->name('plans.index')->can('viewAny', Plan::class);
+    Route::get('planes/crear', [PlanController::class, 'create'])
+        ->name('plans.create')->can('create', Plan::class);
+    Route::post('planes', [PlanController::class, 'store'])
+        ->name('plans.store')->can('create', Plan::class);
+    Route::get('planes/{plan}/editar', [PlanController::class, 'edit'])
+        ->name('plans.edit')->can('update', 'plan');
+    Route::put('planes/{plan}', [PlanController::class, 'update'])
+        ->name('plans.update')->can('update', 'plan');
+    Route::delete('planes/{plan}', [PlanController::class, 'destroy'])
+        ->name('plans.destroy')->can('delete', 'plan');
 
     Route::get('organizaciones/{organization}/condominios/crear', [CondominiumController::class, 'create'])
         ->name('condominiums.create')->can('create', Condominium::class);
