@@ -2,6 +2,9 @@
 
 namespace App\Http\Middleware;
 
+use App\Modules\Tenancy\Authorization\TenantAuthorization;
+use App\Modules\Tenancy\Models\Condominium;
+use App\Shared\Tenancy\TenantContext;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -40,8 +43,34 @@ class HandleInertiaRequests extends Middleware
             'name' => config('app.name'),
             'auth' => [
                 'user' => $request->user(),
+                'isSuperadmin' => (bool) $request->user()?->is_superadmin,
             ],
+            // Se resuelve al armar la respuesta, cuando el middleware `condominium` ya fijó el contexto.
+            'tenant' => fn () => $this->tenant($request),
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
+        ];
+    }
+
+    /**
+     * Condominio activo y permisos del usuario en él, para el menú. Nulo fuera de un condominio.
+     *
+     * @return array{id: int, name: string, permissions: list<string>}|null
+     */
+    private function tenant(Request $request): ?array
+    {
+        $condominiumId = app(TenantContext::class)->id();
+        $user = $request->user();
+
+        if ($condominiumId === null || $user === null) {
+            return null;
+        }
+
+        $condominium = Condominium::query()->findOrFail($condominiumId);
+
+        return [
+            'id' => $condominium->id,
+            'name' => $condominium->name,
+            'permissions' => app(TenantAuthorization::class)->permissionsOf($user),
         ];
     }
 }

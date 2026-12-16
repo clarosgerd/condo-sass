@@ -32,8 +32,19 @@ class Condominium extends Model
     /** @use HasFactory<CondominiumFactory> */
     use HasFactory;
 
+    /** Monedas aceptadas; BOB por defecto (C2). */
+    public const array CURRENCIES = ['BOB', 'USD'];
+
+    /** Cómo se llama la unidad en la interfaz de cada condominio. */
+    public const array UNIT_LABELS = ['vivienda', 'departamento', 'casa', 'local', 'oficina', 'lote'];
+
     // Explícito: la pluralización automática de "condominium" es ambigua.
     protected $table = 'condominiums';
+
+    /** @var array<string, mixed> */
+    protected $attributes = [
+        'country' => 'BO', 'currency' => 'BOB', 'timezone' => 'America/La_Paz', 'unit_label' => 'vivienda',
+    ];
 
     protected $fillable = [
         'organization_id', 'name', 'country', 'currency', 'timezone', 'unit_label', 'address', 'settings',
