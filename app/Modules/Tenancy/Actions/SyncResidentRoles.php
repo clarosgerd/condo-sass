@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Modules\Tenancy\Authorization\CondominiumRole;
 use App\Modules\Tenancy\Models\Membership;
 use App\Modules\Tenancy\Models\UnitResident;
+use App\Modules\Tenancy\Support\RoleAudit;
 use App\Shared\Tenancy\TenantContext;
 
 /**
@@ -33,14 +34,18 @@ final class SyncResidentRoles
             ->values();
 
         $user->unsetRelation('roles')->unsetRelation('permissions');
+        $assigned = [];
+        $removed = [];
 
         foreach (self::RESIDENT_ROLES as $role) {
             $should = $wanted->contains($role);
 
             if ($should && ! $user->hasRole($role->value)) {
                 $user->assignRole($role->value);
+                $assigned[] = $role;
             } elseif (! $should && $user->hasRole($role->value)) {
                 $user->removeRole($role->value);
+                $removed[] = $role;
             }
         }
 
@@ -55,6 +60,18 @@ final class SyncResidentRoles
         } elseif ($membership->exists) {
             $membership->status = Membership::STATUS_INACTIVE;
             $membership->save();
+        }
+
+        if (! $membership->exists) {
+            return;
+        }
+
+        foreach ($assigned as $role) {
+            RoleAudit::assigned($membership, $user, $role);
+        }
+
+        foreach ($removed as $role) {
+            RoleAudit::removed($membership, $user, $role);
         }
     }
 }

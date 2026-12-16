@@ -6,6 +6,7 @@ namespace App\Modules\Tenancy\Models;
 
 use App\Models\User;
 use App\Modules\Tenancy\Enums\ResidentRelation;
+use App\Shared\Audit\Audited;
 use App\Shared\Tenancy\BelongsToCondominium;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -30,7 +31,7 @@ use Illuminate\Support\Carbon;
  */
 class UnitResident extends Model
 {
-    use BelongsToCondominium;
+    use Audited, BelongsToCondominium;
 
     protected $fillable = ['unit_id', 'user_id', 'relation', 'is_primary', 'is_billing_contact', 'since', 'until'];
 
@@ -65,5 +66,15 @@ class UnitResident extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    public function auditType(): string
+    {
+        return __('Residente');
+    }
+
+    public function auditLabel(): string
+    {
+        return $this->user->name.' · '.$this->unit->code;
     }
 }

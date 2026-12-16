@@ -19,4 +19,5 @@ enum Permission: string
     case ResidentsView = 'residents.view';
     case ResidentsManage = 'residents.manage';
     case MembersManage = 'members.manage';
+    case AuditView = 'audit.view';
 }

@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Modules\Tenancy\Authorization\CondominiumRole;
 use App\Modules\Tenancy\Models\Condominium;
 use App\Modules\Tenancy\Models\Membership;
+use App\Modules\Tenancy\Support\RoleAudit;
 use App\Shared\Tenancy\TenantContext;
 
 /**
@@ -27,9 +28,14 @@ final class AddMember
         $membership->status = Membership::STATUS_ACTIVE;
         $membership->save();
 
-        $this->tenant->run($condominium->id, function () use ($user, $role): void {
+        $this->tenant->run($condominium->id, function () use ($membership, $user, $role): void {
             $user->unsetRelation('roles')->unsetRelation('permissions');
-            $user->assignRole($role->value);
+
+            if (! $user->hasRole($role->value)) {
+                $user->assignRole($role->value);
+                RoleAudit::assigned($membership, $user, $role);
+            }
+
             $user->unsetRelation('roles')->unsetRelation('permissions');
         });
 

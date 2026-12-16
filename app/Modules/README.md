@@ -52,6 +52,16 @@ Modelo de referencia: `Tenancy` (administradoras).
   activas, cada uno con su contexto). Ejemplo: `php artisan condominios:resumen`.
 - **Correlativos** (tareas, recibos): `App\Shared\Tenancy\Sequences::next('clave')`, nunca el `id`.
   Su prueba de concurrencia está en `tests/Concurrency/`.
+- **Listados** (C8): en el controlador `App\Shared\Http\Listing::fromRequest($request, [clave => columna])`
+  lee `q`, `sort`, `direction` y `per_page` (10/25/50/100); `search()`, `sort()` y `paginate()`
+  sobre la query y `filters()` para la página. Solo se ordena por las claves declaradas. En el
+  frente, `components/data-table.tsx` (`DataTable` y `useListing` para filtros extra).
+- **Auditoría** (C9): los modelos de negocio usan el trait `App\Shared\Audit\Audited` y definen
+  `auditType()` y `auditLabel()`; se registran alta, cambio y baja de los campos asignables, con
+  autor y condominio. Campos sensibles: `protected array $auditExcept = [...]`. Lo que no dispara
+  eventos de Eloquent (roles, por ejemplo) se registra con `activity('audit')` (ver
+  `Tenancy/Support/RoleAudit`). Se lee con `Activity::query()->inActiveCondominium()`; la página
+  es `/condominio/auditoria` (permiso `audit.view`).
 
 Las reglas de capas las verifica `tests/Feature/Architecture/ModulesArchTest.php` y las de
 tenancy `TenancyArchTest.php`.
@@ -63,4 +73,5 @@ tenancy `TenancyArchTest.php`.
    aislamiento entre condominios por HTTP (B8): con los ids del otro condominio, listar no los
    muestra y abrir, editar o borrar da 404. Plantilla: `tests/Feature/Modules/Tenancy/UnitsIsolationTest.php`.
 3. Rutas anidadas (`{unit}/residentes/{resident}`) con `scopeBindings()`.
-4. Tests en `tests/Feature/Modules/<Modulo>/`.
+4. Listados con `Listing` + `DataTable`, y los modelos con `Audited`.
+5. Tests en `tests/Feature/Modules/<Modulo>/`.

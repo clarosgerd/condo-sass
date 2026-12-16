@@ -12,6 +12,7 @@ use App\Modules\Tenancy\Enums\UnitType;
 use App\Modules\Tenancy\Http\Requests\UnitRequest;
 use App\Modules\Tenancy\Models\Unit;
 use App\Modules\Tenancy\Models\UnitResident;
+use App\Shared\Http\Listing;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -26,25 +27,29 @@ final class UnitController extends Controller
 {
     public function index(Request $request): Response
     {
-        $search = trim((string) $request->query('q', ''));
+        $listing = Listing::fromRequest($request, [
+            'code' => 'code',
+            'block' => 'block',
+            'type' => 'type',
+            'residents' => 'residents_count',
+        ], defaultSort: 'code');
         $type = UnitType::tryFrom((string) $request->query('type', ''));
 
-        $units = Unit::query()
+        $query = Unit::query()
             ->withCount('residents')
-            ->when($search !== '', function ($query) use ($search): void {
-                $like = '%'.addcslashes($search, '\\%_').'%';
-                $query->where(fn ($q) => $q->whereLike('code', $like)->orWhereLike('block', $like));
-            })
             ->when($type !== null, fn ($query) => $query->where('type', $type))
-            ->orderByRaw("type = 'administration' desc")
-            ->orderBy('code')
-            ->paginate(25)
-            ->withQueryString()
+            // La de administración va siempre primero.
+            ->orderByRaw("type = 'administration' desc");
+
+        $listing->search($query, ['code', 'block']);
+        $listing->sort($query)->orderBy('id');
+
+        $units = $listing->paginate($query)
             ->through(fn (Unit $unit) => [...$this->present($unit), 'residents_count' => $unit->residents_count]);
 
         return Inertia::render('condominium/units/index', [
             'units' => $units,
-            'filters' => ['q' => $search, 'type' => $type?->value],
+            'filters' => [...$listing->filters(), 'type' => $type?->value],
             'types' => $this->types(UnitType::cases()),
             'can' => ['create' => Gate::allows('create', Unit::class)],
         ]);

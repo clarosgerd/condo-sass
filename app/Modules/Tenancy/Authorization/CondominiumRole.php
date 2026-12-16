@@ -47,7 +47,8 @@ enum CondominiumRole: string
     {
         return match ($this) {
             self::Admin => Permission::cases(),
-            self::Board, self::Accountant => [Permission::UnitsView, Permission::ResidentsView],
+            self::Board => [Permission::UnitsView, Permission::ResidentsView, Permission::AuditView],
+            self::Accountant => [Permission::UnitsView, Permission::ResidentsView],
             self::Maintenance, self::Guard, self::Owner, self::Tenant => [],
         };
     }
