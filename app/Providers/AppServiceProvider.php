@@ -5,8 +5,11 @@ namespace App\Providers;
 use App\Shared\Navigation\Navigation;
 use App\Shared\Navigation\NavigationItem;
 use Carbon\CarbonImmutable;
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
 
@@ -27,6 +30,21 @@ class AppServiceProvider extends ServiceProvider
     {
         $this->configureDefaults();
         $this->configureNavigation();
+        $this->configureRateLimiting();
+    }
+
+    /**
+     * D3: límites de la API. El login, por IP y por cuenta; el resto, por usuario.
+     */
+    protected function configureRateLimiting(): void
+    {
+        RateLimiter::for('api-login', fn (Request $request) => [
+            Limit::perMinute(10)->by('ip:'.$request->ip()),
+            Limit::perMinute(5)->by('email:'.mb_strtolower(trim((string) $request->input('email')))),
+        ]);
+
+        RateLimiter::for('api', fn (Request $request) => Limit::perMinute(120)
+            ->by($request->user()?->getAuthIdentifier() ?? $request->ip()));
     }
 
     /**
