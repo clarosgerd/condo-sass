@@ -43,7 +43,10 @@ Modelo de referencia: `Tenancy` (administradoras).
 - **Fechas:** `timestampsTz()` y `timestampTz()` (timestamptz). La app corre en UTC y se muestra
   en la zona del condominio.
 - **Dinero:** enteros en unidad menor (centavos) con su moneda.
-- **Textos:** siempre con `__()`.
+- **Textos:** siempre con `__()`. El idioma es `es` (`lang/es` y `lang/es.json`, de laravel-lang);
+  los textos propios son la clave. En el frente, fechas, números y dinero con
+  `resources/js/lib/format.ts` (es-BO; `formatMoney(836000)` → `Bs. 8.360,00`); un test impide
+  `toLocale…` o `Intl` sueltos.
 - **Código:** `declare(strict_types=1);` en todos los archivos.
 - **Jobs:** los que tocan datos de un condominio extienden `App\Shared\Jobs\TenantAwareJob` y se
   despachan con `->forTenant($id)`; sin condominio fallan cerrado. Pasar ids o modelos sin

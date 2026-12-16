@@ -7,6 +7,7 @@ import { NativeSelect } from '@/components/tenancy/native-select';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { useTenant } from '@/hooks/use-tenant';
+import { formatNumber } from '@/lib/format';
 import { create, index, show } from '@/routes/condominium/units';
 import type { Option, Paginated, Unit } from '@/types';
 
@@ -58,7 +59,7 @@ export default function UnitsIndex({
             key: 'aliquot',
             label: 'Alícuota',
             align: 'right',
-            render: (unit) => unit.aliquot ?? '—',
+            render: (unit) => formatNumber(unit.aliquot, 5),
         },
         {
             key: 'residents',

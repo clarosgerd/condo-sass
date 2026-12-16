@@ -8,6 +8,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useTenant } from '@/hooks/use-tenant';
+import { formatDate } from '@/lib/format';
 import { destroy, index, resend } from '@/routes/condominium/invitations';
 import type { Option } from '@/types';
 
@@ -34,8 +35,6 @@ const statusBadge: Record<
     expired: { label: 'Vencida', variant: 'destructive' },
 };
 
-const date = (iso: string) => new Date(iso).toLocaleDateString('es-BO');
-
 export default function InvitationsIndex({
     invitations,
     roles,
@@ -45,7 +44,7 @@ export default function InvitationsIndex({
     roles: Role[];
     units: Option[];
 }) {
-    const { UnitLabel } = useTenant();
+    const { UnitLabel, timezone } = useTenant();
     const { flash } = usePage();
     const [role, setRole] = useState(roles[0]?.value ?? '');
     const [copied, setCopied] = useState(false);
@@ -234,8 +233,8 @@ export default function InvitationsIndex({
                                             </td>
                                             <td className="px-4 py-2 text-muted-foreground">
                                                 {invitation.accepted_at
-                                                    ? `Aceptada el ${date(invitation.accepted_at)}`
-                                                    : `Vence el ${date(invitation.expires_at)}`}
+                                                    ? `Aceptada el ${formatDate(invitation.accepted_at, timezone)}`
+                                                    : `Vence el ${formatDate(invitation.expires_at, timezone)}`}
                                             </td>
                                             <td className="px-4 py-2 text-right whitespace-nowrap">
                                                 {invitation.status !==
