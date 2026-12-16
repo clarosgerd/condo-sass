@@ -2,24 +2,20 @@
 
 namespace Database\Seeders;
 
-use App\Models\User;
-use Illuminate\Database\Console\Seeds\WithoutModelEvents;
+use App\Modules\Tenancy\Database\Seeders\TenancyDemoSeeder;
 use Illuminate\Database\Seeder;
 
+/**
+ * D9: `php artisan migrate:fresh --seed` deja una demo completa. Cada módulo suma acá su
+ * seeder de ejemplo, en orden de dependencia. Sin `WithoutModelEvents`: la demo trae también su
+ * historial de auditoría.
+ */
 class DatabaseSeeder extends Seeder
 {
-    use WithoutModelEvents;
-
-    /**
-     * Seed the application's database.
-     */
     public function run(): void
     {
-        // User::factory(10)->create();
-
-        User::factory()->create([
-            'name' => 'Test User',
-            'email' => 'test@example.com',
+        $this->call([
+            TenancyDemoSeeder::class,
         ]);
     }
 }
