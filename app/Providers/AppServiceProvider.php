@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Http\Api\ApiDocumentation;
 use App\Shared\Navigation\Navigation;
 use App\Shared\Navigation\NavigationItem;
 use Carbon\CarbonImmutable;
@@ -31,6 +32,7 @@ class AppServiceProvider extends ServiceProvider
         $this->configureDefaults();
         $this->configureNavigation();
         $this->configureRateLimiting();
+        ApiDocumentation::register();
     }
 
     /**

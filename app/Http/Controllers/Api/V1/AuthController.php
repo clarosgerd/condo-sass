@@ -9,6 +9,8 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\LoginRequest;
 use App\Http\Resources\Api\V1\UserResource;
 use App\Models\User;
+use Dedoc\Scramble\Attributes\Group;
+use Dedoc\Scramble\Attributes\Response as DocResponse;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -19,8 +21,17 @@ use Laravel\Sanctum\PersonalAccessToken;
 /**
  * D3: sesión de la app móvil con tokens de Sanctum, uno por dispositivo.
  */
+#[Group('Sesión', weight: 0)]
 final class AuthController extends Controller
 {
+    /**
+     * Iniciar sesión.
+     *
+     * Devuelve un token para `Authorization: Bearer`. Volver a entrar con el mismo `device_name`
+     * reemplaza el token anterior de ese dispositivo. Errores propios (403): `email_unverified`,
+     * `two_factor_required`.
+     */
+    #[DocResponse(403, 'Correo sin verificar (`email_unverified`) o cuenta con verificación en dos pasos (`two_factor_required`)')]
     public function login(LoginRequest $request): JsonResponse
     {
         /** @var array{email: string, password: string, device_name: string} $data */
@@ -57,7 +68,11 @@ final class AuthController extends Controller
         ], 201);
     }
 
-    /** Cierra la sesión de este dispositivo. Con la sesión web no hay token que revocar. */
+    /**
+     * Cerrar sesión en este dispositivo.
+     *
+     * Revoca el token actual y borra el token push de este dispositivo.
+     */
     public function logout(Request $request): Response
     {
         $token = $this->user($request)->currentAccessToken();
@@ -69,7 +84,9 @@ final class AuthController extends Controller
         return response()->noContent();
     }
 
-    /** Cierra la sesión en todos los dispositivos. */
+    /**
+     * Cerrar sesión en todos los dispositivos.
+     */
     public function logoutAll(Request $request): Response
     {
         $this->user($request)->tokens()->delete();
