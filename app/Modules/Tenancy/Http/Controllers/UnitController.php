@@ -51,7 +51,7 @@ final class UnitController extends Controller
             'units' => $units,
             'filters' => [...$listing->filters(), 'type' => $type?->value],
             'types' => $this->types(UnitType::cases()),
-            'can' => ['create' => Gate::allows('create', Unit::class)],
+            'can' => ['create' => Gate::allows('create', Unit::class), 'import' => Gate::allows('import', Unit::class)],
         ]);
     }
 

@@ -28,6 +28,12 @@ final class UnitPolicy extends TenantPolicy
         return $this->allows($user, Permission::UnitsManage);
     }
 
+    /** C5: importar crea y cambia viviendas y residentes. */
+    public function import(User $user): bool
+    {
+        return $this->allows($user, Permission::UnitsManage) && $this->allows($user, Permission::ResidentsManage);
+    }
+
     public function update(User $user, Unit $unit): bool
     {
         return $this->allows($user, Permission::UnitsManage, $unit);
