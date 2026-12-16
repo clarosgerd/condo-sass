@@ -14,7 +14,7 @@ use Illuminate\Http\Resources\Json\JsonResource;
 final class UserResource extends JsonResource
 {
     /**
-     * @return array<string, mixed>
+     * @return array{id: int, name: string, email: string, email_verified: bool}
      */
     public function toArray(Request $request): array
     {
