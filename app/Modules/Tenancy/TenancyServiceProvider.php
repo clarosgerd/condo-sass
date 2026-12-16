@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Tenancy;
 
+use App\Modules\Tenancy\Console\CondominiumSummaryCommand;
 use App\Modules\Tenancy\Http\Middleware\ResolveCondominium;
 use App\Modules\Tenancy\Models\Organization;
 use App\Modules\Tenancy\Policies\OrganizationPolicy;
@@ -32,5 +33,9 @@ final class TenancyServiceProvider extends ServiceProvider
 
         // Las rutas de negocio de la web van con ['auth', 'condominium'].
         $router->aliasMiddleware('condominium', ResolveCondominium::class);
+
+        if ($this->app->runningInConsole()) {
+            $this->commands([CondominiumSummaryCommand::class]);
+        }
     }
 }

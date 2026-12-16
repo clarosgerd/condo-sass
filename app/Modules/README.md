@@ -35,8 +35,16 @@ Modelo de referencia: `Tenancy` (administradoras).
 - **Dinero:** enteros en unidad menor (centavos) con su moneda.
 - **Textos:** siempre con `__()`.
 - **Código:** `declare(strict_types=1);` en todos los archivos.
+- **Jobs:** los que tocan datos de un condominio extienden `App\Shared\Jobs\TenantAwareJob` y se
+  despachan con `->forTenant($id)`; sin condominio fallan cerrado. Pasar ids o modelos sin
+  relaciones cargadas.
+- **Comandos y tareas por condominio:** recorrer con `RunForEachCondominium` (solo administradoras
+  activas, cada uno con su contexto). Ejemplo: `php artisan condominios:resumen`.
+- **Correlativos** (tareas, recibos): `App\Shared\Tenancy\Sequences::next('clave')`, nunca el `id`.
+  Su prueba de concurrencia está en `tests/Concurrency/`.
 
-Las reglas de capas las verifica `tests/Feature/Architecture/ModulesArchTest.php`.
+Las reglas de capas las verifica `tests/Feature/Architecture/ModulesArchTest.php` y las de
+tenancy `TenancyArchTest.php`.
 
 ## Agregar un módulo
 
