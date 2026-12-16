@@ -8,6 +8,7 @@ use App\Modules\Tenancy\Database\Factories\OrganizationFactory;
 use App\Modules\Tenancy\Enums\OrganizationStatus;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
 
 /**
@@ -40,6 +41,14 @@ class Organization extends Model
     protected function casts(): array
     {
         return ['status' => OrganizationStatus::class];
+    }
+
+    /**
+     * @return HasMany<Condominium, $this>
+     */
+    public function condominiums(): HasMany
+    {
+        return $this->hasMany(Condominium::class);
     }
 
     public function isActive(): bool

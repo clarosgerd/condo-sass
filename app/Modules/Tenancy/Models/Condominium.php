@@ -1,0 +1,70 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Tenancy\Models;
+
+use App\Modules\Tenancy\Database\Factories\CondominiumFactory;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Carbon;
+
+/**
+ * El condominio ES el tenant: no usa BelongsToCondominium.
+ *
+ * @property int $id
+ * @property int $organization_id
+ * @property string $name
+ * @property string $country
+ * @property string $currency
+ * @property string $timezone
+ * @property string $unit_label
+ * @property string|null $address
+ * @property array<string, mixed>|null $settings
+ * @property Carbon|null $created_at
+ * @property Carbon|null $updated_at
+ * @property-read Organization $organization
+ */
+class Condominium extends Model
+{
+    /** @use HasFactory<CondominiumFactory> */
+    use HasFactory;
+
+    // Explícito: la pluralización automática de "condominium" es ambigua.
+    protected $table = 'condominiums';
+
+    protected $fillable = [
+        'organization_id', 'name', 'country', 'currency', 'timezone', 'unit_label', 'address', 'settings',
+    ];
+
+    /**
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return ['settings' => 'array'];
+    }
+
+    /**
+     * @return BelongsTo<Organization, $this>
+     */
+    public function organization(): BelongsTo
+    {
+        return $this->belongsTo(Organization::class);
+    }
+
+    /**
+     * @return HasMany<Membership, $this>
+     */
+    public function memberships(): HasMany
+    {
+        return $this->hasMany(Membership::class);
+    }
+
+    protected static function newFactory(): CondominiumFactory
+    {
+        return CondominiumFactory::new();
+    }
+}
