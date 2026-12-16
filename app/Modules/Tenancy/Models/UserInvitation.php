@@ -6,6 +6,7 @@ namespace App\Modules\Tenancy\Models;
 
 use App\Models\User;
 use App\Modules\Tenancy\Authorization\CondominiumRole;
+use App\Shared\Audit\Audited;
 use App\Shared\Tenancy\BelongsToCondominium;
 use App\Shared\Tenancy\CondominiumScope;
 use Carbon\CarbonImmutable;
@@ -34,7 +35,7 @@ use Illuminate\Support\Str;
  */
 class UserInvitation extends Model
 {
-    use BelongsToCondominium;
+    use Audited, BelongsToCondominium;
 
     /** Días que dura el enlace. */
     public const int EXPIRES_IN_DAYS = 7;
@@ -42,6 +43,13 @@ class UserInvitation extends Model
     protected $fillable = ['email', 'role', 'unit_id', 'token_hash', 'expires_at', 'accepted_at', 'invited_by'];
 
     protected $hidden = ['token_hash'];
+
+    /**
+     * El hash del enlace no va a la auditoría.
+     *
+     * @var list<string>
+     */
+    protected array $auditExcept = ['token_hash'];
 
     /** Token nuevo para el enlace. Solo se guarda su hash. */
     public static function newToken(): string
@@ -129,5 +137,15 @@ class UserInvitation extends Model
     public function inviter(): BelongsTo
     {
         return $this->belongsTo(User::class, 'invited_by');
+    }
+
+    public function auditType(): string
+    {
+        return __('Invitación');
+    }
+
+    public function auditLabel(): string
+    {
+        return $this->email;
     }
 }

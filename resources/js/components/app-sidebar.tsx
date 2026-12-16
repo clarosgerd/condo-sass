@@ -4,9 +4,11 @@ import {
     Building2,
     DoorOpen,
     FolderGit2,
+    History,
     MailPlus,
     LayoutGrid,
     Settings2,
+    Users,
 } from 'lucide-react';
 import AppLogo from '@/components/app-logo';
 import { NavFooter } from '@/components/nav-footer';
@@ -23,7 +25,9 @@ import {
     SidebarMenuItem,
 } from '@/components/ui/sidebar';
 import { dashboard } from '@/routes';
+import { index as audit } from '@/routes/condominium/audit';
 import { index as invitations } from '@/routes/condominium/invitations';
+import { index as residents } from '@/routes/condominium/residents';
 import { edit as condominiumSettings } from '@/routes/condominium/settings';
 import { index as units } from '@/routes/condominium/units';
 import { index as organizations } from '@/routes/platform/organizations';
@@ -64,8 +68,14 @@ export function AppSidebar() {
         ...(can('units.view')
             ? [{ title: unitsTitle, href: units(), icon: DoorOpen }]
             : []),
+        ...(can('residents.view')
+            ? [{ title: 'Residentes', href: residents(), icon: Users }]
+            : []),
         ...(can('members.manage')
             ? [{ title: 'Invitaciones', href: invitations(), icon: MailPlus }]
+            : []),
+        ...(can('audit.view')
+            ? [{ title: 'Auditoría', href: audit(), icon: History }]
             : []),
         ...(can('condominium.update')
             ? [

@@ -6,6 +6,7 @@ namespace App\Modules\Tenancy\Models;
 
 use App\Modules\Tenancy\Database\Factories\UnitFactory;
 use App\Modules\Tenancy\Enums\UnitType;
+use App\Shared\Audit\Audited;
 use App\Shared\Tenancy\BelongsToCondominium;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -32,7 +33,7 @@ use Illuminate\Support\Carbon;
  */
 class Unit extends Model
 {
-    use BelongsToCondominium;
+    use Audited, BelongsToCondominium;
 
     /** @use HasFactory<UnitFactory> */
     use HasFactory;
@@ -80,5 +81,15 @@ class Unit extends Model
     protected static function newFactory(): UnitFactory
     {
         return UnitFactory::new();
+    }
+
+    public function auditType(): string
+    {
+        return __('Unidad');
+    }
+
+    public function auditLabel(): string
+    {
+        return $this->code;
     }
 }

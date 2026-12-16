@@ -3,17 +3,20 @@
 declare(strict_types=1);
 
 use App\Modules\Tenancy\Authorization\Permission;
+use App\Modules\Tenancy\Http\Controllers\AuditController;
 use App\Modules\Tenancy\Http\Controllers\CondominiumSettingsController;
 use App\Modules\Tenancy\Http\Controllers\CondominiumSwitchController;
 use App\Modules\Tenancy\Http\Controllers\InvitationAcceptanceController;
 use App\Modules\Tenancy\Http\Controllers\InvitationController;
 use App\Modules\Tenancy\Http\Controllers\Platform\CondominiumController;
 use App\Modules\Tenancy\Http\Controllers\Platform\OrganizationController;
+use App\Modules\Tenancy\Http\Controllers\ResidentController;
 use App\Modules\Tenancy\Http\Controllers\UnitController;
 use App\Modules\Tenancy\Http\Controllers\UnitResidentController;
 use App\Modules\Tenancy\Models\Condominium;
 use App\Modules\Tenancy\Models\Organization;
 use App\Modules\Tenancy\Models\Unit;
+use App\Modules\Tenancy\Models\UnitResident;
 use App\Modules\Tenancy\Models\UserInvitation;
 use Illuminate\Support\Facades\Route;
 
@@ -92,6 +95,14 @@ Route::middleware(['auth', 'verified', 'condominium'])->group(function () {
         ->name('condominium.invitations.resend')->can('update', 'invitation');
     Route::delete('condominio/invitaciones/{invitation}', [InvitationController::class, 'destroy'])
         ->name('condominium.invitations.destroy')->can('delete', 'invitation');
+
+    // C8: todos los residentes del condominio.
+    Route::get('condominio/residentes', [ResidentController::class, 'index'])
+        ->name('condominium.residents.index')->can('viewAny', UnitResident::class);
+
+    // C9: auditoría del condominio.
+    Route::get('condominio/auditoria', [AuditController::class, 'index'])
+        ->name('condominium.audit.index')->can(Permission::AuditView->value);
 
     // C4: residentes de una vivienda. scopeBindings: el residente tiene que ser de esa vivienda.
     Route::scopeBindings()->group(function () {

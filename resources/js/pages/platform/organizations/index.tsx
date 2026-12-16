@@ -1,4 +1,6 @@
 import { Head, Link } from '@inertiajs/react';
+import type { Column, ListingFilters } from '@/components/data-table';
+import { DataTable } from '@/components/data-table';
 import Heading from '@/components/heading';
 import { OrganizationStatusBadge } from '@/components/tenancy/organization-status-badge';
 import { Button } from '@/components/ui/button';
@@ -7,10 +9,54 @@ import type { Organization, Paginated } from '@/types';
 
 type Row = Organization & { condominiums_count: number };
 
+const columns: Column<Row>[] = [
+    {
+        key: 'name',
+        label: 'Nombre',
+        sortable: true,
+        render: (organization) => (
+            <Link
+                href={edit(organization.id)}
+                className="font-medium hover:underline"
+            >
+                {organization.name}
+            </Link>
+        ),
+    },
+    {
+        key: 'country',
+        label: 'País',
+        sortable: true,
+        render: (organization) => organization.country,
+    },
+    {
+        key: 'plan',
+        label: 'Plan',
+        render: (organization) => organization.plan ?? '—',
+    },
+    {
+        key: 'condominiums',
+        label: 'Condominios',
+        align: 'right',
+        sortable: true,
+        render: (organization) => organization.condominiums_count,
+    },
+    {
+        key: 'status',
+        label: 'Estado',
+        sortable: true,
+        render: (organization) => (
+            <OrganizationStatusBadge status={organization.status} />
+        ),
+    },
+];
+
 export default function OrganizationsIndex({
     organizations,
+    filters,
 }: {
     organizations: Paginated<Row>;
+    filters: ListingFilters;
 }) {
     return (
         <>
@@ -27,91 +73,15 @@ export default function OrganizationsIndex({
                     </Button>
                 </div>
 
-                {organizations.data.length === 0 ? (
-                    <p className="text-sm text-muted-foreground">
-                        Todavía no hay administradoras.
-                    </p>
-                ) : (
-                    <div className="overflow-x-auto rounded-lg border">
-                        <table className="w-full text-sm">
-                            <thead className="bg-muted/50 text-left text-muted-foreground">
-                                <tr>
-                                    <th className="px-4 py-2 font-medium">
-                                        Nombre
-                                    </th>
-                                    <th className="px-4 py-2 font-medium">
-                                        País
-                                    </th>
-                                    <th className="px-4 py-2 font-medium">
-                                        Plan
-                                    </th>
-                                    <th className="px-4 py-2 text-right font-medium">
-                                        Condominios
-                                    </th>
-                                    <th className="px-4 py-2 font-medium">
-                                        Estado
-                                    </th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                {organizations.data.map((organization) => (
-                                    <tr
-                                        key={organization.id}
-                                        className="border-t"
-                                    >
-                                        <td className="px-4 py-2">
-                                            <Link
-                                                href={edit(organization.id)}
-                                                className="font-medium hover:underline"
-                                            >
-                                                {organization.name}
-                                            </Link>
-                                        </td>
-                                        <td className="px-4 py-2">
-                                            {organization.country}
-                                        </td>
-                                        <td className="px-4 py-2">
-                                            {organization.plan ?? '—'}
-                                        </td>
-                                        <td className="px-4 py-2 text-right">
-                                            {organization.condominiums_count}
-                                        </td>
-                                        <td className="px-4 py-2">
-                                            <OrganizationStatusBadge
-                                                status={organization.status}
-                                            />
-                                        </td>
-                                    </tr>
-                                ))}
-                            </tbody>
-                        </table>
-                    </div>
-                )}
-
-                {organizations.last_page > 1 && (
-                    <div className="flex items-center justify-between text-sm text-muted-foreground">
-                        <span>
-                            Página {organizations.current_page} de{' '}
-                            {organizations.last_page} ({organizations.total})
-                        </span>
-                        <div className="flex gap-2">
-                            {organizations.prev_page_url && (
-                                <Button variant="outline" size="sm" asChild>
-                                    <Link href={organizations.prev_page_url}>
-                                        Anterior
-                                    </Link>
-                                </Button>
-                            )}
-                            {organizations.next_page_url && (
-                                <Button variant="outline" size="sm" asChild>
-                                    <Link href={organizations.next_page_url}>
-                                        Siguiente
-                                    </Link>
-                                </Button>
-                            )}
-                        </div>
-                    </div>
-                )}
+                <DataTable
+                    url={index().url}
+                    rows={organizations}
+                    columns={columns}
+                    filters={filters}
+                    rowKey={(organization) => organization.id}
+                    searchPlaceholder="Buscar por nombre o correo"
+                    emptyMessage="Todavía no hay administradoras."
+                />
             </div>
         </>
     );

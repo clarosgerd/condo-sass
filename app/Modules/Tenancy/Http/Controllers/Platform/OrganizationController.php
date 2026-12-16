@@ -12,7 +12,9 @@ use App\Modules\Tenancy\Actions\UpdateOrganization;
 use App\Modules\Tenancy\Http\Requests\OrganizationRequest;
 use App\Modules\Tenancy\Models\Condominium;
 use App\Modules\Tenancy\Models\Organization;
+use App\Shared\Http\Listing;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -21,18 +23,29 @@ use Inertia\Response;
  */
 final class OrganizationController extends Controller
 {
-    public function index(): Response
+    public function index(Request $request): Response
     {
-        $organizations = Organization::query()
-            ->withCount('condominiums')
-            ->orderBy('name')
-            ->paginate(25)
+        $listing = Listing::fromRequest($request, [
+            'name' => 'name',
+            'country' => 'country',
+            'condominiums' => 'condominiums_count',
+            'status' => 'status',
+        ], defaultSort: 'name');
+
+        $query = Organization::query()->withCount('condominiums');
+        $listing->search($query, ['name', 'contact_email']);
+        $listing->sort($query)->orderBy('id');
+
+        $organizations = $listing->paginate($query)
             ->through(fn (Organization $organization) => [
                 ...$this->present($organization),
                 'condominiums_count' => $organization->condominiums_count,
             ]);
 
-        return Inertia::render('platform/organizations/index', ['organizations' => $organizations]);
+        return Inertia::render('platform/organizations/index', [
+            'organizations' => $organizations,
+            'filters' => $listing->filters(),
+        ]);
     }
 
     public function create(): Response

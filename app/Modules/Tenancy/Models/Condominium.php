@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Tenancy\Models;
 
 use App\Modules\Tenancy\Database\Factories\CondominiumFactory;
+use App\Shared\Audit\Audited;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -30,7 +31,7 @@ use Illuminate\Support\Carbon;
 class Condominium extends Model
 {
     /** @use HasFactory<CondominiumFactory> */
-    use HasFactory;
+    use Audited, HasFactory;
 
     /** Monedas aceptadas; BOB por defecto (C2). */
     public const array CURRENCIES = ['BOB', 'USD'];
@@ -83,5 +84,24 @@ class Condominium extends Model
     protected static function newFactory(): CondominiumFactory
     {
         return CondominiumFactory::new();
+    }
+
+    public function auditType(): string
+    {
+        return __('Condominio');
+    }
+
+    public function auditLabel(): string
+    {
+        return $this->name;
+    }
+
+    /**
+     * Sus cambios se ven en su propia auditoría. La baja queda en la de la plataforma: el
+     * condominio ya no existe (y su auditoría se borra con él).
+     */
+    public function auditCondominiumId(): ?int
+    {
+        return $this->exists ? $this->id : null;
     }
 }

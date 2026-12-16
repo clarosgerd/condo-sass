@@ -14,6 +14,12 @@ use App\Modules\Tenancy\Models\UnitResident;
  */
 final class UnitResidentPolicy extends TenantPolicy
 {
+    /** C8: el listado de todos los residentes del condominio. */
+    public function viewAny(User $user): bool
+    {
+        return $this->allows($user, Permission::ResidentsView);
+    }
+
     public function update(User $user, UnitResident $resident): bool
     {
         return $this->allows($user, Permission::ResidentsManage, $resident);

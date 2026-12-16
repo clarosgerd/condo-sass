@@ -6,6 +6,7 @@ namespace App\Modules\Tenancy\Models;
 
 use App\Modules\Tenancy\Database\Factories\OrganizationFactory;
 use App\Modules\Tenancy\Enums\OrganizationStatus;
+use App\Shared\Audit\Audited;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -27,7 +28,7 @@ use Illuminate\Support\Carbon;
 class Organization extends Model
 {
     /** @use HasFactory<OrganizationFactory> */
-    use HasFactory;
+    use Audited, HasFactory;
 
     /** El estado no es asignable en masa: cambia solo con SuspendOrganization / ActivateOrganization. */
     protected $fillable = ['name', 'country', 'plan', 'contact_email'];
@@ -59,5 +60,21 @@ class Organization extends Model
     protected static function newFactory(): OrganizationFactory
     {
         return OrganizationFactory::new();
+    }
+
+    public function auditType(): string
+    {
+        return __('Administradora');
+    }
+
+    public function auditLabel(): string
+    {
+        return $this->name;
+    }
+
+    /** Es de la plataforma: no pertenece a ningún condominio. */
+    public function auditCondominiumId(): ?int
+    {
+        return null;
     }
 }
