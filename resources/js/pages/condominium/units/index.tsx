@@ -1,4 +1,5 @@
 import { Head, Link } from '@inertiajs/react';
+import UnitImportController from '@/actions/App/Modules/Tenancy/Http/Controllers/UnitImportController';
 import type { Column, ListingFilters } from '@/components/data-table';
 import { DataTable, useListing } from '@/components/data-table';
 import Heading from '@/components/heading';
@@ -20,7 +21,7 @@ export default function UnitsIndex({
     units: Paginated<Row>;
     filters: ListingFilters & { type: string | null };
     types: Option[];
-    can: { create: boolean };
+    can: { create: boolean; import: boolean };
 }) {
     const { UnitLabelPlural, unitLabel, unitLabelPlural } = useTenant();
     const url = index().url;
@@ -88,11 +89,20 @@ export default function UnitsIndex({
                         title={UnitLabelPlural}
                         description={`${units.total} en total.`}
                     />
-                    {can.create && (
-                        <Button asChild>
-                            <Link href={create()}>Nueva {unitLabel}</Link>
-                        </Button>
-                    )}
+                    <div className="flex gap-2">
+                        {can.import && (
+                            <Button variant="outline" asChild>
+                                <Link href={UnitImportController.show()}>
+                                    Importar
+                                </Link>
+                            </Button>
+                        )}
+                        {can.create && (
+                            <Button asChild>
+                                <Link href={create()}>Nueva {unitLabel}</Link>
+                            </Button>
+                        )}
+                    </div>
                 </div>
 
                 <DataTable

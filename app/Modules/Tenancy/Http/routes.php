@@ -12,6 +12,7 @@ use App\Modules\Tenancy\Http\Controllers\Platform\CondominiumController;
 use App\Modules\Tenancy\Http\Controllers\Platform\OrganizationController;
 use App\Modules\Tenancy\Http\Controllers\ResidentController;
 use App\Modules\Tenancy\Http\Controllers\UnitController;
+use App\Modules\Tenancy\Http\Controllers\UnitImportController;
 use App\Modules\Tenancy\Http\Controllers\UnitResidentController;
 use App\Modules\Tenancy\Models\Condominium;
 use App\Modules\Tenancy\Models\Organization;
@@ -77,6 +78,15 @@ Route::middleware(['auth', 'verified', 'condominium'])->group(function () {
         ->name('condominium.units.create')->can('create', Unit::class);
     Route::post('condominio/viviendas', [UnitController::class, 'store'])
         ->name('condominium.units.store')->can('create', Unit::class);
+    // C5/C6: importar desde Excel. Antes de {unit}, para que "importar" no se lea como vivienda.
+    Route::get('condominio/viviendas/importar', [UnitImportController::class, 'show'])
+        ->name('condominium.units.import')->can('import', Unit::class);
+    Route::get('condominio/viviendas/importar/plantilla', [UnitImportController::class, 'template'])
+        ->name('condominium.units.import.template')->can('import', Unit::class);
+    Route::post('condominio/viviendas/importar', [UnitImportController::class, 'store'])
+        ->name('condominium.units.import.store')->can('import', Unit::class);
+    Route::get('condominio/viviendas/importar/errores/{report}', [UnitImportController::class, 'errors'])
+        ->name('condominium.units.import.errors')->can('import', Unit::class)->whereUuid('report');
     Route::get('condominio/viviendas/{unit}', [UnitController::class, 'show'])
         ->name('condominium.units.show')->can('view', 'unit');
     Route::get('condominio/viviendas/{unit}/editar', [UnitController::class, 'edit'])

@@ -1,4 +1,5 @@
 import type { Auth, CondominiumChoice, Tenant } from '@/types/auth';
+import type { ImportResult } from '@/types/tenancy';
 import type { FlashToast } from '@/types/ui';
 
 declare module 'react' {
@@ -13,6 +14,8 @@ declare module '@inertiajs/core' {
             toast?: FlashToast;
             /** C7: enlace de una invitación recién creada o reenviada; se muestra una sola vez. */
             invitationLink?: string;
+            /** C5: resultado de la importación de viviendas. */
+            importResult?: ImportResult;
         };
         sharedPageProps: {
             name: string;

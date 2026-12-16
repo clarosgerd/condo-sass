@@ -63,3 +63,15 @@ export type Resident = {
     since: string | null;
     until: string | null;
 };
+
+export type ImportResult = {
+    units_created: number;
+    units_updated: number;
+    residents_added: number;
+    residents_updated: number;
+    rows_imported: number;
+    rows_failed: number;
+    /** Id del reporte de errores para bajar en Excel; null si no hubo errores. */
+    report: string | null;
+    errors: { row: number; code: string | null; messages: string[] }[];
+};

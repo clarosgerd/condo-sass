@@ -56,6 +56,10 @@ Modelo de referencia: `Tenancy` (administradoras).
   lee `q`, `sort`, `direction` y `per_page` (10/25/50/100); `search()`, `sort()` y `paginate()`
   sobre la query y `filters()` para la página. Solo se ordena por las claves declaradas. En el
   frente, `components/data-table.tsx` (`DataTable` y `useListing` para filtros extra).
+- **Importación de viviendas** (C5/C6): columnas en `Tenancy/Support/UnitImportColumns` (de ahí
+  salen la plantilla, el lector y el reporte de errores). Cada fila se importa en su propia
+  transacción; la clave es el código de vivienda y, dentro de ella, el correo del residente.
+  Excel con `maatwebsite/excel` (exportaciones en `Tenancy/Exports`).
 - **Auditoría** (C9): los modelos de negocio usan el trait `App\Shared\Audit\Audited` y definen
   `auditType()` y `auditLabel()`; se registran alta, cambio y baja de los campos asignables, con
   autor y condominio. Campos sensibles: `protected array $auditExcept = [...]`. Lo que no dispara
