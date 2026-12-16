@@ -4,6 +4,7 @@ namespace App\Http\Middleware;
 
 use App\Modules\Tenancy\Authorization\TenantAuthorization;
 use App\Modules\Tenancy\Models\Condominium;
+use App\Modules\Tenancy\Models\Membership;
 use App\Shared\Tenancy\TenantContext;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
@@ -47,6 +48,8 @@ class HandleInertiaRequests extends Middleware
             ],
             // Se resuelve al armar la respuesta, cuando el middleware `condominium` ya fijó el contexto.
             'tenant' => fn () => $this->tenant($request),
+            // B4: condominios a los que puede cambiar (selector del menú).
+            'condominiums' => fn () => $this->condominiums($request),
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
         ];
     }
@@ -54,7 +57,7 @@ class HandleInertiaRequests extends Middleware
     /**
      * Condominio activo y permisos del usuario en él, para el menú. Nulo fuera de un condominio.
      *
-     * @return array{id: int, name: string, permissions: list<string>}|null
+     * @return array{id: int, name: string, unitLabel: string, unitLabelPlural: string, permissions: list<string>}|null
      */
     private function tenant(Request $request): ?array
     {
@@ -70,7 +73,35 @@ class HandleInertiaRequests extends Middleware
         return [
             'id' => $condominium->id,
             'name' => $condominium->name,
+            'unitLabel' => $condominium->unit_label,
+            'unitLabelPlural' => $condominium->unitLabelPlural(),
             'permissions' => app(TenantAuthorization::class)->permissionsOf($user),
         ];
+    }
+
+    /**
+     * @return list<array{id: int, name: string, organization: string}>
+     */
+    private function condominiums(Request $request): array
+    {
+        $user = $request->user();
+
+        if ($user === null) {
+            return [];
+        }
+
+        /** @var list<array{id: int, name: string, organization: string}> */
+        return Membership::query()->usable()
+            ->where('memberships.user_id', $user->getKey())
+            ->with('condominium.organization')
+            ->get()
+            ->map(fn (Membership $membership) => [
+                'id' => $membership->condominium->id,
+                'name' => $membership->condominium->name,
+                'organization' => $membership->condominium->organization->name,
+            ])
+            ->sortBy('name')
+            ->values()
+            ->all();
     }
 }

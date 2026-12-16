@@ -24,6 +24,8 @@ use Illuminate\Support\Carbon;
  * @property string $status
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
+ * @property-read Condominium $condominium
+ * @property-read User $user
  */
 class Membership extends Model
 {

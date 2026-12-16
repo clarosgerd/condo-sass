@@ -19,8 +19,17 @@ export type Auth = {
 export type Tenant = {
     id: number;
     name: string;
+    unitLabel: string;
+    unitLabelPlural: string;
     permissions: string[];
 } | null;
+
+/** Condominios a los que el usuario puede cambiar (selector del menú). */
+export type CondominiumChoice = {
+    id: number;
+    name: string;
+    organization: string;
+};
 
 export type Passkey = {
     id: number;

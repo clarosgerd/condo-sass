@@ -2,6 +2,7 @@ import { Link, usePage } from '@inertiajs/react';
 import {
     BookOpen,
     Building2,
+    DoorOpen,
     FolderGit2,
     LayoutGrid,
     Settings2,
@@ -10,6 +11,7 @@ import AppLogo from '@/components/app-logo';
 import { NavFooter } from '@/components/nav-footer';
 import { NavMain } from '@/components/nav-main';
 import { NavUser } from '@/components/nav-user';
+import { CondominiumSwitcher } from '@/components/tenancy/condominium-switcher';
 import {
     Sidebar,
     SidebarContent,
@@ -21,6 +23,7 @@ import {
 } from '@/components/ui/sidebar';
 import { dashboard } from '@/routes';
 import { edit as condominiumSettings } from '@/routes/condominium/settings';
+import { index as units } from '@/routes/condominium/units';
 import { index as organizations } from '@/routes/platform/organizations';
 import type { NavItem } from '@/types';
 
@@ -48,11 +51,27 @@ const footerNavItems: NavItem[] = [
 export function AppSidebar() {
     const { auth, tenant } = usePage().props;
 
-    const condominiumNavItems: NavItem[] = tenant?.permissions.includes(
-        'condominium.update',
-    )
-        ? [{ title: 'Ajustes', href: condominiumSettings(), icon: Settings2 }]
-        : [];
+    const can = (permission: string) =>
+        tenant?.permissions.includes(permission) ?? false;
+    const unitsTitle = tenant
+        ? tenant.unitLabelPlural.charAt(0).toUpperCase() +
+          tenant.unitLabelPlural.slice(1)
+        : '';
+
+    const condominiumNavItems: NavItem[] = [
+        ...(can('units.view')
+            ? [{ title: unitsTitle, href: units(), icon: DoorOpen }]
+            : []),
+        ...(can('condominium.update')
+            ? [
+                  {
+                      title: 'Ajustes',
+                      href: condominiumSettings(),
+                      icon: Settings2,
+                  },
+              ]
+            : []),
+    ];
 
     const platformNavItems: NavItem[] = auth.isSuperadmin
         ? [{ title: 'Administradoras', href: organizations(), icon: Building2 }]
@@ -70,6 +89,7 @@ export function AppSidebar() {
                         </SidebarMenuButton>
                     </SidebarMenuItem>
                 </SidebarMenu>
+                <CondominiumSwitcher />
             </SidebarHeader>
 
             <SidebarContent>

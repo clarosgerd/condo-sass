@@ -33,3 +33,30 @@ export type Paginated<T> = {
     prev_page_url: string | null;
     next_page_url: string | null;
 };
+
+export type Option = { value: string; label: string };
+
+export type Unit = {
+    id: number;
+    code: string;
+    block: string | null;
+    floor: string | null;
+    type: string;
+    type_label: string;
+    aliquot: string | null;
+    area_m2: string | null;
+    is_active: boolean;
+    is_administration: boolean;
+};
+
+export type Resident = {
+    id: number;
+    name: string;
+    email: string;
+    relation: string;
+    relation_label: string;
+    is_primary: boolean;
+    is_billing_contact: boolean;
+    since: string | null;
+    until: string | null;
+};
