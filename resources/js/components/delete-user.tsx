@@ -24,7 +24,7 @@ export default function DeleteUser() {
             <Heading
                 variant="small"
                 title="Borrar cuenta"
-                description="Borra tu cuenta y tus datos"
+                description="Salís de tus condominios y se cierran todas tus sesiones"
             />
             <div className="space-y-4 rounded-lg border border-red-100 bg-red-50 p-4 dark:border-red-200/10 dark:bg-red-700/10">
                 <div className="relative space-y-0.5 text-red-600 dark:text-red-100">
@@ -46,7 +46,9 @@ export default function DeleteUser() {
                             ¿Seguro que querés borrar tu cuenta?
                         </DialogTitle>
                         <DialogDescription>
-                            Se borran tu cuenta y tus datos para siempre.
+                            Salís de tus condominios, se cierran todas tus
+                            sesiones y tu nombre y correo dejan de figurar. Lo
+                            que hiciste queda en el historial del condominio.
                             Escribí tu contraseña para confirmar.
                         </DialogDescription>
 
