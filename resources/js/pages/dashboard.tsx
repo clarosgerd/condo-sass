@@ -1,36 +1,73 @@
-import { Head } from '@inertiajs/react';
-import { PlaceholderPattern } from '@/components/ui/placeholder-pattern';
+import { Head, Link, usePage } from '@inertiajs/react';
+import Heading from '@/components/heading';
+import { navIcon } from '@/lib/nav-icons';
 import { dashboard } from '@/routes';
 
+/**
+ * D1: inicio. Por ahora, accesos a lo que el usuario puede abrir (el mismo menú, sin el inicio);
+ * los indicadores llegan con cada módulo.
+ */
 export default function Dashboard() {
+    const { auth, tenant, navigation, condominiums } = usePage().props;
+
+    const sections = navigation
+        .map((section) => ({
+            ...section,
+            items: section.items.filter(
+                (item) => item.href !== dashboard().url,
+            ),
+        }))
+        .filter((section) => section.items.length > 0);
+
     return (
         <>
-            <Head title="Dashboard" />
-            <div className="flex h-full flex-1 flex-col gap-4 overflow-x-auto rounded-xl p-4">
-                <div className="grid auto-rows-min gap-4 md:grid-cols-3">
-                    <div className="relative aspect-video overflow-hidden rounded-xl border border-sidebar-border/70 dark:border-sidebar-border">
-                        <PlaceholderPattern className="absolute inset-0 size-full stroke-neutral-900/20 dark:stroke-neutral-100/20" />
-                    </div>
-                    <div className="relative aspect-video overflow-hidden rounded-xl border border-sidebar-border/70 dark:border-sidebar-border">
-                        <PlaceholderPattern className="absolute inset-0 size-full stroke-neutral-900/20 dark:stroke-neutral-100/20" />
-                    </div>
-                    <div className="relative aspect-video overflow-hidden rounded-xl border border-sidebar-border/70 dark:border-sidebar-border">
-                        <PlaceholderPattern className="absolute inset-0 size-full stroke-neutral-900/20 dark:stroke-neutral-100/20" />
-                    </div>
-                </div>
-                <div className="relative min-h-[100vh] flex-1 overflow-hidden rounded-xl border border-sidebar-border/70 md:min-h-min dark:border-sidebar-border">
-                    <PlaceholderPattern className="absolute inset-0 size-full stroke-neutral-900/20 dark:stroke-neutral-100/20" />
-                </div>
+            <Head title="Panel" />
+            <div className="space-y-8 p-4">
+                <Heading
+                    title={`Hola, ${auth.user.name.split(' ')[0]}`}
+                    description={
+                        tenant
+                            ? `Estás en ${tenant.name}.`
+                            : condominiums.length === 0 && !auth.isSuperadmin
+                              ? 'Todavía no tenés un condominio asignado. Cuando la administración te invite, lo vas a ver acá.'
+                              : undefined
+                    }
+                />
+
+                {sections.map((section) => (
+                    <section key={section.key} className="space-y-3">
+                        {section.label && (
+                            <h2 className="text-sm font-medium text-muted-foreground">
+                                {section.label}
+                            </h2>
+                        )}
+                        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                            {section.items.map((item) => {
+                                const Icon = navIcon(item.icon);
+
+                                return (
+                                    <Link
+                                        key={item.href}
+                                        href={item.href}
+                                        className="flex items-center gap-3 rounded-xl border p-4 transition-colors hover:bg-accent"
+                                    >
+                                        <span className="flex size-9 items-center justify-center rounded-md bg-primary/10 text-primary">
+                                            <Icon className="size-5" />
+                                        </span>
+                                        <span className="font-medium">
+                                            {item.title}
+                                        </span>
+                                    </Link>
+                                );
+                            })}
+                        </div>
+                    </section>
+                ))}
             </div>
         </>
     );
 }
 
 Dashboard.layout = {
-    breadcrumbs: [
-        {
-            title: 'Dashboard',
-            href: dashboard(),
-        },
-    ],
+    breadcrumbs: [{ title: 'Panel', href: dashboard() }],
 };

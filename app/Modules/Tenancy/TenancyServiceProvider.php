@@ -17,6 +17,8 @@ use App\Modules\Tenancy\Policies\OrganizationPolicy;
 use App\Modules\Tenancy\Policies\UnitPolicy;
 use App\Modules\Tenancy\Policies\UnitResidentPolicy;
 use App\Modules\Tenancy\Policies\UserInvitationPolicy;
+use App\Shared\Navigation\Navigation;
+use App\Shared\Navigation\NavigationItem;
 use App\Shared\Tenancy\TenantContext;
 use Illuminate\Routing\Router;
 use Illuminate\Support\Facades\Gate;
@@ -59,5 +61,35 @@ final class TenancyServiceProvider extends ServiceProvider
         if ($this->app->runningInConsole()) {
             $this->commands([CondominiumSummaryCommand::class]);
         }
+
+        $this->registerNavigation();
+    }
+
+    /**
+     * D1: ítems del menú del módulo. Cada uno se muestra solo si su ruta deja entrar.
+     */
+    private function registerNavigation(): void
+    {
+        $navigation = $this->app->make(Navigation::class);
+        $active = fn (): ?Condominium => ($id = app(TenantContext::class)->id()) === null
+            ? null
+            : Condominium::query()->find($id);
+
+        $navigation->section('condominium', fn (): ?string => $active()?->name, order: 10);
+
+        $navigation->add(new NavigationItem(
+            'condominium',
+            fn (): string => ucfirst($active()?->unitLabelPlural() ?? __('viviendas')),
+            'condominium.units.index',
+            'door-open',
+            order: 10,
+        ));
+        $navigation->add(new NavigationItem('condominium', __('Residentes'), 'condominium.residents.index', 'users', order: 20));
+
+        $navigation->add(new NavigationItem('administration', __('Invitaciones'), 'condominium.invitations.index', 'mail-plus', order: 10));
+        $navigation->add(new NavigationItem('administration', __('Auditoría'), 'condominium.audit.index', 'history', order: 20));
+        $navigation->add(new NavigationItem('administration', __('Ajustes del condominio'), 'condominium.settings.edit', 'settings', order: 30));
+
+        $navigation->add(new NavigationItem('platform', __('Administradoras'), 'platform.organizations.index', 'building', order: 10));
     }
 }

@@ -11,16 +11,16 @@ import type { NavItem } from '@/types';
 
 export function NavMain({
     items,
-    label = 'Platform',
+    label,
 }: {
     items: NavItem[];
-    label?: string;
+    label?: string | null;
 }) {
     const { isCurrentUrl } = useCurrentUrl();
 
     return (
         <SidebarGroup className="px-2 py-0">
-            <SidebarGroupLabel>{label}</SidebarGroupLabel>
+            {label && <SidebarGroupLabel>{label}</SidebarGroupLabel>}
             <SidebarMenu>
                 {items.map((item) => (
                     <SidebarMenuItem key={item.title}>

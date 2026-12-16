@@ -1,0 +1,99 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Models\User;
+use App\Modules\Tenancy\Actions\AddMember;
+use App\Modules\Tenancy\Authorization\CondominiumRole;
+use App\Modules\Tenancy\Models\Condominium;
+use Inertia\Testing\AssertableInertia as Assert;
+
+/*
+ * D1: el menú depende del rol en el condominio activo, y todo lo que ofrece se puede abrir.
+ */
+
+/** @return array<string, list<string>> sección → hrefs */
+function menuOf(User $user, string $url = '/dashboard'): array
+{
+    $menu = [];
+
+    test()->actingAs($user)->get($url)->assertOk()->assertInertia(function (Assert $page) use (&$menu) {
+        foreach ($page->toArray()['props']['navigation'] as $section) {
+            $menu[$section['key']] = array_column($section['items'], 'href');
+        }
+    });
+
+    return $menu;
+}
+
+beforeEach(function () {
+    $this->condominium = Condominium::factory()->create(['name' => 'Torres del Sur', 'unit_label' => 'departamento']);
+});
+
+dataset('roles', [
+    'administración' => [CondominiumRole::Admin, [
+        'general' => ['/dashboard'],
+        'condominium' => ['/condominio/viviendas', '/condominio/residentes'],
+        'administration' => ['/condominio/invitaciones', '/condominio/auditoria', '/condominio/ajustes'],
+    ]],
+    'directorio' => [CondominiumRole::Board, [
+        'general' => ['/dashboard'],
+        'condominium' => ['/condominio/viviendas', '/condominio/residentes'],
+        'administration' => ['/condominio/auditoria'],
+    ]],
+    'contador' => [CondominiumRole::Accountant, [
+        'general' => ['/dashboard'],
+        'condominium' => ['/condominio/viviendas', '/condominio/residentes'],
+    ]],
+    'guardia' => [CondominiumRole::Guard, ['general' => ['/dashboard']]],
+    'propietario' => [CondominiumRole::Owner, ['general' => ['/dashboard']]],
+]);
+
+it('muestra el menú según el rol, y cada ítem se puede abrir', function (CondominiumRole $role, array $expected) {
+    $user = User::factory()->create();
+    app(AddMember::class)->handle($this->condominium, $user, $role);
+
+    $menu = menuOf($user);
+
+    expect($menu)->toBe($expected);
+
+    foreach (array_merge(...array_values($menu)) as $href) {
+        $this->actingAs($user)->get($href)->assertOk();
+    }
+})->with('roles');
+
+it('nombra la sección con el condominio y la unidad con su etiqueta', function () {
+    $admin = User::factory()->create();
+    app(AddMember::class)->handle($this->condominium, $admin, CondominiumRole::Admin);
+
+    $this->actingAs($admin)->get('/dashboard')->assertInertia(fn (Assert $page) => $page
+        ->where('navigation.1.label', 'Torres del Sur')
+        ->where('navigation.1.items.0.title', 'Departamentos')
+        ->where('navigation.1.items.0.icon', 'door-open')
+        ->where('navigation.0.label', 'General'));
+});
+
+it('el superadmin sin condominio ve la plataforma; con uno, también el condominio', function () {
+    $superadmin = User::factory()->superadmin()->create();
+
+    expect(menuOf($superadmin))->toBe([
+        'general' => ['/dashboard'],
+        'platform' => ['/plataforma/organizaciones'],
+    ]);
+
+    app(AddMember::class)->handle($this->condominium, $superadmin, CondominiumRole::Admin);
+
+    expect(array_keys(menuOf($superadmin)))->toBe(['general', 'condominium', 'administration', 'platform']);
+});
+
+it('el menú del condominio sigue en los ajustes de la cuenta', function () {
+    $admin = User::factory()->create();
+    app(AddMember::class)->handle($this->condominium, $admin, CondominiumRole::Admin);
+
+    expect(menuOf($admin, '/settings/profile'))->toHaveKey('condominium')
+        ->and(menuOf($admin, '/settings/appearance'))->toHaveKey('administration');
+});
+
+it('sin condominio solo queda el inicio', function () {
+    expect(menuOf(User::factory()->create()))->toBe(['general' => ['/dashboard']]);
+});
