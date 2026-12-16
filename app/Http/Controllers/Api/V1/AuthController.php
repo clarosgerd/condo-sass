@@ -14,6 +14,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\ValidationException;
+use Laravel\Sanctum\PersonalAccessToken;
 
 /**
  * D3: sesión de la app móvil con tokens de Sanctum, uno por dispositivo.
@@ -56,10 +57,14 @@ final class AuthController extends Controller
         ], 201);
     }
 
-    /** Cierra la sesión de este dispositivo. */
+    /** Cierra la sesión de este dispositivo. Con la sesión web no hay token que revocar. */
     public function logout(Request $request): Response
     {
-        $this->user($request)->currentAccessToken()->delete();
+        $token = $this->user($request)->currentAccessToken();
+
+        if ($token instanceof PersonalAccessToken) {
+            $token->delete();
+        }
 
         return response()->noContent();
     }

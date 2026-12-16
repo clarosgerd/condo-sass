@@ -3,12 +3,14 @@
 declare(strict_types=1);
 
 use App\Http\Controllers\Api\V1\AuthController;
+use App\Http\Controllers\Api\V1\DeviceController;
 use App\Http\Controllers\Api\V1\MeController;
 use Illuminate\Support\Facades\Route;
 
 /*
  * API v1 para las apps (04-api-movil.md). Sin sesión: token de Sanctum en `Authorization: Bearer`.
- * Las rutas de los módulos que usan un condominio llegan con D4 (`X-Condominium-Id`).
+ * Aquí van las rutas del usuario, sin condominio; las de los módulos (con `X-Condominium-Id`)
+ * están en el `Http/api.php` de cada módulo.
  */
 Route::prefix('v1')->name('api.v1.')->group(function () {
     Route::post('auth/login', [AuthController::class, 'login'])
@@ -19,5 +21,7 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
         Route::post('auth/logout', [AuthController::class, 'logout'])->name('auth.logout');
         Route::post('auth/logout-all', [AuthController::class, 'logoutAll'])->name('auth.logout-all');
         Route::get('me', [MeController::class, 'show'])->name('me');
+        Route::post('devices', [DeviceController::class, 'store'])->name('devices.store');
+        Route::delete('devices/{device}', [DeviceController::class, 'destroy'])->whereNumber('device')->name('devices.destroy');
     });
 });
