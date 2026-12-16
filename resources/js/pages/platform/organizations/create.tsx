@@ -4,8 +4,13 @@ import Heading from '@/components/heading';
 import { OrganizationFields } from '@/components/tenancy/organization-fields';
 import { Button } from '@/components/ui/button';
 import { create, index } from '@/routes/platform/organizations';
+import type { PlanOption } from '@/types';
 
-export default function OrganizationsCreate() {
+export default function OrganizationsCreate({
+    plans,
+}: {
+    plans: PlanOption[];
+}) {
     return (
         <>
             <Head title="Nueva administradora" />
@@ -22,7 +27,7 @@ export default function OrganizationsCreate() {
                 >
                     {({ processing, errors }) => (
                         <>
-                            <OrganizationFields errors={errors} />
+                            <OrganizationFields plans={plans} errors={errors} />
                             <Button disabled={processing}>
                                 Crear administradora
                             </Button>

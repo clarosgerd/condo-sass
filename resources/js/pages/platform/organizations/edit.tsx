@@ -14,7 +14,8 @@ import {
     index,
     suspend,
 } from '@/routes/platform/organizations';
-import type { Organization } from '@/types';
+import { formatNumber } from '@/lib/format';
+import type { Organization, PlanOption, PlanUsage } from '@/types';
 
 type CondominiumRow = {
     id: number;
@@ -26,9 +27,13 @@ type CondominiumRow = {
 export default function OrganizationsEdit({
     organization,
     condominiums,
+    plans,
+    usage,
 }: {
     organization: Organization;
     condominiums: CondominiumRow[];
+    plans: PlanOption[];
+    usage: PlanUsage;
 }) {
     const suspended = organization.status === 'suspended';
 
@@ -74,12 +79,36 @@ export default function OrganizationsEdit({
                             <>
                                 <OrganizationFields
                                     organization={organization}
+                                    plans={plans}
                                     errors={errors}
                                 />
                                 <Button disabled={processing}>Guardar</Button>
                             </>
                         )}
                     </Form>
+                </section>
+
+                <section className="space-y-2">
+                    <Heading
+                        variant="small"
+                        title="Uso del plan"
+                        description="Viviendas activas de tipo vivienda o comercial, en todos sus condominios."
+                    />
+                    <p
+                        className={
+                            usage.exceeds_plan
+                                ? 'text-sm font-medium text-red-600 dark:text-red-400'
+                                : 'text-sm'
+                        }
+                    >
+                        {formatNumber(usage.units_count)}
+                        {usage.max_units === null
+                            ? organization.plan === null
+                                ? ' viviendas · sin plan'
+                                : ' viviendas · el plan no tiene tope'
+                            : ` de ${formatNumber(usage.max_units)} viviendas`}
+                        {usage.exceeds_plan && ' · excede el plan'}
+                    </p>
                 </section>
 
                 <section className="space-y-4">

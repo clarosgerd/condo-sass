@@ -9,6 +9,7 @@ use App\Modules\Tenancy\Enums\OrganizationStatus;
 use App\Shared\Audit\Audited;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
 
@@ -19,7 +20,8 @@ use Illuminate\Support\Carbon;
  * @property int $id
  * @property string $name
  * @property string $country
- * @property string|null $plan
+ * @property int|null $plan_id
+ * @property-read Plan|null $plan
  * @property OrganizationStatus $status
  * @property string|null $contact_email
  * @property Carbon|null $created_at
@@ -31,7 +33,7 @@ class Organization extends Model
     use Audited, HasFactory;
 
     /** El estado no es asignable en masa: cambia solo con SuspendOrganization / ActivateOrganization. */
-    protected $fillable = ['name', 'country', 'plan', 'contact_email'];
+    protected $fillable = ['name', 'country', 'plan_id', 'contact_email'];
 
     /** @var array<string, mixed> */
     protected $attributes = ['status' => 'active', 'country' => 'BO'];
@@ -50,6 +52,16 @@ class Organization extends Model
     public function condominiums(): HasMany
     {
         return $this->hasMany(Condominium::class);
+    }
+
+    /**
+     * D8: el plan contratado (puede no tener).
+     *
+     * @return BelongsTo<Plan, $this>
+     */
+    public function plan(): BelongsTo
+    {
+        return $this->belongsTo(Plan::class);
     }
 
     public function isActive(): bool

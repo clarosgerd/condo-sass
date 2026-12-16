@@ -1,12 +1,16 @@
 import { Input } from '@/components/ui/input';
 import { Field } from '@/components/tenancy/field';
-import type { Organization } from '@/types';
+import { NativeSelect } from '@/components/tenancy/native-select';
+import { formatNumber } from '@/lib/format';
+import type { Organization, PlanOption } from '@/types';
 
 export function OrganizationFields({
     organization,
+    plans,
     errors,
 }: {
     organization?: Organization;
+    plans: PlanOption[];
     errors: Partial<Record<string, string>>;
 }) {
     return (
@@ -38,13 +42,23 @@ export function OrganizationFields({
                     />
                 </Field>
 
-                <Field id="plan" label="Plan" error={errors.plan}>
-                    <Input
-                        id="plan"
-                        name="plan"
-                        defaultValue={organization?.plan ?? ''}
-                        maxLength={60}
-                    />
+                <Field id="plan_id" label="Plan" error={errors.plan_id}>
+                    <NativeSelect
+                        id="plan_id"
+                        name="plan_id"
+                        defaultValue={organization?.plan_id ?? ''}
+                    >
+                        <option value="">Sin plan</option>
+                        {plans.map((plan) => (
+                            <option key={plan.id} value={plan.id}>
+                                {plan.name} ·{' '}
+                                {plan.max_units === null
+                                    ? 'sin tope'
+                                    : `hasta ${formatNumber(plan.max_units)} viviendas`}
+                                {plan.is_active ? '' : ' (desactivado)'}
+                            </option>
+                        ))}
+                    </NativeSelect>
                 </Field>
             </div>
 

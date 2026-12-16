@@ -8,6 +8,7 @@ use App\Modules\Tenancy\Authorization\CondominiumRole;
 use App\Modules\Tenancy\Enums\OrganizationStatus;
 use App\Modules\Tenancy\Models\Condominium;
 use App\Modules\Tenancy\Models\Organization;
+use App\Modules\Tenancy\Models\Plan;
 use Inertia\Testing\AssertableInertia as Assert;
 
 /*
@@ -32,10 +33,12 @@ it('lista las administradoras con su cantidad de condominios', function () {
 });
 
 it('crea una administradora normalizando los datos', function () {
+    $plan = Plan::factory()->create();
+
     $this->actingAs($this->superadmin)->post('/plataforma/organizaciones', [
         'name' => '  Gestora Andina ',
         'country' => 'bo',
-        'plan' => 'hasta 50',
+        'plan_id' => (string) $plan->id,
         'contact_email' => 'Contacto@Andina.BO',
     ])->assertRedirect();
 
@@ -44,6 +47,7 @@ it('crea una administradora normalizando los datos', function () {
     expect($organization->name)->toBe('Gestora Andina')
         ->and($organization->country)->toBe('BO')
         ->and($organization->contact_email)->toBe('contacto@andina.bo')
+        ->and($organization->plan_id)->toBe($plan->id)
         ->and($organization->status)->toBe(OrganizationStatus::Active);
 });
 

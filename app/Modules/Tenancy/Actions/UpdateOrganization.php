@@ -13,14 +13,14 @@ use App\Modules\Tenancy\Models\Organization;
 final class UpdateOrganization
 {
     /**
-     * @param  array{name: string, country: string, plan?: string|null, contact_email?: string|null}  $data
+     * @param  array{name: string, country: string, plan_id?: int|null, contact_email?: string|null}  $data
      */
     public function handle(Organization $organization, array $data): Organization
     {
         $organization->fill([
             'name' => trim($data['name']),
             'country' => strtoupper($data['country']),
-            'plan' => $data['plan'] ?? null,
+            'plan_id' => $data['plan_id'] ?? null,
             'contact_email' => isset($data['contact_email']) ? mb_strtolower(trim($data['contact_email'])) : null,
         ])->save();
 
