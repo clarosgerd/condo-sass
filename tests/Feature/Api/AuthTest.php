@@ -157,3 +157,10 @@ it('respeta el X-Request-Id del cliente', function () {
         ->assertHeader('X-Request-Id', 'app-1234abcd')
         ->assertJsonPath('error.request_id', 'app-1234abcd');
 });
+
+it('cerrar sesión por la API con la sesión web no rompe', function () {
+    $this->actingAs($this->user)
+        ->withHeader('Referer', config('app.url'))
+        ->postJson('/api/v1/auth/logout')
+        ->assertNoContent();
+});
