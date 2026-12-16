@@ -4,6 +4,7 @@ use App\Http\Api\ApiErrorRenderer;
 use App\Http\Api\AssignRequestId;
 use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
+use App\Modules\Tenancy\Http\Middleware\ResolveApiCondominium;
 use App\Modules\Tenancy\Http\Middleware\ResolveCondominium;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -25,6 +26,7 @@ return Application::configure(basePath: dirname(__DIR__))
         // El condominio activo se fija antes de resolver los modelos de la ruta ({unit}…) y de `can:`:
         // los modelos de un condominio solo se encuentran dentro de su contexto.
         $middleware->prependToPriorityList(before: SubstituteBindings::class, prepend: ResolveCondominium::class);
+        $middleware->prependToPriorityList(before: SubstituteBindings::class, prepend: ResolveApiCondominium::class);
 
         // D3: id de petición en la API (logs y errores).
         $middleware->api(prepend: [AssignRequestId::class]);

@@ -6,6 +6,7 @@ namespace App\Modules\Tenancy;
 
 use App\Modules\Tenancy\Authorization\TenantAuthorization;
 use App\Modules\Tenancy\Console\CondominiumSummaryCommand;
+use App\Modules\Tenancy\Http\Middleware\ResolveApiCondominium;
 use App\Modules\Tenancy\Http\Middleware\ResolveCondominium;
 use App\Modules\Tenancy\Models\Condominium;
 use App\Modules\Tenancy\Models\Organization;
@@ -53,9 +54,14 @@ final class TenancyServiceProvider extends ServiceProvider
 
         // Las rutas de negocio de la web van con ['auth', 'condominium'].
         $router->aliasMiddleware('condominium', ResolveCondominium::class);
+        // D4: en la API, el condominio viene en X-Condominium-Id.
+        $router->aliasMiddleware('condominium.api', ResolveApiCondominium::class);
 
         if (! $this->app->routesAreCached()) {
             Route::middleware('web')->group(__DIR__.'/Http/routes.php');
+            Route::middleware(['api', 'auth:sanctum', 'throttle:api', 'condominium.api'])
+                ->prefix('api/v1')->name('api.v1.')
+                ->group(__DIR__.'/Http/api.php');
         }
 
         if ($this->app->runningInConsole()) {
