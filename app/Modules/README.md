@@ -1,0 +1,46 @@
+# Módulos
+
+Monolito modular (ver `02-arquitectura.md` de la documentación). Cada carpeta es un módulo con
+límites claros: `Tenancy`, y más adelante `Billing`, `Payments`, `Access`, `Community`,
+`Facilities` y `Tasks`. Lo común a todos va en `app/Shared/`.
+
+## Estructura de un módulo
+
+```
+app/Modules/<Modulo>/
+  <Modulo>ServiceProvider.php   migraciones, policies y rutas del módulo
+  Actions/        un caso de uso por clase: final, con handle(); sin HTTP
+  Models/         modelos Eloquent (los de negocio usan BelongsToCondominium)
+  Enums/          estados y tipos
+  Policies/       una por modelo, terminan en Policy
+  Http/           controllers delgados, Form Requests, Resources
+  Database/
+    Migrations/   las carga el provider del módulo
+    Factories/    el modelo las declara en newFactory()
+  Events/ Listeners/ Jobs/   cuando hagan falta
+```
+
+Modelo de referencia: `Tenancy` (administradoras).
+
+## Reglas
+
+- **Actions:** las comparten la web (Inertia) y la API móvil. Reciben datos ya validados y no
+  dependen de `Illuminate\Http`. La autorización la hace quien llama, con la Policy.
+- **Controllers:** validan con un Form Request, autorizan con la Policy y llaman a la Action. Sin
+  lógica de negocio.
+- **Entre módulos:** un módulo no consulta las tablas de otro; usa sus Actions o escucha sus
+  eventos.
+- **Fechas:** `timestampsTz()` y `timestampTz()` (timestamptz). La app corre en UTC y se muestra
+  en la zona del condominio.
+- **Dinero:** enteros en unidad menor (centavos) con su moneda.
+- **Textos:** siempre con `__()`.
+- **Código:** `declare(strict_types=1);` en todos los archivos.
+
+Las reglas de capas las verifica `tests/Feature/Architecture/ModulesArchTest.php`.
+
+## Agregar un módulo
+
+1. Crear la carpeta con su `<Modulo>ServiceProvider` y registrarlo en `bootstrap/providers.php`.
+2. Cada modelo de negocio: columna `condominium_id`, trait `BelongsToCondominium` y un test de
+   aislamiento entre condominios.
+3. Tests en `tests/Feature/Modules/<Modulo>/`.
