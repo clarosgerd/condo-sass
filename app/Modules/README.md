@@ -77,6 +77,19 @@ Modelo de referencia: `Tenancy` (administradoras).
 Las reglas de capas las verifica `tests/Feature/Architecture/ModulesArchTest.php` y las de
 tenancy `TenancyArchTest.php`.
 
+## API móvil (`/api/v1`)
+
+- Rutas en `routes/api.php`; controladores en `app/Http/Controllers/Api/V1` y respuestas con
+  API Resources (`app/Http/Resources/Api/V1`), nunca modelos.
+- Sesión con Sanctum: `POST auth/login` (email, contraseña, `device_name`) da un token por
+  dispositivo que vence a los `API_DEVICE_TOKEN_DAYS` días (90); `auth/logout` y `auth/logout-all`.
+  Cuentas sin verificar o con verificación en dos pasos no entran por la API (todavía).
+- `GET me`: el usuario y sus condominios con roles y viviendas (`DescribeMemberships`).
+- Errores con un solo formato (`App\Http\Api\ApiErrorRenderer`):
+  `{"error": {"code", "message", "fields"?, "request_id"}}`. Para un código propio,
+  `throw new ApiException(403, 'codigo', __('…'))`. Cada respuesta lleva `X-Request-Id`.
+- Límites: login 10/min por IP y 5/min por cuenta; el resto 120/min por usuario.
+
 ## Agregar un módulo
 
 1. Crear la carpeta con su `<Modulo>ServiceProvider` y registrarlo en `bootstrap/providers.php`.
