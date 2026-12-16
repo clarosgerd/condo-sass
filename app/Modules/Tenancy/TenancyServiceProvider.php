@@ -4,13 +4,17 @@ declare(strict_types=1);
 
 namespace App\Modules\Tenancy;
 
+use App\Modules\Tenancy\Authorization\TenantAuthorization;
 use App\Modules\Tenancy\Console\CondominiumSummaryCommand;
 use App\Modules\Tenancy\Http\Middleware\ResolveCondominium;
+use App\Modules\Tenancy\Models\Condominium;
 use App\Modules\Tenancy\Models\Organization;
+use App\Modules\Tenancy\Policies\CondominiumPolicy;
 use App\Modules\Tenancy\Policies\OrganizationPolicy;
 use App\Shared\Tenancy\TenantContext;
 use Illuminate\Routing\Router;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 
 /**
@@ -23,6 +27,7 @@ final class TenancyServiceProvider extends ServiceProvider
     {
         // Una instancia por petición o job: el worker la reinicia entre jobs.
         $this->app->scoped(TenantContext::class);
+        $this->app->scoped(TenantAuthorization::class);
     }
 
     public function boot(Router $router): void
@@ -30,9 +35,14 @@ final class TenancyServiceProvider extends ServiceProvider
         $this->loadMigrationsFrom(__DIR__.'/Database/Migrations');
 
         Gate::policy(Organization::class, OrganizationPolicy::class);
+        Gate::policy(Condominium::class, CondominiumPolicy::class);
 
         // Las rutas de negocio de la web van con ['auth', 'condominium'].
         $router->aliasMiddleware('condominium', ResolveCondominium::class);
+
+        if (! $this->app->routesAreCached()) {
+            Route::middleware('web')->group(__DIR__.'/Http/routes.php');
+        }
 
         if ($this->app->runningInConsole()) {
             $this->commands([CondominiumSummaryCommand::class]);

@@ -28,6 +28,16 @@ Modelo de referencia: `Tenancy` (administradoras).
   dependen de `Illuminate\Http`. La autorización la hace quien llama, con la Policy.
 - **Controllers:** validan con un Form Request, autorizan con la Policy y llaman a la Action. Sin
   lógica de negocio.
+- **Rutas:** en `Http/routes.php` del módulo (las carga su provider con el grupo `web`). Toda ruta
+  lleva `->can(...)`: lo exige `tests/Feature/Architecture/RoutesAuthorizationTest.php`. Las de un
+  condominio van con el middleware `condominium`, que se resuelve antes que los modelos de la ruta.
+- **Roles y permisos:** catálogo en `Tenancy/Authorization` (`Permission` y `CondominiumRole`, según
+  la matriz de `01-producto-y-alcance.md`). Un permiso nuevo se suma al enum y a los roles, y una
+  migración llama a `SyncRolesAndPermissions`. Los roles se asignan por condominio con `AddMember`;
+  el "team" de spatie es siempre el condominio activo de `TenantContext`.
+- **Policies de recursos de un condominio:** extienden `TenantPolicy` y resuelven cada habilidad con
+  `$this->allows($user, Permission::X, $model)`: niega sin condominio activo y si el modelo es de
+  otro condominio.
 - **Entre módulos:** un módulo no consulta las tablas de otro; usa sus Actions o escucha sus
   eventos.
 - **Fechas:** `timestampsTz()` y `timestampTz()` (timestamptz). La app corre en UTC y se muestra
