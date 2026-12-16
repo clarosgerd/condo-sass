@@ -17,7 +17,7 @@ jobs:
     # los tests (phpunit.xml fija DB_DATABASE=condominios_test).
     services:
       postgres:
-        image: postgres:17
+        image: public.ecr.aws/docker/library/postgres:17 # espejo de AWS: Docker Hub limita las descargas desde GitHub
         env:
           POSTGRES_USER: postgres
           POSTGRES_PASSWORD: postgres
