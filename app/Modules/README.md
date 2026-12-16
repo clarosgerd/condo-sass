@@ -89,6 +89,12 @@ tenancy `TenancyArchTest.php`.
   `{"error": {"code", "message", "fields"?, "request_id"}}`. Para un código propio,
   `throw new ApiException(403, 'codigo', __('…'))`. Cada respuesta lleva `X-Request-Id`.
 - Límites: login 10/min por IP y 5/min por cuenta; el resto 120/min por usuario.
+- **Condominio en la API** (D4): las rutas de un módulo van en su `Http/api.php` (el provider les
+  pone `api/v1`, `auth:sanctum`, `throttle:api` y `condominium.api`). La app manda
+  `X-Condominium-Id`; sin membresía utilizable ahí, 403. Como en la web, toda ruta lleva `can:` y
+  los modelos de la ruta se resuelven dentro de ese condominio. Listados por cursor
+  (`?cursor=&limit=`, `meta.next_cursor`). Ejemplo: `GET /api/v1/units`. Plantilla de pruebas:
+  `tests/Feature/Api/CondominiumContextTest.php`.
 
 ## Agregar un módulo
 
