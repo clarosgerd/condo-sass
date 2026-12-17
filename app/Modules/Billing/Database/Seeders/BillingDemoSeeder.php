@@ -7,6 +7,7 @@ namespace App\Modules\Billing\Database\Seeders;
 use App\Models\User;
 use App\Modules\Billing\Actions\GenerateCharges;
 use App\Modules\Billing\Actions\RegisterPayment;
+use App\Modules\Billing\Actions\RegisterRefund;
 use App\Modules\Billing\Actions\RejectPaymentRequest;
 use App\Modules\Billing\Actions\SaveAccountRate;
 use App\Modules\Billing\Actions\SubmitPaymentRequest;
@@ -19,6 +20,7 @@ use App\Modules\Billing\Models\Charge;
 use App\Modules\Billing\Models\ChargeBatch;
 use App\Modules\Billing\Models\Payment;
 use App\Modules\Billing\Models\PaymentRequest;
+use App\Modules\Billing\Models\Refund;
 use App\Modules\Tenancy\Actions\ListBillableUnits;
 use App\Modules\Tenancy\Actions\ListResidentUnits;
 use App\Modules\Tenancy\Actions\RunForEachCondominium;
@@ -40,6 +42,7 @@ use SplFileInfo;
  * - F2: cargos de EXPEN y EXTRA de octubre a diciembre de 2026, con su débito en el libro.
  * - G1: abonos variados, de a cuatro viviendas: una paga todo y le queda Bs. 100 a favor, otra paga
  *   octubre y noviembre, otra solo octubre y otra no paga nada.
+ * - G4: de la primera vivienda que pagó de más se devuelven Bs. 50 de sus Bs. 100 a favor.
  * - G3: la cuenta bancaria de cada condominio; propietario@ avisó un pago que espera revisión y, en el
  *   condominio donde vive, inquilino@ tiene uno rechazado con su motivo.
  *
@@ -65,12 +68,13 @@ final class BillingDemoSeeder extends Seeder
         SubmitPaymentRequest $submit,
         RejectPaymentRequest $reject,
         ListResidentUnits $residentUnits,
+        RegisterRefund $refund,
     ): void {
         if (app()->isProduction()) {
             throw new RuntimeException('Los datos de ejemplo no se cargan en producción.');
         }
 
-        $forEach->handle(function () use ($saveRate, $units, $generate, $pay, $submit, $reject, $residentUnits): void {
+        $forEach->handle(function () use ($saveRate, $units, $generate, $pay, $submit, $reject, $residentUnits, $refund): void {
             foreach (self::ACCOUNTS as $code => $name) {
                 Account::query()->firstOrCreate(['code' => $code], ['name' => $name, 'type' => AccountType::Income]);
             }
@@ -96,6 +100,10 @@ final class BillingDemoSeeder extends Seeder
 
             if (! Payment::query()->exists()) {
                 $this->seedPayments($pay, $units);
+            }
+
+            if (! Refund::query()->exists()) {
+                $this->seedRefund($refund);
             }
 
             BankAccount::query()->firstOrCreate([], [
@@ -132,6 +140,19 @@ final class BillingDemoSeeder extends Seeder
                     'paid_on' => CarbonImmutable::parse($paidOn), 'reference' => $method === PaymentMethod::Cash ? null : 'DEMO-'.($i + 1),
                 ]);
             }
+        }
+    }
+
+    private function seedRefund(RegisterRefund $refund): void
+    {
+        $payment = Payment::query()->where('method', PaymentMethod::Transfer)->orderBy('id')->get()
+            ->first(fn (Payment $payment): bool => $payment->unallocated() >= 5_000);
+
+        if ($payment !== null) {
+            $refund->handle($payment, [
+                'method' => PaymentMethod::Transfer, 'amount' => 5_000, 'refunded_on' => CarbonImmutable::parse('2026-12-12'),
+                'reason' => 'Devolución parcial del saldo a favor', 'reference' => 'DEMO-DEV-1',
+            ]);
         }
     }
 

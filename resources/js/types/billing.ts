@@ -199,6 +199,9 @@ export type PaymentRow = {
     method_label: string;
     amount: number;
     allocated: number;
+    /** G4: lo reintegrado de este abono. */
+    refunded: number;
+    /** Lo que queda a favor: ni asignado ni reintegrado. */
     unallocated: number;
     paid_on: string;
     reference: string | null;
@@ -294,4 +297,23 @@ export type BankAccount = {
     holder_name: string;
     holder_document: string | null;
     instructions: string | null;
+};
+
+/** G4: un reintegro (devolución de saldo a favor). Montos en centavos. */
+export type RefundRow = {
+    id: number;
+    refunded_on: string;
+    method: 'cash' | 'transfer' | 'deposit';
+    method_label: string;
+    amount: number;
+    reason: string;
+    reference: string | null;
+    recorded_by: string | null;
+};
+
+/** G4: fila de la lista de reintegros, con su abono. */
+export type RefundListRow = RefundRow & {
+    unit: string;
+    payment_id: number;
+    receipt_number: string;
 };

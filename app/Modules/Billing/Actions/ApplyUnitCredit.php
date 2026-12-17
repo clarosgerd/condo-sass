@@ -12,6 +12,7 @@ use App\Modules\Billing\Models\Charge;
 use App\Modules\Billing\Models\Payment;
 use App\Modules\Billing\Models\PaymentAllocation;
 use App\Modules\Billing\Support\SystemAccounts;
+use App\Modules\Billing\Support\UnitBillingLock;
 use App\Modules\Tenancy\Actions\DescribeActiveCondominium;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
@@ -32,9 +33,6 @@ use Illuminate\Support\Facades\DB;
  */
 final class ApplyUnitCredit
 {
-    /** Clave del candado de Postgres (pg_advisory_xact_lock) para la cobranza de una vivienda. */
-    private const int LOCK_KEY = 7_201;
-
     public function __construct(
         private readonly PostLedgerEntry $ledger,
         private readonly DescribeActiveCondominium $condominium,
@@ -47,7 +45,7 @@ final class ApplyUnitCredit
     public function handle(int $unitId, ?Payment $fresh = null): array
     {
         return DB::transaction(function () use ($unitId, $fresh): array {
-            DB::select('SELECT pg_advisory_xact_lock(?, ?)', [self::LOCK_KEY, $unitId]);
+            UnitBillingLock::acquire($unitId);
 
             $credit = $this->creditAccount();
             $payments = $this->paymentsWithBalance($unitId);
@@ -121,7 +119,7 @@ final class ApplyUnitCredit
     }
 
     /**
-     * Abonos de la vivienda con algo sin asignar, del más viejo al más nuevo, con lo que les queda.
+     * Abonos de la vivienda con algo a favor (sin asignar ni reintegrar), del más viejo al más nuevo, con lo que les queda.
      *
      * @return list<array{0: Payment, 1: int}>
      */
@@ -130,13 +128,15 @@ final class ApplyUnitCredit
         $payments = Payment::query()
             ->where('unit_id', $unitId)
             ->withSum('allocations', 'amount')
+            ->withSum('refunds', 'amount')
             ->orderBy('paid_on')->orderBy('id')
             ->get();
 
         $open = [];
 
         foreach ($payments as $payment) {
-            $left = $payment->amount - (int) $payment->getAttribute('allocations_sum_amount');
+            // Lo reintegrado (G4) ya se devolvió: no cubre cargos.
+            $left = $payment->amount - (int) $payment->getAttribute('allocations_sum_amount') - (int) $payment->getAttribute('refunds_sum_amount');
 
             if ($left > 0) {
                 $open[] = [$payment, $left];

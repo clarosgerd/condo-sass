@@ -7,6 +7,7 @@ namespace App\Modules\Billing\Http\Controllers;
 use App\Http\Controllers\Controller;
 use App\Modules\Billing\Actions\RegisterPayment;
 use App\Modules\Billing\Enums\ChargeStatus;
+use App\Modules\Billing\Enums\LedgerSource;
 use App\Modules\Billing\Enums\PaymentMethod;
 use App\Modules\Billing\Http\Requests\RegisterPaymentRequest;
 use App\Modules\Billing\Models\BankAccount;
@@ -14,6 +15,7 @@ use App\Modules\Billing\Models\Charge;
 use App\Modules\Billing\Models\LedgerEntry;
 use App\Modules\Billing\Models\Payment;
 use App\Modules\Billing\Models\PaymentAllocation;
+use App\Modules\Billing\Models\Refund;
 use App\Modules\Billing\Support\PaymentReceipt;
 use App\Modules\Billing\Support\UnitCredit;
 use App\Modules\Tenancy\Actions\DescribeActiveCondominium;
@@ -50,6 +52,7 @@ final class PaymentController extends Controller
 
         $query = Payment::query()
             ->withSum('allocations', 'amount')
+            ->withSum('refunds', 'amount')
             ->when($unitId !== null, fn ($query) => $query->where('unit_id', $unitId))
             ->when($method !== null, fn ($query) => $query->where('method', $method));
 
@@ -61,7 +64,7 @@ final class PaymentController extends Controller
 
         return Inertia::render('condominium/billing/payments/index', [
             'payments' => $page->through(fn (Payment $payment) => [
-                ...$this->present($payment, (int) $payment->getAttribute('allocations_sum_amount')),
+                ...$this->present($payment, (int) $payment->getAttribute('allocations_sum_amount'), (int) $payment->getAttribute('refunds_sum_amount')),
                 'unit' => $described[$payment->unit_id]['code'] ?? '—',
             ]),
             'filters' => [...$listing->filters(), 'unit' => $unitId, 'method' => $method?->value],
@@ -113,15 +116,16 @@ final class PaymentController extends Controller
         return to_route('condominium.billing.payments.show', $payment);
     }
 
-    public function show(Payment $payment, DescribeUnits $describe): Response
+    public function show(Payment $payment, DescribeUnits $describe, DescribeActiveCondominium $condominium): Response
     {
-        $payment->load(['allocations.charge.account:id,code', 'recorder:id,name']);
+        $payment->load(['allocations.charge.account:id,code', 'recorder:id,name', 'refunds.recorder:id,name']);
         $unit = $describe->handle([$payment->unit_id])[$payment->unit_id] ?? null;
         $allocated = (int) $payment->allocations->sum('amount');
+        $refunded = (int) $payment->refunds->sum('amount');
 
         return Inertia::render('condominium/billing/payments/show', [
             'payment' => [
-                ...$this->present($payment, $allocated),
+                ...$this->present($payment, $allocated, $refunded),
                 'unit' => $unit['code'] ?? '—',
                 'unit_type' => $unit['type_label'] ?? null,
                 'notes' => $payment->notes,
@@ -140,15 +144,25 @@ final class PaymentController extends Controller
                 'charge_status_label' => $allocation->charge->status->label(),
             ])->all()),
             'unit_credit' => UnitCredit::forUnit($payment->unit_id),
-            'entries' => $payment->ledgerEntries()->with('account:id,code')->orderBy('id')->get()->map(fn (LedgerEntry $entry) => [
-                'id' => $entry->id,
-                'account' => $entry->account->code,
-                'direction' => $entry->direction->value,
-                'direction_label' => $entry->direction->label(),
-                'amount' => $entry->amount,
-                'description' => $entry->description,
-                'occurred_at' => $entry->occurred_at->toIso8601String(),
-            ]),
+            // G4: lo que se devolvió de este abono.
+            'refunds' => array_values($payment->refunds->sortBy('id')->map(fn (Refund $refund) => RefundController::present($refund))->all()),
+            'methods' => $this->methodOptions(),
+            'today' => CarbonImmutable::now($condominium->handle()['timezone'])->toDateString(),
+            'can' => ['refund' => Gate::allows('create', Refund::class)],
+            // Los del abono y los de sus reintegros (G4).
+            'entries' => LedgerEntry::query()
+                ->where(fn ($query) => $query
+                    ->where(fn ($own) => $own->where('source_type', LedgerSource::Payment)->where('source_id', $payment->id))
+                    ->orWhere(fn ($refunds) => $refunds->where('source_type', LedgerSource::Refund)->whereIn('source_id', $payment->refunds->modelKeys())))
+                ->with('account:id,code')->orderBy('id')->get()->map(fn (LedgerEntry $entry) => [
+                    'id' => $entry->id,
+                    'account' => $entry->account->code,
+                    'direction' => $entry->direction->value,
+                    'direction_label' => $entry->direction->label(),
+                    'amount' => $entry->amount,
+                    'description' => $entry->description,
+                    'occurred_at' => $entry->occurred_at->toIso8601String(),
+                ]),
         ]);
     }
 
@@ -169,9 +183,9 @@ final class PaymentController extends Controller
     }
 
     /**
-     * @return array{id: int, receipt_number: string, method: string, method_label: string, amount: int, allocated: int, unallocated: int, paid_on: string, reference: string|null, has_receipt: bool}
+     * @return array{id: int, receipt_number: string, method: string, method_label: string, amount: int, allocated: int, refunded: int, unallocated: int, paid_on: string, reference: string|null, has_receipt: bool}
      */
-    private function present(Payment $payment, int $allocated): array
+    private function present(Payment $payment, int $allocated, int $refunded): array
     {
         return [
             'id' => $payment->id,
@@ -180,7 +194,8 @@ final class PaymentController extends Controller
             'method_label' => $payment->method->label(),
             'amount' => $payment->amount,
             'allocated' => $allocated,
-            'unallocated' => $payment->amount - $allocated,
+            'refunded' => $refunded,
+            'unallocated' => $payment->amount - $allocated - $refunded,
             'paid_on' => $payment->paid_on->toDateString(),
             'reference' => $payment->reference,
             'has_receipt' => $payment->receipt_path !== null,

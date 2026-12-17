@@ -6,6 +6,7 @@ namespace App\Modules\Billing\Support;
 
 use App\Modules\Billing\Models\Payment;
 use App\Modules\Billing\Models\PaymentAllocation;
+use App\Modules\Billing\Models\Refund;
 use App\Modules\Tenancy\Actions\DescribeActiveCondominium;
 use App\Modules\Tenancy\Actions\DescribeUnits;
 use App\Shared\Money\Money;
@@ -40,11 +41,11 @@ final class PaymentReceipt
      */
     public static function data(Payment $payment): array
     {
-        $payment->loadMissing(['allocations.charge.account:id,code', 'recorder:id,name']);
+        $payment->loadMissing(['allocations.charge.account:id,code', 'recorder:id,name', 'refunds']);
         $place = app(DescribeActiveCondominium::class)->handle();
         $currency = $place['currency'];
         $unit = app(DescribeUnits::class)->handle([$payment->unit_id])[$payment->unit_id] ?? null;
-        $left = $payment->amount - (int) $payment->allocations->sum('amount');
+        $left = $payment->amount - (int) $payment->allocations->sum('amount') - (int) $payment->refunds->sum('amount');
 
         return [
             'number' => $payment->receiptLabel(),
@@ -61,6 +62,12 @@ final class PaymentReceipt
                 'concept' => $allocation->charge->concept,
                 'period' => $allocation->charge->period->format('m/Y'),
                 'amount' => Money::format($allocation->amount, $currency),
+            ])->all()),
+            // G4: lo devuelto sale del saldo a favor; el total sigue siendo el monto del abono.
+            'refunds' => array_values($payment->refunds->sortBy('id')->map(fn (Refund $refund) => [
+                'date' => $refund->refunded_on->format('d/m/Y'),
+                'reason' => $refund->reason,
+                'amount' => Money::format($refund->amount, $currency),
             ])->all()),
             'credit' => $left > 0 ? Money::format($left, $currency) : null,
             'recordedAt' => $payment->created_at?->setTimezone($place['timezone'])->format('d/m/Y H:i') ?? '—',
