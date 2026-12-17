@@ -66,13 +66,16 @@ final class ImportAccounts
                 continue;
             }
 
-            DB::transaction(function () use ($account, $values, $result): void {
+            // Ya validado: «Activa» es Sí, No o vacío.
+            $active = is_bool($values['is_active']) ? $values['is_active'] : null;
+
+            DB::transaction(function () use ($account, $values, $active, $result): void {
                 if ($account === null) {
                     $this->create->handle([
                         'code' => (string) $values['code'],
                         'name' => (string) $values['name'],
                         'type' => $values['type'] ?? AccountType::Income->value,
-                        'is_active' => $values['is_active'] ?? true,
+                        'is_active' => $active ?? true,
                     ]);
                     $result->created++;
                 } else {
@@ -80,7 +83,7 @@ final class ImportAccounts
                         'code' => $account->code,
                         'name' => (string) $values['name'],
                         'type' => $values['type'] ?? $account->type->value,
-                        'is_active' => $values['is_active'] ?? $account->is_active,
+                        'is_active' => $active ?? $account->is_active,
                     ]);
 
                     if ($account->wasChanged()) {
