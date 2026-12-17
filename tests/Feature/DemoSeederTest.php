@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Models\User;
 use App\Modules\Billing\Models\Account;
+use App\Modules\Billing\Models\AccountRate;
 use App\Modules\Tenancy\Database\Seeders\TenancyDemoSeeder;
 use App\Modules\Tenancy\Enums\UnitType;
 use App\Modules\Tenancy\Models\Condominium;
@@ -87,6 +88,13 @@ it('deja una demo completa', function () {
         $this->tenant->run($condominium->id, function () {
             expect(Account::query()->orderBy('code')->pluck('code')->all())->toBe(['AGUA', 'EXPEN', 'EXTRA'])
                 ->and(Account::query()->where('is_system', true)->pluck('code')->all())->toBe(['EXPEN']);
+
+            // E3: EXPEN con dos versiones por alícuota; EXTRA fija con un ajuste.
+            $expen = Account::query()->where('code', 'EXPEN')->sole();
+            $extra = Account::query()->where('code', 'EXTRA')->sole();
+
+            expect($expen->rates()->orderBy('effective_from')->pluck('amount')->all())->toBe([400_000, 440_000])
+                ->and($extra->rates()->sole()->overrides()->count())->toBe(1);
         });
     }
 
@@ -106,7 +114,8 @@ it('deja una demo completa', function () {
 
     expect(User::query()->count())->toBe($before)
         ->and(Organization::query()->count())->toBe(1)
-        ->and(Account::query()->withoutGlobalScopes()->count())->toBe(6);
+        ->and(Account::query()->withoutGlobalScopes()->count())->toBe(6)
+        ->and(AccountRate::query()->withoutGlobalScopes()->count())->toBe(6);
 });
 
 it('no corre en producción', function () {

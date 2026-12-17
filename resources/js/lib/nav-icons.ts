@@ -2,6 +2,7 @@ import type { LucideIcon } from 'lucide-react';
 import {
     BookOpen,
     Building2,
+    Calculator,
     Circle,
     DoorOpen,
     History,
@@ -19,6 +20,7 @@ import {
 const icons: Record<string, LucideIcon> = {
     'book-open': BookOpen,
     building: Building2,
+    calculator: Calculator,
     'door-open': DoorOpen,
     history: History,
     layers: Layers,
