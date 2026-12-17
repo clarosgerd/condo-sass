@@ -12,6 +12,7 @@ use App\Modules\Billing\Http\Controllers\ConsumptionImportController;
 use App\Modules\Billing\Http\Controllers\MyPaymentsController;
 use App\Modules\Billing\Http\Controllers\PaymentController;
 use App\Modules\Billing\Http\Controllers\PaymentRequestController;
+use App\Modules\Billing\Http\Controllers\RefundController;
 use App\Modules\Billing\Http\Controllers\UnitChargeController;
 use App\Modules\Billing\Models\Account;
 use App\Modules\Billing\Models\BankAccount;
@@ -19,6 +20,7 @@ use App\Modules\Billing\Models\Charge;
 use App\Modules\Billing\Models\ChargeBatch;
 use App\Modules\Billing\Models\Payment;
 use App\Modules\Billing\Models\PaymentRequest;
+use App\Modules\Billing\Models\Refund;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -113,6 +115,12 @@ Route::middleware(['auth', 'verified', 'condominium'])->prefix('condominio/cobra
         ->name('bank-account.edit')->can('update', BankAccount::class);
     Route::put('abonos/cuenta-bancaria', [BankAccountController::class, 'update'])
         ->name('bank-account.update')->can('update', BankAccount::class);
+
+    // G4: reintegros, desde el abono que tiene el saldo a favor.
+    Route::get('abonos/reintegros', [RefundController::class, 'index'])
+        ->name('refunds.index')->can('viewAny', Refund::class);
+    Route::post('abonos/{payment}/reintegros', [RefundController::class, 'store'])
+        ->name('refunds.store')->can('create', Refund::class)->whereNumber('payment');
 
     // G3: "Mis pagos" del residente.
     Route::get('mis-pagos', [MyPaymentsController::class, 'index'])

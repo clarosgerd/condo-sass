@@ -12,6 +12,7 @@ use App\Modules\Billing\Models\LedgerEntry;
 use App\Modules\Billing\Models\Payment;
 use App\Modules\Billing\Models\PaymentAllocation;
 use App\Modules\Billing\Models\PaymentRequest;
+use App\Modules\Billing\Models\Refund;
 use App\Modules\Billing\Support\ChargeSummary;
 use App\Modules\Tenancy\Database\Seeders\TenancyDemoSeeder;
 use App\Modules\Tenancy\Enums\UnitType;
@@ -122,7 +123,9 @@ it('deja una demo completa', function () {
             expect(Payment::query()->count())->toBeGreaterThan(0)
                 ->and($summary->sum(fn (object $row): int => (int) $row->collected))->toBe((int) PaymentAllocation::query()->sum('amount'))
                 ->and($summary->sum(fn (object $row): int => (int) $row->collected))->toBeGreaterThan(0)
-                ->and((int) Payment::query()->sum('amount') - (int) PaymentAllocation::query()->sum('amount'))->toBe(10_000 * Payment::query()->where('method', 'transfer')->count())
+                // G4: de esos Bs. 100 a favor por abono, se reintegraron Bs. 50 en uno.
+                ->and((int) Payment::query()->sum('amount') - (int) PaymentAllocation::query()->sum('amount') - (int) Refund::query()->sum('amount'))->toBe(10_000 * Payment::query()->where('method', 'transfer')->count() - 5_000)
+                ->and(Refund::query()->count())->toBe(1)
                 ->and(Charge::query()->where('status', 'pending')->count())->toBeGreaterThan(0)
                 // G2: los recibos del condominio van de 1 en adelante, sin saltos.
                 ->and(Payment::query()->orderBy('receipt_number')->pluck('receipt_number')->all())->toBe(range(1, Payment::query()->count()));
@@ -161,7 +164,8 @@ it('deja una demo completa', function () {
         ->and(ChargeBatch::query()->withoutGlobalScopes()->count())->toBe(12)
         ->and(Payment::query()->withoutGlobalScopes()->count())->toBe($payments)
         ->and(PaymentRequest::query()->withoutGlobalScopes()->count())->toBe(3)
-        ->and(BankAccount::query()->withoutGlobalScopes()->count())->toBe(2);
+        ->and(BankAccount::query()->withoutGlobalScopes()->count())->toBe(2)
+        ->and(Refund::query()->withoutGlobalScopes()->count())->toBe(2);
 });
 
 it('no corre en producción', function () {

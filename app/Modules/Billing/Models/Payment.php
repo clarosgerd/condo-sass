@@ -67,6 +67,16 @@ class Payment extends Model
     }
 
     /**
+     * G4: lo que se devolvió de este abono.
+     *
+     * @return HasMany<Refund, $this>
+     */
+    public function refunds(): HasMany
+    {
+        return $this->hasMany(Refund::class);
+    }
+
+    /**
      * @return BelongsTo<User, $this>
      */
     public function recorder(): BelongsTo
@@ -84,10 +94,10 @@ class Payment extends Model
         return $this->hasMany(LedgerEntry::class, 'source_id')->where('source_type', LedgerSource::Payment);
     }
 
-    /** Lo que el abono todavía no cubrió: queda a favor de la vivienda. */
+    /** Lo que el abono todavía no cubrió ni se reintegró (G4): queda a favor de la vivienda. */
     public function unallocated(): int
     {
-        return $this->amount - (int) $this->allocations()->sum('amount');
+        return $this->amount - (int) $this->allocations()->sum('amount') - (int) $this->refunds()->sum('amount');
     }
 
     /** "000123", como va en el recibo. */

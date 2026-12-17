@@ -4,24 +4,27 @@ import { cn } from '@/lib/utils';
 import { edit } from '@/routes/condominium/billing/bank-account';
 import { index as requests } from '@/routes/condominium/billing/payment-requests';
 import { index } from '@/routes/condominium/billing/payments';
+import { index as refunds } from '@/routes/condominium/billing/refunds';
 import type { PaymentRequestStatus } from '@/types';
 
 /**
  * Pestañas de Abonos: los abonos registrados (G1), las solicitudes de los residentes con cuántas
- * esperan revisión (G3) y la cuenta bancaria que ven (G3, solo quien maneja la cobranza).
+ * esperan revisión (G3), los reintegros (G4) y la cuenta bancaria que ven los residentes (G3, solo
+ * quien maneja la cobranza).
  */
 export function PaymentsTabs({
     active,
     pending,
     canManageBank,
 }: {
-    active: 'payments' | 'requests' | 'bank';
+    active: 'payments' | 'requests' | 'refunds' | 'bank';
     pending: number;
     canManageBank: boolean;
 }) {
     const tabs = [
         { key: 'payments', label: 'Últimos abonos', href: index() },
         { key: 'requests', label: 'Solicitudes de pago', href: requests() },
+        { key: 'refunds', label: 'Reintegros', href: refunds() },
         ...(canManageBank
             ? [{ key: 'bank', label: 'Cuenta bancaria', href: edit() }]
             : []),

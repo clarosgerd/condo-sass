@@ -83,9 +83,16 @@
                     </tr>
                 @empty
                     <tr>
-                        <td colspan="3" class="muted">{{ __('No cubrió cargos: todo quedó a favor de la unidad.') }}</td>
+                        <td colspan="3" class="muted">{{ $refunds === [] ? __('No cubrió cargos: todo quedó a favor de la unidad.') : __('No cubrió cargos.') }}</td>
                     </tr>
                 @endforelse
+                @foreach ($refunds as $refund)
+                    <tr>
+                        <td>{{ __('Reintegro') }} · {{ $refund['reason'] }}</td>
+                        <td>{{ $refund['date'] }}</td>
+                        <td class="right">{{ $refund['amount'] }}</td>
+                    </tr>
+                @endforeach
                 @if ($credit !== null)
                     <tr>
                         <td colspan="2">{{ __('Saldo a favor') }}</td>
