@@ -1,5 +1,6 @@
 import { Head, Link } from '@inertiajs/react';
 import type { Column, ListingFilters } from '@/components/data-table';
+import { PaymentsTabs } from '@/components/billing/payments-tabs';
 import { DataTable, useListing } from '@/components/data-table';
 import Heading from '@/components/heading';
 import { NativeSelect } from '@/components/tenancy/native-select';
@@ -17,12 +18,14 @@ export default function PaymentsIndex({
     units,
     methods,
     can,
+    pending_requests,
 }: {
     payments: Paginated<PaymentRow>;
     filters: ListingFilters & { unit: number | null; method: string | null };
     units: NumberOption[];
     methods: Option[];
-    can: { create: boolean };
+    can: { create: boolean; manage_bank: boolean };
+    pending_requests: number;
 }) {
     const { tenant } = useTenant();
     const currency = tenant?.currency ?? 'BOB';
@@ -119,6 +122,12 @@ export default function PaymentsIndex({
                         </Button>
                     )}
                 </div>
+
+                <PaymentsTabs
+                    active="payments"
+                    pending={pending_requests}
+                    canManageBank={can.manage_bank}
+                />
 
                 <DataTable
                     url={url}

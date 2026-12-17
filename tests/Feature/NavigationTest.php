@@ -4,8 +4,11 @@ declare(strict_types=1);
 
 use App\Models\User;
 use App\Modules\Tenancy\Actions\AddMember;
+use App\Modules\Tenancy\Actions\AddResident;
 use App\Modules\Tenancy\Authorization\CondominiumRole;
 use App\Modules\Tenancy\Models\Condominium;
+use App\Modules\Tenancy\Models\Unit;
+use App\Shared\Tenancy\TenantContext;
 use Inertia\Testing\AssertableInertia as Assert;
 
 /*
@@ -64,6 +67,22 @@ it('muestra el menú según el rol, y cada ítem se puede abrir', function (Cond
         $this->actingAs($user)->get($href)->assertOk();
     }
 })->with('roles');
+
+it('un residente con vivienda ve "Mis pagos" en cobranza, y se abre', function () {
+    $user = User::factory()->create(['email' => 'rosa@demo.test']);
+    app(TenantContext::class)->run($this->condominium->id, function () {
+        $unit = Unit::factory()->create(['code' => 'A-101']);
+        app(AddResident::class)->handle($unit, ['name' => 'Rosa', 'email' => 'rosa@demo.test', 'relation' => 'owner']);
+    });
+
+    $menu = menuOf($user);
+
+    expect($menu)->toBe([
+        'general' => ['/dashboard'],
+        'billing' => ['/condominio/cobranza/mis-pagos'],
+    ]);
+    $this->actingAs($user)->get('/condominio/cobranza/mis-pagos')->assertOk();
+});
 
 it('nombra la sección con el condominio y la unidad con su etiqueta', function () {
     $admin = User::factory()->create();

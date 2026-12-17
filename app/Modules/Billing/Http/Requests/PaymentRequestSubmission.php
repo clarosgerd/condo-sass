@@ -12,15 +12,14 @@ use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 /**
- * G1: registro de un abono. Que la unidad reciba cargos lo controla RegisterPayment. La fecha no
- * puede ser futura (en la hora del condominio). El comprobante es opcional: una foto o un PDF.
+ * G3: el residente avisa que pagó. El comprobante es obligatorio y la forma de pago es transferencia
+ * o depósito. Que la unidad sea suya lo controla SubmitPaymentRequest.
  */
-final class PaymentRequest extends FormRequest
+final class PaymentRequestSubmission extends FormRequest
 {
-    public const int RECEIPT_MAX_KB = 5_120;
-
     protected function prepareForValidation(): void
     {
         $this->merge([
@@ -37,12 +36,12 @@ final class PaymentRequest extends FormRequest
     {
         return [
             'unit_id' => ['required', 'integer'],
-            'method' => ['required', Rule::enum(PaymentMethod::class)],
+            'method' => ['required', Rule::in(array_map(fn (PaymentMethod $method) => $method->value, PaymentMethod::remote()))],
             'amount' => ['required', 'regex:'.Money::INPUT_PATTERN, 'not_regex:/^0+(\.0+)?$/'],
             'paid_on' => ['required', 'date_format:Y-m-d', 'before_or_equal:'.$this->today()->toDateString()],
             'reference' => ['nullable', 'string', 'max:100'],
             'notes' => ['nullable', 'string', 'max:500'],
-            'receipt' => ['nullable', 'file', 'mimes:jpg,jpeg,png,webp,pdf', 'max:'.self::RECEIPT_MAX_KB],
+            'receipt' => ['required', 'file', 'mimes:jpg,jpeg,png,webp,pdf', 'max:'.RegisterPaymentRequest::RECEIPT_MAX_KB],
         ];
     }
 
@@ -71,15 +70,20 @@ final class PaymentRequest extends FormRequest
             'amount.regex' => __('Un monto como 150 o 150.50.'),
             'amount.not_regex' => __('El monto tiene que ser mayor que cero.'),
             'paid_on.before_or_equal' => __('La fecha de pago no puede ser futura.'),
+            'receipt.required' => __('Subí el comprobante: una foto o el PDF del banco.'),
         ];
     }
 
     /**
-     * @return array{unit_id: int, method: PaymentMethod, amount: int, paid_on: CarbonImmutable, reference: string|null, notes: string|null, receipt: UploadedFile|null, receipt_name: string|null}
+     * @return array{unit_id: int, method: PaymentMethod, amount: int, paid_on: CarbonImmutable, reference: string|null, notes: string|null, receipt: UploadedFile, receipt_name: string}
      */
-    public function paymentData(): array
+    public function submissionData(): array
     {
         $receipt = $this->file('receipt');
+
+        if (! $receipt instanceof UploadedFile) {
+            throw ValidationException::withMessages(['receipt' => __('Subí el comprobante: una foto o el PDF del banco.')]);
+        }
 
         return [
             'unit_id' => $this->integer('unit_id'),
@@ -88,8 +92,8 @@ final class PaymentRequest extends FormRequest
             'paid_on' => CarbonImmutable::createFromFormat('!Y-m-d', $this->string('paid_on')->toString()) ?: $this->today(),
             'reference' => $this->input('reference'),
             'notes' => $this->input('notes'),
-            'receipt' => $receipt instanceof UploadedFile ? $receipt : null,
-            'receipt_name' => $receipt instanceof UploadedFile ? $receipt->getClientOriginalName() : null,
+            'receipt' => $receipt,
+            'receipt_name' => $receipt->getClientOriginalName(),
         ];
     }
 

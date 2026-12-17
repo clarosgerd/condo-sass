@@ -50,6 +50,11 @@ Modelo de referencia: `Tenancy` (administradoras).
   `Billing\Actions\ApplyUnitCredit`, que asigna los abonos a los cargos abiertos más antiguos. Se
   llama al registrar un abono y al crear cargos (generación, individual, consumos), así un saldo a
   favor cubre los cargos que llegan después. Un código nuevo que cree cargos tiene que llamarlo.
+- **Comprobantes:** se guardan con `Billing\Support\ReceiptFiles` en el disco `local` (privado) y
+  se bajan por una ruta con permiso, nunca por URL pública. Al aprobar una solicitud de pago (G3)
+  el abono recibe su propia copia.
+- **Residentes:** para saber qué unidades tiene hoy un usuario en el condominio activo, otros
+  módulos usan `Tenancy\Actions\ListResidentUnits` (residencia vigente y unidad que recibe cargos).
 - **Fechas:** `timestampsTz()` y `timestampTz()` (timestamptz). La app corre en UTC y se muestra
   en la zona del condominio.
 - **Dinero:** enteros en unidad menor (centavos) con su moneda.

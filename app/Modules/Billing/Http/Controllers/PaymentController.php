@@ -8,7 +8,8 @@ use App\Http\Controllers\Controller;
 use App\Modules\Billing\Actions\RegisterPayment;
 use App\Modules\Billing\Enums\ChargeStatus;
 use App\Modules\Billing\Enums\PaymentMethod;
-use App\Modules\Billing\Http\Requests\PaymentRequest;
+use App\Modules\Billing\Http\Requests\RegisterPaymentRequest;
+use App\Modules\Billing\Models\BankAccount;
 use App\Modules\Billing\Models\Charge;
 use App\Modules\Billing\Models\LedgerEntry;
 use App\Modules\Billing\Models\Payment;
@@ -66,7 +67,8 @@ final class PaymentController extends Controller
             'filters' => [...$listing->filters(), 'unit' => $unitId, 'method' => $method?->value],
             'units' => $this->unitOptions($units),
             'methods' => $this->methodOptions(),
-            'can' => ['create' => Gate::allows('create', Payment::class)],
+            'can' => ['create' => Gate::allows('create', Payment::class), 'manage_bank' => Gate::allows('update', BankAccount::class)],
+            'pending_requests' => PaymentRequestController::pendingCount(),
         ]);
     }
 
@@ -98,11 +100,11 @@ final class PaymentController extends Controller
                 ])
                 ->all()),
             'credit' => $unitId === null ? 0 : UnitCredit::forUnit($unitId),
-            'receipt_max_kb' => PaymentRequest::RECEIPT_MAX_KB,
+            'receipt_max_kb' => RegisterPaymentRequest::RECEIPT_MAX_KB,
         ]);
     }
 
-    public function store(PaymentRequest $request, RegisterPayment $register): RedirectResponse
+    public function store(RegisterPaymentRequest $request, RegisterPayment $register): RedirectResponse
     {
         $payment = $register->handle($request->paymentData(), $request->user()?->id);
 
