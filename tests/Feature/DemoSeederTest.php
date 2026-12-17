@@ -1,0 +1,106 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Models\User;
+use App\Modules\Tenancy\Database\Seeders\TenancyDemoSeeder;
+use App\Modules\Tenancy\Enums\UnitType;
+use App\Modules\Tenancy\Models\Condominium;
+use App\Modules\Tenancy\Models\Organization;
+use App\Modules\Tenancy\Models\Unit;
+use App\Modules\Tenancy\Models\UnitResident;
+use App\Modules\Tenancy\Models\UserInvitation;
+use App\Shared\Tenancy\TenantContext;
+use Database\Seeders\DatabaseSeeder;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Notification;
+
+/*
+ * D9: `migrate:fresh --seed` deja una demo completa (03-modelo-de-datos.md §10).
+ */
+
+/*
+ * Cargar la demo tarda: se carga una sola vez y se revisa todo en el mismo test.
+ */
+it('deja una demo completa', function () {
+    Notification::fake();
+    $this->seed(DatabaseSeeder::class);
+    $this->tenant = app(TenantContext::class);
+
+    // Carga la administradora, dos condominios y 16 viviendas más su Administración.
+    $organization = Organization::query()->with('plan')->sole();
+
+    expect($organization->name)->toBe('Gestora Andina')
+        ->and($organization->plan?->name)->toBe('Hasta 150')
+        ->and(Condominium::query()->pluck('name')->sort()->values()->all())->toBe(['Jardines del Valle', 'Torres del Sur']);
+
+    foreach (Condominium::all() as $condominium) {
+        $this->tenant->run($condominium->id, function () {
+            expect(Unit::query()->where('type', UnitType::Dwelling)->count())->toBe(8)
+                ->and(Unit::query()->where('type', UnitType::Administration)->count())->toBe(1)
+                ->and((float) Unit::query()->where('type', UnitType::Dwelling)->sum('aliquot'))->toBe(100.0);
+        });
+    }
+
+    // Cada cuenta demo entra con su contraseña y tiene su rol.
+    $roles = [
+        'admin' => ['admin'],
+        'directorio' => ['board'],
+        'contador' => ['accountant'],
+        'mantenimiento' => ['maintenance'],
+        'guardia' => ['guard'],
+        'propietario' => ['owner'],
+        'inquilino' => ['tenant'],
+    ];
+    $torres = Condominium::query()->where('name', 'Torres del Sur')->sole();
+
+    expect(Auth::validate(['email' => 'superadmin@demo.test', 'password' => TenancyDemoSeeder::PASSWORD]))->toBeTrue()
+        ->and(User::query()->where('email', 'superadmin@demo.test')->sole()->is_superadmin)->toBeTrue();
+
+    foreach ($roles as $account => $expected) {
+        $user = User::query()->where('email', "{$account}@demo.test")->sole();
+
+        expect(Auth::validate(['email' => $user->email, 'password' => TenancyDemoSeeder::PASSWORD]))->toBeTrue()
+            ->and($user->hasVerifiedEmail())->toBeTrue()
+            ->and($user->is_superadmin)->toBeFalse();
+
+        $this->tenant->run($torres->id, fn () => expect($user->fresh()->getRoleNames()->all())->toBe($expected));
+    }
+
+    // La propietaria está en los dos condominios y hay viviendas vacías.
+    $propietaria = User::query()->where('email', 'propietario@demo.test')->sole();
+
+    expect(UnitResident::query()->withoutGlobalScopes()->where('user_id', $propietaria->id)->count())->toBe(2);
+
+    foreach (Condominium::all() as $condominium) {
+        $this->tenant->run($condominium->id, function () {
+            $empty = Unit::query()->where('type', UnitType::Dwelling)->doesntHave('residents')->count();
+
+            expect($empty)->toBeGreaterThan(0)->toBeLessThan(8);
+        });
+    }
+
+    // Deja una invitación pendiente y el historial de auditoría.
+    $this->tenant->run($torres->id, fn () => expect(UserInvitation::query()->pluck('email')->all())->toBe(['nuevo.guardia@demo.test']));
+
+    expect(DB::table('activity_log')->where('condominium_id', $torres->id)->count())->toBeGreaterThan(10);
+
+    // Ningún correo de la demo apunta a un dominio real.
+    expect(User::query()->where('email', 'not like', '%@demo.test')->count())->toBe(0)
+        ->and(Organization::query()->sole()->contact_email)->toEndWith('@demo.test');
+
+    // Correrlo de nuevo no duplica nada.
+    $before = User::query()->count();
+
+    $this->seed(DatabaseSeeder::class);
+
+    expect(User::query()->count())->toBe($before)
+        ->and(Organization::query()->count())->toBe(1);
+});
+
+it('no corre en producción', function () {
+    app()->detectEnvironment(fn () => 'production');
+
+    expect(fn () => app(TenancyDemoSeeder::class)->run())->toThrow(RuntimeException::class, 'producción');
+});

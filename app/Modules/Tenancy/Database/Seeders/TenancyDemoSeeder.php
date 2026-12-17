@@ -1,0 +1,196 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Tenancy\Database\Seeders;
+
+use App\Models\User;
+use App\Modules\Tenancy\Actions\AddMember;
+use App\Modules\Tenancy\Actions\AddResident;
+use App\Modules\Tenancy\Actions\CreateCondominium;
+use App\Modules\Tenancy\Actions\CreateOrganization;
+use App\Modules\Tenancy\Actions\CreateUnit;
+use App\Modules\Tenancy\Actions\InviteMember;
+use App\Modules\Tenancy\Authorization\CondominiumRole;
+use App\Modules\Tenancy\Models\Condominium;
+use App\Modules\Tenancy\Models\Plan;
+use App\Modules\Tenancy\Models\Unit;
+use App\Shared\Tenancy\TenantContext;
+use Illuminate\Database\Seeder;
+use Illuminate\Support\Str;
+use RuntimeException;
+
+/**
+ * D9: datos de ejemplo de Tenancy (03-modelo-de-datos.md §10) para desarrollo y demos.
+ *
+ * - Planes, 1 administradora y 2 condominios con 8 viviendas cada uno (A-101 … D-202), más su
+ *   unidad de Administración.
+ * - Una cuenta por rol (contraseña `password`): superadmin@, admin@, directorio@, contador@,
+ *   mantenimiento@, guardia@, propietario@ e inquilino@demo.test. El dominio `.test` está
+ *   reservado: aunque haya SMTP configurado, no sale ningún correo a una persona real.
+ * - Residentes en casi todas las viviendas (algunas quedan vacías) y una invitación pendiente.
+ *
+ * Todo pasa por las Actions, así que roles, membresías y auditoría quedan como en el uso real.
+ * Los datos de cobranza, portería, reservas y tareas los agrega cada módulo cuando exista.
+ */
+final class TenancyDemoSeeder extends Seeder
+{
+    public const string PASSWORD = 'password';
+
+    /** Personas para las viviendas sin cuenta demo (nombre, viviendas). */
+    private const array RESIDENTS = [
+        'Torres del Sur' => [
+            'A-201' => 'Lucía Mamani',
+            'A-202' => 'Jorge Quispe',
+            'B-101' => 'Carla Rojas',
+            'B-102' => 'Miguel Choque',
+            'B-201' => 'Sofía Gutiérrez',
+        ],
+        'Jardines del Valle' => [
+            'C-102' => 'Daniel Flores',
+            'C-201' => 'Valeria Vargas',
+            'D-101' => 'Andrés Condori',
+            'D-102' => 'Paola Céspedes',
+            'D-201' => 'Ricardo Salazar',
+        ],
+    ];
+
+    public function __construct(private readonly TenantContext $tenant) {}
+
+    public function run(): void
+    {
+        if (app()->isProduction()) {
+            throw new RuntimeException('Los datos de ejemplo no se cargan en producción.');
+        }
+
+        if (User::query()->where('email', 'superadmin@demo.test')->exists()) {
+            $this->command?->warn('Los datos de ejemplo ya están cargados; no se repiten.');
+
+            return;
+        }
+
+        $accounts = $this->accounts();
+
+        Plan::query()->create(['name' => 'Hasta 50', 'max_units' => 50]);
+        $plan = Plan::query()->create(['name' => 'Hasta 150', 'max_units' => 150]);
+        Plan::query()->create(['name' => 'Sin tope', 'max_units' => null]);
+
+        $organization = app(CreateOrganization::class)->handle([
+            'name' => 'Gestora Andina',
+            'country' => 'BO',
+            'plan_id' => $plan->id,
+            'contact_email' => 'contacto@demo.test',
+        ]);
+
+        $torres = app(CreateCondominium::class)->handle($organization, [
+            'name' => 'Torres del Sur', 'country' => 'BO', 'currency' => 'BOB',
+            'timezone' => 'America/La_Paz', 'unit_label' => 'departamento', 'address' => 'Av. Ballivián 1234, Calacoto, La Paz',
+        ], $accounts['admin']);
+
+        $jardines = app(CreateCondominium::class)->handle($organization, [
+            'name' => 'Jardines del Valle', 'country' => 'BO', 'currency' => 'BOB',
+            'timezone' => 'America/La_Paz', 'unit_label' => 'vivienda', 'address' => 'Calle Los Pinos 45, Cochabamba',
+        ], $accounts['admin']);
+
+        $this->units($torres, ['A', 'B']);
+        $this->units($jardines, ['C', 'D']);
+
+        foreach ([
+            'directorio' => CondominiumRole::Board,
+            'contador' => CondominiumRole::Accountant,
+            'mantenimiento' => CondominiumRole::Maintenance,
+            'guardia' => CondominiumRole::Guard,
+        ] as $account => $role) {
+            $this->tenant->run($torres->id, fn () => app(AddMember::class)->handle($torres, $accounts[$account], $role));
+        }
+
+        // Propietaria en los dos condominios (para probar el cambio de condominio) e inquilino.
+        $this->resident($torres, 'A-101', $accounts['propietario'], 'owner', primary: true, billing: true);
+        $this->resident($jardines, 'C-101', $accounts['propietario'], 'owner', primary: true, billing: true);
+        $this->resident($torres, 'A-102', $accounts['inquilino'], 'tenant', primary: true);
+
+        foreach (self::RESIDENTS as $condominiumName => $units) {
+            $condominium = $condominiumName === $torres->name ? $torres : $jardines;
+
+            foreach ($units as $code => $name) {
+                $this->tenant->run($condominium->id, fn () => app(AddResident::class)->handle(
+                    Unit::query()->where('code', $code)->sole(),
+                    ['name' => $name, 'email' => Str::slug($name, '.').'@demo.test', 'relation' => 'owner', 'is_primary' => true, 'is_billing_contact' => true],
+                ));
+            }
+        }
+
+        // Una invitación pendiente: el correo sale por el mailer configurado (en dev, `log`).
+        $this->tenant->run($torres->id, fn () => app(InviteMember::class)->handle(
+            ['email' => 'nuevo.guardia@demo.test', 'role' => CondominiumRole::Guard->value],
+            $accounts['admin'],
+        ));
+
+        $this->command?->info('Datos de ejemplo cargados. Cuentas: superadmin@, admin@, directorio@, contador@, mantenimiento@, guardia@, propietario@ e inquilino@demo.test (contraseña: '.self::PASSWORD.').');
+    }
+
+    /**
+     * @return array<string, User>
+     */
+    private function accounts(): array
+    {
+        $names = [
+            'superadmin' => 'Superadmin de la plataforma',
+            'admin' => 'Ana Administradora',
+            'directorio' => 'Diego Directorio',
+            'contador' => 'Carmen Contadora',
+            'mantenimiento' => 'Mario Mantenimiento',
+            'guardia' => 'Gabriel Guardia',
+            'propietario' => 'Patricia Propietaria',
+            'inquilino' => 'Iván Inquilino',
+        ];
+
+        $accounts = [];
+
+        foreach ($names as $key => $name) {
+            $accounts[$key] = User::factory()->create([
+                'name' => $name,
+                'email' => "{$key}@demo.test",
+                'password' => self::PASSWORD,
+            ]);
+        }
+
+        $accounts['superadmin']->forceFill(['is_superadmin' => true])->save();
+
+        return $accounts;
+    }
+
+    /**
+     * 8 viviendas: dos pisos por bloque, dos por piso, con alícuotas que suman 100.
+     *
+     * @param  list<string>  $blocks
+     */
+    private function units(Condominium $condominium, array $blocks): void
+    {
+        $this->tenant->run($condominium->id, function () use ($blocks): void {
+            foreach ($blocks as $block) {
+                foreach ([1, 2] as $floor) {
+                    foreach ([1, 2] as $number) {
+                        app(CreateUnit::class)->handle([
+                            'code' => sprintf('%s-%d%02d', $block, $floor, $number),
+                            'block' => $block,
+                            'floor' => (string) $floor,
+                            'type' => 'dwelling',
+                            'aliquot' => '12.5',
+                            'area_m2' => $number === 1 ? '85' : '62.5',
+                            'is_active' => true,
+                        ]);
+                    }
+                }
+            }
+        });
+    }
+
+    private function resident(Condominium $condominium, string $code, User $user, string $relation, bool $primary = false, bool $billing = false): void
+    {
+        $this->tenant->run($condominium->id, fn () => app(AddResident::class)->handle(
+            Unit::query()->where('code', $code)->sole(),
+            ['name' => $user->name, 'email' => $user->email, 'relation' => $relation, 'is_primary' => $primary, 'is_billing_contact' => $billing],
+        ));
+    }
+}
