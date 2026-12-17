@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Tenancy\Actions;
 
 use App\Modules\Tenancy\Models\Plan;
+use App\Shared\Money\Money;
 
 /**
  * D8: el superadmin crea o edita un plan. El precio llega en bolivianos y se guarda en centavos.
@@ -19,18 +20,10 @@ final class SavePlan
         $plan->fill([
             'name' => trim($data['name']),
             'max_units' => $data['max_units'],
-            'monthly_price' => $data['monthly_price'] === null ? null : self::toMinor($data['monthly_price']),
+            'monthly_price' => $data['monthly_price'] === null ? null : Money::toMinor($data['monthly_price']),
             'is_active' => $data['is_active'],
         ])->save();
 
         return $plan;
-    }
-
-    /** "1250.5" → 125050, sin pasar por float. */
-    private static function toMinor(string $amount): int
-    {
-        [$whole, $cents] = array_pad(explode('.', $amount, 2), 2, '');
-
-        return (int) $whole * 100 + (int) str_pad(substr($cents, 0, 2), 2, '0');
     }
 }

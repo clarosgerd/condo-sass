@@ -22,6 +22,7 @@ export type Tenant = {
     unitLabel: string;
     unitLabelPlural: string;
     timezone: string;
+    currency: string;
     permissions: string[];
 } | null;
 

@@ -10,6 +10,7 @@ use App\Shared\Audit\Audited;
 use App\Shared\Tenancy\BelongsToCondominium;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
 
 /**
@@ -49,6 +50,16 @@ class Account extends Model
             'is_system' => 'boolean',
             'is_active' => 'boolean',
         ];
+    }
+
+    /**
+     * E3: versiones de la tarifa, por mes desde el que valen.
+     *
+     * @return HasMany<AccountRate, $this>
+     */
+    public function rates(): HasMany
+    {
+        return $this->hasMany(AccountRate::class);
     }
 
     protected static function newFactory(): AccountFactory

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Modules\Billing\Http\Controllers\AccountController;
 use App\Modules\Billing\Http\Controllers\AccountImportController;
+use App\Modules\Billing\Http\Controllers\AccountRateController;
 use App\Modules\Billing\Models\Account;
 use Illuminate\Support\Facades\Route;
 
@@ -35,4 +36,14 @@ Route::middleware(['auth', 'verified', 'condominium'])->prefix('condominio/cobra
         ->name('accounts.update')->can('update', 'account');
     Route::delete('cuentas/{account}', [AccountController::class, 'destroy'])
         ->name('accounts.destroy')->can('delete', 'account');
+
+    // E3: tarifas por cuenta.
+    Route::get('tarifas', [AccountRateController::class, 'index'])
+        ->name('rates.index')->can('viewAny', Account::class);
+    Route::get('tarifas/{account}', [AccountRateController::class, 'show'])
+        ->name('rates.show')->can('viewRates', 'account');
+    Route::put('tarifas/{account}', [AccountRateController::class, 'update'])
+        ->name('rates.update')->can('manageRates', 'account');
+    Route::delete('tarifas/{account}/{rate}', [AccountRateController::class, 'destroy'])
+        ->name('rates.destroy')->can('manageRates', 'account')->scopeBindings();
 });
