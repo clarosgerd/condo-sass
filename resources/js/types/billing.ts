@@ -132,3 +132,15 @@ export type ChargeLedgerEntry = {
     is_reversal: boolean;
     occurred_at: string;
 };
+
+/** F4: resultado de la carga de consumos por plantilla. Montos en centavos. */
+export type ConsumptionImportResult = {
+    charges: number;
+    total: number;
+    without_consumption: number;
+    rows_failed: number;
+    batch_id: number | null;
+    /** Id del reporte de errores para bajar en Excel; null si no hubo errores. */
+    report: string | null;
+    errors: ImportRowError[];
+};
