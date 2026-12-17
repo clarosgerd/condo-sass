@@ -7,6 +7,7 @@ namespace App\Modules\Billing\Models;
 use App\Models\User;
 use App\Modules\Billing\Enums\LedgerSource;
 use App\Modules\Billing\Enums\PaymentMethod;
+use App\Modules\Billing\Support\ReceiptNumber;
 use App\Shared\Audit\Audited;
 use App\Shared\Tenancy\BelongsToCondominium;
 use Carbon\CarbonImmutable;
@@ -24,6 +25,7 @@ use Illuminate\Support\Carbon;
  *
  * @property int $id
  * @property int $condominium_id
+ * @property int $receipt_number correlativo del recibo en el condominio (G2)
  * @property int $unit_id
  * @property PaymentMethod $method
  * @property int $amount centavos
@@ -41,7 +43,7 @@ class Payment extends Model
 {
     use Audited, BelongsToCondominium;
 
-    protected $fillable = ['unit_id', 'method', 'amount', 'paid_on', 'reference', 'notes', 'receipt_path', 'receipt_name', 'recorded_by'];
+    protected $fillable = ['receipt_number', 'unit_id', 'method', 'amount', 'paid_on', 'reference', 'notes', 'receipt_path', 'receipt_name', 'recorded_by'];
 
     /**
      * @return array<string, string>
@@ -51,6 +53,7 @@ class Payment extends Model
         return [
             'method' => PaymentMethod::class,
             'amount' => 'integer',
+            'receipt_number' => 'integer',
             'paid_on' => 'immutable_date',
         ];
     }
@@ -87,6 +90,12 @@ class Payment extends Model
         return $this->amount - (int) $this->allocations()->sum('amount');
     }
 
+    /** "000123", como va en el recibo. */
+    public function receiptLabel(): string
+    {
+        return ReceiptNumber::format($this->receipt_number);
+    }
+
     public function auditType(): string
     {
         return __('Abono');
@@ -94,6 +103,6 @@ class Payment extends Model
 
     public function auditLabel(): string
     {
-        return __('Abono del :date', ['date' => $this->paid_on->format('d/m/Y')]);
+        return __('Recibo :number', ['number' => $this->receiptLabel()]);
     }
 }

@@ -307,11 +307,13 @@ it('lista los abonos con filtros', function () {
     $as = ($this->as)(CondominiumRole::Accountant);
     $rows = fn (string $query) => $as->get('/condominio/cobranza/abonos?'.$query)->assertOk()->viewData('page')['props']['payments']['data'];
 
-    expect(array_column($rows(''), 'amount'))->toBe([2_000, 1_000, 3_000])
-        ->and(array_column($rows("unit={$this->a102->id}"), 'amount'))->toBe([2_000, 3_000])
+    // G2: de los últimos registrados a los primeros.
+    expect(array_column($rows(''), 'amount'))->toBe([3_000, 2_000, 1_000])
+        ->and(array_column($rows('sort=paid_on&direction=desc'), 'amount'))->toBe([2_000, 1_000, 3_000])
+        ->and(array_column($rows("unit={$this->a102->id}"), 'amount'))->toBe([3_000, 2_000])
         ->and(array_column($rows('method=cash'), 'amount'))->toBe([3_000])
         ->and(array_column($rows('q=boleta'), 'unit'))->toBe(['A-102'])
-        ->and($rows('')[0]['unallocated'])->toBe(2_000);
+        ->and($rows('')[1]['unallocated'])->toBe(2_000);
 });
 
 it('el comprobante se baja con permiso', function () {

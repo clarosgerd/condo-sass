@@ -13,6 +13,7 @@ use App\Modules\Billing\Models\Charge;
 use App\Modules\Billing\Models\LedgerEntry;
 use App\Modules\Billing\Models\Payment;
 use App\Modules\Billing\Models\PaymentAllocation;
+use App\Modules\Billing\Support\PaymentReceipt;
 use App\Modules\Billing\Support\UnitCredit;
 use App\Modules\Tenancy\Actions\DescribeActiveCondominium;
 use App\Modules\Tenancy\Actions\DescribeUnits;
@@ -25,20 +26,24 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\Response as HttpResponse;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
  * G1 (BIL-07): abonos de las viviendas: listado, registro con vista de lo que cubre, detalle con su
- * asignación y comprobante. La autorización va en cada ruta (`can:`).
+ * asignación y comprobante. G2 (BIL-09): el listado va de los últimos registrados y cada abono tiene
+ * su recibo en PDF. La autorización va en cada ruta (`can:`).
  */
 final class PaymentController extends Controller
 {
     public function index(Request $request, DescribeUnits $describe, ListBillableUnits $units): Response
     {
+        // G2: por defecto, los últimos registrados (el número de recibo crece con cada abono).
         $listing = Listing::fromRequest($request, [
+            'receipt_number' => 'receipt_number',
             'paid_on' => 'paid_on',
             'amount' => 'amount',
-        ], defaultSort: 'paid_on', defaultDirection: 'desc');
+        ], defaultSort: 'receipt_number', defaultDirection: 'desc');
         $unitId = $request->integer('unit') ?: null;
         $method = PaymentMethod::tryFrom((string) $request->query('method', ''));
 
@@ -145,6 +150,12 @@ final class PaymentController extends Controller
         ]);
     }
 
+    /** G2: el recibo del abono en PDF, para ver e imprimir. */
+    public function pdf(Payment $payment): HttpResponse
+    {
+        return PaymentReceipt::pdf($payment)->stream('recibo-'.$payment->receiptLabel().'.pdf');
+    }
+
     public function receipt(Payment $payment): StreamedResponse
     {
         abort_if($payment->receipt_path === null, 404);
@@ -156,12 +167,13 @@ final class PaymentController extends Controller
     }
 
     /**
-     * @return array{id: int, method: string, method_label: string, amount: int, allocated: int, unallocated: int, paid_on: string, reference: string|null, has_receipt: bool}
+     * @return array{id: int, receipt_number: string, method: string, method_label: string, amount: int, allocated: int, unallocated: int, paid_on: string, reference: string|null, has_receipt: bool}
      */
     private function present(Payment $payment, int $allocated): array
     {
         return [
             'id' => $payment->id,
+            'receipt_number' => $payment->receiptLabel(),
             'method' => $payment->method->value,
             'method_label' => $payment->method->label(),
             'amount' => $payment->amount,

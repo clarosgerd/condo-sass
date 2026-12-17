@@ -31,6 +31,7 @@ final class BillingServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->loadMigrationsFrom(__DIR__.'/Database/Migrations');
+        $this->loadViewsFrom(__DIR__.'/Resources/views', 'billing');
 
         Gate::policy(Account::class, AccountPolicy::class);
         Gate::policy(ChargeBatch::class, ChargeBatchPolicy::class);

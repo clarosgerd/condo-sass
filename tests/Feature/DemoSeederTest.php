@@ -119,7 +119,9 @@ it('deja una demo completa', function () {
                 ->and($summary->sum(fn (object $row): int => (int) $row->collected))->toBe((int) PaymentAllocation::query()->sum('amount'))
                 ->and($summary->sum(fn (object $row): int => (int) $row->collected))->toBeGreaterThan(0)
                 ->and((int) Payment::query()->sum('amount') - (int) PaymentAllocation::query()->sum('amount'))->toBe(10_000 * Payment::query()->where('method', 'transfer')->count())
-                ->and(Charge::query()->where('status', 'pending')->count())->toBeGreaterThan(0);
+                ->and(Charge::query()->where('status', 'pending')->count())->toBeGreaterThan(0)
+                // G2: los recibos del condominio van de 1 en adelante, sin saltos.
+                ->and(Payment::query()->orderBy('receipt_number')->pluck('receipt_number')->all())->toBe(range(1, Payment::query()->count()));
         });
     }
 

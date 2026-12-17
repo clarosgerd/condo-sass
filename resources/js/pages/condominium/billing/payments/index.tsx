@@ -31,17 +31,23 @@ export default function PaymentsIndex({
 
     const columns: Column<PaymentRow>[] = [
         {
-            key: 'paid_on',
-            label: 'Fecha',
+            key: 'receipt_number',
+            label: 'Recibo',
             sortable: true,
             render: (payment) => (
                 <Link
                     href={show(payment.id)}
-                    className="font-medium hover:underline"
+                    className="font-medium tabular-nums hover:underline"
                 >
-                    {formatDate(payment.paid_on)}
+                    N.º {payment.receipt_number}
                 </Link>
             ),
+        },
+        {
+            key: 'paid_on',
+            label: 'Fecha',
+            sortable: true,
+            render: (payment) => formatDate(payment.paid_on),
         },
         { key: 'unit', label: 'Unidad', render: (payment) => payment.unit },
         {
@@ -105,7 +111,7 @@ export default function PaymentsIndex({
                 <div className="flex items-start justify-between gap-4">
                     <Heading
                         title="Abonos"
-                        description="Lo que pagó cada unidad y qué cargos cubrió. Lo que sobra queda a favor."
+                        description="Los últimos abonos registrados, con su recibo. Lo que sobra de un abono queda a favor de la unidad."
                     />
                     {can.create && (
                         <Button asChild>

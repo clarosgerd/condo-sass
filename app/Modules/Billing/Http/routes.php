@@ -104,4 +104,7 @@ Route::middleware(['auth', 'verified', 'condominium'])->prefix('condominio/cobra
         ->name('payments.show')->can('view', 'payment')->whereNumber('payment');
     Route::get('abonos/{payment}/comprobante', [PaymentController::class, 'receipt'])
         ->name('payments.receipt')->can('view', 'payment')->whereNumber('payment');
+    // G2: recibo en PDF con número correlativo.
+    Route::get('abonos/{payment}/recibo', [PaymentController::class, 'pdf'])
+        ->name('payments.pdf')->can('view', 'payment')->whereNumber('payment');
 });
