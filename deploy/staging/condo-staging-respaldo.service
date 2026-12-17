@@ -1,0 +1,9 @@
+[Unit]
+Description=Respaldo de la base de condo-staging
+After=postgresql.service
+
+[Service]
+Type=oneshot
+User=postgres
+Group=gerd
+ExecStart=/usr/local/lib/condo-staging/respaldar.sh

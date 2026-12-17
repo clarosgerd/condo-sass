@@ -1,0 +1,10 @@
+[Unit]
+Description=Respaldo nocturno de la base de condo-staging
+
+[Timer]
+OnCalendar=*-*-* 03:00
+Persistent=true
+RandomizedDelaySec=10min
+
+[Install]
+WantedBy=timers.target

@@ -13,6 +13,7 @@ Staging corre en la Raspberry del homelab. Sirve para probar la rama `dev` con l
 | Nginx     | `/etc/nginx/sites-available/condo-staging` (copia: [nginx-condo-staging.conf](nginx-condo-staging.conf)), puerto 8080 |
 | Cola      | servicio `condo-staging-queue` (copia: [condo-staging-queue.service](condo-staging-queue.service))                    |
 | Scheduler | `/etc/cron.d/condo-staging` (copia: [cron-condo-staging](cron-condo-staging))                                         |
+| Respaldos | timers `condo-staging-respaldo` y `condo-staging-restauracion`; ver [Respaldos](#respaldos-a9)                        |
 
 ## Cuentas de la demo
 
@@ -76,7 +77,84 @@ Si hay que rehacer staging, estos son los pasos que se siguieron el 2026-12-16:
 - **`config:cache` falla con objetos en `config/`.** Le pasó a Scramble en D6, y ningún test lo detectaba porque los tests no cachean la config. Desde A7 lo cubre `tests/Feature/ConfigCacheTest.php`.
 - **El `npm` de Debian (9.2) no lee el `package-lock.json`.** Por eso Node va aparte, en `/opt`.
 
+## Respaldos (A9)
+
+Hay dos copias de cada respaldo: una en la Raspberry y otra fuera del homelab, en la PC de desarrollo.
+
+| Qué                                                                       | Dónde                                                           | Cuándo                                                        |
+| ------------------------------------------------------------------------- | --------------------------------------------------------------- | ------------------------------------------------------------- |
+| `pg_dump` de `condominios_staging` ([respaldar.sh](respaldar.sh))         | `/var/backups/condo-staging/` en la Pi, 14 días                 | Todas las noches a las 03:00                                  |
+| Prueba de restauración ([probar-restauracion.sh](probar-restauracion.sh)) | Base temporal `condominios_restore_check`, se borra al terminar | Domingos a las 04:00, con un respaldo fresco antes            |
+| Copia fuera del homelab ([traer-respaldos.ps1](traer-respaldos.ps1))      | `%USERPROFILE%\Respaldos\condo-staging\` en la PC, 30 días      | Todos los días a las 10:00, o al prender la PC si se la saltó |
+
+Cada respaldo es un `.dump` en formato custom con su `.sha256`. Antes de darlo por bueno, `respaldar.sh` comprueba que `pg_restore` lo pueda leer. La PC verifica el hash después de copiarlo.
+
+### La prueba de restauración
+
+`probar-restauracion.sh` usa los mismos comandos que una restauración real:
+
+1. verifica el `.sha256`;
+2. crea una base temporal con dueño `condominios_staging`;
+3. restaura el respaldo con `pg_restore --no-owner --no-acl --role=condominios_staging --exit-on-error`;
+4. compara la cantidad de filas de cada tabla con la base original. No compara `sessions`, `cache`, `cache_locks`, `jobs`, `job_batches` ni `failed_jobs`, que cambian solas.
+
+Si algo no coincide, termina con error y el servicio queda en `failed`. Para verla:
+
+```bash
+systemctl status condo-staging-restauracion.service
+journalctl -u condo-staging-restauracion.service -n 20
+```
+
+Para correrla a mano: `sudo systemctl start condo-staging-restauracion.service`.
+
+Primera prueba, el 2026-12-16: `OK: 20 tablas y 200 filas coinciden; 22 migraciones en la copia.` También se comprobó que falla con una copia alterada (una migración de menos) y con un `.sha256` que no coincide.
+
+### Restaurar staging desde un respaldo
+
+Esto reemplaza la base de staging. En la Pi:
+
+```bash
+sudo systemctl stop condo-staging-queue
+cd /var/www/condo-staging && php artisan down
+sudo -u postgres dropdb --force condominios_staging
+sudo -u postgres createdb --owner=condominios_staging condominios_staging
+sudo -u postgres pg_restore --no-owner --no-acl --role=condominios_staging --exit-on-error \
+    --dbname=condominios_staging /var/backups/condo-staging/<archivo>.dump
+php artisan migrate --force
+php artisan up
+sudo systemctl start condo-staging-queue
+```
+
+- `migrate --force` solo hace algo si el respaldo es de antes de la última migración.
+- `btree_gist` vuelve con el respaldo: es una extensión _trusted_ y el dueño de la base la puede crear.
+- Para restaurar desde la copia de la PC, primero se sube el archivo: `scp <archivo>.dump gerd@192.168.0.12:` y se usa esa ruta.
+
+### Instalar los respaldos
+
+En la Pi:
+
+```bash
+sudo install -d -m 755 /usr/local/lib/condo-staging
+sudo install -m 755 deploy/staging/respaldar.sh deploy/staging/probar-restauracion.sh /usr/local/lib/condo-staging/
+sudo install -d -o postgres -g gerd -m 2750 /var/backups/condo-staging
+sudo cp deploy/staging/condo-staging-respaldo.* deploy/staging/condo-staging-restauracion.* /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now condo-staging-respaldo.timer condo-staging-restauracion.timer
+```
+
+Los servicios corren como `postgres`, con grupo `gerd`. Así `gerd` puede leer los respaldos por scp sin ser dueño de nada en PostgreSQL. Los scripts se copian a `/usr/local/lib` para no depender de la rama que tenga el clon.
+
+En la PC, desde PowerShell:
+
+```powershell
+Copy-Item deploy\staging\traer-respaldos.ps1 "$HOME\Respaldos\traer-respaldos-condo-staging.ps1"
+$accion = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument "-NoProfile -NonInteractive -ExecutionPolicy Bypass -File `"$HOME\Respaldos\traer-respaldos-condo-staging.ps1`""
+$ajustes = New-ScheduledTaskSettingsSet -StartWhenAvailable -ExecutionTimeLimit (New-TimeSpan -Minutes 30)
+Register-ScheduledTask -TaskName 'condo-staging traer respaldos' -Action $accion -Trigger (New-ScheduledTaskTrigger -Daily -At '10:00') -Settings $ajustes
+```
+
+Usa la llave `~/.ssh/condo_homelab_ed25519`. El resultado de cada corrida queda en `traer-respaldos.log`, en la carpeta de respaldos.
+
 ## Pendiente
 
 - **HTTPS:** se decide cuando haga falta mostrar staging fuera de la red local, por ejemplo con Cloudflare Tunnel.
-- **Respaldos de la base y prueba de restauración:** es A9.

@@ -1,0 +1,11 @@
+[Unit]
+Description=Prueba de restauración de la base de condo-staging
+After=postgresql.service
+
+[Service]
+Type=oneshot
+User=postgres
+Group=gerd
+# Respaldo fresco y prueba seguidos, para que la comparación no vea cambios del día.
+ExecStart=/usr/local/lib/condo-staging/respaldar.sh
+ExecStart=/usr/local/lib/condo-staging/probar-restauracion.sh
