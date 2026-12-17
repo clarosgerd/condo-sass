@@ -9,6 +9,7 @@ use App\Modules\Billing\Http\Controllers\BankAccountController;
 use App\Modules\Billing\Http\Controllers\ChargeController;
 use App\Modules\Billing\Http\Controllers\ChargeSummaryController;
 use App\Modules\Billing\Http\Controllers\ConsumptionImportController;
+use App\Modules\Billing\Http\Controllers\DebtStatusController;
 use App\Modules\Billing\Http\Controllers\MyPaymentsController;
 use App\Modules\Billing\Http\Controllers\PaymentController;
 use App\Modules\Billing\Http\Controllers\PaymentRequestController;
@@ -16,6 +17,7 @@ use App\Modules\Billing\Http\Controllers\RefundController;
 use App\Modules\Billing\Http\Controllers\UnitChargeController;
 use App\Modules\Billing\Models\Account;
 use App\Modules\Billing\Models\BankAccount;
+use App\Modules\Billing\Models\BillingSettings;
 use App\Modules\Billing\Models\Charge;
 use App\Modules\Billing\Models\ChargeBatch;
 use App\Modules\Billing\Models\Payment;
@@ -99,6 +101,12 @@ Route::middleware(['auth', 'verified', 'condominium'])->prefix('condominio/cobra
         ->name('charges.show')->can('view', 'charge')->whereNumber('charge');
     Route::post('cargos/{charge}/anular', [UnitChargeController::class, 'void'])
         ->name('charges.void')->can('void', 'charge')->whereNumber('charge');
+
+    // H1: estado de deudas por vivienda y la tolerancia de mora.
+    Route::get('abonos/estado-de-deudas', [DebtStatusController::class, 'index'])
+        ->name('debts.index')->can('viewAny', Payment::class);
+    Route::put('abonos/estado-de-deudas/tolerancia', [DebtStatusController::class, 'updateTolerance'])
+        ->name('debts.tolerance')->can('update', BillingSettings::class);
 
     // G3: solicitudes de pago de los residentes y la cuenta bancaria que ven. Antes que abonos/{payment}.
     Route::get('abonos/solicitudes', [PaymentRequestController::class, 'index'])

@@ -8,6 +8,7 @@ use App\Modules\Billing\Listeners\BlockUnitDeletionWithMovements;
 use App\Modules\Billing\Listeners\CreateSystemAccounts;
 use App\Modules\Billing\Models\Account;
 use App\Modules\Billing\Models\BankAccount;
+use App\Modules\Billing\Models\BillingSettings;
 use App\Modules\Billing\Models\Charge;
 use App\Modules\Billing\Models\ChargeBatch;
 use App\Modules\Billing\Models\Payment;
@@ -15,6 +16,7 @@ use App\Modules\Billing\Models\PaymentRequest;
 use App\Modules\Billing\Models\Refund;
 use App\Modules\Billing\Policies\AccountPolicy;
 use App\Modules\Billing\Policies\BankAccountPolicy;
+use App\Modules\Billing\Policies\BillingSettingsPolicy;
 use App\Modules\Billing\Policies\ChargeBatchPolicy;
 use App\Modules\Billing\Policies\ChargePolicy;
 use App\Modules\Billing\Policies\PaymentPolicy;
@@ -46,6 +48,7 @@ final class BillingServiceProvider extends ServiceProvider
         Gate::policy(PaymentRequest::class, PaymentRequestPolicy::class);
         Gate::policy(BankAccount::class, BankAccountPolicy::class);
         Gate::policy(Refund::class, RefundPolicy::class);
+        Gate::policy(BillingSettings::class, BillingSettingsPolicy::class);
 
         Event::listen(CondominiumCreated::class, CreateSystemAccounts::class);
         Event::listen(UnitDeleting::class, BlockUnitDeletionWithMovements::class);
@@ -59,7 +62,7 @@ final class BillingServiceProvider extends ServiceProvider
         $navigation->add(new NavigationItem('billing', __('Cuentas'), 'condominium.billing.accounts.index', 'book-open', order: 10));
         $navigation->add(new NavigationItem('billing', __('Tarifas'), 'condominium.billing.rates.index', 'calculator', order: 20));
         $navigation->add(new NavigationItem('billing', __('Cargos'), 'condominium.billing.charges.summary', 'receipt', order: 30));
-        $navigation->add(new NavigationItem('billing', __('Abonos'), 'condominium.billing.payments.index', 'wallet', order: 40));
+        $navigation->add(new NavigationItem('billing', __('Abonos'), 'condominium.billing.debts.index', 'wallet', order: 40));
         $navigation->add(new NavigationItem('billing', __('Mis pagos'), 'condominium.billing.my-payments.index', 'hand-coins', order: 90));
     }
 }

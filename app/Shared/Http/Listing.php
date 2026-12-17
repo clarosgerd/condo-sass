@@ -117,6 +117,28 @@ final readonly class Listing
     }
 
     /**
+     * Pagina una lista ya armada en memoria (filtrada y ordenada por quien la llama), cuando los datos
+     * vienen de más de un módulo y no hay una sola query.
+     *
+     * @template TItem
+     *
+     * @param  list<TItem>  $items
+     * @return LengthAwarePaginator<int, TItem>
+     */
+    public function paginateItems(array $items, Request $request): LengthAwarePaginator
+    {
+        $page = max(1, $request->integer('page', 1));
+
+        return new LengthAwarePaginator(
+            array_slice($items, ($page - 1) * $this->perPage, $this->perPage),
+            count($items),
+            $this->perPage,
+            $page,
+            ['path' => $request->url(), 'query' => $request->query()],
+        );
+    }
+
+    /**
      * Lo que el frente necesita para dibujar los controles.
      *
      * @return array{q: string, sort: string|null, direction: 'asc'|'desc', per_page: int}
