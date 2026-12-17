@@ -30,6 +30,7 @@ final class ChargeSummaryController extends Controller
         'collected' => 'collected',
         'balance' => 'balance',
         'units_unpaid' => 'units_unpaid',
+        'recovered' => 'recovered',
     ];
 
     public function index(Request $request): Response
@@ -50,7 +51,7 @@ final class ChargeSummaryController extends Controller
         $query->orderBy(self::SORTABLE[$listing->sort ?? 'period'], $listing->direction)
             ->orderBy('accounts.code');
 
-        /** @var LengthAwarePaginator<int, object{period: string, account_id: int, account_code: string, account_name: string, units_up_to_date: int, units_unpaid: int, total: int|string, collected: int|string, balance: int|string}> $page */
+        /** @var LengthAwarePaginator<int, object{period: string, account_id: int, account_code: string, account_name: string, units_up_to_date: int, units_unpaid: int, total: int|string, collected: int|string, balance: int|string, recovered: int|string}> $page */
         $page = $query->paginate($listing->perPage)->withQueryString();
 
         return Inertia::render('condominium/billing/charges/summary', [
@@ -64,6 +65,7 @@ final class ChargeSummaryController extends Controller
                 'total' => (int) $row->total,
                 'collected' => (int) $row->collected,
                 'balance' => (int) $row->balance,
+                'recovered' => (int) $row->recovered,
             ]),
             'filters' => [...$listing->filters(), 'year' => $year, 'month' => $month, 'account' => $accountId],
             'years' => ChargeSummary::years(),
@@ -77,7 +79,7 @@ final class ChargeSummaryController extends Controller
         abort_if($month === null || $month->format('Y-m') !== $period, 404);
 
         $units = ChargeSummary::perUnit(accountId: $account->id)
-            ->where('period', $month->toDateString())
+            ->where('charges.period', $month->toDateString())
             ->get();
         $described = $describe->handle(array_values($units->map(fn (Charge $row): int => $row->unit_id)->all()));
 
@@ -86,6 +88,7 @@ final class ChargeSummaryController extends Controller
             $collected = (int) $row->getAttribute('collected');
 
             return [
+                'recovered' => (int) $row->getAttribute('recovered'),
                 'unit_id' => $row->unit_id,
                 'unit' => $described[$row->unit_id]['code'] ?? '—',
                 'unit_type' => $described[$row->unit_id]['type_label'] ?? null,

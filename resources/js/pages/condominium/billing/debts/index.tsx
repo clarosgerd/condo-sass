@@ -1,4 +1,5 @@
 import { Head, Link, useForm } from '@inertiajs/react';
+import { ChartColumn } from 'lucide-react';
 import type { FormEvent } from 'react';
 import { PaymentsTabs } from '@/components/billing/payments-tabs';
 import type { Column, ListingFilters } from '@/components/data-table';
@@ -15,6 +16,7 @@ import {
     index,
     tolerance as toleranceRoute,
 } from '@/routes/condominium/billing/debts';
+import { indicators } from '@/routes/condominium/billing';
 import { create as registerPayment } from '@/routes/condominium/billing/payments';
 import type { DebtRow, Paginated } from '@/types';
 
@@ -154,10 +156,24 @@ export default function DebtsIndex({
             <Head title="Estado de deudas" />
 
             <div className="space-y-6 p-4">
-                <Heading
-                    title="Abonos"
-                    description={`La deuda de cada unidad al ${formatDate(today)}. Meses en mora: períodos con algo vencido. Con más de ${tolerance} ${tolerance === 1 ? 'mes' : 'meses'} vencidos, la unidad está EN MORA.`}
-                />
+                <div className="flex items-start justify-between gap-4">
+                    <Heading
+                        title="Abonos"
+                        description={`La deuda de cada unidad al ${formatDate(today)}. Meses en mora: períodos con algo vencido. Con más de ${tolerance} ${tolerance === 1 ? 'mes' : 'meses'} vencidos, la unidad está EN MORA.`}
+                    />
+                    <Button variant="outline" asChild>
+                        <Link
+                            href={indicators({
+                                query: {
+                                    account: filters.account ?? undefined,
+                                },
+                            })}
+                        >
+                            <ChartColumn />
+                            Ver indicadores
+                        </Link>
+                    </Button>
+                </div>
 
                 <PaymentsTabs
                     active="debts"

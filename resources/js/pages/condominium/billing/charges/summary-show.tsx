@@ -34,7 +34,7 @@ export default function ChargeSummaryShow({
                 <div className="flex items-start justify-between gap-4">
                     <Heading
                         title={`${account.code} · ${account.name} · ${monthLabel(period)}`}
-                        description={`Por cobrar ${formatMoney(totals.total, currency)}; cobrado ${formatMoney(totals.collected, currency)} (${formatPercent(totals.collected, totals.total)}); saldo ${formatMoney(totals.balance, currency)}.`}
+                        description={`Por cobrar ${formatMoney(totals.total, currency)}; cobrado ${formatMoney(totals.collected, currency)} (${formatPercent(totals.collected, totals.total)}); saldo ${formatMoney(totals.balance, currency)}; recuperación de mora ${formatMoney(totals.recovered, currency)}.`}
                     />
                     <Button variant="outline" asChild>
                         <Link href={summary()}>Volver al resumen</Link>
