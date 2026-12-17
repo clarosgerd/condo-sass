@@ -12,6 +12,7 @@ use App\Modules\Billing\Models\Account;
 use App\Modules\Billing\Models\Charge;
 use App\Modules\Billing\Models\ChargeBatch;
 use App\Modules\Billing\Support\ChargePlan;
+use App\Modules\Billing\Support\IncomeAccountOptions;
 use App\Modules\Tenancy\Actions\DescribeActiveCondominium;
 use App\Modules\Tenancy\Actions\DescribeUnits;
 use App\Modules\Tenancy\Actions\ListBillableUnits;
@@ -57,7 +58,7 @@ final class ChargeController extends Controller
                 'created_at' => $batch->created_at?->toIso8601String(),
             ]),
             'filters' => [...$listing->filters(), 'account' => $accountId],
-            'accounts' => $this->accountOptions(onlyActive: false),
+            'accounts' => IncomeAccountOptions::get(onlyActive: false),
             'can' => ['create' => Gate::allows('create', ChargeBatch::class)],
         ]);
     }
@@ -74,7 +75,7 @@ final class ChargeController extends Controller
         $plan = $account === null ? null : ChargePlan::for($account, $month, $units->handle());
 
         return Inertia::render('condominium/billing/charges/create', [
-            'accounts' => $this->accountOptions(onlyActive: true),
+            'accounts' => IncomeAccountOptions::get(onlyActive: true),
             'account_id' => $account?->id,
             'month' => $month->format('Y-m'),
             'max_month' => $currentMonth->addMonth()->format('Y-m'),
@@ -140,20 +141,6 @@ final class ChargeController extends Controller
             ],
             'charges' => $rows,
         ]);
-    }
-
-    /**
-     * @return list<array{value: int, label: string}>
-     */
-    private function accountOptions(bool $onlyActive): array
-    {
-        return array_values(Account::query()
-            ->where('type', AccountType::Income)
-            ->when($onlyActive, fn ($query) => $query->where('is_active', true))
-            ->orderByDesc('is_system')->orderBy('code')
-            ->get(['id', 'code', 'name'])
-            ->map(fn (Account $account) => ['value' => $account->id, 'label' => $account->code.' · '.$account->name])
-            ->all());
     }
 
     private function monthFrom(Request $request): ?CarbonImmutable

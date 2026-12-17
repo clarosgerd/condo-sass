@@ -1,6 +1,7 @@
 import { Head, Link } from '@inertiajs/react';
 import type { Column, ListingFilters } from '@/components/data-table';
 import { DataTable, useListing } from '@/components/data-table';
+import { ChargesTabs } from '@/components/billing/charges-tabs';
 import Heading from '@/components/heading';
 import { NativeSelect } from '@/components/tenancy/native-select';
 import { Button } from '@/components/ui/button';
@@ -8,6 +9,7 @@ import { useTenant } from '@/hooks/use-tenant';
 import { formatDateTime, formatMoney, formatNumber } from '@/lib/format';
 import { monthLabel } from '@/lib/rates';
 import { create, index } from '@/routes/condominium/billing/charges';
+import individual from '@/routes/condominium/billing/charges/individual';
 import { show } from '@/routes/condominium/billing/charges/batches';
 import type { ChargeBatch, Paginated } from '@/types';
 
@@ -82,11 +84,20 @@ export default function ChargesIndex({
                         description="Cada generación crea los cargos de una cuenta para un período, con la tarifa vigente. Repetirla no duplica."
                     />
                     {can.create && (
-                        <Button asChild>
-                            <Link href={create()}>Generar cargos</Link>
-                        </Button>
+                        <div className="flex gap-2">
+                            <Button variant="outline" asChild>
+                                <Link href={individual.create()}>
+                                    Cargo individual
+                                </Link>
+                            </Button>
+                            <Button asChild>
+                                <Link href={create()}>Generar cargos</Link>
+                            </Button>
+                        </div>
                     )}
                 </div>
+
+                <ChargesTabs active="batches" />
 
                 <DataTable
                     url={url}

@@ -156,7 +156,7 @@ it('la base no deja dos cargos periódicos vigentes de la misma vivienda, cuenta
     expect(fn () => DB::transaction(fn () => DB::table('charges')->insert($row)))->toThrow(QueryException::class, 'charges_periodic_unique');
 
     // Si el anterior está anulado (F3), sí.
-    DB::table('charges')->where('id', $charge->id)->update(['status' => 'void']);
+    DB::table('charges')->where('id', $charge->id)->update(['status' => 'void', 'voided_at' => now(), 'void_reason' => 'Prueba']);
     DB::table('charges')->insert($row);
 
     expect(DB::table('charges')->where('charge_batch_id', $batch->id)->count())->toBe(3);

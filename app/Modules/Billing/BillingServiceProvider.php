@@ -7,9 +7,11 @@ namespace App\Modules\Billing;
 use App\Modules\Billing\Listeners\BlockUnitDeletionWithMovements;
 use App\Modules\Billing\Listeners\CreateSystemAccounts;
 use App\Modules\Billing\Models\Account;
+use App\Modules\Billing\Models\Charge;
 use App\Modules\Billing\Models\ChargeBatch;
 use App\Modules\Billing\Policies\AccountPolicy;
 use App\Modules\Billing\Policies\ChargeBatchPolicy;
+use App\Modules\Billing\Policies\ChargePolicy;
 use App\Modules\Tenancy\Events\CondominiumCreated;
 use App\Modules\Tenancy\Events\UnitDeleting;
 use App\Shared\Navigation\Navigation;
@@ -30,6 +32,7 @@ final class BillingServiceProvider extends ServiceProvider
 
         Gate::policy(Account::class, AccountPolicy::class);
         Gate::policy(ChargeBatch::class, ChargeBatchPolicy::class);
+        Gate::policy(Charge::class, ChargePolicy::class);
 
         Event::listen(CondominiumCreated::class, CreateSystemAccounts::class);
         Event::listen(UnitDeleting::class, BlockUnitDeletionWithMovements::class);
