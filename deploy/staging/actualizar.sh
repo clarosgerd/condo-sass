@@ -28,6 +28,9 @@ composer install --no-interaction --no-progress --prefer-dist --optimize-autoloa
 npm ci --no-audit --no-fund --loglevel=error
 
 echo "==> Build"
+# Antes del build: Wayfinder genera el frente desde las rutas, y con la caché del deploy anterior
+# no ve las rutas nuevas (el build falla buscando sus archivos).
+php artisan optimize:clear
 npm run build
 
 echo "==> Base"
@@ -38,7 +41,6 @@ else
 fi
 
 echo "==> Cachés"
-php artisan optimize:clear
 php artisan config:cache
 php artisan route:cache
 php artisan view:cache

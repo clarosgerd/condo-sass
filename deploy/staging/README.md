@@ -76,6 +76,7 @@ Si hay que rehacer staging, estos son los pasos que se siguieron el 2026-12-16:
 - **Debian 13 manda `HTTP_HOST` sin el puerto.** Su `fastcgi_params` usa `$host` por seguridad. Por eso el sitio agrega `fastcgi_param HTTP_HOST $host:$server_port;`: sin eso, las redirecciones pierden el `:8080`. El puerto sale de Nginx, no del cliente.
 - **`config:cache` falla con objetos en `config/`.** Le pasó a Scramble en D6, y ningún test lo detectaba porque los tests no cachean la config. Desde A7 lo cubre `tests/Feature/ConfigCacheTest.php`.
 - **El `npm` de Debian (9.2) no lee el `package-lock.json`.** Por eso Node va aparte, en `/opt`.
+- **La caché de rutas tiene que limpiarse antes del build.** Wayfinder arma `resources/js/actions` y `resources/js/routes` desde las rutas de Laravel. Con el `route:cache` del deploy anterior no ve las rutas nuevas, y el build falla con "No such file or directory". Pasó en el primer deploy de E1. Por eso `actualizar.sh` corre `optimize:clear` antes de `npm run build`.
 
 ## Respaldos (A9)
 
