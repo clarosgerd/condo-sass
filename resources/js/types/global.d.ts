@@ -1,4 +1,5 @@
 import type { Auth, CondominiumChoice, Tenant } from '@/types/auth';
+import type { AccountImportResult } from '@/types/billing';
 import type { NavSection } from '@/types/navigation';
 import type { ImportResult } from '@/types/tenancy';
 import type { FlashToast } from '@/types/ui';
@@ -17,6 +18,8 @@ declare module '@inertiajs/core' {
             invitationLink?: string;
             /** C5: resultado de la importación de viviendas. */
             importResult?: ImportResult;
+            /** E2: resultado de la carga de cuentas. */
+            accountImportResult?: AccountImportResult;
         };
         sharedPageProps: {
             name: string;

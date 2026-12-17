@@ -95,5 +95,12 @@ export type ImportResult = {
     rows_failed: number;
     /** Id del reporte de errores para bajar en Excel; null si no hubo errores. */
     report: string | null;
-    errors: { row: number; code: string | null; messages: string[] }[];
+    errors: ImportRowError[];
+};
+
+/** Fila que no se importó (C5, E2). */
+export type ImportRowError = {
+    row: number;
+    code: string | null;
+    messages: string[];
 };

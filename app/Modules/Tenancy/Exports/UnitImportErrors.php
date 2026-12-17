@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Tenancy\Exports;
 
 use App\Modules\Tenancy\Support\UnitImportColumns;
+use App\Shared\Import\DataSheet;
 use Maatwebsite\Excel\Concerns\Export;
 use Maatwebsite\Excel\Concerns\WithMultipleSheets;
 
@@ -21,11 +22,7 @@ final class UnitImportErrors implements Export, WithMultipleSheets
 
     public function sheets(): array
     {
-        $rows = array_map(fn (array $error) => [
-            $error['row'],
-            ...array_map(fn (string $key) => $error['values'][$key] ?? null, array_keys(UnitImportColumns::COLUMNS)),
-            implode(' ', $error['messages']),
-        ], $this->errors);
+        $rows = DataSheet::errorRows(UnitImportColumns::COLUMNS, $this->errors);
 
         return [new UnitImportDataSheet($rows, [__('Fila')], [__('Errores')], __('Errores'))];
     }

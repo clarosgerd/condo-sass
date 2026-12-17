@@ -25,6 +25,12 @@ final class AccountPolicy extends TenantPolicy
         return $this->allows($user, Permission::BillingManage);
     }
 
+    /** E2: carga por plantilla; crea y cambia cuentas. */
+    public function import(User $user): bool
+    {
+        return $this->allows($user, Permission::BillingManage);
+    }
+
     public function update(User $user, Account $account): bool
     {
         return $this->allows($user, Permission::BillingManage, $account);

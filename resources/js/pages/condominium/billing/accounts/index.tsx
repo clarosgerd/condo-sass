@@ -1,4 +1,5 @@
 import { Head, Link } from '@inertiajs/react';
+import AccountImportController from '@/actions/App/Modules/Billing/Http/Controllers/AccountImportController';
 import type { Column, ListingFilters } from '@/components/data-table';
 import { DataTable, useListing } from '@/components/data-table';
 import Heading from '@/components/heading';
@@ -19,7 +20,7 @@ export default function AccountsIndex({
     accounts: Paginated<Row>;
     filters: ListingFilters & { type: string | null };
     types: Option[];
-    can: { create: boolean };
+    can: { create: boolean; import: boolean };
 }) {
     const url = index().url;
     const apply = useListing(url, filters);
@@ -82,11 +83,20 @@ export default function AccountsIndex({
                         title="Cuentas"
                         description="Clasifican tarifas, cargos y abonos. Las del sistema no se borran."
                     />
-                    {can.create && (
-                        <Button asChild>
-                            <Link href={create()}>Nueva cuenta</Link>
-                        </Button>
-                    )}
+                    <div className="flex gap-2">
+                        {can.import && (
+                            <Button variant="outline" asChild>
+                                <Link href={AccountImportController.show()}>
+                                    Importar
+                                </Link>
+                            </Button>
+                        )}
+                        {can.create && (
+                            <Button asChild>
+                                <Link href={create()}>Nueva cuenta</Link>
+                            </Button>
+                        )}
+                    </div>
                 </div>
 
                 <DataTable

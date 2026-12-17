@@ -47,7 +47,7 @@ final class AccountController extends Controller
             ]),
             'filters' => [...$listing->filters(), 'type' => $type?->value],
             'types' => self::types(),
-            'can' => ['create' => Gate::allows('create', Account::class)],
+            'can' => ['create' => Gate::allows('create', Account::class), 'import' => Gate::allows('import', Account::class)],
         ]);
     }
 
