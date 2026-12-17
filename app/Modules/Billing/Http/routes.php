@@ -8,10 +8,12 @@ use App\Modules\Billing\Http\Controllers\AccountRateController;
 use App\Modules\Billing\Http\Controllers\ChargeController;
 use App\Modules\Billing\Http\Controllers\ChargeSummaryController;
 use App\Modules\Billing\Http\Controllers\ConsumptionImportController;
+use App\Modules\Billing\Http\Controllers\PaymentController;
 use App\Modules\Billing\Http\Controllers\UnitChargeController;
 use App\Modules\Billing\Models\Account;
 use App\Modules\Billing\Models\Charge;
 use App\Modules\Billing\Models\ChargeBatch;
+use App\Modules\Billing\Models\Payment;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -90,4 +92,16 @@ Route::middleware(['auth', 'verified', 'condominium'])->prefix('condominio/cobra
         ->name('charges.show')->can('view', 'charge')->whereNumber('charge');
     Route::post('cargos/{charge}/anular', [UnitChargeController::class, 'void'])
         ->name('charges.void')->can('void', 'charge')->whereNumber('charge');
+
+    // G1: abonos con su asignación a cargos y comprobante.
+    Route::get('abonos', [PaymentController::class, 'index'])
+        ->name('payments.index')->can('viewAny', Payment::class);
+    Route::get('abonos/registrar', [PaymentController::class, 'create'])
+        ->name('payments.create')->can('create', Payment::class);
+    Route::post('abonos', [PaymentController::class, 'store'])
+        ->name('payments.store')->can('create', Payment::class);
+    Route::get('abonos/{payment}', [PaymentController::class, 'show'])
+        ->name('payments.show')->can('view', 'payment')->whereNumber('payment');
+    Route::get('abonos/{payment}/comprobante', [PaymentController::class, 'receipt'])
+        ->name('payments.receipt')->can('view', 'payment')->whereNumber('payment');
 });

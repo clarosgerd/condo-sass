@@ -25,6 +25,7 @@ final class CreateCharge
     public function __construct(
         private readonly ListBillableUnits $units,
         private readonly PostLedgerEntry $ledger,
+        private readonly ApplyUnitCredit $credit,
     ) {}
 
     /**
@@ -57,8 +58,10 @@ final class CreateCharge
             ]);
 
             $this->ledger->handle($data['unit_id'], $account, LedgerDirection::Debit, $data['amount'], LedgerSource::Charge, $charge->id, description: $data['concept']);
+            // G1: lo que la vivienda tenía a favor cubre el cargo nuevo.
+            $this->credit->handle($data['unit_id']);
 
-            return $charge;
+            return $charge->refresh();
         });
     }
 }

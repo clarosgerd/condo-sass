@@ -120,6 +120,16 @@ export type ChargeDetail = ChargeListRow & {
     voided_at: string | null;
     voided_by: string | null;
     void_reason: string | null;
+    paid_amount: number;
+};
+
+/** G1: un abono que cubrió (parte de) un cargo. */
+export type ChargePayment = {
+    id: number;
+    payment_id: number;
+    paid_on: string;
+    method_label: string;
+    amount: number;
 };
 
 /** F3: asiento del libro de un cargo (el débito y, si se anuló, su contra-asiento). */
@@ -177,4 +187,60 @@ export type ChargeSummaryUnit = {
     collected: number;
     balance: number;
     up_to_date: boolean;
+};
+
+/** G1: un abono en el listado. */
+export type PaymentRow = {
+    id: number;
+    unit: string;
+    method: 'cash' | 'transfer' | 'deposit';
+    method_label: string;
+    amount: number;
+    allocated: number;
+    unallocated: number;
+    paid_on: string;
+    reference: string | null;
+    has_receipt: boolean;
+};
+
+/** G1: detalle de un abono. */
+export type PaymentDetail = PaymentRow & {
+    unit_type: string | null;
+    notes: string | null;
+    receipt_name: string | null;
+    recorded_by: string | null;
+    created_at: string | null;
+};
+
+/** G1: qué parte de un abono cubrió un cargo. */
+export type PaymentAllocationRow = {
+    id: number;
+    charge_id: number;
+    account: string;
+    concept: string;
+    period: string;
+    amount: number;
+    charge_status: 'pending' | 'partial' | 'paid' | 'void';
+    charge_status_label: string;
+};
+
+/** G1: cargo abierto de una vivienda, en el orden en que lo cubre un abono. */
+export type OpenCharge = {
+    id: number;
+    account: string;
+    concept: string;
+    period: string;
+    due_date: string;
+    balance: number;
+};
+
+/** G1: asiento de un abono en el libro. */
+export type PaymentLedgerEntry = {
+    id: number;
+    account: string;
+    direction: 'debit' | 'credit';
+    direction_label: string;
+    amount: number;
+    description: string | null;
+    occurred_at: string;
 };

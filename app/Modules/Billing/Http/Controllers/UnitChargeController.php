@@ -13,6 +13,7 @@ use App\Modules\Billing\Http\Requests\VoidChargeRequest;
 use App\Modules\Billing\Models\Account;
 use App\Modules\Billing\Models\Charge;
 use App\Modules\Billing\Models\LedgerEntry;
+use App\Modules\Billing\Models\PaymentAllocation;
 use App\Modules\Billing\Support\IncomeAccountOptions;
 use App\Modules\Tenancy\Actions\DescribeActiveCondominium;
 use App\Modules\Tenancy\Actions\DescribeUnits;
@@ -102,7 +103,17 @@ final class UnitChargeController extends Controller
                 'voided_at' => $charge->voided_at?->toIso8601String(),
                 'voided_by' => $charge->voider?->name,
                 'void_reason' => $charge->void_reason,
+                'paid_amount' => $charge->paid_amount,
             ],
+            // G1: los abonos que lo cubrieron.
+            'payments' => PaymentAllocation::query()->where('charge_id', $charge->id)->with('payment')->orderBy('id')->get()
+                ->map(fn (PaymentAllocation $allocation) => [
+                    'id' => $allocation->id,
+                    'payment_id' => $allocation->payment_id,
+                    'paid_on' => $allocation->payment->paid_on->toDateString(),
+                    'method_label' => $allocation->payment->method->label(),
+                    'amount' => $allocation->amount,
+                ]),
             'entries' => $charge->ledgerEntries()->orderBy('id')->get()->map(fn (LedgerEntry $entry) => [
                 'id' => $entry->id,
                 'direction' => $entry->direction->value,

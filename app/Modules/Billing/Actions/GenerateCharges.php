@@ -33,6 +33,7 @@ final class GenerateCharges
         private readonly ListBillableUnits $units,
         private readonly DescribeActiveCondominium $condominium,
         private readonly PostLedgerEntry $ledger,
+        private readonly ApplyUnitCredit $credit,
     ) {}
 
     public function handle(Account $account, CarbonImmutable $period, ?int $generatedBy = null): ChargeBatch
@@ -91,6 +92,11 @@ final class GenerateCharges
                 ]);
 
                 $this->ledger->handle($unit['id'], $account, LedgerDirection::Debit, $unit['amount'], LedgerSource::Charge, $charge->id, $occurredAt, $plan->concept());
+            }
+
+            // G1: lo que cada vivienda tenía a favor cubre su cargo nuevo.
+            foreach ($toCreate as $unit) {
+                $this->credit->handle($unit['id']);
             }
 
             return $batch;

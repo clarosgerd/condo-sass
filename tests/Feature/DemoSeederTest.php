@@ -8,6 +8,8 @@ use App\Modules\Billing\Models\AccountRate;
 use App\Modules\Billing\Models\Charge;
 use App\Modules\Billing\Models\ChargeBatch;
 use App\Modules\Billing\Models\LedgerEntry;
+use App\Modules\Billing\Models\Payment;
+use App\Modules\Billing\Models\PaymentAllocation;
 use App\Modules\Billing\Support\ChargeSummary;
 use App\Modules\Tenancy\Database\Seeders\TenancyDemoSeeder;
 use App\Modules\Tenancy\Enums\UnitType;
@@ -104,13 +106,20 @@ it('deja una demo completa', function () {
             expect(ChargeBatch::query()->orderBy('period')->get()->map(fn (ChargeBatch $batch) => $batch->period->format('Y-m').' '.$batch->account->code)->all())
                 ->toEqualCanonicalizing(['2026-10 EXPEN', '2026-10 EXTRA', '2026-11 EXPEN', '2026-11 EXTRA', '2026-12 EXPEN', '2026-12 EXTRA'])
                 ->and(Charge::query()->count())->toBeGreaterThan(0)
-                ->and(LedgerEntry::query()->count())->toBe(Charge::query()->count());
+                ->and(LedgerEntry::query()->where('source_type', 'charge')->count())->toBe(Charge::query()->count());
 
             // F5: el resumen por período y cuenta cuadra con los cargos de la demo.
             $summary = ChargeSummary::query()->get();
             expect($summary)->toHaveCount(6)
                 ->and($summary->sum(fn (object $row): int => (int) $row->total))->toBe((int) Charge::query()->where('status', '!=', 'void')->sum('amount'))
                 ->and($summary->sum(fn (object $row): int => (int) $row->balance))->toBe((int) Charge::query()->where('status', '!=', 'void')->sum(DB::raw('amount - paid_amount')));
+
+            // G1: hay abonos; lo cobrado del resumen es lo asignado, y lo que sobra queda a favor.
+            expect(Payment::query()->count())->toBeGreaterThan(0)
+                ->and($summary->sum(fn (object $row): int => (int) $row->collected))->toBe((int) PaymentAllocation::query()->sum('amount'))
+                ->and($summary->sum(fn (object $row): int => (int) $row->collected))->toBeGreaterThan(0)
+                ->and((int) Payment::query()->sum('amount') - (int) PaymentAllocation::query()->sum('amount'))->toBe(10_000 * Payment::query()->where('method', 'transfer')->count())
+                ->and(Charge::query()->where('status', 'pending')->count())->toBeGreaterThan(0);
         });
     }
 
@@ -125,6 +134,7 @@ it('deja una demo completa', function () {
 
     // Correrlo de nuevo no duplica nada.
     $before = User::query()->count();
+    $payments = Payment::query()->withoutGlobalScopes()->count();
 
     $this->seed(DatabaseSeeder::class);
 
@@ -132,7 +142,8 @@ it('deja una demo completa', function () {
         ->and(Organization::query()->count())->toBe(1)
         ->and(Account::query()->withoutGlobalScopes()->count())->toBe(6)
         ->and(AccountRate::query()->withoutGlobalScopes()->count())->toBe(6)
-        ->and(ChargeBatch::query()->withoutGlobalScopes()->count())->toBe(12);
+        ->and(ChargeBatch::query()->withoutGlobalScopes()->count())->toBe(12)
+        ->and(Payment::query()->withoutGlobalScopes()->count())->toBe($payments);
 });
 
 it('no corre en producción', function () {

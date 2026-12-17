@@ -17,15 +17,18 @@ import {
     voidMethod,
 } from '@/routes/condominium/billing/charges';
 import { show as batchShow } from '@/routes/condominium/billing/charges/batches';
-import type { ChargeDetail, ChargeLedgerEntry } from '@/types';
+import { show as paymentShow } from '@/routes/condominium/billing/payments';
+import type { ChargeDetail, ChargeLedgerEntry, ChargePayment } from '@/types';
 
 export default function ChargeShow({
     charge,
     entries,
+    payments,
     can,
 }: {
     charge: ChargeDetail;
     entries: ChargeLedgerEntry[];
+    payments: ChargePayment[];
     can: { void: boolean };
 }) {
     const { tenant } = useTenant();
@@ -59,11 +62,28 @@ export default function ChargeShow({
                     </Alert>
                 )}
 
-                <dl className="grid gap-4 text-sm sm:grid-cols-4">
+                <dl className="grid gap-4 text-sm sm:grid-cols-5">
                     <div>
                         <dt className="text-muted-foreground">Monto</dt>
                         <dd className="font-medium">
                             {formatMoney(charge.amount, currency)}
+                        </dd>
+                    </div>
+                    <div>
+                        <dt className="text-muted-foreground">Cobrado</dt>
+                        <dd className="font-medium">
+                            {formatMoney(charge.paid_amount, currency)}
+                            {charge.status !== 'void' &&
+                                charge.paid_amount < charge.amount && (
+                                    <span className="font-normal text-muted-foreground">
+                                        {' '}
+                                        · falta{' '}
+                                        {formatMoney(
+                                            charge.amount - charge.paid_amount,
+                                            currency,
+                                        )}
+                                    </span>
+                                )}
                         </dd>
                     </div>
                     <div>
@@ -92,6 +112,31 @@ export default function ChargeShow({
                         </dd>
                     </div>
                 </dl>
+
+                {payments.length > 0 && (
+                    <section className="space-y-3">
+                        <Heading variant="small" title="Abonos que lo cubren" />
+                        <ul className="divide-y rounded-lg border text-sm">
+                            {payments.map((payment) => (
+                                <li
+                                    key={payment.id}
+                                    className="flex justify-between px-4 py-2"
+                                >
+                                    <Link
+                                        href={paymentShow(payment.payment_id)}
+                                        className="hover:underline"
+                                    >
+                                        {payment.method_label} del{' '}
+                                        {formatDate(payment.paid_on)}
+                                    </Link>
+                                    <span>
+                                        {formatMoney(payment.amount, currency)}
+                                    </span>
+                                </li>
+                            ))}
+                        </ul>
+                    </section>
+                )}
 
                 <section className="space-y-3">
                     <Heading
