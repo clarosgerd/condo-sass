@@ -39,6 +39,16 @@ El script hace, en orden:
 
 Corta en el primer error y muestra la salida de cada paso.
 
+Un comando de `artisan` corrido a mano que escriba en `storage` (por ejemplo, un seeder que guarda
+comprobantes) va con `umask 002`, así las carpetas nuevas quedan para el grupo `www-data`:
+
+```sh
+cd /var/www/condo-staging && umask 002 && php artisan db:seed --class="…" --force
+```
+
+Los archivos privados ya quedan en 0660 por la configuración del disco `local`; las carpetas
+dependen de la umask.
+
 Para vaciar la base y volver a cargar la demo, agregá `--demo`. **Esto borra todos los datos de staging.**
 
 ## Instalar desde cero
