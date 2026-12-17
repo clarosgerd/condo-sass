@@ -9,7 +9,7 @@ import { Input } from '@/components/ui/input';
 import { useTenant } from '@/hooks/use-tenant';
 import { formatMoney } from '@/lib/format';
 import { monthLabel } from '@/lib/rates';
-import { consumption, index } from '@/routes/condominium/billing/charges';
+import { consumption, summary } from '@/routes/condominium/billing/charges';
 import { show as batchShow } from '@/routes/condominium/billing/charges/batches';
 import {
     errors as errorsReport,
@@ -227,7 +227,7 @@ export default function ChargesConsumption({
 
 ChargesConsumption.layout = {
     breadcrumbs: [
-        { title: 'Cargos', href: index() },
+        { title: 'Cargos', href: summary() },
         { title: 'Cargar consumos', href: consumption() },
     ],
 };

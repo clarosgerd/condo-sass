@@ -32,6 +32,7 @@ use Illuminate\Support\Carbon;
  * @property int $amount centavos
  * @property CarbonImmutable $due_date
  * @property ChargeStatus $status
+ * @property int $paid_amount centavos cobrados (F5; lo mueven los abonos de G1)
  * @property CarbonImmutable|null $voided_at F3
  * @property int|null $voided_by
  * @property string|null $void_reason
@@ -48,7 +49,7 @@ class Charge extends Model
     protected $fillable = ['charge_batch_id', 'unit_id', 'account_id', 'period', 'concept', 'amount', 'due_date', 'status', 'voided_at', 'voided_by', 'void_reason'];
 
     /** @var array<string, mixed> */
-    protected $attributes = ['status' => 'pending'];
+    protected $attributes = ['status' => 'pending', 'paid_amount' => 0];
 
     /**
      * @return array<string, string>
@@ -58,6 +59,7 @@ class Charge extends Model
         return [
             'period' => 'immutable_date',
             'amount' => 'integer',
+            'paid_amount' => 'integer',
             'due_date' => 'immutable_date',
             'status' => ChargeStatus::class,
             'voided_at' => 'immutable_datetime',
@@ -96,6 +98,12 @@ class Charge extends Model
     public function ledgerEntries(): HasMany
     {
         return $this->hasMany(LedgerEntry::class, 'source_id')->where('source_type', LedgerSource::Charge);
+    }
+
+    /** Lo que falta cobrar del cargo, en centavos. */
+    public function balance(): int
+    {
+        return $this->amount - $this->paid_amount;
     }
 
     public function isIndividual(): bool

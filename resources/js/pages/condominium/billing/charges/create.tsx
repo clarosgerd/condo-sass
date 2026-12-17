@@ -10,7 +10,7 @@ import { Input } from '@/components/ui/input';
 import { useTenant } from '@/hooks/use-tenant';
 import { formatDate, formatMoney, formatNumber } from '@/lib/format';
 import { monthLabel } from '@/lib/rates';
-import { create, index, store } from '@/routes/condominium/billing/charges';
+import { create, store, summary } from '@/routes/condominium/billing/charges';
 import type { ChargePlanStatus, ChargePreview } from '@/types';
 
 type Props = {
@@ -283,7 +283,7 @@ function Preview({
 
 ChargesCreate.layout = {
     breadcrumbs: [
-        { title: 'Cargos', href: index() },
+        { title: 'Cargos', href: summary() },
         { title: 'Generar', href: create() },
     ],
 };

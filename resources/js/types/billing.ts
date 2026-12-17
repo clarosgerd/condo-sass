@@ -144,3 +144,37 @@ export type ConsumptionImportResult = {
     report: string | null;
     errors: ImportRowError[];
 };
+
+/** F5: una fila del resumen de cargos por período y cuenta. */
+export type ChargeSummaryRow = {
+    key: string;
+    period: string;
+    account_id: number;
+    account: string;
+    units_up_to_date: number;
+    units_unpaid: number;
+    total: number;
+    collected: number;
+    balance: number;
+};
+
+/** F5: totales de un período y cuenta. */
+export type ChargeSummaryTotals = {
+    units_up_to_date: number;
+    units_unpaid: number;
+    total: number;
+    collected: number;
+    balance: number;
+};
+
+/** F5: lo de una vivienda en un período y cuenta. */
+export type ChargeSummaryUnit = {
+    unit_id: number;
+    unit: string;
+    unit_type: string | null;
+    charges_count: number;
+    total: number;
+    collected: number;
+    balance: number;
+    up_to_date: boolean;
+};

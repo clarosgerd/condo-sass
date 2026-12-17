@@ -45,6 +45,6 @@ final class BillingServiceProvider extends ServiceProvider
         $navigation->section('billing', __('Cobranza'), order: 20);
         $navigation->add(new NavigationItem('billing', __('Cuentas'), 'condominium.billing.accounts.index', 'book-open', order: 10));
         $navigation->add(new NavigationItem('billing', __('Tarifas'), 'condominium.billing.rates.index', 'calculator', order: 20));
-        $navigation->add(new NavigationItem('billing', __('Cargos'), 'condominium.billing.charges.index', 'receipt', order: 30));
+        $navigation->add(new NavigationItem('billing', __('Cargos'), 'condominium.billing.charges.summary', 'receipt', order: 30));
     }
 }

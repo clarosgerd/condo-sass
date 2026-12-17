@@ -106,3 +106,8 @@ export function formatMoney(
         )
         .join('');
 }
+
+/** Qué parte de un total es un monto, con un decimal: 45,6 %. Un total de 0 da 0 %. */
+export function formatPercent(part: number, whole: number): string {
+    return `${formatNumber(whole > 0 ? (part / whole) * 100 : 0, 1)} %`;
+}

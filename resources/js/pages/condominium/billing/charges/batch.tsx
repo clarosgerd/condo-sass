@@ -9,6 +9,7 @@ import { monthLabel } from '@/lib/rates';
 import {
     index,
     show as chargeShow,
+    summary,
 } from '@/routes/condominium/billing/charges';
 import { show } from '@/routes/condominium/billing/charges/batches';
 import type { ChargeBatch, ChargeRow } from '@/types';
@@ -100,7 +101,7 @@ export default function ChargeBatchShow({
 
 ChargeBatchShow.layout = (props: { batch: ChargeBatch }) => ({
     breadcrumbs: [
-        { title: 'Cargos', href: index() },
+        { title: 'Cargos', href: summary() },
         {
             title: `${props.batch.account.code} ${monthLabel(props.batch.period)}`,
             href: show(props.batch.id),

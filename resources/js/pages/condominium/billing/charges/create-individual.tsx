@@ -5,7 +5,7 @@ import { Field } from '@/components/tenancy/field';
 import { NativeSelect } from '@/components/tenancy/native-select';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { index } from '@/routes/condominium/billing/charges';
+import { summary } from '@/routes/condominium/billing/charges';
 import individual from '@/routes/condominium/billing/charges/individual';
 
 type NumberOption = { value: number; label: string };
@@ -164,7 +164,7 @@ export default function ChargesCreateIndividual({
 
 ChargesCreateIndividual.layout = {
     breadcrumbs: [
-        { title: 'Cargos', href: index() },
+        { title: 'Cargos', href: summary() },
         { title: 'Cargo individual', href: individual.create() },
     ],
 };

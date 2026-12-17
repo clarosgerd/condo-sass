@@ -1,10 +1,15 @@
 import { Link } from '@inertiajs/react';
-import { index, list } from '@/routes/condominium/billing/charges';
+import { index, list, summary } from '@/routes/condominium/billing/charges';
 import { cn } from '@/lib/utils';
 
-/** F3: pestañas de Cargos: las generaciones por período y todos los cargos por unidad. */
-export function ChargesTabs({ active }: { active: 'batches' | 'charges' }) {
+/** Pestañas de Cargos: el resumen por período y cuenta (F5), las generaciones (F2) y todos los cargos (F3). */
+export function ChargesTabs({
+    active,
+}: {
+    active: 'summary' | 'batches' | 'charges';
+}) {
     const tabs = [
+        { key: 'summary', label: 'Resumen', href: summary() },
         { key: 'batches', label: 'Generaciones', href: index() },
         { key: 'charges', label: 'Todos los cargos', href: list() },
     ] as const;
