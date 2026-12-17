@@ -10,6 +10,7 @@ use App\Modules\Billing\Http\Controllers\ChargeController;
 use App\Modules\Billing\Http\Controllers\ChargeSummaryController;
 use App\Modules\Billing\Http\Controllers\ConsumptionImportController;
 use App\Modules\Billing\Http\Controllers\DebtStatusController;
+use App\Modules\Billing\Http\Controllers\LateFeeRuleController;
 use App\Modules\Billing\Http\Controllers\MyPaymentsController;
 use App\Modules\Billing\Http\Controllers\PaymentController;
 use App\Modules\Billing\Http\Controllers\PaymentRequestController;
@@ -20,6 +21,7 @@ use App\Modules\Billing\Models\BankAccount;
 use App\Modules\Billing\Models\BillingSettings;
 use App\Modules\Billing\Models\Charge;
 use App\Modules\Billing\Models\ChargeBatch;
+use App\Modules\Billing\Models\LateFeeRule;
 use App\Modules\Billing\Models\Payment;
 use App\Modules\Billing\Models\PaymentRequest;
 use App\Modules\Billing\Models\Refund;
@@ -51,6 +53,9 @@ Route::middleware(['auth', 'verified', 'condominium'])->prefix('condominio/cobra
         ->name('accounts.edit')->can('update', 'account');
     Route::put('cuentas/{account}', [AccountController::class, 'update'])
         ->name('accounts.update')->can('update', 'account');
+    // H2: regla de mora de la cuenta.
+    Route::put('cuentas/{account}/mora', [LateFeeRuleController::class, 'update'])
+        ->name('accounts.late-fee')->can('update', LateFeeRule::class);
     Route::delete('cuentas/{account}', [AccountController::class, 'destroy'])
         ->name('accounts.destroy')->can('delete', 'account');
 

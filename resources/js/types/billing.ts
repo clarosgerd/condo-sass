@@ -330,3 +330,12 @@ export type DebtRow = {
     oldest_period: string | null;
     in_arrears: boolean;
 };
+
+/** H2: regla de mora de una cuenta, como se edita. value: "50.00" (Bs.) o "2.50" (%). */
+export type LateFeeRuleForm = {
+    fee_account_id: number;
+    grace_days: number;
+    type: 'fixed' | 'percent';
+    value: string;
+    is_active: boolean;
+};

@@ -10,3 +10,6 @@ Artisan::command('inspire', function () {
 
 // D5: borra las sesiones de la app vencidas hace más de un día; sus tokens push caen en cascada.
 Schedule::command('sanctum:prune-expired --hours=24')->daily();
+
+// H2: multas por mora y recordatorios de cada condominio, a primera hora (idempotente).
+Schedule::command('cobranza:aplicar-mora')->dailyAt('06:00')->timezone('America/La_Paz')->withoutOverlapping();
