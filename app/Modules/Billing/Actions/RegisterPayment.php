@@ -6,6 +6,7 @@ namespace App\Modules\Billing\Actions;
 
 use App\Modules\Billing\Enums\PaymentMethod;
 use App\Modules\Billing\Models\Payment;
+use App\Modules\Billing\Support\ReceiptNumber;
 use App\Modules\Tenancy\Actions\ListBillableUnits;
 use App\Shared\Tenancy\TenantContext;
 use Carbon\CarbonImmutable;
@@ -20,6 +21,7 @@ use Throwable;
 /**
  * G1 (BIL-07): registra el abono de una vivienda (efectivo, transferencia o depósito), con su
  * comprobante si lo hay, y lo asigna a los cargos abiertos más antiguos. Lo que sobra queda a favor.
+ * Cada abono lleva su número de recibo (G2).
  *
  * El comprobante va al disco privado: se baja solo con permiso. Llega como archivo común (no como
  * subida HTTP), así la acción sirve igual para la web y la API.
@@ -54,6 +56,8 @@ final class RegisterPayment
         try {
             return DB::transaction(function () use ($data, $recordedBy, $name, $path): Payment {
                 $payment = Payment::query()->create([
+                    // G2: correlativo por condominio, sin repetir ni saltar.
+                    'receipt_number' => ReceiptNumber::next($this->tenant->idOrFail()),
                     'unit_id' => $data['unit_id'],
                     'method' => $data['method'],
                     'amount' => $data['amount'],

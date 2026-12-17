@@ -192,6 +192,8 @@ export type ChargeSummaryUnit = {
 /** G1: un abono en el listado. */
 export type PaymentRow = {
     id: number;
+    /** G2: número de recibo, "000123". */
+    receipt_number: string;
     unit: string;
     method: 'cash' | 'transfer' | 'deposit';
     method_label: string;

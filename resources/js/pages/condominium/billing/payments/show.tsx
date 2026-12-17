@@ -7,7 +7,12 @@ import { useTenant } from '@/hooks/use-tenant';
 import { formatDate, formatDateTime, formatMoney } from '@/lib/format';
 import { monthLabel } from '@/lib/rates';
 import { show as chargeShow } from '@/routes/condominium/billing/charges';
-import { index, receipt, show } from '@/routes/condominium/billing/payments';
+import {
+    index,
+    pdf,
+    receipt,
+    show,
+} from '@/routes/condominium/billing/payments';
 import type {
     PaymentAllocationRow,
     PaymentDetail,
@@ -34,10 +39,21 @@ export default function PaymentShow({
             <Head title={`Abono ${payment.unit}`} />
 
             <div className="max-w-4xl space-y-6 p-4">
-                <Heading
-                    title={`${payment.unit} · ${formatMoney(payment.amount, currency)}`}
-                    description={`${payment.method_label} del ${formatDate(payment.paid_on)}${payment.reference ? ` · Ref. ${payment.reference}` : ''}`}
-                />
+                <div className="flex items-start justify-between gap-4">
+                    <Heading
+                        title={`Recibo N.º ${payment.receipt_number} · ${payment.unit} · ${formatMoney(payment.amount, currency)}`}
+                        description={`${payment.method_label} del ${formatDate(payment.paid_on)}${payment.reference ? ` · Ref. ${payment.reference}` : ''}`}
+                    />
+                    <Button asChild>
+                        <a
+                            href={pdf(payment.id).url}
+                            target="_blank"
+                            rel="noopener"
+                        >
+                            Recibo PDF
+                        </a>
+                    </Button>
+                </div>
 
                 <dl className="grid gap-4 text-sm sm:grid-cols-4">
                     <div>
@@ -235,7 +251,7 @@ PaymentShow.layout = (props: { payment: PaymentDetail }) => ({
     breadcrumbs: [
         { title: 'Abonos', href: index() },
         {
-            title: `${props.payment.unit} ${formatDate(props.payment.paid_on)}`,
+            title: `Recibo ${props.payment.receipt_number}`,
             href: show(props.payment.id),
         },
     ],

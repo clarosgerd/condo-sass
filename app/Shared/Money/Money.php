@@ -20,6 +20,20 @@ final class Money
         return (int) $whole * 100 + (int) str_pad(substr($cents, 0, 2), 2, '0');
     }
 
+    /**
+     * 836000 → "Bs. 8.360,00": como lo muestra el frente (lib/format.ts), para los PDF. Otra moneda
+     * va con su código: "USD 8.360,00".
+     */
+    public static function format(int $minor, string $currency = 'BOB'): string
+    {
+        $sign = $minor < 0 ? '-' : '';
+        $minor = abs($minor);
+        $whole = number_format(intdiv($minor, 100), 0, ',', '.');
+        $cents = str_pad((string) ($minor % 100), 2, '0', STR_PAD_LEFT);
+
+        return ($currency === 'BOB' ? 'Bs.' : $currency).' '.$sign.$whole.','.$cents;
+    }
+
     /** 125050 → "1250.50", para un campo de formulario. */
     public static function toInput(int $minor): string
     {
