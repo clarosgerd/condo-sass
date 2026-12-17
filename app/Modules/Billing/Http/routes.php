@@ -6,6 +6,7 @@ use App\Modules\Billing\Http\Controllers\AccountController;
 use App\Modules\Billing\Http\Controllers\AccountImportController;
 use App\Modules\Billing\Http\Controllers\AccountRateController;
 use App\Modules\Billing\Http\Controllers\ChargeController;
+use App\Modules\Billing\Http\Controllers\ChargeSummaryController;
 use App\Modules\Billing\Http\Controllers\ConsumptionImportController;
 use App\Modules\Billing\Http\Controllers\UnitChargeController;
 use App\Modules\Billing\Models\Account;
@@ -71,6 +72,12 @@ Route::middleware(['auth', 'verified', 'condominium'])->prefix('condominio/cobra
         ->name('charges.consumption.store')->can('create', ChargeBatch::class);
     Route::get('cargos/consumos/errores/{report}', [ConsumptionImportController::class, 'errors'])
         ->name('charges.consumption.errors')->can('create', ChargeBatch::class)->whereUuid('report');
+
+    // F5: resumen por período y cuenta, con detalle por vivienda.
+    Route::get('cargos/resumen', [ChargeSummaryController::class, 'index'])
+        ->name('charges.summary')->can('viewAny', Charge::class);
+    Route::get('cargos/resumen/{account}/{period}', [ChargeSummaryController::class, 'show'])
+        ->name('charges.summary.show')->can('viewAny', Charge::class)->where('period', '\d{4}-\d{2}');
 
     // F3: todos los cargos, cargos individuales y anulación.
     Route::get('cargos/todos', [UnitChargeController::class, 'index'])

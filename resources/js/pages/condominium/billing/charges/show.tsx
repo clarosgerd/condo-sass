@@ -11,9 +11,9 @@ import { useTenant } from '@/hooks/use-tenant';
 import { formatDate, formatDateTime, formatMoney } from '@/lib/format';
 import { monthLabel } from '@/lib/rates';
 import {
-    index,
     list,
     show,
+    summary,
     voidMethod,
 } from '@/routes/condominium/billing/charges';
 import { show as batchShow } from '@/routes/condominium/billing/charges/batches';
@@ -202,7 +202,7 @@ function VoidForm({ charge }: { charge: ChargeDetail }) {
 
 ChargeShow.layout = (props: { charge: ChargeDetail }) => ({
     breadcrumbs: [
-        { title: 'Cargos', href: index() },
+        { title: 'Cargos', href: summary() },
         { title: 'Todos los cargos', href: list() },
         { title: props.charge.unit, href: show(props.charge.id) },
     ],

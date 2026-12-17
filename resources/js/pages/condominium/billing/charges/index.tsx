@@ -12,6 +12,7 @@ import {
     consumption,
     create,
     index,
+    summary,
 } from '@/routes/condominium/billing/charges';
 import individual from '@/routes/condominium/billing/charges/individual';
 import { show } from '@/routes/condominium/billing/charges/batches';
@@ -145,5 +146,8 @@ export default function ChargesIndex({
 }
 
 ChargesIndex.layout = {
-    breadcrumbs: [{ title: 'Cargos', href: index() }],
+    breadcrumbs: [
+        { title: 'Cargos', href: summary() },
+        { title: 'Generaciones', href: index() },
+    ],
 };

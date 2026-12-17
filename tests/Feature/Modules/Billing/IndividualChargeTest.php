@@ -197,12 +197,12 @@ it('pide motivo y no anula cargos con abonos', function () {
     expect(fn () => ($this->inCondo)(fn () => app(VoidCharge::class)->handle($charge, '   ')))->toThrow(ValidationException::class, 'por qué');
 
     // Con abonos (G1 lo pondrá en parcial), primero va el reintegro.
-    DB::table('charges')->where('id', $charge->id)->update(['status' => 'partial']);
+    DB::table('charges')->where('id', $charge->id)->update(['status' => 'partial', 'paid_amount' => 10_000]);
     $as->post("/condominio/cobranza/cargos/{$charge->id}/anular", ['reason' => 'x'])->assertForbidden();
     expect(fn () => ($this->inCondo)(fn () => app(VoidCharge::class)->handle($charge, 'x')))->toThrow(ValidationException::class, 'reintegrá');
 
     // La base no deja un cargo anulado sin fecha ni motivo.
-    expect(fn () => DB::transaction(fn () => DB::table('charges')->where('id', $charge->id)->update(['status' => 'void'])))
+    expect(fn () => DB::transaction(fn () => DB::table('charges')->where('id', $charge->id)->update(['status' => 'void', 'paid_amount' => 0])))
         ->toThrow(QueryException::class, 'charges_void_check');
 });
 

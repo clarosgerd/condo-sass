@@ -8,6 +8,7 @@ use App\Modules\Billing\Models\AccountRate;
 use App\Modules\Billing\Models\Charge;
 use App\Modules\Billing\Models\ChargeBatch;
 use App\Modules\Billing\Models\LedgerEntry;
+use App\Modules\Billing\Support\ChargeSummary;
 use App\Modules\Tenancy\Database\Seeders\TenancyDemoSeeder;
 use App\Modules\Tenancy\Enums\UnitType;
 use App\Modules\Tenancy\Models\Condominium;
@@ -104,6 +105,12 @@ it('deja una demo completa', function () {
                 ->toEqualCanonicalizing(['2026-10 EXPEN', '2026-10 EXTRA', '2026-11 EXPEN', '2026-11 EXTRA', '2026-12 EXPEN', '2026-12 EXTRA'])
                 ->and(Charge::query()->count())->toBeGreaterThan(0)
                 ->and(LedgerEntry::query()->count())->toBe(Charge::query()->count());
+
+            // F5: el resumen por período y cuenta cuadra con los cargos de la demo.
+            $summary = ChargeSummary::query()->get();
+            expect($summary)->toHaveCount(6)
+                ->and($summary->sum(fn (object $row): int => (int) $row->total))->toBe((int) Charge::query()->where('status', '!=', 'void')->sum('amount'))
+                ->and($summary->sum(fn (object $row): int => (int) $row->balance))->toBe((int) Charge::query()->where('status', '!=', 'void')->sum(DB::raw('amount - paid_amount')));
         });
     }
 

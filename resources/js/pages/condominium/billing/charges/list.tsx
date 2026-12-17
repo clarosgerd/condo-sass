@@ -12,7 +12,7 @@ import { Button } from '@/components/ui/button';
 import { useTenant } from '@/hooks/use-tenant';
 import { formatDate, formatMoney } from '@/lib/format';
 import { monthLabel } from '@/lib/rates';
-import { index, list, show } from '@/routes/condominium/billing/charges';
+import { list, show, summary } from '@/routes/condominium/billing/charges';
 import individual from '@/routes/condominium/billing/charges/individual';
 import type { ChargeListRow, Option, Paginated } from '@/types';
 
@@ -191,7 +191,7 @@ export default function ChargesList({
 
 ChargesList.layout = {
     breadcrumbs: [
-        { title: 'Cargos', href: index() },
+        { title: 'Cargos', href: summary() },
         { title: 'Todos los cargos', href: list() },
     ],
 };
