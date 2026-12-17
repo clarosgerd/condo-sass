@@ -10,8 +10,8 @@ use App\Modules\Billing\Models\Account;
 
 /**
  * E1 (BIL-01): baja de una cuenta de cobranza (no confundir con Tenancy\Actions\DeleteAccount,
- * que es la cuenta de usuario). Las de sistema no se borran, ni las que ya tienen tarifas (E3; la
- * clave foránea también lo impide): esas se desactivan.
+ * que es la cuenta de usuario). Las de sistema no se borran, ni las que ya tienen tarifas (E3) o
+ * movimientos en el libro (F1; las claves foráneas también lo impiden): esas se desactivan.
  */
 final class DeleteAccount
 {
@@ -21,7 +21,7 @@ final class DeleteAccount
             throw new SystemAccountLocked($account->code);
         }
 
-        if ($account->rates()->exists()) {
+        if ($account->isInUse()) {
             throw new AccountInUse($account->code);
         }
 

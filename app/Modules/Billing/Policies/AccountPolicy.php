@@ -52,6 +52,6 @@ final class AccountPolicy extends TenantPolicy
     {
         return ! $account->is_system
             && $this->allows($user, Permission::BillingManage, $account)
-            && ! $account->rates()->exists();
+            && ! $account->isInUse();
     }
 }

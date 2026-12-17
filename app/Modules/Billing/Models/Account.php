@@ -62,6 +62,20 @@ class Account extends Model
         return $this->hasMany(AccountRate::class);
     }
 
+    /**
+     * @return HasMany<LedgerEntry, $this>
+     */
+    public function ledgerEntries(): HasMany
+    {
+        return $this->hasMany(LedgerEntry::class);
+    }
+
+    /** Tiene tarifas o movimientos: ya no se borra, se desactiva. */
+    public function isInUse(): bool
+    {
+        return $this->rates()->exists() || $this->ledgerEntries()->exists();
+    }
+
     protected static function newFactory(): AccountFactory
     {
         return AccountFactory::new();

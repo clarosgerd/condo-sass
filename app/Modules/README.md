@@ -40,7 +40,12 @@ Modelo de referencia: `Tenancy` (administradoras).
   otro condominio.
 - **Entre módulos:** un módulo no consulta las tablas de otro; usa sus Actions o escucha sus
   eventos. Eventos de Tenancy: `CondominiumCreated` (dentro de la transacción del alta; Billing
-  crea ahí las cuentas de sistema). Los listeners se registran con `Event::listen` en el provider.
+  crea ahí las cuentas de sistema) y `UnitDeleting` (antes de borrar una vivienda; un listener lo
+  impide con una `ValidationException`, como hace Billing si hay movimientos en el libro). Los
+  listeners se registran con `Event::listen` en el provider.
+- **Libro:** `ledger_entries` es de solo inserción (un trigger rechaza `UPDATE`, `DELETE` y
+  `TRUNCATE`). Los asientos se crean con `Billing\Actions\PostLedgerEntry` y se anulan con
+  `ReverseLedgerEntry` (contra-asiento); nunca se tocan a mano.
 - **Fechas:** `timestampsTz()` y `timestampTz()` (timestamptz). La app corre en UTC y se muestra
   en la zona del condominio.
 - **Dinero:** enteros en unidad menor (centavos) con su moneda.
