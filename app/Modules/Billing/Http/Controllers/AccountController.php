@@ -76,7 +76,7 @@ final class AccountController extends Controller
 
     public function update(AccountRequest $request, Account $account, UpdateAccount $update): RedirectResponse
     {
-        /** @var array{code?: string, name: string, type?: string, is_active?: bool} $data */
+        /** @var array{code?: string, name: string, type?: string, is_active?: bool, due_day?: int} $data */
         $data = $request->validated();
         $update->handle($account, $data);
 
@@ -95,7 +95,7 @@ final class AccountController extends Controller
     }
 
     /**
-     * @return array{id: int, code: string, name: string, type: string, type_label: string, is_system: bool, is_active: bool}
+     * @return array{id: int, code: string, name: string, type: string, type_label: string, is_system: bool, is_active: bool, due_day: int}
      */
     private function present(Account $account): array
     {
@@ -107,6 +107,7 @@ final class AccountController extends Controller
             'type_label' => $account->type->label(),
             'is_system' => $account->is_system,
             'is_active' => $account->is_active,
+            'due_day' => $account->due_day,
         ];
     }
 

@@ -9,6 +9,8 @@ export type Account = {
     type_label: string;
     is_system: boolean;
     is_active: boolean;
+    /** F2: día del mes en que vencen sus cargos. */
+    due_day: number;
 };
 
 /** E2: resultado de la carga de cuentas por plantilla. */
@@ -45,4 +47,53 @@ export type RateUnitRow = {
     calculated: number | null;
     override: number | null;
     amount: number | null;
+};
+
+/** F2: una corrida de "generar cargos". Montos en centavos. */
+export type ChargeBatch = {
+    id: number;
+    period: string;
+    account: { code: string; name: string };
+    charges_count: number;
+    total: number;
+    generated_by: string | null;
+    created_at: string | null;
+};
+
+/** F2: estado de una vivienda en la vista previa de la generación. */
+export type ChargePlanStatus = 'new' | 'existing' | 'no_amount' | 'exempt';
+
+export type ChargePlanRow = {
+    id: number;
+    code: string;
+    type_label: string;
+    amount: number | null;
+    override: boolean;
+    status: ChargePlanStatus;
+};
+
+export type ChargePreview = {
+    concept: string;
+    due_date: string;
+    rate: { effective_from: string; method_label: string } | null;
+    rows: ChargePlanRow[];
+    totals: {
+        new: number;
+        new_total: number;
+        existing: number;
+        no_amount: number;
+        exempt: number;
+    };
+};
+
+/** F2: cargo de una vivienda. */
+export type ChargeRow = {
+    id: number;
+    unit: string;
+    unit_type: string | null;
+    concept: string;
+    amount: number;
+    due_date: string;
+    status: 'pending' | 'partial' | 'paid' | 'void';
+    status_label: string;
 };

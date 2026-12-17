@@ -5,7 +5,9 @@ declare(strict_types=1);
 use App\Modules\Billing\Http\Controllers\AccountController;
 use App\Modules\Billing\Http\Controllers\AccountImportController;
 use App\Modules\Billing\Http\Controllers\AccountRateController;
+use App\Modules\Billing\Http\Controllers\ChargeController;
 use App\Modules\Billing\Models\Account;
+use App\Modules\Billing\Models\ChargeBatch;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -46,4 +48,14 @@ Route::middleware(['auth', 'verified', 'condominium'])->prefix('condominio/cobra
         ->name('rates.update')->can('manageRates', 'account');
     Route::delete('tarifas/{account}/{rate}', [AccountRateController::class, 'destroy'])
         ->name('rates.destroy')->can('manageRates', 'account')->scopeBindings();
+
+    // F2: cargos generados por período y generación con vista previa.
+    Route::get('cargos', [ChargeController::class, 'index'])
+        ->name('charges.index')->can('viewAny', ChargeBatch::class);
+    Route::get('cargos/generar', [ChargeController::class, 'create'])
+        ->name('charges.create')->can('create', ChargeBatch::class);
+    Route::post('cargos/generar', [ChargeController::class, 'store'])
+        ->name('charges.store')->can('create', ChargeBatch::class);
+    Route::get('cargos/lotes/{batch}', [ChargeController::class, 'show'])
+        ->name('charges.batches.show')->can('view', 'batch');
 });

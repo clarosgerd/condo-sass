@@ -75,6 +75,22 @@ export function AccountFields({
                         </NativeSelect>
                     )}
                 </Field>
+                <Field
+                    id="due_day"
+                    label="Día de vencimiento"
+                    hint="Los cargos vencen ese día del mes; si el mes es más corto, el último."
+                    error={errors.due_day}
+                >
+                    <Input
+                        id="due_day"
+                        name="due_day"
+                        type="number"
+                        min={1}
+                        max={31}
+                        defaultValue={account?.due_day ?? 10}
+                        required
+                    />
+                </Field>
             </div>
 
             {!system && (

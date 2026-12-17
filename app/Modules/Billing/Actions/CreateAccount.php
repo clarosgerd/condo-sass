@@ -12,7 +12,7 @@ use App\Modules\Billing\Models\Account;
 final class CreateAccount
 {
     /**
-     * @param  array{code: string, name: string, type: string, is_active?: bool}  $data
+     * @param  array{code: string, name: string, type: string, is_active?: bool, due_day?: int}  $data
      */
     public function handle(array $data): Account
     {
