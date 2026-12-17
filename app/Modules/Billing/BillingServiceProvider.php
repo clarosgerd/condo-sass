@@ -1,0 +1,39 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Billing;
+
+use App\Modules\Billing\Listeners\CreateSystemAccounts;
+use App\Modules\Billing\Models\Account;
+use App\Modules\Billing\Policies\AccountPolicy;
+use App\Modules\Tenancy\Events\CondominiumCreated;
+use App\Shared\Navigation\Navigation;
+use App\Shared\Navigation\NavigationItem;
+use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Route;
+use Illuminate\Support\ServiceProvider;
+
+/**
+ * Módulo Billing: cobranza manual de la fase 1A (cuentas, tarifas, cargos, abonos, mora y libro).
+ */
+final class BillingServiceProvider extends ServiceProvider
+{
+    public function boot(): void
+    {
+        $this->loadMigrationsFrom(__DIR__.'/Database/Migrations');
+
+        Gate::policy(Account::class, AccountPolicy::class);
+
+        Event::listen(CondominiumCreated::class, CreateSystemAccounts::class);
+
+        if (! $this->app->routesAreCached()) {
+            Route::middleware('web')->group(__DIR__.'/Http/routes.php');
+        }
+
+        $navigation = $this->app->make(Navigation::class);
+        $navigation->section('billing', __('Cobranza'), order: 20);
+        $navigation->add(new NavigationItem('billing', __('Cuentas'), 'condominium.billing.accounts.index', 'book-open', order: 10));
+    }
+}

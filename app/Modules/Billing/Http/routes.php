@@ -1,0 +1,28 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Modules\Billing\Http\Controllers\AccountController;
+use App\Modules\Billing\Models\Account;
+use Illuminate\Support\Facades\Route;
+
+/*
+ * Rutas web del módulo Billing (cobranza). Todas llevan `can:` (B6) y van dentro del condominio
+ * activo.
+ */
+
+Route::middleware(['auth', 'verified', 'condominium'])->prefix('condominio/cobranza')->name('condominium.billing.')->group(function () {
+    // E1: catálogo de cuentas.
+    Route::get('cuentas', [AccountController::class, 'index'])
+        ->name('accounts.index')->can('viewAny', Account::class);
+    Route::get('cuentas/crear', [AccountController::class, 'create'])
+        ->name('accounts.create')->can('create', Account::class);
+    Route::post('cuentas', [AccountController::class, 'store'])
+        ->name('accounts.store')->can('create', Account::class);
+    Route::get('cuentas/{account}/editar', [AccountController::class, 'edit'])
+        ->name('accounts.edit')->can('update', 'account');
+    Route::put('cuentas/{account}', [AccountController::class, 'update'])
+        ->name('accounts.update')->can('update', 'account');
+    Route::delete('cuentas/{account}', [AccountController::class, 'destroy'])
+        ->name('accounts.destroy')->can('delete', 'account');
+});

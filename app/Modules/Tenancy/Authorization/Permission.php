@@ -20,4 +20,7 @@ enum Permission: string
     case ResidentsManage = 'residents.manage';
     case MembersManage = 'members.manage';
     case AuditView = 'audit.view';
+    // E1: cobranza (cuentas, tarifas, cargos y abonos).
+    case BillingView = 'billing.view';
+    case BillingManage = 'billing.manage';
 }

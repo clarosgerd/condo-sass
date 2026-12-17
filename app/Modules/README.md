@@ -1,8 +1,8 @@
 # Módulos
 
 Monolito modular (ver `02-arquitectura.md` de la documentación). Cada carpeta es un módulo con
-límites claros: `Tenancy`, y más adelante `Billing`, `Payments`, `Access`, `Community`,
-`Facilities` y `Tasks`. Lo común a todos va en `app/Shared/`.
+límites claros: `Tenancy`, `Billing` (cobranza, desde la fase 1A) y más adelante `Payments`,
+`Access`, `Community`, `Facilities` y `Tasks`. Lo común a todos va en `app/Shared/`.
 
 ## Estructura de un módulo
 
@@ -39,7 +39,8 @@ Modelo de referencia: `Tenancy` (administradoras).
   `$this->allows($user, Permission::X, $model)`: niega sin condominio activo y si el modelo es de
   otro condominio.
 - **Entre módulos:** un módulo no consulta las tablas de otro; usa sus Actions o escucha sus
-  eventos.
+  eventos. Eventos de Tenancy: `CondominiumCreated` (dentro de la transacción del alta; Billing
+  crea ahí las cuentas de sistema). Los listeners se registran con `Event::listen` en el provider.
 - **Fechas:** `timestampsTz()` y `timestampTz()` (timestamptz). La app corre en UTC y se muestra
   en la zona del condominio.
 - **Dinero:** enteros en unidad menor (centavos) con su moneda.

@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Models\User;
+use App\Modules\Billing\Models\Account;
 use App\Modules\Tenancy\Database\Seeders\TenancyDemoSeeder;
 use App\Modules\Tenancy\Enums\UnitType;
 use App\Modules\Tenancy\Models\Condominium;
@@ -81,6 +82,14 @@ it('deja una demo completa', function () {
         });
     }
 
+    // E1: cada condominio tiene EXPEN (de sistema), EXTRA y AGUA.
+    foreach (Condominium::all() as $condominium) {
+        $this->tenant->run($condominium->id, function () {
+            expect(Account::query()->orderBy('code')->pluck('code')->all())->toBe(['AGUA', 'EXPEN', 'EXTRA'])
+                ->and(Account::query()->where('is_system', true)->pluck('code')->all())->toBe(['EXPEN']);
+        });
+    }
+
     // Deja una invitación pendiente y el historial de auditoría.
     $this->tenant->run($torres->id, fn () => expect(UserInvitation::query()->pluck('email')->all())->toBe(['nuevo.guardia@demo.test']));
 
@@ -96,7 +105,8 @@ it('deja una demo completa', function () {
     $this->seed(DatabaseSeeder::class);
 
     expect(User::query()->count())->toBe($before)
-        ->and(Organization::query()->count())->toBe(1);
+        ->and(Organization::query()->count())->toBe(1)
+        ->and(Account::query()->withoutGlobalScopes()->count())->toBe(6);
 });
 
 it('no corre en producción', function () {

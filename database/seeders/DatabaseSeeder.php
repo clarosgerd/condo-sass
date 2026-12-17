@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Modules\Billing\Database\Seeders\BillingDemoSeeder;
 use App\Modules\Tenancy\Database\Seeders\TenancyDemoSeeder;
 use Illuminate\Database\Seeder;
 
@@ -16,6 +17,7 @@ class DatabaseSeeder extends Seeder
     {
         $this->call([
             TenancyDemoSeeder::class,
+            BillingDemoSeeder::class,
         ]);
     }
 }
