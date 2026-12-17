@@ -8,7 +8,11 @@ import { Button } from '@/components/ui/button';
 import { useTenant } from '@/hooks/use-tenant';
 import { formatDateTime, formatMoney, formatNumber } from '@/lib/format';
 import { monthLabel } from '@/lib/rates';
-import { create, index } from '@/routes/condominium/billing/charges';
+import {
+    consumption,
+    create,
+    index,
+} from '@/routes/condominium/billing/charges';
 import individual from '@/routes/condominium/billing/charges/individual';
 import { show } from '@/routes/condominium/billing/charges/batches';
 import type { ChargeBatch, Paginated } from '@/types';
@@ -88,6 +92,11 @@ export default function ChargesIndex({
                             <Button variant="outline" asChild>
                                 <Link href={individual.create()}>
                                     Cargo individual
+                                </Link>
+                            </Button>
+                            <Button variant="outline" asChild>
+                                <Link href={consumption()}>
+                                    Cargar consumos
                                 </Link>
                             </Button>
                             <Button asChild>

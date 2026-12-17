@@ -1,5 +1,8 @@
 import type { Auth, CondominiumChoice, Tenant } from '@/types/auth';
-import type { AccountImportResult } from '@/types/billing';
+import type {
+    AccountImportResult,
+    ConsumptionImportResult,
+} from '@/types/billing';
 import type { NavSection } from '@/types/navigation';
 import type { ImportResult } from '@/types/tenancy';
 import type { FlashToast } from '@/types/ui';
@@ -20,6 +23,8 @@ declare module '@inertiajs/core' {
             importResult?: ImportResult;
             /** E2: resultado de la carga de cuentas. */
             accountImportResult?: AccountImportResult;
+            /** F4: resultado de la carga de consumos. */
+            consumptionImportResult?: ConsumptionImportResult;
         };
         sharedPageProps: {
             name: string;

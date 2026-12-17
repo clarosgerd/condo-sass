@@ -1,17 +1,21 @@
 import { Form } from '@inertiajs/react';
 import { Download, FileSpreadsheet } from 'lucide-react';
+import type { ReactNode } from 'react';
 import { Field } from '@/components/tenancy/field';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import type { RouteFormDefinition } from '@/wayfinder';
 
-/** C5/E2: bajar la plantilla y subir el archivo a importar. */
+/** C5/E2/F4: bajar la plantilla y subir el archivo a importar. */
 export function ImportUpload({
     templateUrl,
     form,
+    fields,
 }: {
     templateUrl: string;
     form: RouteFormDefinition<'post'>;
+    /** F4: campos que viajan con el archivo (ocultos o visibles), dentro del mismo formulario. */
+    fields?: (errors: Record<string, string>) => ReactNode;
 }) {
     return (
         <div className="flex flex-wrap items-end gap-4 rounded-lg border p-4">
@@ -29,6 +33,7 @@ export function ImportUpload({
             >
                 {({ processing, errors }) => (
                     <>
+                        {fields?.(errors)}
                         <div className="min-w-64 flex-1">
                             <Field
                                 id="file"

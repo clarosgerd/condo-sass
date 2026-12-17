@@ -10,6 +10,7 @@ use App\Modules\Billing\Enums\LedgerSource;
 use App\Modules\Billing\Models\Account;
 use App\Modules\Billing\Models\Charge;
 use App\Modules\Billing\Models\ChargeBatch;
+use App\Modules\Billing\Support\ChargePeriod;
 use App\Modules\Billing\Support\ChargePlan;
 use App\Modules\Tenancy\Actions\DescribeActiveCondominium;
 use App\Modules\Tenancy\Actions\ListBillableUnits;
@@ -39,9 +40,7 @@ final class GenerateCharges
         $condominium = $this->condominium->handle();
         $period = $period->startOfMonth();
 
-        if ($period->greaterThan($condominium['current_month']->addMonth())) {
-            throw ValidationException::withMessages(['period' => __('Se pueden generar cargos hasta el mes que viene.')]);
-        }
+        ChargePeriod::ensureAllowed($period, $condominium['current_month']);
 
         return DB::transaction(function () use ($account, $period, $generatedBy, $condominium): ChargeBatch {
             // Bloquea la cuenta: otra generación de la misma cuenta espera a que esta termine.
