@@ -1,5 +1,6 @@
 import type { LucideIcon } from 'lucide-react';
 import {
+    BookOpen,
     Building2,
     Circle,
     DoorOpen,
@@ -16,6 +17,7 @@ import {
  * nuevo suma acá el suyo.
  */
 const icons: Record<string, LucideIcon> = {
+    'book-open': BookOpen,
     building: Building2,
     'door-open': DoorOpen,
     history: History,
