@@ -39,6 +39,7 @@ final class ImportConsumption
         private readonly ListBillableUnits $units,
         private readonly DescribeActiveCondominium $condominium,
         private readonly PostLedgerEntry $ledger,
+        private readonly ApplyUnitCredit $credit,
     ) {}
 
     /**
@@ -183,6 +184,11 @@ final class ImportConsumption
                     $reading->setRelation('account', $account);
                     $reading->save();
                 }
+            }
+
+            // G1: lo que cada vivienda tenía a favor cubre su cargo nuevo.
+            foreach ($toCharge as $line) {
+                $this->credit->handle($line['unit_id']);
             }
 
             return new ConsumptionImportResult(

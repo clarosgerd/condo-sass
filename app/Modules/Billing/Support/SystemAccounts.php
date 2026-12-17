@@ -16,4 +16,7 @@ final class SystemAccounts
     public const array ACCOUNTS = [
         'EXPEN' => 'Expensas',
     ];
+
+    /** G1: cuenta donde se asienta lo que una vivienda tiene a favor hasta que cubra un cargo. */
+    public const string CREDIT = 'EXPEN';
 }

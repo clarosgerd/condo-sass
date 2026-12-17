@@ -12,6 +12,7 @@ import {
     ReceiptText,
     Settings2,
     Users,
+    Wallet,
 } from 'lucide-react';
 
 /**
@@ -30,6 +31,7 @@ const icons: Record<string, LucideIcon> = {
     receipt: ReceiptText,
     settings: Settings2,
     users: Users,
+    wallet: Wallet,
 };
 
 export function navIcon(name: string): LucideIcon {

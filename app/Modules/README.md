@@ -46,6 +46,10 @@ Modelo de referencia: `Tenancy` (administradoras).
 - **Libro:** `ledger_entries` es de solo inserción (un trigger rechaza `UPDATE`, `DELETE` y
   `TRUNCATE`). Los asientos se crean con `Billing\Actions\PostLedgerEntry` y se anulan con
   `ReverseLedgerEntry` (contra-asiento); nunca se tocan a mano.
+- **Abonos y saldo a favor:** lo cobrado de un cargo (`charges.paid_amount`) solo lo mueve
+  `Billing\Actions\ApplyUnitCredit`, que asigna los abonos a los cargos abiertos más antiguos. Se
+  llama al registrar un abono y al crear cargos (generación, individual, consumos), así un saldo a
+  favor cubre los cargos que llegan después. Un código nuevo que cree cargos tiene que llamarlo.
 - **Fechas:** `timestampsTz()` y `timestampTz()` (timestamptz). La app corre en UTC y se muestra
   en la zona del condominio.
 - **Dinero:** enteros en unidad menor (centavos) con su moneda.
