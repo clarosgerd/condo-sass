@@ -1,11 +1,15 @@
 import { Head, Link } from '@inertiajs/react';
 import Heading from '@/components/heading';
+import { chargeStatusVariant } from '@/components/billing/charges-tabs';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { useTenant } from '@/hooks/use-tenant';
 import { formatDate, formatDateTime, formatMoney } from '@/lib/format';
 import { monthLabel } from '@/lib/rates';
-import { index } from '@/routes/condominium/billing/charges';
+import {
+    index,
+    show as chargeShow,
+} from '@/routes/condominium/billing/charges';
 import { show } from '@/routes/condominium/billing/charges/batches';
 import type { ChargeBatch, ChargeRow } from '@/types';
 
@@ -59,7 +63,12 @@ export default function ChargeBatchShow({
                             {charges.map((charge) => (
                                 <tr key={charge.id} className="border-t">
                                     <td className="px-4 py-2 font-medium">
-                                        {charge.unit}
+                                        <Link
+                                            href={chargeShow(charge.id)}
+                                            className="hover:underline"
+                                        >
+                                            {charge.unit}
+                                        </Link>
                                     </td>
                                     <td className="px-4 py-2">
                                         {charge.concept}
@@ -72,11 +81,9 @@ export default function ChargeBatchShow({
                                     </td>
                                     <td className="px-4 py-2">
                                         <Badge
-                                            variant={
-                                                charge.status === 'void'
-                                                    ? 'outline'
-                                                    : 'secondary'
-                                            }
+                                            variant={chargeStatusVariant(
+                                                charge.status,
+                                            )}
                                         >
                                             {charge.status_label}
                                         </Badge>

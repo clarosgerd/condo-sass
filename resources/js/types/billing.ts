@@ -97,3 +97,38 @@ export type ChargeRow = {
     status: 'pending' | 'partial' | 'paid' | 'void';
     status_label: string;
 };
+
+/** F3: cargo en el listado de todos los cargos y en su detalle. */
+export type ChargeListRow = {
+    id: number;
+    unit: string;
+    account: string;
+    concept: string;
+    period: string;
+    amount: number;
+    due_date: string;
+    status: 'pending' | 'partial' | 'paid' | 'void';
+    status_label: string;
+    individual: boolean;
+};
+
+export type ChargeDetail = ChargeListRow & {
+    unit_type: string | null;
+    account_name: string;
+    batch_id: number | null;
+    created_at: string | null;
+    voided_at: string | null;
+    voided_by: string | null;
+    void_reason: string | null;
+};
+
+/** F3: asiento del libro de un cargo (el débito y, si se anuló, su contra-asiento). */
+export type ChargeLedgerEntry = {
+    id: number;
+    direction: 'debit' | 'credit';
+    direction_label: string;
+    amount: number;
+    description: string | null;
+    is_reversal: boolean;
+    occurred_at: string;
+};

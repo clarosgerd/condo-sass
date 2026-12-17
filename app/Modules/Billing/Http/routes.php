@@ -6,7 +6,9 @@ use App\Modules\Billing\Http\Controllers\AccountController;
 use App\Modules\Billing\Http\Controllers\AccountImportController;
 use App\Modules\Billing\Http\Controllers\AccountRateController;
 use App\Modules\Billing\Http\Controllers\ChargeController;
+use App\Modules\Billing\Http\Controllers\UnitChargeController;
 use App\Modules\Billing\Models\Account;
+use App\Modules\Billing\Models\Charge;
 use App\Modules\Billing\Models\ChargeBatch;
 use Illuminate\Support\Facades\Route;
 
@@ -58,4 +60,16 @@ Route::middleware(['auth', 'verified', 'condominium'])->prefix('condominio/cobra
         ->name('charges.store')->can('create', ChargeBatch::class);
     Route::get('cargos/lotes/{batch}', [ChargeController::class, 'show'])
         ->name('charges.batches.show')->can('view', 'batch');
+
+    // F3: todos los cargos, cargos individuales y anulación.
+    Route::get('cargos/todos', [UnitChargeController::class, 'index'])
+        ->name('charges.list')->can('viewAny', Charge::class);
+    Route::get('cargos/nuevo', [UnitChargeController::class, 'create'])
+        ->name('charges.individual.create')->can('create', Charge::class);
+    Route::post('cargos/nuevo', [UnitChargeController::class, 'store'])
+        ->name('charges.individual.store')->can('create', Charge::class);
+    Route::get('cargos/{charge}', [UnitChargeController::class, 'show'])
+        ->name('charges.show')->can('view', 'charge')->whereNumber('charge');
+    Route::post('cargos/{charge}/anular', [UnitChargeController::class, 'void'])
+        ->name('charges.void')->can('void', 'charge')->whereNumber('charge');
 });
