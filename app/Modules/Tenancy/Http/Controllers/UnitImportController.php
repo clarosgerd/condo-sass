@@ -10,11 +10,9 @@ use App\Modules\Tenancy\Exports\UnitImportErrors;
 use App\Modules\Tenancy\Exports\UnitImportTemplate;
 use App\Modules\Tenancy\Http\Requests\UnitImportRequest;
 use App\Modules\Tenancy\Support\UnitImportReader;
-use App\Shared\Tenancy\TenantContext;
+use App\Shared\Import\ImportErrorReport;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Response;
 use Maatwebsite\Excel\Facades\Excel;
@@ -26,7 +24,7 @@ use Symfony\Component\HttpFoundation\BinaryFileResponse;
  */
 final class UnitImportController extends Controller
 {
-    private const int REPORT_TTL_MINUTES = 60;
+    private const string REPORT = 'unit-import-errors';
 
     /** Errores que se muestran en la página; el resto, en el Excel. */
     private const int ERRORS_SHOWN = 50;
@@ -43,20 +41,10 @@ final class UnitImportController extends Controller
         return Excel::download(new UnitImportTemplate, 'plantilla-viviendas.xlsx');
     }
 
-    public function store(UnitImportRequest $request, UnitImportReader $reader, ImportUnitsAndResidents $import, TenantContext $tenant): RedirectResponse
+    public function store(UnitImportRequest $request, UnitImportReader $reader, ImportUnitsAndResidents $import, ImportErrorReport $reports): RedirectResponse
     {
         $result = $import->handle($reader->read($request->importFile()));
-
-        $report = null;
-
-        if ($result->errors !== []) {
-            $report = (string) Str::uuid();
-            Cache::put($this->cacheKey($report), [
-                'condominium_id' => $tenant->idOrFail(),
-                'user_id' => $request->user()?->id,
-                'errors' => $result->errors,
-            ], now()->addMinutes(self::REPORT_TTL_MINUTES));
-        }
+        $report = $reports->store(self::REPORT, $request->user()?->id, $result->errors);
 
         Inertia::flash('importResult', [
             ...$result->summary(),
@@ -70,21 +58,12 @@ final class UnitImportController extends Controller
         return to_route('condominium.units.import');
     }
 
-    public function errors(Request $request, string $report, TenantContext $tenant): BinaryFileResponse
+    public function errors(Request $request, string $report, ImportErrorReport $reports): BinaryFileResponse
     {
-        /** @var array{condominium_id: int, user_id: int|null, errors: list<array{row: int, values: array<string, string|null>, messages: list<string>}>}|null $data */
-        $data = Cache::get($this->cacheKey($report));
+        $errors = $reports->find(self::REPORT, $report, $request->user()?->id);
 
-        abort_if(
-            $data === null || $data['condominium_id'] !== $tenant->idOrFail() || $data['user_id'] !== $request->user()?->id,
-            404,
-        );
+        abort_if($errors === null, 404);
 
-        return Excel::download(new UnitImportErrors($data['errors']), 'errores-importacion.xlsx');
-    }
-
-    private function cacheKey(string $report): string
-    {
-        return 'unit-import-errors:'.$report;
+        return Excel::download(new UnitImportErrors($errors), 'errores-importacion.xlsx');
     }
 }

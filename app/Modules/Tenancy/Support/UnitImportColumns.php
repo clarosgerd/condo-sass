@@ -6,11 +6,7 @@ namespace App\Modules\Tenancy\Support;
 
 use App\Modules\Tenancy\Enums\ResidentRelation;
 use App\Modules\Tenancy\Enums\UnitType;
-use Carbon\CarbonImmutable;
-use DateTimeImmutable;
-use Illuminate\Support\Str;
-use PhpOffice\PhpSpreadsheet\Shared\Date as ExcelDate;
-use Throwable;
+use App\Shared\Import\Cells;
 
 /**
  * C5/C6: columnas de la plantilla de viviendas y residentes, y cómo se leen sus valores. La
@@ -54,37 +50,19 @@ final class UnitImportColumns
     /** Clave interna de un encabezado, o null si no es una columna conocida. */
     public static function keyFor(mixed $heading): ?string
     {
-        $normalized = Str::slug(trim(str_replace('*', '', (string) $heading)), '_');
-
-        foreach (self::COLUMNS as $key => $label) {
-            if (Str::slug($label, '_') === $normalized) {
-                return $key;
-            }
-        }
-
-        return self::ALIASES[$normalized] ?? null;
+        return Cells::heading($heading, self::COLUMNS, self::ALIASES);
     }
 
     /** Texto de una celda: recortado, null si está vacía. */
     public static function text(mixed $value): ?string
     {
-        if ($value === null || is_array($value)) {
-            return null;
-        }
-
-        if (is_float($value) && floor($value) === $value && abs($value) < 1e15) {
-            $value = (int) $value;
-        }
-
-        $value = trim((string) $value);
-
-        return $value === '' ? null : $value;
+        return Cells::text($value);
     }
 
     /** Tipo de unidad por valor o por nombre ("Vivienda", "Área común"…); si no lo reconoce, lo deja como vino. */
     public static function type(?string $value): ?string
     {
-        return self::fromLabels($value, array_map(
+        return Cells::option($value, array_map(
             fn (UnitType $type) => [$type->value, $type->label()],
             UnitType::cases(),
         ));
@@ -92,7 +70,7 @@ final class UnitImportColumns
 
     public static function relation(?string $value): ?string
     {
-        return self::fromLabels($value, array_map(
+        return Cells::option($value, array_map(
             fn (ResidentRelation $relation) => [$relation->value, $relation->label()],
             ResidentRelation::cases(),
         ));
@@ -101,66 +79,12 @@ final class UnitImportColumns
     /** Sí/No, X, 1/0, verdadero/falso. Vacío es null; lo que no reconoce queda como vino. */
     public static function boolean(?string $value): bool|string|null
     {
-        if ($value === null) {
-            return null;
-        }
-
-        return match (Str::lower(Str::ascii($value))) {
-            'si', 's', 'x', '1', 'true', 'verdadero', 'yes' => true,
-            'no', 'n', '0', 'false', 'falso' => false,
-            default => $value,
-        };
+        return Cells::boolean($value);
     }
 
-    /**
-     * Fecha como AAAA-MM-DD. Acepta la fecha de Excel (número), AAAA-MM-DD y DD/MM/AAAA; lo que no
-     * reconoce queda como vino para que la validación lo marque.
-     */
+    /** Fecha como AAAA-MM-DD (ver Cells::date). */
     public static function date(mixed $value): ?string
     {
-        if (is_int($value) || is_float($value)) {
-            try {
-                return CarbonImmutable::instance(ExcelDate::excelToDateTimeObject($value))->toDateString();
-            } catch (Throwable) {
-                return (string) $value;
-            }
-        }
-
-        $text = self::text($value);
-
-        if ($text === null) {
-            return null;
-        }
-
-        foreach (['Y-m-d', 'd/m/Y', 'j/n/Y', 'd-m-Y', 'j-n-Y'] as $format) {
-            $date = DateTimeImmutable::createFromFormat('!'.$format, $text);
-
-            // Que la fecha exista: 31/02 no pasa.
-            if ($date !== false && $date->format($format) === $text) {
-                return $date->format('Y-m-d');
-            }
-        }
-
-        return $text;
-    }
-
-    /**
-     * @param  list<array{0: string, 1: string}>  $options  [valor, nombre]
-     */
-    private static function fromLabels(?string $value, array $options): ?string
-    {
-        if ($value === null) {
-            return null;
-        }
-
-        $wanted = Str::lower(Str::ascii($value));
-
-        foreach ($options as [$option, $label]) {
-            if ($wanted === $option || $wanted === Str::lower(Str::ascii($label))) {
-                return $option;
-            }
-        }
-
-        return $value;
+        return Cells::date($value);
     }
 }

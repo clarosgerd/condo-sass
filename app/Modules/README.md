@@ -68,6 +68,11 @@ Modelo de referencia: `Tenancy` (administradoras).
   salen la plantilla, el lector y el reporte de errores). Cada fila se importa en su propia
   transacción; la clave es el código de vivienda y, dentro de ella, el correo del residente.
   Excel con `maatwebsite/excel` (exportaciones en `Tenancy/Exports`).
+- **Otras importaciones** (E2 cuentas; F4 consumos): lo común está en `App\Shared\Import`
+  (`SpreadsheetReader` lee la planilla, `Cells` interpreta las celdas, `DataSheet` arma la plantilla
+  y el reporte, `ImportErrorReport` guarda las filas con error una hora para quien importó) y
+  `App\Shared\Http\ImportFileRequest` valida el archivo. Cada módulo define sus columnas en un
+  `…ImportColumns` y su Action de importación. En el frente, `components/import/`.
 - **Auditoría** (C9): los modelos de negocio usan el trait `App\Shared\Audit\Audited` y definen
   `auditType()` y `auditLabel()`; se registran alta, cambio y baja de los campos asignables, con
   autor y condominio. Campos sensibles: `protected array $auditExcept = [...]`. Lo que no dispara

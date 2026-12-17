@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Modules\Billing\Http\Controllers\AccountController;
+use App\Modules\Billing\Http\Controllers\AccountImportController;
 use App\Modules\Billing\Models\Account;
 use Illuminate\Support\Facades\Route;
 
@@ -19,6 +20,15 @@ Route::middleware(['auth', 'verified', 'condominium'])->prefix('condominio/cobra
         ->name('accounts.create')->can('create', Account::class);
     Route::post('cuentas', [AccountController::class, 'store'])
         ->name('accounts.store')->can('create', Account::class);
+    // E2: carga por plantilla. Antes de {account}, para que "importar" no se lea como cuenta.
+    Route::get('cuentas/importar', [AccountImportController::class, 'show'])
+        ->name('accounts.import')->can('import', Account::class);
+    Route::get('cuentas/importar/plantilla', [AccountImportController::class, 'template'])
+        ->name('accounts.import.template')->can('import', Account::class);
+    Route::post('cuentas/importar', [AccountImportController::class, 'store'])
+        ->name('accounts.import.store')->can('import', Account::class);
+    Route::get('cuentas/importar/errores/{report}', [AccountImportController::class, 'errors'])
+        ->name('accounts.import.errors')->can('import', Account::class)->whereUuid('report');
     Route::get('cuentas/{account}/editar', [AccountController::class, 'edit'])
         ->name('accounts.edit')->can('update', 'account');
     Route::put('cuentas/{account}', [AccountController::class, 'update'])

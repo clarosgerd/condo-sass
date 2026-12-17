@@ -1,10 +1,8 @@
-import { Form, Head, usePage } from '@inertiajs/react';
-import { Download, FileSpreadsheet } from 'lucide-react';
+import { Head, usePage } from '@inertiajs/react';
 import UnitImportController from '@/actions/App/Modules/Tenancy/Http/Controllers/UnitImportController';
 import Heading from '@/components/heading';
-import { Field } from '@/components/tenancy/field';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+import { ImportErrors } from '@/components/import/import-errors';
+import { ImportStat, ImportUpload } from '@/components/import/import-upload';
 import { useTenant } from '@/hooks/use-tenant';
 import { index } from '@/routes/condominium/units';
 
@@ -38,62 +36,28 @@ export default function UnitsImport({ maxRows }: { maxRows: number }) {
                     </li>
                 </ol>
 
-                <div className="flex flex-wrap items-end gap-4 rounded-lg border p-4">
-                    <Button variant="outline" asChild>
-                        <a href={UnitImportController.template().url}>
-                            <Download />
-                            Bajar plantilla
-                        </a>
-                    </Button>
-
-                    <Form
-                        {...UnitImportController.store.form()}
-                        resetOnSuccess
-                        className="flex flex-1 flex-wrap items-end gap-3"
-                    >
-                        {({ processing, errors }) => (
-                            <>
-                                <div className="min-w-64 flex-1">
-                                    <Field
-                                        id="file"
-                                        label="Archivo"
-                                        error={errors.file}
-                                    >
-                                        <Input
-                                            id="file"
-                                            name="file"
-                                            type="file"
-                                            accept=".xlsx,.xls,.csv"
-                                            required
-                                        />
-                                    </Field>
-                                </div>
-                                <Button disabled={processing}>
-                                    <FileSpreadsheet />
-                                    {processing ? 'Importando…' : 'Importar'}
-                                </Button>
-                            </>
-                        )}
-                    </Form>
-                </div>
+                <ImportUpload
+                    templateUrl={UnitImportController.template().url}
+                    form={UnitImportController.store.form()}
+                />
 
                 {result && (
                     <section className="space-y-4 rounded-lg border p-4">
                         <h2 className="font-medium">Resultado</h2>
                         <dl className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
-                            <Stat
+                            <ImportStat
                                 label={`${UnitLabelPlural} creadas`}
                                 value={result.units_created}
                             />
-                            <Stat
+                            <ImportStat
                                 label={`${UnitLabelPlural} actualizadas`}
                                 value={result.units_updated}
                             />
-                            <Stat
+                            <ImportStat
                                 label="Residentes agregados"
                                 value={result.residents_added}
                             />
-                            <Stat
+                            <ImportStat
                                 label="Residentes actualizados"
                                 value={result.residents_updated}
                             />
@@ -106,80 +70,22 @@ export default function UnitsImport({ maxRows }: { maxRows: number }) {
                         </p>
 
                         {result.rows_failed > 0 && (
-                            <div className="space-y-3">
-                                {result.report && (
-                                    <Button variant="outline" size="sm" asChild>
-                                        <a
-                                            href={
-                                                UnitImportController.errors(
-                                                    result.report,
-                                                ).url
-                                            }
-                                        >
-                                            <Download />
-                                            Bajar filas con error
-                                        </a>
-                                    </Button>
-                                )}
-                                <div className="overflow-x-auto rounded-lg border">
-                                    <table className="w-full text-sm">
-                                        <thead className="bg-muted/50 text-left text-muted-foreground">
-                                            <tr>
-                                                <th className="px-4 py-2 font-medium">
-                                                    Fila
-                                                </th>
-                                                <th className="px-4 py-2 font-medium">
-                                                    Código
-                                                </th>
-                                                <th className="px-4 py-2 font-medium">
-                                                    Motivo
-                                                </th>
-                                            </tr>
-                                        </thead>
-                                        <tbody>
-                                            {result.errors.map((error) => (
-                                                <tr
-                                                    key={error.row}
-                                                    className="border-t align-top"
-                                                >
-                                                    <td className="px-4 py-2">
-                                                        {error.row}
-                                                    </td>
-                                                    <td className="px-4 py-2">
-                                                        {error.code ?? '—'}
-                                                    </td>
-                                                    <td className="px-4 py-2">
-                                                        {error.messages.join(
-                                                            ' ',
-                                                        )}
-                                                    </td>
-                                                </tr>
-                                            ))}
-                                        </tbody>
-                                    </table>
-                                </div>
-                                {result.rows_failed > result.errors.length && (
-                                    <p className="text-xs text-muted-foreground">
-                                        Se muestran las primeras{' '}
-                                        {result.errors.length}; el resto está en
-                                        el Excel.
-                                    </p>
-                                )}
-                            </div>
+                            <ImportErrors
+                                errors={result.errors}
+                                failed={result.rows_failed}
+                                reportUrl={
+                                    result.report
+                                        ? UnitImportController.errors(
+                                              result.report,
+                                          ).url
+                                        : null
+                                }
+                            />
                         )}
                     </section>
                 )}
             </div>
         </>
-    );
-}
-
-function Stat({ label, value }: { label: string; value: number }) {
-    return (
-        <div className="rounded-md bg-muted/50 p-3">
-            <dt className="text-muted-foreground">{label}</dt>
-            <dd className="text-xl font-semibold">{value}</dd>
-        </div>
     );
 }
 
