@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace App\Modules\Billing;
 
+use App\Modules\Billing\Listeners\BlockUnitDeletionWithMovements;
 use App\Modules\Billing\Listeners\CreateSystemAccounts;
 use App\Modules\Billing\Models\Account;
 use App\Modules\Billing\Policies\AccountPolicy;
 use App\Modules\Tenancy\Events\CondominiumCreated;
+use App\Modules\Tenancy\Events\UnitDeleting;
 use App\Shared\Navigation\Navigation;
 use App\Shared\Navigation\NavigationItem;
 use Illuminate\Support\Facades\Event;
@@ -27,6 +29,7 @@ final class BillingServiceProvider extends ServiceProvider
         Gate::policy(Account::class, AccountPolicy::class);
 
         Event::listen(CondominiumCreated::class, CreateSystemAccounts::class);
+        Event::listen(UnitDeleting::class, BlockUnitDeletionWithMovements::class);
 
         if (! $this->app->routesAreCached()) {
             Route::middleware('web')->group(__DIR__.'/Http/routes.php');
