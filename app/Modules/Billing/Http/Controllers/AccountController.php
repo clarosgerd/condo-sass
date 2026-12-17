@@ -9,8 +9,10 @@ use App\Modules\Billing\Actions\CreateAccount;
 use App\Modules\Billing\Actions\DeleteAccount;
 use App\Modules\Billing\Actions\UpdateAccount;
 use App\Modules\Billing\Enums\AccountType;
+use App\Modules\Billing\Enums\LateFeeType;
 use App\Modules\Billing\Http\Requests\AccountRequest;
 use App\Modules\Billing\Models\Account;
+use App\Modules\Billing\Models\LateFeeRule;
 use App\Shared\Http\Listing;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -70,8 +72,32 @@ final class AccountController extends Controller
         return Inertia::render('condominium/billing/accounts/edit', [
             'account' => $this->present($account),
             'types' => self::types(),
-            'can' => ['delete' => Gate::allows('delete', $account)],
+            'can' => ['delete' => Gate::allows('delete', $account), 'late_fee' => Gate::allows('update', LateFeeRule::class)],
+            // H2: la regla de mora de la cuenta y a qué cuentas puede ir la multa.
+            'late_fee_rule' => self::presentRule(LateFeeRule::query()->where('account_id', $account->id)->first()),
+            'fee_accounts' => Account::query()
+                ->where('type', AccountType::Income)->where('is_active', true)->whereKeyNot($account->id)
+                ->whereNotIn('id', LateFeeRule::query()->select('account_id'))
+                ->orderBy('code')->get()
+                ->map(fn (Account $fee) => ['value' => $fee->id, 'label' => $fee->code.' · '.$fee->name])->values(),
+            'fee_types' => array_map(fn (LateFeeType $type) => ['value' => $type->value, 'label' => $type->label()], LateFeeType::cases()),
+            'is_fee_account' => LateFeeRule::query()->where('fee_account_id', $account->id)->exists(),
         ]);
+    }
+
+    /**
+     * @return array{fee_account_id: int, grace_days: int, type: string, value: string, is_active: bool}|null
+     */
+    private static function presentRule(?LateFeeRule $rule): ?array
+    {
+        return $rule === null ? null : [
+            'fee_account_id' => $rule->fee_account_id,
+            'grace_days' => $rule->grace_days,
+            'type' => $rule->type->value,
+            // Como se escribe: "50.00" o "2.50".
+            'value' => number_format($rule->value / 100, 2, '.', ''),
+            'is_active' => $rule->is_active,
+        ];
     }
 
     public function update(AccountRequest $request, Account $account, UpdateAccount $update): RedirectResponse

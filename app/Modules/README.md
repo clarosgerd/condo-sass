@@ -55,6 +55,10 @@ Modelo de referencia: `Tenancy` (administradoras).
   el abono recibe su propia copia.
 - **Residentes:** para saber qué unidades tiene hoy un usuario en el condominio activo, otros
   módulos usan `Tenancy\Actions\ListResidentUnits` (residencia vigente y unidad que recibe cargos).
+  Para escribirle a quien paga una unidad, `Tenancy\Actions\ListBillingContacts` (unidad → usuario).
+- **Mora (H2):** las multas son cargos aparte en otra cuenta de ingreso, creados por
+  `Billing\Actions\ApplyLateFees` (comando `cobranza:aplicar-mora`, cada día a las 06:00 de La Paz).
+  `late_fees` guarda una fila por cargo multado (único): correrlo de nuevo no duplica nada.
 - **Fechas:** `timestampsTz()` y `timestampTz()` (timestamptz). La app corre en UTC y se muestra
   en la zona del condominio.
 - **Dinero:** enteros en unidad menor (centavos) con su moneda.

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Billing;
 
+use App\Modules\Billing\Console\ApplyLateFeesCommand;
 use App\Modules\Billing\Listeners\BlockUnitDeletionWithMovements;
 use App\Modules\Billing\Listeners\CreateSystemAccounts;
 use App\Modules\Billing\Models\Account;
@@ -11,6 +12,7 @@ use App\Modules\Billing\Models\BankAccount;
 use App\Modules\Billing\Models\BillingSettings;
 use App\Modules\Billing\Models\Charge;
 use App\Modules\Billing\Models\ChargeBatch;
+use App\Modules\Billing\Models\LateFeeRule;
 use App\Modules\Billing\Models\Payment;
 use App\Modules\Billing\Models\PaymentRequest;
 use App\Modules\Billing\Models\Refund;
@@ -19,6 +21,7 @@ use App\Modules\Billing\Policies\BankAccountPolicy;
 use App\Modules\Billing\Policies\BillingSettingsPolicy;
 use App\Modules\Billing\Policies\ChargeBatchPolicy;
 use App\Modules\Billing\Policies\ChargePolicy;
+use App\Modules\Billing\Policies\LateFeeRulePolicy;
 use App\Modules\Billing\Policies\PaymentPolicy;
 use App\Modules\Billing\Policies\PaymentRequestPolicy;
 use App\Modules\Billing\Policies\RefundPolicy;
@@ -49,6 +52,11 @@ final class BillingServiceProvider extends ServiceProvider
         Gate::policy(BankAccount::class, BankAccountPolicy::class);
         Gate::policy(Refund::class, RefundPolicy::class);
         Gate::policy(BillingSettings::class, BillingSettingsPolicy::class);
+        Gate::policy(LateFeeRule::class, LateFeeRulePolicy::class);
+
+        if ($this->app->runningInConsole()) {
+            $this->commands([ApplyLateFeesCommand::class]);
+        }
 
         Event::listen(CondominiumCreated::class, CreateSystemAccounts::class);
         Event::listen(UnitDeleting::class, BlockUnitDeletionWithMovements::class);
