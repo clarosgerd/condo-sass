@@ -6,6 +6,7 @@ use App\Models\User;
 use App\Modules\Billing\Models\Account;
 use App\Modules\Billing\Models\AccountRate;
 use App\Modules\Billing\Models\BankAccount;
+use App\Modules\Billing\Models\BillingSettings;
 use App\Modules\Billing\Models\Charge;
 use App\Modules\Billing\Models\ChargeBatch;
 use App\Modules\Billing\Models\LedgerEntry;
@@ -14,6 +15,7 @@ use App\Modules\Billing\Models\PaymentAllocation;
 use App\Modules\Billing\Models\PaymentRequest;
 use App\Modules\Billing\Models\Refund;
 use App\Modules\Billing\Support\ChargeSummary;
+use App\Modules\Billing\Support\DebtStatus;
 use App\Modules\Tenancy\Database\Seeders\TenancyDemoSeeder;
 use App\Modules\Tenancy\Enums\UnitType;
 use App\Modules\Tenancy\Models\Condominium;
@@ -22,6 +24,7 @@ use App\Modules\Tenancy\Models\Unit;
 use App\Modules\Tenancy\Models\UnitResident;
 use App\Modules\Tenancy\Models\UserInvitation;
 use App\Shared\Tenancy\TenantContext;
+use Carbon\CarbonImmutable;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -135,6 +138,14 @@ it('deja una demo completa', function () {
                 ->and(PaymentRequest::query()->where('status', 'pending')->with('submitter')->get()->map(fn (PaymentRequest $request) => $request->submitter?->email)->all())
                 ->toBe(['propietario@demo.test']);
             Storage::disk('local')->assertExists(PaymentRequest::query()->pluck('receipt_path')->all());
+
+            // H1: la demo tiene unidades con 1, 2 y 3 meses en mora (las que pagaron todo no deben nada).
+            // Con la tolerancia de 1 mes, como en la referencia: 1 mes sigue VIGENTE, 2 o más EN MORA.
+            $debts = collect(DebtStatus::perUnit(CarbonImmutable::now('America/La_Paz')->startOfDay()));
+            $tolerance = BillingSettings::current()->delinquency_tolerance_months;
+            expect($debts->pluck('months')->unique()->sort()->values()->all())->toBe([1, 2, 3])
+                ->and($tolerance)->toBe(1)
+                ->and($debts->filter(fn (array $debt) => DebtStatus::inArrears($debt['months'], $tolerance))->pluck('months')->unique()->sort()->values()->all())->toBe([2, 3]);
         });
 
         // G3: inquilino@ (vive en Torres) tiene una rechazada con su motivo.

@@ -37,19 +37,19 @@ dataset('roles', [
     'administración' => [CondominiumRole::Admin, [
         'general' => ['/dashboard'],
         'condominium' => ['/condominio/viviendas', '/condominio/residentes'],
-        'billing' => ['/condominio/cobranza/cuentas', '/condominio/cobranza/tarifas', '/condominio/cobranza/cargos/resumen', '/condominio/cobranza/abonos'],
+        'billing' => ['/condominio/cobranza/cuentas', '/condominio/cobranza/tarifas', '/condominio/cobranza/cargos/resumen', '/condominio/cobranza/abonos/estado-de-deudas'],
         'administration' => ['/condominio/invitaciones', '/condominio/auditoria', '/condominio/ajustes'],
     ]],
     'directorio' => [CondominiumRole::Board, [
         'general' => ['/dashboard'],
         'condominium' => ['/condominio/viviendas', '/condominio/residentes'],
-        'billing' => ['/condominio/cobranza/cuentas', '/condominio/cobranza/tarifas', '/condominio/cobranza/cargos/resumen', '/condominio/cobranza/abonos'],
+        'billing' => ['/condominio/cobranza/cuentas', '/condominio/cobranza/tarifas', '/condominio/cobranza/cargos/resumen', '/condominio/cobranza/abonos/estado-de-deudas'],
         'administration' => ['/condominio/auditoria'],
     ]],
     'contador' => [CondominiumRole::Accountant, [
         'general' => ['/dashboard'],
         'condominium' => ['/condominio/viviendas', '/condominio/residentes'],
-        'billing' => ['/condominio/cobranza/cuentas', '/condominio/cobranza/tarifas', '/condominio/cobranza/cargos/resumen', '/condominio/cobranza/abonos'],
+        'billing' => ['/condominio/cobranza/cuentas', '/condominio/cobranza/tarifas', '/condominio/cobranza/cargos/resumen', '/condominio/cobranza/abonos/estado-de-deudas'],
     ]],
     'guardia' => [CondominiumRole::Guard, ['general' => ['/dashboard']]],
     'propietario' => [CondominiumRole::Owner, ['general' => ['/dashboard']]],

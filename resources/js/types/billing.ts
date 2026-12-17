@@ -317,3 +317,16 @@ export type RefundListRow = RefundRow & {
     payment_id: number;
     receipt_number: string;
 };
+
+/** H1: deuda de una vivienda hoy. Montos en centavos. */
+export type DebtRow = {
+    unit_id: number;
+    code: string;
+    contact: string | null;
+    debt: number;
+    overdue: number;
+    months: number;
+    /** "2026-10": el período vencido más antiguo. */
+    oldest_period: string | null;
+    in_arrears: boolean;
+};
