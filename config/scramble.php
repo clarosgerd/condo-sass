@@ -3,7 +3,6 @@
 use Dedoc\Scramble\Http\Middleware\RestrictedDocsAccess;
 use Dedoc\Scramble\OpenApiVersion;
 use Dedoc\Scramble\SecurityDocumentation\MiddlewareAuthSecurityStrategy;
-use Dedoc\Scramble\Support\Generator\SecurityScheme;
 
 return [
     /*
@@ -227,7 +226,8 @@ return [
         MiddlewareAuthSecurityStrategy::class,
         [
             'middleware' => ['auth:sanctum'],
-            'scheme' => SecurityScheme::http('bearer'),
+            // Sin 'scheme': el default de la estrategia ya es Bearer, y un objeto acá rompe
+            // `config:cache` (A7).
         ],
     ],
 ];
