@@ -10,6 +10,7 @@ use App\Modules\Billing\Http\Controllers\ChargeController;
 use App\Modules\Billing\Http\Controllers\ChargeSummaryController;
 use App\Modules\Billing\Http\Controllers\ConsumptionImportController;
 use App\Modules\Billing\Http\Controllers\DebtStatusController;
+use App\Modules\Billing\Http\Controllers\IndicatorController;
 use App\Modules\Billing\Http\Controllers\LateFeeRuleController;
 use App\Modules\Billing\Http\Controllers\MyPaymentsController;
 use App\Modules\Billing\Http\Controllers\PaymentController;
@@ -94,6 +95,10 @@ Route::middleware(['auth', 'verified', 'condominium'])->prefix('condominio/cobra
         ->name('charges.summary')->can('viewAny', Charge::class);
     Route::get('cargos/resumen/{account}/{period}', [ChargeSummaryController::class, 'show'])
         ->name('charges.summary.show')->can('viewAny', Charge::class)->where('period', '\d{4}-\d{2}');
+
+    // H3: indicadores de cobranza (los del resumen de cargos y los del estado de deudas).
+    Route::get('indicadores', IndicatorController::class)
+        ->name('indicators')->can('viewAny', Charge::class)->can('viewAny', Payment::class);
 
     // F3: todos los cargos, cargos individuales y anulación.
     Route::get('cargos/todos', [UnitChargeController::class, 'index'])

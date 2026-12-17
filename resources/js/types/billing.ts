@@ -166,6 +166,8 @@ export type ChargeSummaryRow = {
     total: number;
     collected: number;
     balance: number;
+    /** H3: lo cobrado con abonos de después del vencimiento. */
+    recovered: number;
 };
 
 /** F5: totales de un período y cuenta. */
@@ -175,6 +177,33 @@ export type ChargeSummaryTotals = {
     total: number;
     collected: number;
     balance: number;
+    recovered: number;
+};
+
+/** H3: indicadores del período filtrado. */
+export type PeriodIndicators = {
+    units: number;
+    units_unpaid: number;
+    total: number;
+    collected: number;
+    balance: number;
+    recovered: number;
+};
+
+/** H3: indicadores de la deuda de hoy, los mismos del estado de deudas. */
+export type DebtIndicators = {
+    units: number;
+    in_arrears: number;
+    debt: number;
+    overdue: number;
+};
+
+/** H3: un tramo de antigüedad de la deuda. */
+export type AgingBucket = {
+    key: string;
+    label: string;
+    amount: number;
+    units: number;
 };
 
 /** F5: lo de una vivienda en un período y cuenta. */

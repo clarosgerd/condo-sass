@@ -1,13 +1,16 @@
 import { Head, Link } from '@inertiajs/react';
+import { ChartColumn } from 'lucide-react';
 import { ChargesTabs } from '@/components/billing/charges-tabs';
 import type { Column, ListingFilters } from '@/components/data-table';
 import { DataTable, useListing } from '@/components/data-table';
 import Heading from '@/components/heading';
 import { NativeSelect } from '@/components/tenancy/native-select';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import { useTenant } from '@/hooks/use-tenant';
 import { formatMoney, formatNumber, formatPercent } from '@/lib/format';
 import { monthLabel } from '@/lib/rates';
+import { indicators } from '@/routes/condominium/billing';
 import { summary } from '@/routes/condominium/billing/charges';
 import { show } from '@/routes/condominium/billing/charges/summary';
 import type { ChargeSummaryRow, Paginated } from '@/types';
@@ -113,6 +116,13 @@ export default function ChargesSummary({
             align: 'right',
             render: (row) => formatMoney(row.balance, currency),
         },
+        {
+            key: 'recovered',
+            label: 'Recuperación de mora',
+            sortable: true,
+            align: 'right',
+            render: (row) => formatMoney(row.recovered, currency),
+        },
     ];
 
     const select = (
@@ -142,10 +152,26 @@ export default function ChargesSummary({
             <Head title="Resumen de cargos" />
 
             <div className="space-y-6 p-4">
-                <Heading
-                    title="Cargos"
-                    description="Por período y cuenta: cuántas viviendas están al día, cuánto hay por cobrar y cuánto se cobró. Los cargos anulados no cuentan."
-                />
+                <div className="flex items-start justify-between gap-4">
+                    <Heading
+                        title="Cargos"
+                        description="Por período y cuenta: cuántas viviendas están al día, cuánto hay por cobrar y cuánto se cobró. Recuperación de mora: lo cobrado después del vencimiento. Los cargos anulados no cuentan."
+                    />
+                    <Button variant="outline" asChild>
+                        <Link
+                            href={indicators({
+                                query: {
+                                    year: filters.year ?? undefined,
+                                    month: filters.month ?? undefined,
+                                    account: filters.account ?? undefined,
+                                },
+                            })}
+                        >
+                            <ChartColumn />
+                            Ver indicadores
+                        </Link>
+                    </Button>
+                </div>
 
                 <ChargesTabs active="summary" />
 

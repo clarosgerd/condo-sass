@@ -65,12 +65,7 @@ final class DebtStatusController extends Controller
         }, $billable);
 
         // Los indicadores de arriba son de todas las viviendas (con la cuenta elegida), no de la página.
-        $totals = [
-            'units' => count($rows),
-            'in_arrears' => count(array_filter($rows, fn (array $row) => $row['in_arrears'])),
-            'debt' => array_sum(array_column($rows, 'debt')),
-            'overdue' => array_sum(array_column($rows, 'overdue')),
-        ];
+        $totals = DebtStatus::totals($debts, array_column($billable, 'id'), $tolerance);
 
         $search = mb_strtolower($listing->search);
         $rows = array_values(array_filter($rows, fn (array $row): bool => ($status === null || $row['in_arrears'] === ($status === 'in_arrears'))

@@ -168,7 +168,7 @@ it('el detalle muestra lo de cada vivienda en ese período y cuenta', function (
             ->component('condominium/billing/charges/summary-show')
             ->where('period', '2026-12')
             ->where('account.code', 'EXPEN')
-            ->where('totals', ['units_up_to_date' => 1, 'units_unpaid' => 1, 'total' => 110_000, 'collected' => 70_000, 'balance' => 40_000])
+            ->where('totals', ['units_up_to_date' => 1, 'units_unpaid' => 1, 'total' => 110_000, 'collected' => 70_000, 'balance' => 40_000, 'recovered' => 0])
             ->has('units', 2)
             ->where('units.0.unit', 'A-101')
             ->where('units.0.charges_count', 2)
