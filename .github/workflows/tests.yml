@@ -1,17 +1,25 @@
 name: tests
 
+# A4: cada push a main y dev (los merges) y cada PR. Las ramas de trabajo se verifican en su PR.
 on:
   push:
     branches:
       - main
+      - dev
   pull_request:
 
 permissions:
   contents: read
 
+# Un push nuevo a la misma rama o PR cancela el run anterior, que ya no sirve.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 jobs:
   ci:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
 
     # PostgreSQL como en el homelab: condominios_dev para `composer setup` y condominios_test para
     # los tests (phpunit.xml fija DB_DATABASE=condominios_test).
@@ -50,6 +58,14 @@ jobs:
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '22'
+          cache: npm
+
+      - name: Cache Composer
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/composer/files
+          key: composer-${{ runner.os }}-${{ hashFiles('composer.lock') }}
+          restore-keys: composer-${{ runner.os }}-
 
       - name: Create databases
         run: |
@@ -61,5 +77,10 @@ jobs:
       - name: Setup Application
         run: composer setup
 
+      # Pint, Larastan, Pest, vp check y tsc; el build ya corrió en composer setup.
       - name: Run CI Checks
         run: composer ci:check
+
+      # D9: la demo se carga entera sobre una base limpia (condominios_dev, no la de tests).
+      - name: Seed demo data
+        run: php artisan migrate:fresh --seed --force
