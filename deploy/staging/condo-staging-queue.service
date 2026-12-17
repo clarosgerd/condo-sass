@@ -1,0 +1,15 @@
+# condo-sass staging (A7): worker de la cola (QUEUE_CONNECTION=database).
+[Unit]
+Description=condo-sass staging queue worker
+After=network.target postgresql.service
+
+[Service]
+User=www-data
+Group=www-data
+WorkingDirectory=/var/www/condo-staging
+ExecStart=/usr/bin/php artisan queue:work --sleep=3 --tries=3 --max-time=3600
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
