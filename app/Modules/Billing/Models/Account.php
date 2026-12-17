@@ -8,6 +8,7 @@ use App\Modules\Billing\Database\Factories\AccountFactory;
 use App\Modules\Billing\Enums\AccountType;
 use App\Shared\Audit\Audited;
 use App\Shared\Tenancy\BelongsToCondominium;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -24,6 +25,7 @@ use Illuminate\Support\Carbon;
  * @property AccountType $type
  * @property bool $is_system
  * @property bool $is_active
+ * @property int $due_day día del mes en que vencen sus cargos (F2)
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
@@ -35,10 +37,10 @@ class Account extends Model
     use HasFactory;
 
     // condominium_id e is_system NO van en $fillable: el sistema decide cuáles son de sistema.
-    protected $fillable = ['code', 'name', 'type', 'is_active'];
+    protected $fillable = ['code', 'name', 'type', 'is_active', 'due_day'];
 
     /** @var array<string, mixed> */
-    protected $attributes = ['type' => 'income', 'is_system' => false, 'is_active' => true];
+    protected $attributes = ['type' => 'income', 'is_system' => false, 'is_active' => true, 'due_day' => 10];
 
     /**
      * @return array<string, string>
@@ -49,6 +51,7 @@ class Account extends Model
             'type' => AccountType::class,
             'is_system' => 'boolean',
             'is_active' => 'boolean',
+            'due_day' => 'integer',
         ];
     }
 
@@ -68,6 +71,20 @@ class Account extends Model
     public function ledgerEntries(): HasMany
     {
         return $this->hasMany(LedgerEntry::class);
+    }
+
+    /**
+     * @return HasMany<Charge, $this>
+     */
+    public function charges(): HasMany
+    {
+        return $this->hasMany(Charge::class);
+    }
+
+    /** Vencimiento de un cargo del período: el día de la cuenta, o el último del mes si es más corto. */
+    public function dueDateFor(CarbonImmutable $period): CarbonImmutable
+    {
+        return $period->startOfMonth()->day(min($this->due_day, $period->daysInMonth));
     }
 
     /** Tiene tarifas o movimientos: ya no se borra, se desactiva. */

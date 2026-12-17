@@ -1,0 +1,84 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Billing\Models;
+
+use App\Modules\Billing\Enums\ChargeStatus;
+use App\Shared\Audit\Audited;
+use App\Shared\Tenancy\BelongsToCondominium;
+use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Carbon;
+
+/**
+ * F2 (BIL-03): lo que debe una vivienda por una cuenta en un período. El monto se copia de la
+ * tarifa al generarse: cambiar la tarifa después no lo altera. Cada cargo tiene su débito en el libro.
+ *
+ * La vivienda va por id: Billing no lee la tabla de Tenancy (los datos para mostrarla salen de
+ * Tenancy\Actions\DescribeUnits).
+ *
+ * @property int $id
+ * @property int $condominium_id
+ * @property int|null $charge_batch_id null en los cargos individuales (F3)
+ * @property int $unit_id
+ * @property int $account_id
+ * @property CarbonImmutable $period primer día del mes
+ * @property string $concept
+ * @property int $amount centavos
+ * @property CarbonImmutable $due_date
+ * @property ChargeStatus $status
+ * @property Carbon|null $created_at
+ * @property Carbon|null $updated_at
+ * @property-read Account $account
+ * @property-read ChargeBatch|null $batch
+ */
+class Charge extends Model
+{
+    use Audited, BelongsToCondominium;
+
+    protected $fillable = ['charge_batch_id', 'unit_id', 'account_id', 'period', 'concept', 'amount', 'due_date', 'status'];
+
+    /** @var array<string, mixed> */
+    protected $attributes = ['status' => 'pending'];
+
+    /**
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'period' => 'immutable_date',
+            'amount' => 'integer',
+            'due_date' => 'immutable_date',
+            'status' => ChargeStatus::class,
+        ];
+    }
+
+    /**
+     * @return BelongsTo<Account, $this>
+     */
+    public function account(): BelongsTo
+    {
+        return $this->belongsTo(Account::class);
+    }
+
+    /**
+     * @return BelongsTo<ChargeBatch, $this>
+     */
+    public function batch(): BelongsTo
+    {
+        return $this->belongsTo(ChargeBatch::class, 'charge_batch_id');
+    }
+
+    public function auditType(): string
+    {
+        return __('Cargo');
+    }
+
+    public function auditLabel(): string
+    {
+        return $this->concept;
+    }
+}

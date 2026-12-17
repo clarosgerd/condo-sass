@@ -4,14 +4,17 @@ declare(strict_types=1);
 
 namespace App\Modules\Billing\Database\Seeders;
 
+use App\Modules\Billing\Actions\GenerateCharges;
 use App\Modules\Billing\Actions\SaveAccountRate;
 use App\Modules\Billing\Enums\AccountType;
 use App\Modules\Billing\Enums\RateMethod;
 use App\Modules\Billing\Models\Account;
+use App\Modules\Billing\Models\ChargeBatch;
 use App\Modules\Tenancy\Actions\ListBillableUnits;
 use App\Modules\Tenancy\Actions\RunForEachCondominium;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Seeder;
+use Illuminate\Validation\ValidationException;
 use RuntimeException;
 
 /**
@@ -21,6 +24,7 @@ use RuntimeException;
  * - E3: EXPEN reparte Bs. 4.000 por alícuota desde junio de 2026 y Bs. 4.400 desde diciembre;
  *   EXTRA cobra Bs. 150 fijos desde octubre, con un ajuste a Bs. 75 en la primera vivienda. AGUA
  *   no tiene tarifa: se carga por consumo (F4).
+ * - F2: cargos de EXPEN y EXTRA de octubre a diciembre de 2026, con su débito en el libro.
  *
  * Idempotente: lo que ya existe no se repite.
  */
@@ -32,13 +36,16 @@ final class BillingDemoSeeder extends Seeder
         'AGUA' => 'Consumo de agua',
     ];
 
-    public function run(RunForEachCondominium $forEach, SaveAccountRate $saveRate, ListBillableUnits $units): void
+    /** @var list<string> */
+    private const array CHARGE_MONTHS = ['2026-10', '2026-11', '2026-12'];
+
+    public function run(RunForEachCondominium $forEach, SaveAccountRate $saveRate, ListBillableUnits $units, GenerateCharges $generate): void
     {
         if (app()->isProduction()) {
             throw new RuntimeException('Los datos de ejemplo no se cargan en producción.');
         }
 
-        $forEach->handle(function () use ($saveRate, $units): void {
+        $forEach->handle(function () use ($saveRate, $units, $generate): void {
             foreach (self::ACCOUNTS as $code => $name) {
                 Account::query()->firstOrCreate(['code' => $code], ['name' => $name, 'type' => AccountType::Income]);
             }
@@ -46,20 +53,35 @@ final class BillingDemoSeeder extends Seeder
             $expen = Account::query()->where('code', 'EXPEN')->sole();
             $extra = Account::query()->where('code', 'EXTRA')->sole();
 
-            if ($expen->rates()->exists() || $extra->rates()->exists()) {
-                return;
+            if (! $expen->rates()->exists() && ! $extra->rates()->exists()) {
+                $this->seedRates($saveRate, $units, $expen, $extra);
             }
 
-            $rate = fn (string $month, RateMethod $method, int $amount, array $overrides = []) => [
-                'effective_from' => CarbonImmutable::parse($month.'-01'),
-                'method' => $method, 'amount' => $amount, 'amounts_by_type' => null, 'overrides' => $overrides,
-            ];
-
-            $saveRate->handle($expen, $rate('2026-06', RateMethod::Aliquot, 400_000));
-            $saveRate->handle($expen, $rate('2026-12', RateMethod::Aliquot, 440_000));
-
-            $first = $units->handle()[0]['id'] ?? null;
-            $saveRate->handle($extra, $rate('2026-10', RateMethod::Fixed, 15_000, $first === null ? [] : [$first => 7_500]));
+            if (! ChargeBatch::query()->exists()) {
+                foreach (self::CHARGE_MONTHS as $month) {
+                    foreach ([$expen, $extra] as $account) {
+                        try {
+                            $generate->handle($account, CarbonImmutable::parse($month.'-01'));
+                        } catch (ValidationException) {
+                            // Sin tarifa en ese mes, o sin unidades que cobren: no hay cargos de ejemplo.
+                        }
+                    }
+                }
+            }
         });
+    }
+
+    private function seedRates(SaveAccountRate $saveRate, ListBillableUnits $units, Account $expen, Account $extra): void
+    {
+        $rate = fn (string $month, RateMethod $method, int $amount, array $overrides = []) => [
+            'effective_from' => CarbonImmutable::parse($month.'-01'),
+            'method' => $method, 'amount' => $amount, 'amounts_by_type' => null, 'overrides' => $overrides,
+        ];
+
+        $saveRate->handle($expen, $rate('2026-06', RateMethod::Aliquot, 400_000));
+        $saveRate->handle($expen, $rate('2026-12', RateMethod::Aliquot, 440_000));
+
+        $first = $units->handle()[0]['id'] ?? null;
+        $saveRate->handle($extra, $rate('2026-10', RateMethod::Fixed, 15_000, $first === null ? [] : [$first => 7_500]));
     }
 }

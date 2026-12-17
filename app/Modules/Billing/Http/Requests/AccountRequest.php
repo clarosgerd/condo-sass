@@ -13,7 +13,8 @@ use Illuminate\Validation\Rule;
 
 /**
  * Alta y edición de una cuenta (E1). El código es único en el condominio, en mayúsculas, sin
- * espacios. En una cuenta de sistema solo se valida el nombre (UpdateAccount ignora el resto).
+ * espacios. En una cuenta de sistema solo se validan el nombre y el día de vencimiento (UpdateAccount
+ * ignora el resto).
  */
 final class AccountRequest extends FormRequest
 {
@@ -35,7 +36,7 @@ final class AccountRequest extends FormRequest
         $account = $account instanceof Account ? $account : null;
 
         if ($account?->is_system) {
-            return ['name' => ['required', 'string', 'max:100']];
+            return ['name' => ['required', 'string', 'max:100'], 'due_day' => ['sometimes', 'required', 'integer', 'between:1,31']];
         }
 
         return [
@@ -48,7 +49,16 @@ final class AccountRequest extends FormRequest
             'name' => ['required', 'string', 'max:100'],
             'type' => ['required', Rule::enum(AccountType::class)],
             'is_active' => ['boolean'],
+            'due_day' => ['sometimes', 'required', 'integer', 'between:1,31'],
         ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function attributes(): array
+    {
+        return ['due_day' => __('día de vencimiento')];
     }
 
     /**
@@ -63,11 +73,11 @@ final class AccountRequest extends FormRequest
     }
 
     /**
-     * @return array{code: string, name: string, type: string, is_active?: bool}
+     * @return array{code: string, name: string, type: string, is_active?: bool, due_day?: int}
      */
     public function accountData(): array
     {
-        /** @var array{code: string, name: string, type: string, is_active?: bool} */
+        /** @var array{code: string, name: string, type: string, is_active?: bool, due_day?: int} */
         return $this->validated();
     }
 }

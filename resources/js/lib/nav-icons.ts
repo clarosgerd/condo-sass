@@ -9,6 +9,7 @@ import {
     Layers,
     LayoutGrid,
     MailPlus,
+    ReceiptText,
     Settings2,
     Users,
 } from 'lucide-react';
@@ -26,6 +27,7 @@ const icons: Record<string, LucideIcon> = {
     layers: Layers,
     'layout-grid': LayoutGrid,
     'mail-plus': MailPlus,
+    receipt: ReceiptText,
     settings: Settings2,
     users: Users,
 };

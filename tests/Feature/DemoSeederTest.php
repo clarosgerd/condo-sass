@@ -5,6 +5,9 @@ declare(strict_types=1);
 use App\Models\User;
 use App\Modules\Billing\Models\Account;
 use App\Modules\Billing\Models\AccountRate;
+use App\Modules\Billing\Models\Charge;
+use App\Modules\Billing\Models\ChargeBatch;
+use App\Modules\Billing\Models\LedgerEntry;
 use App\Modules\Tenancy\Database\Seeders\TenancyDemoSeeder;
 use App\Modules\Tenancy\Enums\UnitType;
 use App\Modules\Tenancy\Models\Condominium;
@@ -95,6 +98,12 @@ it('deja una demo completa', function () {
 
             expect($expen->rates()->orderBy('effective_from')->pluck('amount')->all())->toBe([400_000, 440_000])
                 ->and($extra->rates()->sole()->overrides()->count())->toBe(1);
+
+            // F2: EXPEN y EXTRA de octubre a diciembre, cada cargo con su débito en el libro.
+            expect(ChargeBatch::query()->orderBy('period')->get()->map(fn (ChargeBatch $batch) => $batch->period->format('Y-m').' '.$batch->account->code)->all())
+                ->toEqualCanonicalizing(['2026-10 EXPEN', '2026-10 EXTRA', '2026-11 EXPEN', '2026-11 EXTRA', '2026-12 EXPEN', '2026-12 EXTRA'])
+                ->and(Charge::query()->count())->toBeGreaterThan(0)
+                ->and(LedgerEntry::query()->count())->toBe(Charge::query()->count());
         });
     }
 
@@ -115,7 +124,8 @@ it('deja una demo completa', function () {
     expect(User::query()->count())->toBe($before)
         ->and(Organization::query()->count())->toBe(1)
         ->and(Account::query()->withoutGlobalScopes()->count())->toBe(6)
-        ->and(AccountRate::query()->withoutGlobalScopes()->count())->toBe(6);
+        ->and(AccountRate::query()->withoutGlobalScopes()->count())->toBe(6)
+        ->and(ChargeBatch::query()->withoutGlobalScopes()->count())->toBe(12);
 });
 
 it('no corre en producción', function () {
