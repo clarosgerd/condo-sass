@@ -7,13 +7,17 @@ namespace App\Modules\Billing;
 use App\Modules\Billing\Listeners\BlockUnitDeletionWithMovements;
 use App\Modules\Billing\Listeners\CreateSystemAccounts;
 use App\Modules\Billing\Models\Account;
+use App\Modules\Billing\Models\BankAccount;
 use App\Modules\Billing\Models\Charge;
 use App\Modules\Billing\Models\ChargeBatch;
 use App\Modules\Billing\Models\Payment;
+use App\Modules\Billing\Models\PaymentRequest;
 use App\Modules\Billing\Policies\AccountPolicy;
+use App\Modules\Billing\Policies\BankAccountPolicy;
 use App\Modules\Billing\Policies\ChargeBatchPolicy;
 use App\Modules\Billing\Policies\ChargePolicy;
 use App\Modules\Billing\Policies\PaymentPolicy;
+use App\Modules\Billing\Policies\PaymentRequestPolicy;
 use App\Modules\Tenancy\Events\CondominiumCreated;
 use App\Modules\Tenancy\Events\UnitDeleting;
 use App\Shared\Navigation\Navigation;
@@ -37,6 +41,8 @@ final class BillingServiceProvider extends ServiceProvider
         Gate::policy(ChargeBatch::class, ChargeBatchPolicy::class);
         Gate::policy(Charge::class, ChargePolicy::class);
         Gate::policy(Payment::class, PaymentPolicy::class);
+        Gate::policy(PaymentRequest::class, PaymentRequestPolicy::class);
+        Gate::policy(BankAccount::class, BankAccountPolicy::class);
 
         Event::listen(CondominiumCreated::class, CreateSystemAccounts::class);
         Event::listen(UnitDeleting::class, BlockUnitDeletionWithMovements::class);
@@ -51,5 +57,6 @@ final class BillingServiceProvider extends ServiceProvider
         $navigation->add(new NavigationItem('billing', __('Tarifas'), 'condominium.billing.rates.index', 'calculator', order: 20));
         $navigation->add(new NavigationItem('billing', __('Cargos'), 'condominium.billing.charges.summary', 'receipt', order: 30));
         $navigation->add(new NavigationItem('billing', __('Abonos'), 'condominium.billing.payments.index', 'wallet', order: 40));
+        $navigation->add(new NavigationItem('billing', __('Mis pagos'), 'condominium.billing.my-payments.index', 'hand-coins', order: 90));
     }
 }

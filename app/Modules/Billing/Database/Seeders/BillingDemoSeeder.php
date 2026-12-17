@@ -4,22 +4,31 @@ declare(strict_types=1);
 
 namespace App\Modules\Billing\Database\Seeders;
 
+use App\Models\User;
 use App\Modules\Billing\Actions\GenerateCharges;
 use App\Modules\Billing\Actions\RegisterPayment;
+use App\Modules\Billing\Actions\RejectPaymentRequest;
 use App\Modules\Billing\Actions\SaveAccountRate;
+use App\Modules\Billing\Actions\SubmitPaymentRequest;
 use App\Modules\Billing\Enums\AccountType;
 use App\Modules\Billing\Enums\PaymentMethod;
 use App\Modules\Billing\Enums\RateMethod;
 use App\Modules\Billing\Models\Account;
+use App\Modules\Billing\Models\BankAccount;
 use App\Modules\Billing\Models\Charge;
 use App\Modules\Billing\Models\ChargeBatch;
 use App\Modules\Billing\Models\Payment;
+use App\Modules\Billing\Models\PaymentRequest;
 use App\Modules\Tenancy\Actions\ListBillableUnits;
+use App\Modules\Tenancy\Actions\ListResidentUnits;
 use App\Modules\Tenancy\Actions\RunForEachCondominium;
+use App\Shared\Tenancy\TenantContext;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Seeder;
 use Illuminate\Validation\ValidationException;
 use RuntimeException;
+use SplFileInfo;
 
 /**
  * Datos de ejemplo de cobranza (03-modelo-de-datos.md §10). Corre después de TenancyDemoSeeder.
@@ -31,6 +40,8 @@ use RuntimeException;
  * - F2: cargos de EXPEN y EXTRA de octubre a diciembre de 2026, con su débito en el libro.
  * - G1: abonos variados, de a cuatro viviendas: una paga todo y le queda Bs. 100 a favor, otra paga
  *   octubre y noviembre, otra solo octubre y otra no paga nada.
+ * - G3: la cuenta bancaria de cada condominio; propietario@ avisó un pago que espera revisión y, en el
+ *   condominio donde vive, inquilino@ tiene uno rechazado con su motivo.
  *
  * Idempotente: lo que ya existe no se repite.
  */
@@ -45,13 +56,21 @@ final class BillingDemoSeeder extends Seeder
     /** @var list<string> */
     private const array CHARGE_MONTHS = ['2026-10', '2026-11', '2026-12'];
 
-    public function run(RunForEachCondominium $forEach, SaveAccountRate $saveRate, ListBillableUnits $units, GenerateCharges $generate, RegisterPayment $pay): void
-    {
+    public function run(
+        RunForEachCondominium $forEach,
+        SaveAccountRate $saveRate,
+        ListBillableUnits $units,
+        GenerateCharges $generate,
+        RegisterPayment $pay,
+        SubmitPaymentRequest $submit,
+        RejectPaymentRequest $reject,
+        ListResidentUnits $residentUnits,
+    ): void {
         if (app()->isProduction()) {
             throw new RuntimeException('Los datos de ejemplo no se cargan en producción.');
         }
 
-        $forEach->handle(function () use ($saveRate, $units, $generate, $pay): void {
+        $forEach->handle(function () use ($saveRate, $units, $generate, $pay, $submit, $reject, $residentUnits): void {
             foreach (self::ACCOUNTS as $code => $name) {
                 Account::query()->firstOrCreate(['code' => $code], ['name' => $name, 'type' => AccountType::Income]);
             }
@@ -78,6 +97,16 @@ final class BillingDemoSeeder extends Seeder
             if (! Payment::query()->exists()) {
                 $this->seedPayments($pay, $units);
             }
+
+            BankAccount::query()->firstOrCreate([], [
+                'bank_name' => 'Banco de Ejemplo', 'account_type' => 'Caja de ahorro en bolivianos',
+                'account_number' => '1000-'.str_pad((string) app(TenantContext::class)->idOrFail(), 4, '0', STR_PAD_LEFT).'-01',
+                'holder_name' => 'Condominio de ejemplo', 'instructions' => 'Poné el código de tu unidad en la glosa.',
+            ]);
+
+            if (! PaymentRequest::query()->exists()) {
+                $this->seedRequests($submit, $reject, $residentUnits);
+            }
         });
     }
 
@@ -103,6 +132,40 @@ final class BillingDemoSeeder extends Seeder
                     'paid_on' => CarbonImmutable::parse($paidOn), 'reference' => $method === PaymentMethod::Cash ? null : 'DEMO-'.($i + 1),
                 ]);
             }
+        }
+    }
+
+    private function seedRequests(SubmitPaymentRequest $submit, RejectPaymentRequest $reject, ListResidentUnits $residentUnits): void
+    {
+        $receipt = tempnam(sys_get_temp_dir(), 'demo');
+
+        if ($receipt === false) {
+            return;
+        }
+
+        file_put_contents($receipt, Pdf::loadHTML('<p>Comprobante de transferencia de ejemplo.</p>')->output());
+
+        try {
+            foreach (['propietario@demo.test' => null, 'inquilino@demo.test' => 'El monto no coincide con el comprobante.'] as $email => $rejection) {
+                $user = User::query()->where('email', $email)->first();
+                $unit = $user === null ? null : ($residentUnits->handle($user->id)[0] ?? null);
+
+                if ($user === null || $unit === null) {
+                    continue;
+                }
+
+                $request = $submit->handle($user->id, [
+                    'unit_id' => $unit['id'], 'method' => PaymentMethod::Transfer, 'amount' => 45_000,
+                    'paid_on' => CarbonImmutable::parse('2026-12-14'), 'reference' => 'DEMO-SOL-'.$unit['code'],
+                    'receipt' => new SplFileInfo($receipt), 'receipt_name' => 'comprobante-'.$unit['code'].'.pdf',
+                ]);
+
+                if ($rejection !== null) {
+                    $reject->handle($request, $rejection, null);
+                }
+            }
+        } finally {
+            @unlink($receipt);
         }
     }
 

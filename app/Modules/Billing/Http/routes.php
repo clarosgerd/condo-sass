@@ -5,15 +5,20 @@ declare(strict_types=1);
 use App\Modules\Billing\Http\Controllers\AccountController;
 use App\Modules\Billing\Http\Controllers\AccountImportController;
 use App\Modules\Billing\Http\Controllers\AccountRateController;
+use App\Modules\Billing\Http\Controllers\BankAccountController;
 use App\Modules\Billing\Http\Controllers\ChargeController;
 use App\Modules\Billing\Http\Controllers\ChargeSummaryController;
 use App\Modules\Billing\Http\Controllers\ConsumptionImportController;
+use App\Modules\Billing\Http\Controllers\MyPaymentsController;
 use App\Modules\Billing\Http\Controllers\PaymentController;
+use App\Modules\Billing\Http\Controllers\PaymentRequestController;
 use App\Modules\Billing\Http\Controllers\UnitChargeController;
 use App\Modules\Billing\Models\Account;
+use App\Modules\Billing\Models\BankAccount;
 use App\Modules\Billing\Models\Charge;
 use App\Modules\Billing\Models\ChargeBatch;
 use App\Modules\Billing\Models\Payment;
+use App\Modules\Billing\Models\PaymentRequest;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -92,6 +97,32 @@ Route::middleware(['auth', 'verified', 'condominium'])->prefix('condominio/cobra
         ->name('charges.show')->can('view', 'charge')->whereNumber('charge');
     Route::post('cargos/{charge}/anular', [UnitChargeController::class, 'void'])
         ->name('charges.void')->can('void', 'charge')->whereNumber('charge');
+
+    // G3: solicitudes de pago de los residentes y la cuenta bancaria que ven. Antes que abonos/{payment}.
+    Route::get('abonos/solicitudes', [PaymentRequestController::class, 'index'])
+        ->name('payment-requests.index')->can('viewAny', PaymentRequest::class);
+    Route::get('abonos/solicitudes/{paymentRequest}', [PaymentRequestController::class, 'show'])
+        ->name('payment-requests.show')->can('view', 'paymentRequest')->whereNumber('paymentRequest');
+    Route::get('abonos/solicitudes/{paymentRequest}/comprobante', [PaymentRequestController::class, 'receipt'])
+        ->name('payment-requests.receipt')->can('view', 'paymentRequest')->whereNumber('paymentRequest');
+    Route::post('abonos/solicitudes/{paymentRequest}/aprobar', [PaymentRequestController::class, 'approve'])
+        ->name('payment-requests.approve')->can('review', 'paymentRequest')->whereNumber('paymentRequest');
+    Route::post('abonos/solicitudes/{paymentRequest}/rechazar', [PaymentRequestController::class, 'reject'])
+        ->name('payment-requests.reject')->can('review', 'paymentRequest')->whereNumber('paymentRequest');
+    Route::get('abonos/cuenta-bancaria', [BankAccountController::class, 'edit'])
+        ->name('bank-account.edit')->can('update', BankAccount::class);
+    Route::put('abonos/cuenta-bancaria', [BankAccountController::class, 'update'])
+        ->name('bank-account.update')->can('update', BankAccount::class);
+
+    // G3: "Mis pagos" del residente.
+    Route::get('mis-pagos', [MyPaymentsController::class, 'index'])
+        ->name('my-payments.index')->can('submit', PaymentRequest::class);
+    Route::post('mis-pagos', [MyPaymentsController::class, 'store'])
+        ->name('my-payments.store')->can('submit', PaymentRequest::class);
+    Route::get('mis-pagos/{paymentRequest}/comprobante', [MyPaymentsController::class, 'receipt'])
+        ->name('my-payments.receipt')->can('viewOwn', 'paymentRequest')->whereNumber('paymentRequest');
+    Route::get('mis-pagos/{paymentRequest}/recibo', [MyPaymentsController::class, 'pdf'])
+        ->name('my-payments.pdf')->can('viewOwn', 'paymentRequest')->whereNumber('paymentRequest');
 
     // G1: abonos con su asignación a cargos y comprobante.
     Route::get('abonos', [PaymentController::class, 'index'])

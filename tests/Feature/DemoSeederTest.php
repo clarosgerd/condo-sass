@@ -5,11 +5,13 @@ declare(strict_types=1);
 use App\Models\User;
 use App\Modules\Billing\Models\Account;
 use App\Modules\Billing\Models\AccountRate;
+use App\Modules\Billing\Models\BankAccount;
 use App\Modules\Billing\Models\Charge;
 use App\Modules\Billing\Models\ChargeBatch;
 use App\Modules\Billing\Models\LedgerEntry;
 use App\Modules\Billing\Models\Payment;
 use App\Modules\Billing\Models\PaymentAllocation;
+use App\Modules\Billing\Models\PaymentRequest;
 use App\Modules\Billing\Support\ChargeSummary;
 use App\Modules\Tenancy\Database\Seeders\TenancyDemoSeeder;
 use App\Modules\Tenancy\Enums\UnitType;
@@ -23,6 +25,7 @@ use Database\Seeders\DatabaseSeeder;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Storage;
 
 /*
  * D9: `migrate:fresh --seed` deja una demo completa (03-modelo-de-datos.md §10).
@@ -33,6 +36,7 @@ use Illuminate\Support\Facades\Notification;
  */
 it('deja una demo completa', function () {
     Notification::fake();
+    Storage::fake('local');
     $this->seed(DatabaseSeeder::class);
     $this->tenant = app(TenantContext::class);
 
@@ -122,7 +126,17 @@ it('deja una demo completa', function () {
                 ->and(Charge::query()->where('status', 'pending')->count())->toBeGreaterThan(0)
                 // G2: los recibos del condominio van de 1 en adelante, sin saltos.
                 ->and(Payment::query()->orderBy('receipt_number')->pluck('receipt_number')->all())->toBe(range(1, Payment::query()->count()));
+
+            // G3: la cuenta bancaria y una solicitud pendiente de propietario@ en cada condominio.
+            expect(BankAccount::query()->count())->toBe(1)
+                ->and(PaymentRequest::query()->where('status', 'pending')->with('submitter')->get()->map(fn (PaymentRequest $request) => $request->submitter?->email)->all())
+                ->toBe(['propietario@demo.test']);
+            Storage::disk('local')->assertExists(PaymentRequest::query()->pluck('receipt_path')->all());
         });
+
+        // G3: inquilino@ (vive en Torres) tiene una rechazada con su motivo.
+        $this->tenant->run($torres->id, fn () => expect(PaymentRequest::query()->where('status', 'rejected')->sole()->rejection_reason)
+            ->toBe('El monto no coincide con el comprobante.'));
     }
 
     // Deja una invitación pendiente y el historial de auditoría.
@@ -145,7 +159,9 @@ it('deja una demo completa', function () {
         ->and(Account::query()->withoutGlobalScopes()->count())->toBe(6)
         ->and(AccountRate::query()->withoutGlobalScopes()->count())->toBe(6)
         ->and(ChargeBatch::query()->withoutGlobalScopes()->count())->toBe(12)
-        ->and(Payment::query()->withoutGlobalScopes()->count())->toBe($payments);
+        ->and(Payment::query()->withoutGlobalScopes()->count())->toBe($payments)
+        ->and(PaymentRequest::query()->withoutGlobalScopes()->count())->toBe(3)
+        ->and(BankAccount::query()->withoutGlobalScopes()->count())->toBe(2);
 });
 
 it('no corre en producción', function () {

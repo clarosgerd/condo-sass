@@ -6,13 +6,12 @@ namespace App\Modules\Billing\Actions;
 
 use App\Modules\Billing\Enums\PaymentMethod;
 use App\Modules\Billing\Models\Payment;
+use App\Modules\Billing\Support\ReceiptFiles;
 use App\Modules\Billing\Support\ReceiptNumber;
 use App\Modules\Tenancy\Actions\ListBillableUnits;
 use App\Shared\Tenancy\TenantContext;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use InvalidArgumentException;
 use SplFileInfo;
@@ -28,7 +27,7 @@ use Throwable;
  */
 final class RegisterPayment
 {
-    public const string RECEIPTS_DISK = 'local';
+    public const string RECEIPTS_DISK = ReceiptFiles::DISK;
 
     public function __construct(
         private readonly ListBillableUnits $units,
@@ -51,7 +50,7 @@ final class RegisterPayment
 
         $receipt = $data['receipt'] ?? null;
         $name = $receipt === null ? null : ($data['receipt_name'] ?? $receipt->getFilename());
-        $path = $receipt === null ? null : $this->storeReceipt($receipt, (string) $name);
+        $path = $receipt === null ? null : ReceiptFiles::store($receipt, (string) $name, 'payments/'.$this->tenant->idOrFail());
 
         try {
             return DB::transaction(function () use ($data, $recordedBy, $name, $path): Payment {
@@ -75,29 +74,9 @@ final class RegisterPayment
             });
         } catch (Throwable $e) {
             // Sin abono no queda comprobante suelto.
-            if (is_string($path)) {
-                Storage::disk(self::RECEIPTS_DISK)->delete($path);
-            }
+            ReceiptFiles::delete($path);
 
             throw $e;
         }
-    }
-
-    /** Guarda el comprobante con un nombre propio (el original solo se muestra). */
-    private function storeReceipt(SplFileInfo $receipt, string $name): string
-    {
-        $extension = strtolower(pathinfo($name, PATHINFO_EXTENSION)) ?: 'bin';
-        $path = 'payments/'.$this->tenant->idOrFail().'/'.Str::uuid().'.'.$extension;
-        $stream = fopen($receipt->getPathname(), 'r');
-
-        if ($stream === false || ! Storage::disk(self::RECEIPTS_DISK)->writeStream($path, $stream)) {
-            throw ValidationException::withMessages(['receipt' => __('No se pudo guardar el comprobante.')]);
-        }
-
-        if (is_resource($stream)) {
-            fclose($stream);
-        }
-
-        return $path;
     }
 }

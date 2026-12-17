@@ -246,3 +246,52 @@ export type PaymentLedgerEntry = {
     description: string | null;
     occurred_at: string;
 };
+
+/** G3: estado de una solicitud de pago de un residente. */
+export type PaymentRequestStatus = 'pending' | 'approved' | 'rejected';
+
+/** G3: fila de solicitud de pago. Montos en centavos. */
+export type PaymentRequestRow = {
+    id: number;
+    created_at: string | null;
+    paid_on: string;
+    submitter: string | null;
+    unit: string;
+    method: 'transfer' | 'deposit';
+    method_label: string;
+    amount: number;
+    reference: string | null;
+    status: PaymentRequestStatus;
+    status_label: string;
+};
+
+/** G3: detalle de una solicitud, para revisarla. */
+export type PaymentRequestDetail = PaymentRequestRow & {
+    unit_type: string | null;
+    submitter_email: string | null;
+    notes: string | null;
+    receipt_name: string;
+    reviewed_by: string | null;
+    reviewed_at: string | null;
+    rejection_reason: string | null;
+    payment_id: number | null;
+    receipt_number: string | null;
+};
+
+/** G3: una solicitud vista por quien la mandó. */
+export type MyPaymentRequestRow = PaymentRequestRow & {
+    receipt_name: string;
+    rejection_reason: string | null;
+    reviewed_at: string | null;
+    receipt_number: string | null;
+};
+
+/** G3: la cuenta del condominio donde pagan los residentes. */
+export type BankAccount = {
+    bank_name: string;
+    account_type: string | null;
+    account_number: string;
+    holder_name: string;
+    holder_document: string | null;
+    instructions: string | null;
+};

@@ -13,6 +13,16 @@ enum PaymentMethod: string
     case Transfer = 'transfer';
     case Deposit = 'deposit';
 
+    /**
+     * G3: las que puede usar un residente al avisar que pagó (no paga en efectivo a distancia).
+     *
+     * @return list<self>
+     */
+    public static function remote(): array
+    {
+        return [self::Transfer, self::Deposit];
+    }
+
     public function label(): string
     {
         return match ($this) {
