@@ -1,5 +1,6 @@
 import { Head, Link, usePage } from '@inertiajs/react';
 import Heading from '@/components/heading';
+import { InstallApp } from '@/components/install-app';
 import { navIcon } from '@/lib/nav-icons';
 import { dashboard } from '@/routes';
 
@@ -33,6 +34,8 @@ export default function Dashboard() {
                               : undefined
                     }
                 />
+
+                <InstallApp />
 
                 {sections.map((section) => (
                     <section key={section.key} className="space-y-3">

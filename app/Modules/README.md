@@ -83,6 +83,12 @@ Modelo de referencia: `Tenancy` (administradoras).
   de servicio fuera del repo), borra los tokens inválidos y reintenta los 429/5xx. Sin
   credenciales, `NullPushSender`: solo correo. Los avisos se mandan después de la transacción; un
   tipo nuevo se suma al enum y aparece solo en Ajustes → Notificaciones y en la API.
+- **App instalable (J3):** manifest en `/manifest.webmanifest` (`PwaController`, nombre de
+  `APP_NAME`, abre en `/dashboard`), service worker en `public/sw.js` y `public/offline.html`. Las
+  páginas siempre van a la red (sin conexión, `offline.html`); solo los `/build/assets/` con hash
+  salen de la caché. Al cambiar `sw.js`, subir su `VERSION`. Se registra solo en el build de
+  producción. El service worker y la instalación en Android piden HTTPS (o `localhost`): en
+  staging por IP y HTTP no se ofrecen; en iPhone se agrega desde Compartir igual.
 - **Fechas:** `timestampsTz()` y `timestampTz()` (timestamptz). La app corre en UTC y se muestra
   en la zona del condominio.
 - **Dinero:** enteros en unidad menor (centavos) con su moneda.
