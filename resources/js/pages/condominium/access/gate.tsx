@@ -1,22 +1,30 @@
-import { Head, useForm } from '@inertiajs/react';
+import { Head, router, useForm } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 import { ChevronDown } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import Heading from '@/components/heading';
 import { Field } from '@/components/tenancy/field';
 import { NativeSelect } from '@/components/tenancy/native-select';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+} from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { useTenant } from '@/hooks/use-tenant';
-import { formatTime } from '@/lib/format';
+import { formatDateTime, formatTime } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { gate } from '@/routes/condominium/access';
-import { store } from '@/routes/condominium/access/visits';
+import { exits, store } from '@/routes/condominium/access/visits';
 
 type Option = { value: number | string; label: string };
 
-type TodayVisit = {
+type GateVisit = {
     id: number;
     name: string | null;
     document: string | null;
@@ -26,6 +34,7 @@ type TodayVisit = {
     unit: string | null;
     access_point: string;
     entered_at: string;
+    entered_today: boolean;
     exited_at: string | null;
     notes: string | null;
 };
@@ -37,13 +46,17 @@ export default function Gate({
     units,
     points,
     types,
-    today,
+    inside,
+    inside_total,
+    exited_today,
     client_uuid,
 }: {
     units: Option[];
     points: Option[];
     types: Option[];
-    today: TodayVisit[];
+    inside: GateVisit[];
+    inside_total: number;
+    exited_today: GateVisit[];
     client_uuid: string;
 }) {
     const { tenant, UnitLabel, timezone } = useTenant();
@@ -118,10 +131,18 @@ export default function Gate({
             <Head title="Portería" />
 
             <div className="mx-auto w-full max-w-2xl space-y-6 p-4">
-                <Heading
-                    title="Registrar ingreso"
-                    description="Anotá el CI o el nombre. La hora la pone el sistema."
-                />
+                <div className="flex items-start justify-between gap-3">
+                    <Heading
+                        title="Registrar ingreso"
+                        description="Anotá el CI o el nombre. La hora la pone el sistema."
+                    />
+                    <a
+                        href="#adentro"
+                        className="shrink-0 rounded-md border px-3 py-2 text-sm font-medium"
+                    >
+                        Adentro: {inside_total}
+                    </a>
+                </div>
 
                 <form
                     onSubmit={submit}
@@ -329,45 +350,31 @@ export default function Gate({
                     </Button>
                 </form>
 
+                <Inside
+                    visits={inside}
+                    total={inside_total}
+                    timezone={timezone}
+                    showPoint={points.length > 1}
+                />
+
                 <section className="space-y-3">
-                    <Heading variant="small" title="Ingresos de hoy" />
-                    {today.length === 0 ? (
+                    <Heading variant="small" title="Salieron hoy" />
+                    {exited_today.length === 0 ? (
                         <p className="text-sm text-muted-foreground">
-                            Todavía no hay ingresos hoy.
+                            Todavía no salió nadie hoy.
                         </p>
                     ) : (
                         <ul className="divide-y rounded-xl border">
-                            {today.map((visit) => (
+                            {exited_today.map((visit) => (
                                 <li
                                     key={visit.id}
                                     className="flex items-start justify-between gap-3 p-3"
                                 >
-                                    <div className="min-w-0">
-                                        <div className="truncate font-medium">
-                                            {visit.name ?? visit.document}
-                                        </div>
-                                        <div className="text-sm text-muted-foreground">
-                                            {[
-                                                visit.name
-                                                    ? visit.document
-                                                    : null,
-                                                visit.unit,
-                                                visit.type_label,
-                                                visit.plate,
-                                                points.length > 1
-                                                    ? visit.access_point
-                                                    : null,
-                                            ]
-                                                .filter(Boolean)
-                                                .join(' · ')}
-                                        </div>
-                                        {visit.notes && (
-                                            <div className="text-sm text-muted-foreground">
-                                                {visit.notes}
-                                            </div>
-                                        )}
-                                    </div>
-                                    <div className="shrink-0 text-right text-sm tabular-nums">
+                                    <VisitSummary
+                                        visit={visit}
+                                        showPoint={points.length > 1}
+                                    />
+                                    <div className="shrink-0 text-right text-sm text-muted-foreground tabular-nums">
                                         <div>
                                             Entró{' '}
                                             {formatTime(
@@ -375,19 +382,13 @@ export default function Gate({
                                                 timezone,
                                             )}
                                         </div>
-                                        {visit.exited_at ? (
-                                            <div className="text-muted-foreground">
-                                                Salió{' '}
-                                                {formatTime(
-                                                    visit.exited_at,
-                                                    timezone,
-                                                )}
-                                            </div>
-                                        ) : (
-                                            <Badge variant="secondary">
-                                                Adentro
-                                            </Badge>
-                                        )}
+                                        <div>
+                                            Salió{' '}
+                                            {formatTime(
+                                                visit.exited_at,
+                                                timezone,
+                                            )}
+                                        </div>
                                     </div>
                                 </li>
                             ))}
@@ -402,3 +403,248 @@ export default function Gate({
 Gate.layout = {
     breadcrumbs: [{ title: 'Portería', href: gate() }],
 };
+
+function VisitSummary({
+    visit,
+    showPoint,
+}: {
+    visit: GateVisit;
+    showPoint: boolean;
+}) {
+    return (
+        <div className="min-w-0">
+            <div className="truncate font-medium">
+                {visit.name ?? visit.document}
+            </div>
+            <div className="text-sm text-muted-foreground">
+                {[
+                    visit.name ? visit.document : null,
+                    visit.unit,
+                    visit.type_label,
+                    visit.plate,
+                    showPoint ? visit.access_point : null,
+                ]
+                    .filter(Boolean)
+                    .join(' · ')}
+            </div>
+            {visit.notes && (
+                <div className="text-sm text-muted-foreground">
+                    {visit.notes}
+                </div>
+            )}
+        </div>
+    );
+}
+
+/**
+ * K3 (ACC-03, ACC-08): quién está adentro, con la salida de una o de varias a la vez. Una visita
+ * de otro día que quedó sin salida muestra la fecha, para que se note.
+ */
+function Inside({
+    visits,
+    total,
+    timezone,
+    showPoint,
+}: {
+    visits: GateVisit[];
+    total: number;
+    timezone: string;
+    showPoint: boolean;
+}) {
+    const { unitLabel } = useTenant();
+    const [search, setSearch] = useState('');
+    const [selected, setSelected] = useState<number[]>([]);
+    const [confirming, setConfirming] = useState(false);
+    const [processing, setProcessing] = useState(false);
+
+    const shown = useMemo(() => {
+        const term = search.trim().toLowerCase();
+
+        return term === ''
+            ? visits
+            : visits.filter((visit) =>
+                  [visit.name, visit.document, visit.unit, visit.plate].some(
+                      (value) => value?.toLowerCase().includes(term),
+                  ),
+              );
+    }, [visits, search]);
+
+    // Lo elegido que ya no está adentro (salió desde otro teléfono) se descarta.
+    const chosen = selected.filter((id) =>
+        visits.some((visit) => visit.id === id),
+    );
+    const allShown =
+        shown.length > 0 && shown.every((visit) => chosen.includes(visit.id));
+
+    const toggle = (id: number, on: boolean) =>
+        setSelected((current) =>
+            on ? [...current, id] : current.filter((value) => value !== id),
+        );
+
+    const exit = (ids: number[]) => {
+        router.post(
+            exits().url,
+            { visit_ids: ids },
+            {
+                preserveScroll: true,
+                onStart: () => setProcessing(true),
+                onFinish: () => setProcessing(false),
+                onSuccess: () => {
+                    setSelected((current) =>
+                        current.filter((id) => !ids.includes(id)),
+                    );
+                    setConfirming(false);
+                },
+            },
+        );
+    };
+
+    return (
+        <section id="adentro" className="scroll-mt-4 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+                <Heading variant="small" title={`Adentro ahora (${total})`} />
+                {chosen.length > 0 && (
+                    <Button
+                        variant="destructive"
+                        onClick={() => setConfirming(true)}
+                        disabled={processing}
+                    >
+                        Registrar salidas ({chosen.length})
+                    </Button>
+                )}
+            </div>
+
+            {visits.length === 0 ? (
+                <p className="text-sm text-muted-foreground">
+                    No hay nadie adentro.
+                </p>
+            ) : (
+                <>
+                    <div className="flex items-center gap-3">
+                        <Input
+                            value={search}
+                            onChange={(event) => setSearch(event.target.value)}
+                            placeholder={`Buscar por CI, nombre, ${unitLabel} o placa`}
+                            className="h-11"
+                        />
+                        <label className="flex shrink-0 items-center gap-2 text-sm">
+                            <Checkbox
+                                checked={allShown}
+                                onCheckedChange={(checked) =>
+                                    setSelected(
+                                        checked === true
+                                            ? [
+                                                  ...new Set([
+                                                      ...chosen,
+                                                      ...shown.map(
+                                                          (visit) => visit.id,
+                                                      ),
+                                                  ]),
+                                              ]
+                                            : chosen.filter(
+                                                  (id) =>
+                                                      !shown.some(
+                                                          (visit) =>
+                                                              visit.id === id,
+                                                      ),
+                                              ),
+                                    )
+                                }
+                                aria-label="Elegir todas"
+                            />
+                            Todas
+                        </label>
+                    </div>
+
+                    {total > visits.length && (
+                        <p className="text-xs text-muted-foreground">
+                            Se muestran las {visits.length} más recientes de{' '}
+                            {total}.
+                        </p>
+                    )}
+
+                    <ul className="divide-y rounded-xl border">
+                        {shown.map((visit) => (
+                            <li
+                                key={visit.id}
+                                className="flex items-center gap-3 p-3"
+                            >
+                                <Checkbox
+                                    checked={chosen.includes(visit.id)}
+                                    onCheckedChange={(checked) =>
+                                        toggle(visit.id, checked === true)
+                                    }
+                                    aria-label={`Elegir ${visit.name ?? visit.document}`}
+                                    className="size-5"
+                                />
+                                <div className="min-w-0 flex-1">
+                                    <VisitSummary
+                                        visit={visit}
+                                        showPoint={showPoint}
+                                    />
+                                    <div
+                                        className={cn(
+                                            'text-sm tabular-nums',
+                                            visit.entered_today
+                                                ? 'text-muted-foreground'
+                                                : 'font-medium text-amber-700 dark:text-amber-400',
+                                        )}
+                                    >
+                                        Entró{' '}
+                                        {visit.entered_today
+                                            ? formatTime(
+                                                  visit.entered_at,
+                                                  timezone,
+                                              )
+                                            : formatDateTime(
+                                                  visit.entered_at,
+                                                  timezone,
+                                              )}
+                                    </div>
+                                </div>
+                                <Button
+                                    variant="outline"
+                                    className="h-11 shrink-0"
+                                    disabled={processing}
+                                    onClick={() => exit([visit.id])}
+                                >
+                                    Salió
+                                </Button>
+                            </li>
+                        ))}
+                    </ul>
+                </>
+            )}
+
+            <Dialog open={confirming} onOpenChange={setConfirming}>
+                <DialogContent>
+                    <DialogHeader>
+                        <DialogTitle>
+                            ¿Registrar {chosen.length}{' '}
+                            {chosen.length === 1 ? 'salida' : 'salidas'}?
+                        </DialogTitle>
+                        <DialogDescription>
+                            Se marcan con la hora de ahora. No se puede deshacer
+                            desde portería.
+                        </DialogDescription>
+                    </DialogHeader>
+                    <DialogFooter>
+                        <Button
+                            variant="outline"
+                            onClick={() => setConfirming(false)}
+                        >
+                            Cancelar
+                        </Button>
+                        <Button
+                            variant="destructive"
+                            disabled={processing}
+                            onClick={() => exit(chosen)}
+                        >
+                            Registrar salidas
+                        </Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
+        </section>
+    );
+}

@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace App\Modules\Access\Http\Controllers;
 
 use App\Http\Controllers\Controller;
+use App\Modules\Access\Actions\RegisterExits;
 use App\Modules\Access\Actions\RegisterVisit;
 use App\Modules\Access\Enums\VisitType;
+use App\Modules\Access\Http\Requests\ExitsRequest;
 use App\Modules\Access\Http\Requests\VisitRequest;
 use App\Modules\Access\Models\AccessPoint;
 use App\Modules\Access\Models\Visit;
@@ -20,24 +22,48 @@ use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * K2 (ACC-02): la pantalla de portería, pensada para el teléfono Android del guardia. Registra el
- * ingreso y muestra los de hoy. La autorización va en cada ruta (`can:`).
+ * K2 y K3 (ACC-02, ACC-03, ACC-08): la pantalla de portería, pensada para el teléfono Android del
+ * guardia. Registra ingresos y salidas (una o varias) y muestra quién está adentro y quién salió
+ * hoy. La autorización va en cada ruta (`can:`).
  */
 final class GateController extends Controller
 {
-    /** Ingresos de hoy que se muestran debajo del formulario. */
-    private const int TODAY_LIMIT = 30;
+    /** Visitas adentro que se muestran (las más nuevas); el total va aparte. */
+    private const int INSIDE_LIMIT = 100;
+
+    /** Salidas de hoy que se muestran debajo. */
+    private const int EXITED_LIMIT = 30;
 
     public function index(ListActiveUnits $units, DescribeUnits $describe, DescribeActiveCondominium $condominium): Response
     {
         // La medianoche del condominio, en UTC: la base guarda y compara en UTC.
         $since = CarbonImmutable::now($condominium->handle()['timezone'])->startOfDay()->utc();
 
-        $today = Visit::query()->with('accessPoint:id,name')
-            ->where('entered_at', '>=', $since)
+        // K3 (ACC-08): quién está adentro ahora, entre de hoy o de antes (alguien que quedó sin salida).
+        $inside = Visit::query()->with('accessPoint:id,name')->inside()
             ->orderByDesc('entered_at')->orderByDesc('id')
-            ->limit(self::TODAY_LIMIT)->get();
-        $described = $describe->handle(array_values(array_filter($today->map(fn (Visit $visit) => $visit->unit_id)->all())));
+            ->limit(self::INSIDE_LIMIT)->get();
+        $exited = Visit::query()->with('accessPoint:id,name')
+            ->where('exited_at', '>=', $since)
+            ->orderByDesc('exited_at')->orderByDesc('id')
+            ->limit(self::EXITED_LIMIT)->get();
+        $described = $describe->handle(array_values(array_filter(
+            $inside->concat($exited)->map(fn (Visit $visit) => $visit->unit_id)->unique()->all(),
+        )));
+        $present = fn (Visit $visit) => [
+            'id' => $visit->id,
+            'name' => $visit->name,
+            'document' => $visit->document,
+            'plate' => $visit->plate,
+            'type' => $visit->type->value,
+            'type_label' => $visit->type->label(),
+            'unit' => $visit->unit_id === null ? null : ($described[$visit->unit_id]['code'] ?? null),
+            'access_point' => $visit->accessPoint->name,
+            'entered_at' => $visit->entered_at->toIso8601String(),
+            'entered_today' => $visit->entered_at->greaterThanOrEqualTo($since),
+            'exited_at' => $visit->exited_at?->toIso8601String(),
+            'notes' => $visit->notes,
+        ];
 
         return Inertia::render('condominium/access/gate', [
             'units' => array_map(fn (array $unit) => [
@@ -47,19 +73,9 @@ final class GateController extends Controller
             'points' => AccessPoint::query()->where('is_active', true)->orderBy('name')->get()
                 ->map(fn (AccessPoint $point) => ['value' => $point->id, 'label' => $point->name])->values(),
             'types' => VisitType::options(),
-            'today' => $today->map(fn (Visit $visit) => [
-                'id' => $visit->id,
-                'name' => $visit->name,
-                'document' => $visit->document,
-                'plate' => $visit->plate,
-                'type' => $visit->type->value,
-                'type_label' => $visit->type->label(),
-                'unit' => $visit->unit_id === null ? null : ($described[$visit->unit_id]['code'] ?? null),
-                'access_point' => $visit->accessPoint->name,
-                'entered_at' => $visit->entered_at->toIso8601String(),
-                'exited_at' => $visit->exited_at?->toIso8601String(),
-                'notes' => $visit->notes,
-            ])->values(),
+            'inside' => $inside->map($present)->values(),
+            'inside_total' => Visit::query()->inside()->count(),
+            'exited_today' => $exited->map($present)->values(),
             // Un uuid nuevo por formulario: si el guardia toca dos veces, el segundo no duplica.
             'client_uuid' => (string) Str::uuid7(),
         ]);
@@ -73,6 +89,17 @@ final class GateController extends Controller
         Inertia::flash('toast', $result['created']
             ? ['type' => 'success', 'message' => __('Ingreso de :who registrado.', ['who' => $who])]
             : ['type' => 'info', 'message' => __('Ese ingreso ya estaba registrado.')]);
+
+        return to_route('condominium.access.gate');
+    }
+
+    public function exits(ExitsRequest $request, RegisterExits $register): RedirectResponse
+    {
+        $count = $register->handle($request->visitIds(), $request->user()?->id);
+
+        Inertia::flash('toast', $count === 0
+            ? ['type' => 'info', 'message' => __('Esas visitas ya tenían la salida registrada.')]
+            : ['type' => 'success', 'message' => trans_choice('{1} Salida registrada.|[2,*] :count salidas registradas.', $count, ['count' => $count])]);
 
         return to_route('condominium.access.gate');
     }

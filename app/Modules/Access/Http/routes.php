@@ -19,6 +19,9 @@ Route::middleware(['auth', 'verified', 'condominium'])->prefix('condominio/porte
         ->name('gate')->can('register', Visit::class);
     Route::post('ingresos', [GateController::class, 'store'])
         ->name('visits.store')->can('register', Visit::class);
+    // K3: salida de una o varias visitas ("Registrar salidas").
+    Route::post('salidas', [GateController::class, 'exits'])
+        ->name('visits.exits')->can('register', Visit::class);
 
     // K1: puntos de acceso. Los configura la administración.
     Route::get('puntos-de-acceso', [AccessPointController::class, 'index'])

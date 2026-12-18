@@ -110,6 +110,10 @@ Modelo de referencia: `Tenancy` (administradoras).
   "Hoy" es la medianoche del condominio pasada a UTC antes de comparar. La pantalla
   (`/condominio/porteria`) está pensada para el Android del guardia: foco en el CI, teclado
   numérico y lo poco usado plegado en "Más datos".
+- **Salidas y "Adentro ahora" (K3):** `RegisterExits` marca la salida de una o varias visitas con
+  la hora del servidor (nunca antes del ingreso); una salida repetida se ignora y cada una queda en
+  la auditoría. "Adentro ahora" son todas las visitas sin salida, de cualquier día (las de otro día
+  se resaltan); "Salieron hoy" se filtra por la hora de salida en la zona del condominio.
 - **Fechas:** `timestampsTz()` y `timestampTz()` (timestamptz). La app corre en UTC y se muestra
   en la zona del condominio.
 - **Dinero:** enteros en unidad menor (centavos) con su moneda.
