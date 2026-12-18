@@ -147,7 +147,12 @@ export default function StatementShow({
                                 {label}
                             </dt>
                             <dd className="text-lg font-semibold tabular-nums">
-                                {money(amount as number)}
+                                {/* Con la nota ("a favor", "debe") el signo sobra. */}
+                                {money(
+                                    note
+                                        ? Math.abs(amount as number)
+                                        : (amount as number),
+                                )}
                             </dd>
                             {note && (
                                 <dd className="text-xs text-muted-foreground">
@@ -163,7 +168,8 @@ export default function StatementShow({
                         Después del {formatDate(filters.to)} hay movimientos por{' '}
                         {money(statement.after)} (cargos de períodos que todavía
                         no empezaron). Con ellos, el saldo es{' '}
-                        {money(statement.closing + statement.after)}.
+                        {money(Math.abs(statement.closing + statement.after))}{' '}
+                        {balanceNote(statement.closing + statement.after)}.
                     </p>
                 )}
 

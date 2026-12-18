@@ -27,7 +27,7 @@ export default function UnitsIndex({
     can: { create: boolean; import: boolean };
     plan_notice: PlanNotice | null;
 }) {
-    const { UnitLabelPlural, unitLabel, unitLabelPlural } = useTenant();
+    const { UnitLabelPlural, unitLabelPlural, newUnitLabel } = useTenant();
     const url = index().url;
     const apply = useListing(url, filters);
 
@@ -103,7 +103,7 @@ export default function UnitsIndex({
                         )}
                         {can.create && (
                             <Button asChild>
-                                <Link href={create()}>Nueva {unitLabel}</Link>
+                                <Link href={create()}>{newUnitLabel}</Link>
                             </Button>
                         )}
                     </div>

@@ -8,14 +8,14 @@ import { create, index } from '@/routes/condominium/units';
 import type { Option } from '@/types';
 
 export default function UnitsCreate({ types }: { types: Option[] }) {
-    const { unitLabel } = useTenant();
+    const { newUnitLabel } = useTenant();
 
     return (
         <>
-            <Head title={`Nueva ${unitLabel}`} />
+            <Head title={newUnitLabel} />
 
             <div className="max-w-3xl space-y-6 p-4">
-                <Heading title={`Nueva ${unitLabel}`} />
+                <Heading title={newUnitLabel} />
 
                 <Form {...UnitController.store.form()} className="space-y-6">
                     {({ processing, errors }) => (

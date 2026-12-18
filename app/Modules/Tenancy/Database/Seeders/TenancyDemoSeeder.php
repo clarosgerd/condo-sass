@@ -9,13 +9,19 @@ use App\Modules\Tenancy\Actions\AddMember;
 use App\Modules\Tenancy\Actions\AddResident;
 use App\Modules\Tenancy\Actions\CreateCondominium;
 use App\Modules\Tenancy\Actions\CreateOrganization;
+use App\Modules\Tenancy\Actions\CreateSubscriptionCharge;
 use App\Modules\Tenancy\Actions\CreateUnit;
 use App\Modules\Tenancy\Actions\InviteMember;
+use App\Modules\Tenancy\Actions\RegisterSubscriptionPayment;
 use App\Modules\Tenancy\Authorization\CondominiumRole;
+use App\Modules\Tenancy\Enums\SubscriptionPaymentMethod;
 use App\Modules\Tenancy\Models\Condominium;
+use App\Modules\Tenancy\Models\Organization;
 use App\Modules\Tenancy\Models\Plan;
+use App\Modules\Tenancy\Models\SubscriptionCharge;
 use App\Modules\Tenancy\Models\Unit;
 use App\Shared\Tenancy\TenantContext;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Str;
 use RuntimeException;
@@ -29,6 +35,8 @@ use RuntimeException;
  *   mantenimiento@, guardia@, propietario@ e inquilino@demo.test. El dominio `.test` está
  *   reservado: aunque haya SMTP configurado, no sale ningún correo a una persona real.
  * - Residentes en casi todas las viviendas (algunas quedan vacías) y una invitación pendiente.
+ * - J5: precios de ejemplo en los planes y la cuenta de la administradora con la plataforma (J4).
+ *   Esto corre también sobre una demo ya cargada.
  *
  * Todo pasa por las Actions, así que roles, membresías y auditoría quedan como en el uso real.
  * Los datos de cobranza, portería, reservas y tareas los agrega cada módulo cuando exista.
@@ -55,6 +63,9 @@ final class TenancyDemoSeeder extends Seeder
         ],
     ];
 
+    /** J5: precios de ejemplo por plan, en centavos. */
+    public const array PLAN_PRICES = ['Hasta 50' => 30_000, 'Hasta 150' => 60_000];
+
     public function __construct(private readonly TenantContext $tenant) {}
 
     public function run(): void
@@ -65,10 +76,44 @@ final class TenancyDemoSeeder extends Seeder
 
         if (User::query()->where('email', 'superadmin@demo.test')->exists()) {
             $this->command?->warn('Los datos de ejemplo ya están cargados; no se repiten.');
+        } else {
+            $this->seedBase();
+        }
 
+        $this->seedPlatformBilling();
+    }
+
+    /**
+     * J4/J5: precios de ejemplo en los planes (los reales siguen por definir, Q-16) y la cuenta de la
+     * administradora con la plataforma: octubre a diciembre cobrados, octubre pagado. Noviembre
+     * queda vencido (venció el 10 de diciembre) y diciembre por vencer.
+     */
+    private function seedPlatformBilling(): void
+    {
+        foreach (self::PLAN_PRICES as $name => $price) {
+            Plan::query()->where('name', $name)->whereNull('monthly_price')->update(['monthly_price' => $price]);
+        }
+
+        $organization = Organization::query()->with('plan')->where('name', 'Gestora Andina')->first();
+
+        if ($organization === null || SubscriptionCharge::query()->where('organization_id', $organization->id)->exists()) {
             return;
         }
 
+        $price = $organization->plan->monthly_price ?? self::PLAN_PRICES['Hasta 150'];
+
+        foreach (['2026-10', '2026-11', '2026-12'] as $month) {
+            app(CreateSubscriptionCharge::class)->handle($organization, ['period' => CarbonImmutable::parse($month.'-01'), 'amount' => $price]);
+        }
+
+        app(RegisterSubscriptionPayment::class)->handle($organization, [
+            'amount' => $price, 'paid_on' => CarbonImmutable::parse('2026-11-08'),
+            'method' => SubscriptionPaymentMethod::Transfer, 'reference' => 'DEMO-PLAT-1',
+        ]);
+    }
+
+    private function seedBase(): void
+    {
         $accounts = $this->accounts();
 
         Plan::query()->create(['name' => 'Hasta 50', 'max_units' => 50]);

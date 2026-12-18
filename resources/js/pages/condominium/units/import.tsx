@@ -7,7 +7,7 @@ import { useTenant } from '@/hooks/use-tenant';
 import { index } from '@/routes/condominium/units';
 
 export default function UnitsImport({ maxRows }: { maxRows: number }) {
-    const { UnitLabelPlural, unitLabel, unitLabelPlural } = useTenant();
+    const { UnitLabelPlural, unitLabelPlural, aUnitLabel } = useTenant();
     const { flash } = usePage();
     const result = flash.importResult;
 
@@ -27,8 +27,8 @@ export default function UnitsImport({ maxRows }: { maxRows: number }) {
                         hoja «Instrucciones» explica cada columna.
                     </li>
                     <li>
-                        Una fila por residente; una {unitLabel} sin residentes
-                        va con esas columnas vacías.
+                        Una fila por residente; {aUnitLabel} sin residentes va
+                        con esas columnas vacías.
                     </li>
                     <li>
                         Subí el archivo. Las filas con error no se importan y
