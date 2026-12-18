@@ -38,7 +38,7 @@ dataset('roles', [
         'general' => ['/dashboard', '/condominio/exportaciones'],
         'condominium' => ['/condominio/viviendas', '/condominio/residentes'],
         'billing' => ['/condominio/cobranza/cuentas', '/condominio/cobranza/tarifas', '/condominio/cobranza/cargos/resumen', '/condominio/cobranza/abonos/estado-de-deudas'],
-        'access' => ['/condominio/porteria/puntos-de-acceso'],
+        'access' => ['/condominio/porteria', '/condominio/porteria/puntos-de-acceso'],
         'community' => ['/condominio/comunicados', '/condominio/documentos'],
         'administration' => ['/condominio/invitaciones', '/condominio/auditoria', '/condominio/ajustes'],
     ]],
@@ -55,7 +55,7 @@ dataset('roles', [
         'billing' => ['/condominio/cobranza/cuentas', '/condominio/cobranza/tarifas', '/condominio/cobranza/cargos/resumen', '/condominio/cobranza/abonos/estado-de-deudas'],
         'community' => ['/condominio/comunicados', '/condominio/documentos'],
     ]],
-    'guardia' => [CondominiumRole::Guard, ['general' => ['/dashboard'], 'community' => ['/condominio/comunicados', '/condominio/documentos']]],
+    'guardia' => [CondominiumRole::Guard, ['general' => ['/dashboard'], 'access' => ['/condominio/porteria'], 'community' => ['/condominio/comunicados', '/condominio/documentos']]],
     'propietario' => [CondominiumRole::Owner, ['general' => ['/dashboard'], 'community' => ['/condominio/comunicados', '/condominio/documentos']]],
 ]);
 

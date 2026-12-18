@@ -104,6 +104,12 @@ Modelo de referencia: `Tenancy` (administradoras).
   con el punto de acceso "General" (`CondominiumCreated`). Los puntos no se borran, se desactivan;
   el último activo no se desactiva. El nombre es único sin distinguir mayúsculas (índice sobre
   `lower(name)`).
+- **Ingresos (K2):** `visits` es la bitácora; no se borra. Cada formulario trae un `client_uuid`
+  nuevo y `RegisterVisit` es idempotente por él (doble toque o reintento devuelven la misma
+  visita). Alcanza con el CI o el nombre (en el piloto anotan el CI); la hora la pone el servidor.
+  "Hoy" es la medianoche del condominio pasada a UTC antes de comparar. La pantalla
+  (`/condominio/porteria`) está pensada para el Android del guardia: foco en el CI, teclado
+  numérico y lo poco usado plegado en "Más datos".
 - **Fechas:** `timestampsTz()` y `timestampTz()` (timestamptz). La app corre en UTC y se muestra
   en la zona del condominio.
 - **Dinero:** enteros en unidad menor (centavos) con su moneda.

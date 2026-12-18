@@ -4,30 +4,98 @@ declare(strict_types=1);
 
 namespace App\Modules\Access\Database\Seeders;
 
+use App\Models\User;
 use App\Modules\Access\Actions\CreateAccessPoint;
 use App\Modules\Access\Actions\EnsureDefaultAccessPoint;
+use App\Modules\Access\Actions\RegisterVisit;
+use App\Modules\Access\Enums\VisitType;
 use App\Modules\Access\Models\AccessPoint;
+use App\Modules\Access\Models\Visit;
+use App\Modules\Tenancy\Actions\ListActiveUnits;
 use App\Modules\Tenancy\Actions\RunForEachCondominium;
 use App\Modules\Tenancy\Models\Condominium;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Str;
 
 /**
  * Datos de ejemplo de portería (12-fase-2a1-backlog.md). Corre después de TenancyDemoSeeder.
  *
  * - K1: cada condominio tiene "General" (lo crea el alta) y suma "Vehicular".
+ * - K2: seis visitas de los últimos tres días, contados desde que corre el seeder (portería
+ *   trabaja con el día de hoy). Dos siguen adentro.
  *
  * Idempotente: lo que ya existe no se repite.
  */
 final class AccessDemoSeeder extends Seeder
 {
-    public function run(RunForEachCondominium $condominiums, EnsureDefaultAccessPoint $default, CreateAccessPoint $create): void
+    /**
+     * Días atrás, hora de entrada y de salida (null: sigue adentro) en la zona del condominio.
+     *
+     * @var list<array{days: int, in: string, out: string|null, type: VisitType, name: string|null, document: string|null, plate: string|null, unit: int|null, notes: string|null}>
+     */
+    private const array VISITS = [
+        ['days' => 2, 'in' => '09:23', 'out' => '11:20', 'type' => VisitType::Person, 'name' => 'Mariana Lejía', 'document' => '5012345', 'plate' => null, 'unit' => 3, 'notes' => null],
+        ['days' => 2, 'in' => '16:44', 'out' => '18:20', 'type' => VisitType::Delivery, 'name' => 'Pedidos Ya', 'document' => null, 'plate' => null, 'unit' => 2, 'notes' => null],
+        ['days' => 1, 'in' => '08:10', 'out' => '10:00', 'type' => VisitType::Provider, 'name' => 'Jardinería El Bosque', 'document' => '6901234', 'plate' => '2333CKT', 'unit' => 0, 'notes' => 'Poda de áreas verdes'],
+        ['days' => 1, 'in' => '15:31', 'out' => '17:00', 'type' => VisitType::Person, 'name' => 'Silvia Chávez', 'document' => '2890123', 'plate' => null, 'unit' => 4, 'notes' => null],
+        ['days' => 0, 'in' => '00:05', 'out' => null, 'type' => VisitType::Person, 'name' => 'Carlos Méndez', 'document' => '5123456', 'plate' => null, 'unit' => 1, 'notes' => null],
+        ['days' => 0, 'in' => '00:10', 'out' => null, 'type' => VisitType::Provider, 'name' => 'Técnico de internet', 'document' => '7123450', 'plate' => '4512KTP', 'unit' => null, 'notes' => 'Revisa la antena del techo'],
+    ];
+
+    public function run(RunForEachCondominium $condominiums, EnsureDefaultAccessPoint $default, CreateAccessPoint $create, RegisterVisit $register, ListActiveUnits $units): void
     {
-        $condominiums->handle(function (Condominium $condominium) use ($default, $create): void {
+        $guardId = User::query()->where('email', 'guardia@demo.test')->value('id');
+
+        $condominiums->handle(function (Condominium $condominium) use ($default, $create, $register, $units, $guardId): void {
             $default->handle($condominium->id);
 
             if (! AccessPoint::query()->whereRaw('lower(name) = ?', ['vehicular'])->exists()) {
                 $create->handle(['name' => 'Vehicular']);
             }
+
+            if (! Visit::query()->exists()) {
+                $this->seedVisits($condominium, $register, $units->handle(), $guardId);
+            }
         });
+    }
+
+    /**
+     * @param  list<array{id: int, code: string, resident: string|null}>  $units
+     */
+    private function seedVisits(Condominium $condominium, RegisterVisit $register, array $units, ?int $guardId): void
+    {
+        $general = AccessPoint::query()->whereRaw('lower(name) = ?', ['general'])->value('id')
+            ?? AccessPoint::query()->where('is_active', true)->value('id');
+        $vehicular = AccessPoint::query()->whereRaw('lower(name) = ?', ['vehicular'])->value('id') ?? $general;
+        $now = CarbonImmutable::now($condominium->timezone);
+
+        foreach (self::VISITS as $item) {
+            $day = $now->subDays($item['days']);
+            $enteredAt = $day->setTimeFromTimeString($item['in']);
+
+            // Las de hoy: unos minutos antes de ahora, para que no queden en el futuro.
+            if ($item['days'] === 0) {
+                $enteredAt = $now->subMinutes(90 - (int) substr($item['in'], 3));
+            }
+
+            $visit = $register->handle([
+                'client_uuid' => (string) Str::uuid7(),
+                'type' => $item['type']->value,
+                'name' => $item['name'],
+                'document' => $item['document'],
+                'plate' => $item['plate'],
+                'unit_id' => $item['unit'] === null ? null : ($units[$item['unit']]['id'] ?? null),
+                'access_point_id' => $item['plate'] === null ? (int) $general : (int) $vehicular,
+                'notes' => $item['notes'],
+            ], $guardId)['visit'];
+
+            // El registro usa la hora del servidor; la demo la lleva a su día.
+            $visit->forceFill([
+                'entered_at' => $enteredAt->utc(),
+                'exited_at' => $item['out'] === null ? null : $day->setTimeFromTimeString($item['out'])->utc(),
+                'exited_by' => $item['out'] === null ? null : $guardId,
+            ])->saveQuietly();
+        }
     }
 }
