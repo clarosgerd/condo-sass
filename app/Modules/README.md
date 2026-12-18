@@ -89,6 +89,11 @@ Modelo de referencia: `Tenancy` (administradoras).
   salen de la caché. Al cambiar `sw.js`, subir su `VERSION`. Se registra solo en el build de
   producción. El service worker y la instalación en Android piden HTTPS (o `localhost`): en
   staging por IP y HTTP no se ofrecen; en iPhone se agrega desde Compartir igual.
+- **Facturación de la plataforma (J4):** en Tenancy (lee administradoras y planes). Un cobro por
+  administradora y mes (`subscription_charges`, con el plan y las viviendas facturables de ese
+  momento; uno vigente por mes, índice parcial) y los pagos (`subscription_payments`). Nada se
+  borra: se anula con motivo. `SubscriptionAccount` reparte lo pagado del cobro más viejo al más
+  nuevo; lo impago con vencimiento pasado es la deuda vencida. En bolivianos y con días de La Paz.
 - **Fechas:** `timestampsTz()` y `timestampTz()` (timestamptz). La app corre en UTC y se muestra
   en la zona del condominio.
 - **Dinero:** enteros en unidad menor (centavos) con su moneda.

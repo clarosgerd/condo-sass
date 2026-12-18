@@ -47,6 +47,26 @@ class Organization extends Model
     }
 
     /**
+     * J4: lo que la plataforma le cobró.
+     *
+     * @return HasMany<SubscriptionCharge, $this>
+     */
+    public function subscriptionCharges(): HasMany
+    {
+        return $this->hasMany(SubscriptionCharge::class);
+    }
+
+    /**
+     * J4: lo que le pagó a la plataforma.
+     *
+     * @return HasMany<SubscriptionPayment, $this>
+     */
+    public function subscriptionPayments(): HasMany
+    {
+        return $this->hasMany(SubscriptionPayment::class);
+    }
+
+    /**
      * @return HasMany<Condominium, $this>
      */
     public function condominiums(): HasMany

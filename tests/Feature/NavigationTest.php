@@ -104,7 +104,7 @@ it('el superadmin sin condominio ve la plataforma; con uno, también el condomin
 
     expect(menuOf($superadmin))->toBe([
         'general' => ['/dashboard'],
-        'platform' => ['/plataforma/organizaciones', '/plataforma/planes'],
+        'platform' => ['/plataforma/organizaciones', '/plataforma/planes', '/plataforma/facturacion'],
     ]);
 
     app(AddMember::class)->handle($this->condominium, $superadmin, CondominiumRole::Admin);

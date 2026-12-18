@@ -11,6 +11,7 @@ use App\Modules\Tenancy\Http\Controllers\InvitationController;
 use App\Modules\Tenancy\Http\Controllers\Platform\CondominiumController;
 use App\Modules\Tenancy\Http\Controllers\Platform\OrganizationController;
 use App\Modules\Tenancy\Http\Controllers\Platform\PlanController;
+use App\Modules\Tenancy\Http\Controllers\Platform\SubscriptionController;
 use App\Modules\Tenancy\Http\Controllers\ResidentController;
 use App\Modules\Tenancy\Http\Controllers\UnitController;
 use App\Modules\Tenancy\Http\Controllers\UnitImportController;
@@ -68,6 +69,22 @@ Route::middleware(['auth', 'verified'])->prefix('plataforma')->name('platform.')
         ->name('plans.update')->can('update', 'plan');
     Route::delete('planes/{plan}', [PlanController::class, 'destroy'])
         ->name('plans.destroy')->can('delete', 'plan');
+
+    // J4: facturación de la plataforma a las administradoras.
+    Route::get('facturacion', [SubscriptionController::class, 'index'])
+        ->name('subscriptions.index')->can('bill', Organization::class);
+    Route::post('facturacion/generar', [SubscriptionController::class, 'generate'])
+        ->name('subscriptions.generate')->can('bill', Organization::class);
+    Route::get('facturacion/{organization}', [SubscriptionController::class, 'show'])
+        ->name('subscriptions.show')->can('bill', Organization::class);
+    Route::post('facturacion/{organization}/cobros', [SubscriptionController::class, 'storeCharge'])
+        ->name('subscriptions.charges.store')->can('bill', Organization::class);
+    Route::post('facturacion/{organization}/pagos', [SubscriptionController::class, 'storePayment'])
+        ->name('subscriptions.payments.store')->can('bill', Organization::class);
+    Route::post('facturacion/{organization}/cobros/{subscriptionCharge}/anular', [SubscriptionController::class, 'voidCharge'])
+        ->name('subscriptions.charges.void')->can('bill', Organization::class)->scopeBindings();
+    Route::post('facturacion/{organization}/pagos/{subscriptionPayment}/anular', [SubscriptionController::class, 'voidPayment'])
+        ->name('subscriptions.payments.void')->can('bill', Organization::class)->scopeBindings();
 
     Route::get('organizaciones/{organization}/condominios/crear', [CondominiumController::class, 'create'])
         ->name('condominiums.create')->can('create', Condominium::class);
