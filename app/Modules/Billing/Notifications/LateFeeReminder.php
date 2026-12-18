@@ -4,18 +4,19 @@ declare(strict_types=1);
 
 namespace App\Modules\Billing\Notifications;
 
-use Illuminate\Bus\Queueable;
+use App\Enums\NotificationType;
+use App\Models\User;
+use App\Notifications\Push\HasPush;
+use App\Notifications\Push\PushMessage;
+use App\Notifications\UserNotification;
 use Illuminate\Notifications\Messages\MailMessage;
-use Illuminate\Notifications\Notification;
 
 /**
  * H2: recordatorio de deuda. Le avisa al responsable de pago de una unidad qué cargos vencieron y
  * qué multa generaron, y cuánto debe hoy.
  */
-final class LateFeeReminder extends Notification
+final class LateFeeReminder extends UserNotification implements HasPush
 {
-    use Queueable;
-
     /**
      * @param  list<array{concept: string, due_date: string, amount: string}>  $fees
      */
@@ -27,12 +28,9 @@ final class LateFeeReminder extends Notification
         public readonly string $url,
     ) {}
 
-    /**
-     * @return list<string>
-     */
-    public function via(object $notifiable): array
+    public function type(): NotificationType
     {
-        return ['mail'];
+        return NotificationType::LateFees;
     }
 
     public function toMail(object $notifiable): MailMessage
@@ -50,5 +48,15 @@ final class LateFeeReminder extends Notification
             ->line(__('Hoy la unidad debe :debt en total.', ['debt' => $this->debt]))
             ->line(__('Si ya pagaste, avisá el pago con el comprobante para que la administración lo registre.'))
             ->action(__('Ver mis pagos'), $this->url);
+    }
+
+    public function toPush(User $notifiable): PushMessage
+    {
+        return new PushMessage(
+            title: __(':condominium: pagos vencidos en :unit', ['condominium' => $this->condominium, 'unit' => $this->unit]),
+            body: __('Hoy la unidad debe :debt en total.', ['debt' => $this->debt]),
+            link: 'app://payments',
+            collapseKey: 'late-fees-'.$this->unit,
+        );
     }
 }

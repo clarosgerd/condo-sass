@@ -17,6 +17,7 @@ use App\Modules\Billing\Models\LedgerEntry;
 use App\Modules\Billing\Models\Payment;
 use App\Modules\Billing\Models\PaymentAllocation;
 use App\Modules\Billing\Models\Refund;
+use App\Modules\Billing\Support\BillingNotices;
 use App\Modules\Billing\Support\PaymentReceipt;
 use App\Modules\Billing\Support\UnitCredit;
 use App\Modules\Tenancy\Actions\DescribeActiveCondominium;
@@ -90,9 +91,12 @@ final class PaymentController extends Controller
         ]);
     }
 
-    public function store(RegisterPaymentRequest $request, RegisterPayment $register): RedirectResponse
+    public function store(RegisterPaymentRequest $request, RegisterPayment $register, BillingNotices $notices): RedirectResponse
     {
         $payment = $register->handle($request->paymentData(), $request->user()?->id);
+        // J2: el aviso del abono va acá y no en RegisterPayment: al aprobar una solicitud, el
+        // residente ya recibe "pago aprobado" con el recibo.
+        $notices->paymentRegistered($payment);
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Abono registrado.')]);
 

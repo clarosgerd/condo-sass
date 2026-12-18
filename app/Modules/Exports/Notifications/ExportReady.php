@@ -4,28 +4,23 @@ declare(strict_types=1);
 
 namespace App\Modules\Exports\Notifications;
 
+use App\Enums\NotificationType;
 use App\Models\User;
 use App\Modules\Exports\Models\Export;
-use Illuminate\Bus\Queueable;
+use App\Notifications\UserNotification;
 use Illuminate\Notifications\Messages\MailMessage;
-use Illuminate\Notifications\Notification;
 
 /**
  * J1: la exportación grande que pidió ya se puede bajar (desde Exportaciones, con su sesión: el
  * correo no lleva el archivo ni un enlace que lo baje sin entrar).
  */
-final class ExportReady extends Notification
+final class ExportReady extends UserNotification
 {
-    use Queueable;
-
     public function __construct(public readonly Export $export, public readonly string $condominium) {}
 
-    /**
-     * @return list<string>
-     */
-    public function via(User $notifiable): array
+    public function type(): NotificationType
     {
-        return ['mail'];
+        return NotificationType::Exports;
     }
 
     public function toMail(User $notifiable): MailMessage

@@ -1,0 +1,49 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Enums;
+
+/**
+ * J2 (PLT-01): los tipos de aviso que cada persona puede prender o apagar, por canal (correo y push).
+ * Las invitaciones y el acceso a la cuenta no están acá: no se pueden apagar.
+ */
+enum NotificationType: string
+{
+    case Charges = 'charges';
+    case Payments = 'payments';
+    case PaymentRequests = 'payment_requests';
+    case LateFees = 'late_fees';
+    case Announcements = 'announcements';
+    case Exports = 'exports';
+
+    public function label(): string
+    {
+        return match ($this) {
+            self::Charges => __('Cargos nuevos'),
+            self::Payments => __('Abonos y recibos'),
+            self::PaymentRequests => __('Solicitudes de pago'),
+            self::LateFees => __('Recordatorios de mora'),
+            self::Announcements => __('Comunicados'),
+            self::Exports => __('Exportaciones listas'),
+        };
+    }
+
+    public function description(): string
+    {
+        return match ($this) {
+            self::Charges => __('Cuando se generan cargos para tus unidades.'),
+            self::Payments => __('Cuando la administración registra un abono de tus unidades.'),
+            self::PaymentRequests => __('La respuesta a los pagos que avisás y, si cobrás, las solicitudes nuevas.'),
+            self::LateFees => __('Cuando un cargo vence sin pagarse y genera una multa.'),
+            self::Announcements => __('Los comunicados de la administración.'),
+            self::Exports => __('Cuando una exportación grande está lista para bajar.'),
+        };
+    }
+
+    /** Exportaciones solo por correo: el archivo se baja desde la web. */
+    public function hasPush(): bool
+    {
+        return $this !== self::Exports;
+    }
+}

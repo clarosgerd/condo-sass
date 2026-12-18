@@ -3,6 +3,9 @@
 namespace App\Providers;
 
 use App\Http\Api\ApiDocumentation;
+use App\Notifications\Push\FcmSender;
+use App\Notifications\Push\NullPushSender;
+use App\Notifications\Push\PushSender;
 use App\Shared\Navigation\Navigation;
 use App\Shared\Navigation\NavigationItem;
 use Carbon\CarbonImmutable;
@@ -22,6 +25,14 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->singleton(Navigation::class);
+
+        // J2: push por FCM solo si hay credenciales de la cuenta de servicio; si no, solo correo.
+        $this->app->singleton(PushSender::class, function (): PushSender {
+            $path = config('services.fcm.credentials');
+            $credentials = FcmSender::credentials(is_string($path) ? $path : null);
+
+            return $credentials === null ? new NullPushSender : new FcmSender($credentials);
+        });
     }
 
     /**

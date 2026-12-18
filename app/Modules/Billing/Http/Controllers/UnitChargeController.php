@@ -15,6 +15,7 @@ use App\Modules\Billing\Models\Account;
 use App\Modules\Billing\Models\Charge;
 use App\Modules\Billing\Models\LedgerEntry;
 use App\Modules\Billing\Models\PaymentAllocation;
+use App\Modules\Billing\Support\BillingNotices;
 use App\Modules\Billing\Support\IncomeAccountOptions;
 use App\Modules\Tenancy\Actions\DescribeActiveCondominium;
 use App\Modules\Tenancy\Actions\DescribeUnits;
@@ -60,10 +61,13 @@ final class UnitChargeController extends Controller
         ]);
     }
 
-    public function store(ChargeRequest $request, CreateCharge $create): RedirectResponse
+    public function store(ChargeRequest $request, CreateCharge $create, BillingNotices $notices): RedirectResponse
     {
         $account = $request->account();
         $charge = $create->handle($account, $request->chargeData($account));
+        // J2: el aviso va acá y no en CreateCharge: las multas también pasan por ahí y ya tienen su
+        // recordatorio de mora.
+        $notices->charge($charge);
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Cargo creado: :concept.', ['concept' => $charge->concept])]);
 
