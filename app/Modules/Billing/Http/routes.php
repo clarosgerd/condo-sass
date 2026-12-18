@@ -17,6 +17,7 @@ use App\Modules\Billing\Http\Controllers\MyPaymentsController;
 use App\Modules\Billing\Http\Controllers\PaymentController;
 use App\Modules\Billing\Http\Controllers\PaymentRequestController;
 use App\Modules\Billing\Http\Controllers\RefundController;
+use App\Modules\Billing\Http\Controllers\SignedDocumentController;
 use App\Modules\Billing\Http\Controllers\UnitChargeController;
 use App\Modules\Billing\Models\Account;
 use App\Modules\Billing\Models\BankAccount;
@@ -27,12 +28,21 @@ use App\Modules\Billing\Models\LateFeeRule;
 use App\Modules\Billing\Models\Payment;
 use App\Modules\Billing\Models\PaymentRequest;
 use App\Modules\Billing\Models\Refund;
+use App\Modules\Billing\Policies\ResidentAccessPolicy;
 use Illuminate\Support\Facades\Route;
 
 /*
  * Rutas web del módulo Billing (cobranza). Todas llevan `can:` (B6) y van dentro del condominio
  * activo.
  */
+
+// I1: PDFs para la app por URL firmada. Sin sesión: la firma (que da la API tras verificar el permiso) es la autorización.
+Route::middleware('signed')->prefix('cobranza/documentos')->name('condominium.billing.signed.')->group(function () {
+    Route::get('recibo/{condominium}/{payment}', [SignedDocumentController::class, 'receipt'])
+        ->name('receipt')->whereNumber(['condominium', 'payment']);
+    Route::get('estado-de-cuenta/{condominium}/{unit}', [SignedDocumentController::class, 'statement'])
+        ->name('statement')->whereNumber(['condominium', 'unit']);
+});
 
 Route::middleware(['auth', 'verified', 'condominium'])->prefix('condominio/cobranza')->name('condominium.billing.')->group(function () {
     // E1: catálogo de cuentas.
@@ -152,6 +162,13 @@ Route::middleware(['auth', 'verified', 'condominium'])->prefix('condominio/cobra
         ->name('my-payments.index')->can('submit', PaymentRequest::class);
     Route::post('mis-pagos', [MyPaymentsController::class, 'store'])
         ->name('my-payments.store')->can('submit', PaymentRequest::class);
+    // I1: portal del residente: estado de cuenta de sus unidades y recibos de sus abonos.
+    Route::get('mis-pagos/estado-de-cuenta/{unit}', [AccountStatementController::class, 'mine'])
+        ->name('my-payments.statement')->can(ResidentAccessPolicy::OWN_UNIT, 'unit')->whereNumber('unit');
+    Route::get('mis-pagos/estado-de-cuenta/{unit}/pdf', [AccountStatementController::class, 'minePdf'])
+        ->name('my-payments.statement.pdf')->can(ResidentAccessPolicy::OWN_UNIT, 'unit')->whereNumber('unit');
+    Route::get('mis-pagos/abonos/{payment}/recibo', [MyPaymentsController::class, 'paymentPdf'])
+        ->name('my-payments.payment-pdf')->can('viewOwn', 'payment')->whereNumber('payment');
     Route::get('mis-pagos/{paymentRequest}/comprobante', [MyPaymentsController::class, 'receipt'])
         ->name('my-payments.receipt')->can('viewOwn', 'paymentRequest')->whereNumber('paymentRequest');
     Route::get('mis-pagos/{paymentRequest}/recibo', [MyPaymentsController::class, 'pdf'])

@@ -7,8 +7,25 @@ import { Label } from '@/components/ui/label';
 import { useTenant } from '@/hooks/use-tenant';
 import { formatDate, formatMoney } from '@/lib/format';
 import { index as debts } from '@/routes/condominium/billing/debts';
+import {
+    index as myPayments,
+    statement as myStatement,
+} from '@/routes/condominium/billing/my-payments';
+import { pdf as myStatementPdf } from '@/routes/condominium/billing/my-payments/statement';
 import { pdf, show } from '@/routes/condominium/billing/statements';
 import type { AccountStatement } from '@/types';
+
+type Mode = 'admin' | 'resident';
+
+/** Las rutas de cada modo: la administración entra desde el estado de deudas; el residente, desde Mis pagos. */
+const ROUTES = {
+    admin: { page: show, pdf, back: () => debts() },
+    resident: {
+        page: myStatement,
+        pdf: myStatementPdf,
+        back: () => myPayments(),
+    },
+} as const;
 
 type Unit = {
     id: number;
@@ -22,11 +39,14 @@ export default function StatementShow({
     unit,
     statement,
     filters,
+    mode,
 }: {
     unit: Unit;
     statement: AccountStatement;
     filters: { from: string; to: string };
+    mode: Mode;
 }) {
+    const routes = ROUTES[mode];
     const { tenant } = useTenant();
     const currency = tenant?.currency ?? 'BOB';
     const money = (amount: number) => formatMoney(amount, currency);
@@ -37,7 +57,7 @@ export default function StatementShow({
         }
 
         router.get(
-            show(unit.id, { query: { ...filters, [key]: value } }).url,
+            routes.page(unit.id, { query: { ...filters, [key]: value } }).url,
             {},
             { preserveScroll: true, preserveState: true, replace: true },
         );
@@ -58,11 +78,13 @@ export default function StatementShow({
                     />
                     <div className="flex gap-2">
                         <Button variant="outline" asChild>
-                            <Link href={debts()}>Volver</Link>
+                            <Link href={routes.back()}>Volver</Link>
                         </Button>
                         <Button asChild>
                             <a
-                                href={pdf(unit.id, { query: filters }).url}
+                                href={
+                                    routes.pdf(unit.id, { query: filters }).url
+                                }
                                 target="_blank"
                                 rel="noopener"
                             >
@@ -235,6 +257,14 @@ export default function StatementShow({
     );
 }
 
-StatementShow.layout = {
-    breadcrumbs: [{ title: 'Abonos', href: debts() }],
-};
+StatementShow.layout = (props: { mode: Mode; unit: Unit }) => ({
+    breadcrumbs: [
+        props.mode === 'resident'
+            ? { title: 'Mis pagos', href: myPayments() }
+            : { title: 'Abonos', href: debts() },
+        {
+            title: `Estado de cuenta ${props.unit.code}`,
+            href: ROUTES[props.mode].page(props.unit.id),
+        },
+    ],
+});
