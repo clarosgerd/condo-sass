@@ -35,21 +35,21 @@ beforeEach(function () {
 
 dataset('roles', [
     'administración' => [CondominiumRole::Admin, [
-        'general' => ['/dashboard'],
+        'general' => ['/dashboard', '/condominio/exportaciones'],
         'condominium' => ['/condominio/viviendas', '/condominio/residentes'],
         'billing' => ['/condominio/cobranza/cuentas', '/condominio/cobranza/tarifas', '/condominio/cobranza/cargos/resumen', '/condominio/cobranza/abonos/estado-de-deudas'],
         'community' => ['/condominio/comunicados', '/condominio/documentos'],
         'administration' => ['/condominio/invitaciones', '/condominio/auditoria', '/condominio/ajustes'],
     ]],
     'directorio' => [CondominiumRole::Board, [
-        'general' => ['/dashboard'],
+        'general' => ['/dashboard', '/condominio/exportaciones'],
         'condominium' => ['/condominio/viviendas', '/condominio/residentes'],
         'billing' => ['/condominio/cobranza/cuentas', '/condominio/cobranza/tarifas', '/condominio/cobranza/cargos/resumen', '/condominio/cobranza/abonos/estado-de-deudas'],
         'community' => ['/condominio/comunicados', '/condominio/documentos'],
         'administration' => ['/condominio/auditoria'],
     ]],
     'contador' => [CondominiumRole::Accountant, [
-        'general' => ['/dashboard'],
+        'general' => ['/dashboard', '/condominio/exportaciones'],
         'condominium' => ['/condominio/viviendas', '/condominio/residentes'],
         'billing' => ['/condominio/cobranza/cuentas', '/condominio/cobranza/tarifas', '/condominio/cobranza/cargos/resumen', '/condominio/cobranza/abonos/estado-de-deudas'],
         'community' => ['/condominio/comunicados', '/condominio/documentos'],

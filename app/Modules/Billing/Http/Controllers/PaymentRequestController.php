@@ -10,13 +10,13 @@ use App\Modules\Billing\Actions\RejectPaymentRequest;
 use App\Modules\Billing\Enums\ChargeStatus;
 use App\Modules\Billing\Enums\PaymentRequestStatus;
 use App\Modules\Billing\Http\Requests\RejectPaymentRequestRequest;
+use App\Modules\Billing\Listings\PaymentRequestList;
 use App\Modules\Billing\Models\BankAccount;
 use App\Modules\Billing\Models\Charge;
 use App\Modules\Billing\Models\PaymentRequest;
 use App\Modules\Billing\Support\ReceiptFiles;
 use App\Modules\Billing\Support\UnitCredit;
 use App\Modules\Tenancy\Actions\DescribeUnits;
-use App\Shared\Http\Listing;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -34,22 +34,8 @@ final class PaymentRequestController extends Controller
 {
     public function index(Request $request, DescribeUnits $describe): Response
     {
-        $listing = Listing::fromRequest($request, [
-            'created_at' => 'created_at',
-            'paid_on' => 'paid_on',
-            'amount' => 'amount',
-        ], defaultSort: 'created_at', defaultDirection: 'asc');
-        $rawStatus = (string) $request->query('status', PaymentRequestStatus::Pending->value);
-        $status = $rawStatus === 'all' ? null : (PaymentRequestStatus::tryFrom($rawStatus) ?? PaymentRequestStatus::Pending);
-
-        $query = PaymentRequest::query()
-            ->with('submitter:id,name')
-            ->when($status !== null, fn ($query) => $query->where('status', $status));
-
-        $listing->search($query, ['reference']);
-        $listing->sort($query)->orderBy('id');
-
-        $page = $listing->paginate($query);
+        $list = new PaymentRequestList($request);
+        $page = $list->listing->paginate($list->query());
         $described = $describe->handle(array_values($page->getCollection()->map(fn (PaymentRequest $item): int => $item->unit_id)->all()));
 
         return Inertia::render('condominium/billing/payment-requests/index', [
@@ -57,7 +43,7 @@ final class PaymentRequestController extends Controller
                 ...self::present($item),
                 'unit' => $described[$item->unit_id]['code'] ?? '—',
             ]),
-            'filters' => [...$listing->filters(), 'status' => $status->value ?? 'all'],
+            'filters' => $list->filters(),
             'statuses' => [
                 ...array_map(fn (PaymentRequestStatus $case) => ['value' => $case->value, 'label' => $case->label()], PaymentRequestStatus::cases()),
                 ['value' => 'all', 'label' => __('Todas')],

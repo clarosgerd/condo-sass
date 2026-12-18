@@ -130,6 +130,7 @@ export default function PaymentsIndex({
                 />
 
                 <DataTable
+                    exportType="billing.payments"
                     url={url}
                     rows={payments}
                     columns={columns}

@@ -11,9 +11,9 @@ use App\Modules\Billing\Actions\UpdateAccount;
 use App\Modules\Billing\Enums\AccountType;
 use App\Modules\Billing\Enums\LateFeeType;
 use App\Modules\Billing\Http\Requests\AccountRequest;
+use App\Modules\Billing\Listings\AccountList;
 use App\Modules\Billing\Models\Account;
 use App\Modules\Billing\Models\LateFeeRule;
-use App\Shared\Http\Listing;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -27,27 +27,14 @@ final class AccountController extends Controller
 {
     public function index(Request $request): Response
     {
-        $listing = Listing::fromRequest($request, [
-            'code' => 'code',
-            'name' => 'name',
-            'type' => 'type',
-        ], defaultSort: 'code');
-        $type = AccountType::tryFrom((string) $request->query('type', ''));
-
-        $query = Account::query()
-            ->when($type !== null, fn ($query) => $query->where('type', $type))
-            // Las de sistema primero.
-            ->orderByDesc('is_system');
-
-        $listing->search($query, ['code', 'name']);
-        $listing->sort($query)->orderBy('id');
+        $list = new AccountList($request);
 
         return Inertia::render('condominium/billing/accounts/index', [
-            'accounts' => $listing->paginate($query)->through(fn (Account $account) => [
+            'accounts' => $list->listing->paginate($list->query())->through(fn (Account $account) => [
                 ...$this->present($account),
                 'can_update' => Gate::allows('update', $account),
             ]),
-            'filters' => [...$listing->filters(), 'type' => $type?->value],
+            'filters' => $list->filters(),
             'types' => self::types(),
             'can' => ['create' => Gate::allows('create', Account::class), 'import' => Gate::allows('import', Account::class)],
         ]);

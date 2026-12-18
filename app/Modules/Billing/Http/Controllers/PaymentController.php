@@ -10,6 +10,7 @@ use App\Modules\Billing\Enums\ChargeStatus;
 use App\Modules\Billing\Enums\LedgerSource;
 use App\Modules\Billing\Enums\PaymentMethod;
 use App\Modules\Billing\Http\Requests\RegisterPaymentRequest;
+use App\Modules\Billing\Listings\PaymentList;
 use App\Modules\Billing\Models\BankAccount;
 use App\Modules\Billing\Models\Charge;
 use App\Modules\Billing\Models\LedgerEntry;
@@ -21,7 +22,6 @@ use App\Modules\Billing\Support\UnitCredit;
 use App\Modules\Tenancy\Actions\DescribeActiveCondominium;
 use App\Modules\Tenancy\Actions\DescribeUnits;
 use App\Modules\Tenancy\Actions\ListBillableUnits;
-use App\Shared\Http\Listing;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -41,25 +41,8 @@ final class PaymentController extends Controller
 {
     public function index(Request $request, DescribeUnits $describe, ListBillableUnits $units): Response
     {
-        // G2: por defecto, los últimos registrados (el número de recibo crece con cada abono).
-        $listing = Listing::fromRequest($request, [
-            'receipt_number' => 'receipt_number',
-            'paid_on' => 'paid_on',
-            'amount' => 'amount',
-        ], defaultSort: 'receipt_number', defaultDirection: 'desc');
-        $unitId = $request->integer('unit') ?: null;
-        $method = PaymentMethod::tryFrom((string) $request->query('method', ''));
-
-        $query = Payment::query()
-            ->withSum('allocations', 'amount')
-            ->withSum('refunds', 'amount')
-            ->when($unitId !== null, fn ($query) => $query->where('unit_id', $unitId))
-            ->when($method !== null, fn ($query) => $query->where('method', $method));
-
-        $listing->search($query, ['reference']);
-        $listing->sort($query)->orderByDesc('id');
-
-        $page = $listing->paginate($query);
+        $list = new PaymentList($request);
+        $page = $list->listing->paginate($list->query());
         $described = $describe->handle(array_values($page->getCollection()->map(fn (Payment $payment): int => $payment->unit_id)->all()));
 
         return Inertia::render('condominium/billing/payments/index', [
@@ -67,7 +50,7 @@ final class PaymentController extends Controller
                 ...$this->present($payment, (int) $payment->getAttribute('allocations_sum_amount'), (int) $payment->getAttribute('refunds_sum_amount')),
                 'unit' => $described[$payment->unit_id]['code'] ?? '—',
             ]),
-            'filters' => [...$listing->filters(), 'unit' => $unitId, 'method' => $method?->value],
+            'filters' => $list->filters(),
             'units' => $this->unitOptions($units),
             'methods' => $this->methodOptions(),
             'can' => ['create' => Gate::allows('create', Payment::class), 'manage_bank' => Gate::allows('update', BankAccount::class)],

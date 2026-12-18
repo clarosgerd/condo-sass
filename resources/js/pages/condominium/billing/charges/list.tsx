@@ -148,6 +148,7 @@ export default function ChargesList({
                 <ChargesTabs active="charges" />
 
                 <DataTable
+                    exportType="billing.charges"
                     url={url}
                     rows={charges}
                     columns={columns}

@@ -4,9 +4,18 @@ declare(strict_types=1);
 
 namespace App\Modules\Billing;
 
+use App\Models\User;
 use App\Modules\Billing\Console\ApplyLateFeesCommand;
 use App\Modules\Billing\Listeners\BlockUnitDeletionWithMovements;
 use App\Modules\Billing\Listeners\CreateSystemAccounts;
+use App\Modules\Billing\Listings\AccountList;
+use App\Modules\Billing\Listings\ChargeBatchList;
+use App\Modules\Billing\Listings\ChargeList;
+use App\Modules\Billing\Listings\ChargeSummaryList;
+use App\Modules\Billing\Listings\DebtList;
+use App\Modules\Billing\Listings\PaymentList;
+use App\Modules\Billing\Listings\PaymentRequestList;
+use App\Modules\Billing\Listings\RefundList;
 use App\Modules\Billing\Models\Account;
 use App\Modules\Billing\Models\BankAccount;
 use App\Modules\Billing\Models\BillingSettings;
@@ -28,8 +37,10 @@ use App\Modules\Billing\Policies\RefundPolicy;
 use App\Modules\Billing\Policies\ResidentAccessPolicy;
 use App\Modules\Tenancy\Events\CondominiumCreated;
 use App\Modules\Tenancy\Events\UnitDeleting;
+use App\Shared\Export\ExportRegistry;
 use App\Shared\Navigation\Navigation;
 use App\Shared\Navigation\NavigationItem;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Route;
@@ -61,6 +72,8 @@ final class BillingServiceProvider extends ServiceProvider
             $this->commands([ApplyLateFeesCommand::class]);
         }
 
+        $this->registerExports();
+
         Event::listen(CondominiumCreated::class, CreateSystemAccounts::class);
         Event::listen(UnitDeleting::class, BlockUnitDeletionWithMovements::class);
 
@@ -79,5 +92,32 @@ final class BillingServiceProvider extends ServiceProvider
         $navigation->add(new NavigationItem('billing', __('Cargos'), 'condominium.billing.charges.summary', 'receipt', order: 30));
         $navigation->add(new NavigationItem('billing', __('Abonos'), 'condominium.billing.debts.index', 'wallet', order: 40));
         $navigation->add(new NavigationItem('billing', __('Mis pagos'), 'condominium.billing.my-payments.index', 'hand-coins', order: 90));
+    }
+
+    /**
+     * J1: cada tabla de cobranza se exporta con los mismos filtros y la misma habilidad que su
+     * pantalla (tipo → habilidad → listado).
+     */
+    private function registerExports(): void
+    {
+        $registry = $this->app->make(ExportRegistry::class);
+        $lists = [
+            'billing.accounts' => [Account::class, AccountList::class],
+            'billing.charge-batches' => [ChargeBatch::class, ChargeBatchList::class],
+            'billing.charges' => [Charge::class, ChargeList::class],
+            'billing.charge-summary' => [Charge::class, ChargeSummaryList::class],
+            'billing.debts' => [Payment::class, DebtList::class],
+            'billing.payment-requests' => [PaymentRequest::class, PaymentRequestList::class],
+            'billing.refunds' => [Refund::class, RefundList::class],
+            'billing.payments' => [Payment::class, PaymentList::class],
+        ];
+
+        foreach ($lists as $type => [$model, $list]) {
+            $registry->register(
+                $type,
+                fn (User $user): bool => Gate::forUser($user)->allows('viewAny', $model),
+                fn (array $params) => new $list(Request::create('/', 'GET', $params)),
+            );
+        }
     }
 }

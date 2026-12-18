@@ -100,6 +100,7 @@ export default function AccountsIndex({
                 </div>
 
                 <DataTable
+                    exportType="billing.accounts"
                     url={url}
                     rows={accounts}
                     columns={columns}

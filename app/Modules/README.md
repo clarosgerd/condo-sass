@@ -1,8 +1,9 @@
 # Módulos
 
 Monolito modular (ver `02-arquitectura.md` de la documentación). Cada carpeta es un módulo con
-límites claros: `Tenancy`, `Billing` (cobranza, desde la fase 1A), `Community` (comunicados y documentos) y más
-adelante `Payments`, `Access`, `Facilities` y `Tasks`. Lo común a todos va en `app/Shared/`.
+límites claros: `Tenancy`, `Billing` (cobranza, desde la fase 1A), `Community` (comunicados y
+documentos), `Exports` (exportaciones a Excel y PDF) y más adelante `Payments`, `Access`,
+`Facilities` y `Tasks`. Lo común a todos va en `app/Shared/`.
 
 ## Estructura de un módulo
 
@@ -69,6 +70,12 @@ Modelo de referencia: `Tenancy` (administradoras).
 - **Documentos (I3):** cada uno lo ven los roles elegidos (`documents.roles`, nunca administración,
   que ve todos, ni mantenimiento). El archivo va al disco privado con `Community\Support\DocumentFiles`
   y se baja solo por la ruta con permiso; reemplazarlo o borrar el documento borra el archivo.
+- **Exportaciones (J1):** un listado exportable implementa `App\Shared\Export\Exportable` (título,
+  filtros aplicados, columnas y filas) en la misma clase que arma la consulta de la pantalla (p. ej.
+  `Billing\Listings\PaymentList`), así salen los mismos filtros, búsqueda y orden. El provider del
+  módulo lo registra en `ExportRegistry` con un tipo y la habilidad de su listado, y la tabla pasa
+  `exportType` a `DataTable`. Hasta 1000 filas se baja en el momento; más, lo arma la cola
+  (`exports`) y avisa por correo; se borran a los 7 días (`exportaciones:limpiar`). PDF hasta 5000.
 - **Fechas:** `timestampsTz()` y `timestampTz()` (timestamptz). La app corre en UTC y se muestra
   en la zona del condominio.
 - **Dinero:** enteros en unidad menor (centavos) con su moneda.
