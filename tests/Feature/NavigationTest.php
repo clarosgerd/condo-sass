@@ -38,6 +38,7 @@ dataset('roles', [
         'general' => ['/dashboard', '/condominio/exportaciones'],
         'condominium' => ['/condominio/viviendas', '/condominio/residentes'],
         'billing' => ['/condominio/cobranza/cuentas', '/condominio/cobranza/tarifas', '/condominio/cobranza/cargos/resumen', '/condominio/cobranza/abonos/estado-de-deudas'],
+        'access' => ['/condominio/porteria/puntos-de-acceso'],
         'community' => ['/condominio/comunicados', '/condominio/documentos'],
         'administration' => ['/condominio/invitaciones', '/condominio/auditoria', '/condominio/ajustes'],
     ]],
@@ -109,7 +110,7 @@ it('el superadmin sin condominio ve la plataforma; con uno, también el condomin
 
     app(AddMember::class)->handle($this->condominium, $superadmin, CondominiumRole::Admin);
 
-    expect(array_keys(menuOf($superadmin)))->toBe(['general', 'condominium', 'billing', 'community', 'administration', 'platform']);
+    expect(array_keys(menuOf($superadmin)))->toBe(['general', 'condominium', 'billing', 'access', 'community', 'administration', 'platform']);
 });
 
 it('el menú del condominio sigue en los ajustes de la cuenta', function () {

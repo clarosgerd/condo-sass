@@ -1,5 +1,6 @@
 <?php
 
+use App\Modules\Access\AccessServiceProvider;
 use App\Modules\Billing\BillingServiceProvider;
 use App\Modules\Community\CommunityServiceProvider;
 use App\Modules\Exports\ExportsServiceProvider;
@@ -14,4 +15,5 @@ return [
     ExportsServiceProvider::class,
     BillingServiceProvider::class,
     CommunityServiceProvider::class,
+    AccessServiceProvider::class,
 ];

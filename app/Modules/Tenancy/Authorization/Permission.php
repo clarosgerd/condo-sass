@@ -25,4 +25,9 @@ enum Permission: string
     case BillingManage = 'billing.manage';
     // I2: comunicados (publicar, editar y ver las lecturas). Leerlos depende de la audiencia.
     case CommunityManage = 'community.manage';
+    // K1: portería. Registrar ingresos y salidas (guardia), ver la bitácora y configurar los puntos
+    // de acceso y las personas restringidas.
+    case AccessRegister = 'access.register';
+    case AccessView = 'access.view';
+    case AccessManage = 'access.manage';
 }
