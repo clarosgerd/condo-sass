@@ -9,6 +9,8 @@ use App\Modules\Billing\Models\BankAccount;
 use App\Modules\Billing\Models\BillingSettings;
 use App\Modules\Billing\Models\Charge;
 use App\Modules\Billing\Models\ChargeBatch;
+use App\Modules\Billing\Models\LateFee;
+use App\Modules\Billing\Models\LateFeeRule;
 use App\Modules\Billing\Models\LedgerEntry;
 use App\Modules\Billing\Models\Payment;
 use App\Modules\Billing\Models\PaymentAllocation;
@@ -16,13 +18,19 @@ use App\Modules\Billing\Models\PaymentRequest;
 use App\Modules\Billing\Models\Refund;
 use App\Modules\Billing\Support\ChargeSummary;
 use App\Modules\Billing\Support\DebtStatus;
+use App\Modules\Community\Models\Announcement;
+use App\Modules\Community\Models\Document;
 use App\Modules\Tenancy\Database\Seeders\TenancyDemoSeeder;
 use App\Modules\Tenancy\Enums\UnitType;
 use App\Modules\Tenancy\Models\Condominium;
 use App\Modules\Tenancy\Models\Organization;
+use App\Modules\Tenancy\Models\Plan;
+use App\Modules\Tenancy\Models\SubscriptionCharge;
+use App\Modules\Tenancy\Models\SubscriptionPayment;
 use App\Modules\Tenancy\Models\Unit;
 use App\Modules\Tenancy\Models\UnitResident;
 use App\Modules\Tenancy\Models\UserInvitation;
+use App\Modules\Tenancy\Support\SubscriptionAccount;
 use App\Shared\Tenancy\TenantContext;
 use Carbon\CarbonImmutable;
 use Database\Seeders\DatabaseSeeder;
@@ -97,10 +105,10 @@ it('deja una demo completa', function () {
         });
     }
 
-    // E1: cada condominio tiene EXPEN (de sistema), EXTRA y AGUA.
+    // E1: cada condominio tiene EXPEN (de sistema), EXTRA, AGUA y MORA (la de las multas).
     foreach (Condominium::all() as $condominium) {
         $this->tenant->run($condominium->id, function () {
-            expect(Account::query()->orderBy('code')->pluck('code')->all())->toBe(['AGUA', 'EXPEN', 'EXTRA'])
+            expect(Account::query()->orderBy('code')->pluck('code')->all())->toBe(['AGUA', 'EXPEN', 'EXTRA', 'MORA'])
                 ->and(Account::query()->where('is_system', true)->pluck('code')->all())->toBe(['EXPEN']);
 
             // E3: EXPEN con dos versiones por alícuota; EXTRA fija con un ajuste.
@@ -110,15 +118,17 @@ it('deja una demo completa', function () {
             expect($expen->rates()->orderBy('effective_from')->pluck('amount')->all())->toBe([400_000, 440_000])
                 ->and($extra->rates()->sole()->overrides()->count())->toBe(1);
 
-            // F2: EXPEN y EXTRA de octubre a diciembre, cada cargo con su débito en el libro.
+            // F2: EXPEN y EXTRA de octubre a diciembre (y el agua de diciembre, F4), cada cargo con su
+            // débito en el libro.
             expect(ChargeBatch::query()->orderBy('period')->get()->map(fn (ChargeBatch $batch) => $batch->period->format('Y-m').' '.$batch->account->code)->all())
-                ->toEqualCanonicalizing(['2026-10 EXPEN', '2026-10 EXTRA', '2026-11 EXPEN', '2026-11 EXTRA', '2026-12 EXPEN', '2026-12 EXTRA'])
+                ->toEqualCanonicalizing(['2026-10 EXPEN', '2026-10 EXTRA', '2026-11 EXPEN', '2026-11 EXTRA', '2026-12 EXPEN', '2026-12 EXTRA', '2026-12 AGUA'])
                 ->and(Charge::query()->count())->toBeGreaterThan(0)
                 ->and(LedgerEntry::query()->where('source_type', 'charge')->count())->toBe(Charge::query()->count());
 
             // F5: el resumen por período y cuenta cuadra con los cargos de la demo.
             $summary = ChargeSummary::query()->get();
-            expect($summary)->toHaveCount(6)
+            // Por período y cuenta: los 7 lotes más las multas de diciembre (MORA).
+            expect($summary)->toHaveCount(8)
                 ->and($summary->sum(fn (object $row): int => (int) $row->total))->toBe((int) Charge::query()->where('status', '!=', 'void')->sum('amount'))
                 ->and($summary->sum(fn (object $row): int => (int) $row->balance))->toBe((int) Charge::query()->where('status', '!=', 'void')->sum(DB::raw('amount - paid_amount')));
 
@@ -126,8 +136,10 @@ it('deja una demo completa', function () {
             expect(Payment::query()->count())->toBeGreaterThan(0)
                 ->and($summary->sum(fn (object $row): int => (int) $row->collected))->toBe((int) PaymentAllocation::query()->sum('amount'))
                 ->and($summary->sum(fn (object $row): int => (int) $row->collected))->toBeGreaterThan(0)
-                // G4: de esos Bs. 100 a favor por abono, se reintegraron Bs. 50 en uno.
-                ->and((int) Payment::query()->sum('amount') - (int) PaymentAllocation::query()->sum('amount') - (int) Refund::query()->sum('amount'))->toBe(10_000 * Payment::query()->where('method', 'transfer')->count() - 5_000)
+                // G4: de esos Bs. 100 a favor por abono se reintegraron Bs. 50 en uno; el agua de
+                // diciembre (F4, creada después) usó otra parte del saldo a favor.
+                ->and((int) Payment::query()->sum('amount') - (int) PaymentAllocation::query()->sum('amount') - (int) Refund::query()->sum('amount'))
+                ->toBeGreaterThanOrEqual(0)->toBeLessThan(10_000 * Payment::query()->where('method', 'transfer')->count() - 5_000)
                 ->and(Refund::query()->count())->toBe(1)
                 ->and(Charge::query()->where('status', 'pending')->count())->toBeGreaterThan(0)
                 // G2: los recibos del condominio van de 1 en adelante, sin saltos.
@@ -148,10 +160,39 @@ it('deja una demo completa', function () {
                 ->and($debts->filter(fn (array $debt) => DebtStatus::inArrears($debt['months'], $tolerance))->pluck('months')->unique()->sort()->values()->all())->toBe([2, 3]);
         });
 
+        $this->tenant->run($condominium->id, function () {
+            // F4: el agua de diciembre por lecturas, una por vivienda que recibe cargos.
+            $water = Charge::query()->whereHas('account', fn ($query) => $query->where('code', 'AGUA'))->get();
+            expect($water)->toHaveCount(Unit::query()->where('type', UnitType::Dwelling)->where('is_active', true)->count())
+                ->and($water->every(fn (Charge $charge) => $charge->amount % 650 === 0 && $charge->amount >= 8 * 650))->toBeTrue();
+
+            // H2: la regla de mora en EXPEN y una multa de Bs. 20 por cada expensa vencida e impaga.
+            $rule = LateFeeRule::query()->with(['account', 'feeAccount'])->sole();
+            expect($rule->account->code)->toBe('EXPEN')
+                ->and($rule->feeAccount->code)->toBe('MORA')
+                ->and(LateFee::query()->count())->toBeGreaterThan(0)
+                ->and(LateFee::query()->with('feeCharge')->get()->every(fn (LateFee $fee) => $fee->feeCharge->amount === 2_000))->toBeTrue();
+
+            // I2: tres comunicados publicados (uno para el primer bloque) y un borrador.
+            expect(Announcement::query()->whereNotNull('published_at')->count())->toBe(3)
+                ->and(Announcement::query()->whereNull('published_at')->count())->toBe(1)
+                ->and(Announcement::query()->where('audience', 'block')->count())->toBe(1);
+
+            // I3: reglamento, acta y balance, con su archivo en el disco privado.
+            expect(Document::query()->orderBy('id')->pluck('category')->map(fn ($category) => $category->value)->all())->toBe(['rules', 'minutes', 'financial']);
+            Storage::disk('local')->assertExists(Document::query()->pluck('file_path')->all());
+        });
+
         // G3: inquilino@ (vive en Torres) tiene una rechazada con su motivo.
         $this->tenant->run($torres->id, fn () => expect(PaymentRequest::query()->where('status', 'rejected')->sole()->rejection_reason)
             ->toBe('El monto no coincide con el comprobante.'));
     }
+
+    // J4: planes con precio de ejemplo y la cuenta de la administradora con la plataforma: noviembre
+    // vencido, diciembre por vencer.
+    expect(Plan::query()->orderBy('name')->pluck('monthly_price', 'name')->all())->toBe(['Hasta 150' => 60_000, 'Hasta 50' => 30_000, 'Sin tope' => null])
+        ->and(SubscriptionAccount::of([$organization->id], CarbonImmutable::parse('2026-12-18'))[$organization->id])
+        ->toBe(['billed' => 180_000, 'paid' => 60_000, 'balance' => 120_000, 'overdue' => 60_000, 'overdue_since' => '2026-12-10']);
 
     // Deja una invitación pendiente y el historial de auditoría.
     $this->tenant->run($torres->id, fn () => expect(UserInvitation::query()->pluck('email')->all())->toBe(['nuevo.guardia@demo.test']));
@@ -170,9 +211,14 @@ it('deja una demo completa', function () {
 
     expect(User::query()->count())->toBe($before)
         ->and(Organization::query()->count())->toBe(1)
-        ->and(Account::query()->withoutGlobalScopes()->count())->toBe(6)
+        ->and(Account::query()->withoutGlobalScopes()->count())->toBe(8)
         ->and(AccountRate::query()->withoutGlobalScopes()->count())->toBe(6)
-        ->and(ChargeBatch::query()->withoutGlobalScopes()->count())->toBe(12)
+        ->and(ChargeBatch::query()->withoutGlobalScopes()->count())->toBe(14)
+        ->and(LateFeeRule::query()->withoutGlobalScopes()->count())->toBe(2)
+        ->and(Announcement::query()->withoutGlobalScopes()->count())->toBe(8)
+        ->and(Document::query()->withoutGlobalScopes()->count())->toBe(6)
+        ->and(SubscriptionCharge::query()->count())->toBe(3)
+        ->and(SubscriptionPayment::query()->count())->toBe(1)
         ->and(Payment::query()->withoutGlobalScopes()->count())->toBe($payments)
         ->and(PaymentRequest::query()->withoutGlobalScopes()->count())->toBe(3)
         ->and(BankAccount::query()->withoutGlobalScopes()->count())->toBe(2)

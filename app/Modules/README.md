@@ -94,6 +94,11 @@ Modelo de referencia: `Tenancy` (administradoras).
   momento; uno vigente por mes, índice parcial) y los pagos (`subscription_payments`). Nada se
   borra: se anula con motivo. `SubscriptionAccount` reparte lo pagado del cobro más viejo al más
   nuevo; lo impago con vencimiento pasado es la deuda vencida. En bolivianos y con días de La Paz.
+- **Cierre de la fase 1A (J5):** cada módulo tiene su seeder de demo (`TenancyDemoSeeder`,
+  `BillingDemoSeeder`, `CommunityDemoSeeder`), idempotente: lo que ya existe no se repite. Los
+  datos pasan por las acciones del módulo (salvo planes y usuarios), así la demo prueba lo mismo que
+  usa la app. `MonthCloseTest` cierra un mes de
+  punta a punta. La guía para mostrarlo está en `docs/demo-cierre-de-mes.md`.
 - **Fechas:** `timestampsTz()` y `timestampTz()` (timestamptz). La app corre en UTC y se muestra
   en la zona del condominio.
 - **Dinero:** enteros en unidad menor (centavos) con su moneda.

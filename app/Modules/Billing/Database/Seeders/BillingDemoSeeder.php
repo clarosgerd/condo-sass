@@ -5,19 +5,24 @@ declare(strict_types=1);
 namespace App\Modules\Billing\Database\Seeders;
 
 use App\Models\User;
+use App\Modules\Billing\Actions\ApplyLateFees;
 use App\Modules\Billing\Actions\GenerateCharges;
+use App\Modules\Billing\Actions\ImportConsumption;
 use App\Modules\Billing\Actions\RegisterPayment;
 use App\Modules\Billing\Actions\RegisterRefund;
 use App\Modules\Billing\Actions\RejectPaymentRequest;
 use App\Modules\Billing\Actions\SaveAccountRate;
+use App\Modules\Billing\Actions\SaveLateFeeRule;
 use App\Modules\Billing\Actions\SubmitPaymentRequest;
 use App\Modules\Billing\Enums\AccountType;
+use App\Modules\Billing\Enums\LateFeeType;
 use App\Modules\Billing\Enums\PaymentMethod;
 use App\Modules\Billing\Enums\RateMethod;
 use App\Modules\Billing\Models\Account;
 use App\Modules\Billing\Models\BankAccount;
 use App\Modules\Billing\Models\Charge;
 use App\Modules\Billing\Models\ChargeBatch;
+use App\Modules\Billing\Models\LateFeeRule;
 use App\Modules\Billing\Models\Payment;
 use App\Modules\Billing\Models\PaymentRequest;
 use App\Modules\Billing\Models\Refund;
@@ -45,6 +50,9 @@ use SplFileInfo;
  * - G4: de la primera vivienda que pagó de más se devuelven Bs. 50 de sus Bs. 100 a favor.
  * - G3: la cuenta bancaria de cada condominio; propietario@ avisó un pago que espera revisión y, en el
  *   condominio donde vive, inquilino@ tiene uno rechazado con su motivo.
+ * - F4 (J5): el agua de diciembre por lecturas del medidor, a Bs. 6,50 el m³.
+ * - H2 (J5): regla de mora en EXPEN (Bs. 20 fijos después de 5 días de gracia, a la cuenta MORA) y
+ *   la corrida del 18 de diciembre: multa a cada expensa vencida e impaga, con su recordatorio.
  *
  * Idempotente: lo que ya existe no se repite.
  */
@@ -54,7 +62,14 @@ final class BillingDemoSeeder extends Seeder
     private const array ACCOUNTS = [
         'EXTRA' => 'Cuotas extraordinarias',
         'AGUA' => 'Consumo de agua',
+        'MORA' => 'Multas por mora',
     ];
+
+    /** Precio del m³ de agua de la demo, en centavos. */
+    private const int WATER_PRICE = 650;
+
+    /** Día en que corre el proceso de mora de la demo. */
+    private const string LATE_FEES_ON = '2026-12-18';
 
     /** @var list<string> */
     private const array CHARGE_MONTHS = ['2026-10', '2026-11', '2026-12'];
@@ -69,12 +84,15 @@ final class BillingDemoSeeder extends Seeder
         RejectPaymentRequest $reject,
         ListResidentUnits $residentUnits,
         RegisterRefund $refund,
+        ImportConsumption $consumption,
+        SaveLateFeeRule $lateFeeRule,
+        ApplyLateFees $lateFees,
     ): void {
         if (app()->isProduction()) {
             throw new RuntimeException('Los datos de ejemplo no se cargan en producción.');
         }
 
-        $forEach->handle(function () use ($saveRate, $units, $generate, $pay, $submit, $reject, $residentUnits, $refund): void {
+        $forEach->handle(function () use ($saveRate, $units, $generate, $pay, $submit, $reject, $residentUnits, $refund, $consumption, $lateFeeRule, $lateFees): void {
             foreach (self::ACCOUNTS as $code => $name) {
                 Account::query()->firstOrCreate(['code' => $code], ['name' => $name, 'type' => AccountType::Income]);
             }
@@ -115,6 +133,19 @@ final class BillingDemoSeeder extends Seeder
             if (! PaymentRequest::query()->exists()) {
                 $this->seedRequests($submit, $reject, $residentUnits);
             }
+
+            $water = Account::query()->where('code', 'AGUA')->sole();
+            if (! ChargeBatch::query()->where('account_id', $water->id)->exists()) {
+                $this->seedWater($consumption, $units, $water);
+            }
+
+            if (! LateFeeRule::query()->exists()) {
+                $lateFeeRule->handle($expen, [
+                    'fee_account_id' => Account::query()->where('code', 'MORA')->sole()->id,
+                    'grace_days' => 5, 'type' => LateFeeType::Fixed, 'value' => 2_000, 'is_active' => true,
+                ]);
+                $lateFees->handle(CarbonImmutable::parse(self::LATE_FEES_ON));
+            }
         });
     }
 
@@ -141,6 +172,20 @@ final class BillingDemoSeeder extends Seeder
                 ]);
             }
         }
+    }
+
+    /** Lecturas del medidor: cada vivienda gasta entre 8 y 22 m³. */
+    private function seedWater(ImportConsumption $consumption, ListBillableUnits $units, Account $water): void
+    {
+        $rows = [];
+        foreach ($units->handle() as $i => $unit) {
+            $previous = 1_200 + $i * 37;
+            $rows[] = ['row' => $i + 2, 'values' => [
+                'unit' => $unit['code'], 'previous' => (string) $previous, 'current' => (string) ($previous + 8 + ($i * 5) % 15),
+            ]];
+        }
+
+        $consumption->handle($water, CarbonImmutable::parse('2026-12-01'), self::WATER_PRICE, $rows);
     }
 
     private function seedRefund(RegisterRefund $refund): void
