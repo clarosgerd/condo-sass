@@ -57,6 +57,27 @@ export function formatDateTime(
     return `${part('day')}/${part('month')}/${part('year')} ${part('hour')}:${part('minute')}`;
 }
 
+/** Solo la hora (24 h) en la zona indicada: 23:00. */
+export function formatTime(
+    value: string | Date | null | undefined,
+    timeZone: string = DEFAULT_TIMEZONE,
+): string {
+    if (value === null || value === undefined || value === '') {
+        return '—';
+    }
+
+    const parts = new Intl.DateTimeFormat(LOCALE, {
+        hour: '2-digit',
+        minute: '2-digit',
+        hourCycle: 'h23',
+        timeZone,
+    }).formatToParts(new Date(value));
+    const part = (type: Intl.DateTimeFormatPartTypes) =>
+        parts.find((p) => p.type === type)?.value ?? '';
+
+    return `${part('hour')}:${part('minute')}`;
+}
+
 /** Número con separadores de Bolivia: 1.234.567,5. Acepta los decimales que manda el servidor ("1.25000"). */
 export function formatNumber(
     value: number | string | null | undefined,

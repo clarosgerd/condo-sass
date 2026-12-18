@@ -3,7 +3,9 @@
 declare(strict_types=1);
 
 use App\Modules\Access\Http\Controllers\AccessPointController;
+use App\Modules\Access\Http\Controllers\GateController;
 use App\Modules\Access\Models\AccessPoint;
+use App\Modules\Access\Models\Visit;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -12,6 +14,12 @@ use Illuminate\Support\Facades\Route;
  */
 
 Route::middleware(['auth', 'verified', 'condominium'])->prefix('condominio/porteria')->name('condominium.access.')->group(function () {
+    // K2: la pantalla del guardia. Registra ingresos y muestra los de hoy.
+    Route::get('/', [GateController::class, 'index'])
+        ->name('gate')->can('register', Visit::class);
+    Route::post('ingresos', [GateController::class, 'store'])
+        ->name('visits.store')->can('register', Visit::class);
+
     // K1: puntos de acceso. Los configura la administración.
     Route::get('puntos-de-acceso', [AccessPointController::class, 'index'])
         ->name('points.index')->can('viewAny', AccessPoint::class);

@@ -1,0 +1,101 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Access\Models;
+
+use App\Models\User;
+use App\Modules\Access\Enums\VisitType;
+use App\Shared\Audit\Audited;
+use App\Shared\Tenancy\BelongsToCondominium;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Carbon;
+
+/**
+ * K2 (ACC-02): un ingreso en la bitácora de portería. No se borra; las correcciones quedan en la
+ * auditoría.
+ *
+ * @property int $id
+ * @property int $condominium_id
+ * @property string $client_uuid
+ * @property VisitType $type
+ * @property string|null $name
+ * @property string|null $document CI
+ * @property string|null $plate
+ * @property int|null $unit_id
+ * @property int $access_point_id
+ * @property Carbon $entered_at
+ * @property Carbon|null $exited_at
+ * @property Carbon|null $device_entered_at
+ * @property string|null $notes
+ * @property string $source guard o invitation (2A-2)
+ * @property int|null $registered_by
+ * @property int|null $exited_by
+ * @property Carbon|null $created_at
+ * @property Carbon|null $updated_at
+ * @property-read AccessPoint $accessPoint
+ * @property-read User|null $registrar
+ */
+final class Visit extends Model
+{
+    use Audited, BelongsToCondominium;
+
+    protected $fillable = [
+        'client_uuid', 'type', 'name', 'document', 'plate', 'unit_id', 'access_point_id',
+        'entered_at', 'exited_at', 'device_entered_at', 'notes', 'source', 'registered_by', 'exited_by',
+    ];
+
+    /** @var array<string, mixed> */
+    protected $attributes = ['type' => 'person', 'source' => 'guard'];
+
+    /**
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'type' => VisitType::class,
+            'entered_at' => 'datetime',
+            'exited_at' => 'datetime',
+            'device_entered_at' => 'datetime',
+        ];
+    }
+
+    /**
+     * @return BelongsTo<AccessPoint, $this>
+     */
+    public function accessPoint(): BelongsTo
+    {
+        return $this->belongsTo(AccessPoint::class);
+    }
+
+    /**
+     * @return BelongsTo<User, $this>
+     */
+    public function registrar(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'registered_by');
+    }
+
+    /**
+     * Las que todavía no salieron (K3).
+     *
+     * @param  Builder<Visit>  $query
+     */
+    public function scopeInside(Builder $query): void
+    {
+        $query->whereNull('exited_at');
+    }
+
+    public function auditType(): string
+    {
+        return __('Visita');
+    }
+
+    public function auditLabel(): string
+    {
+        return $this->name ?? $this->document ?? '#'.$this->id;
+    }
+}
