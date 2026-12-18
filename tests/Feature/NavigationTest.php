@@ -38,21 +38,24 @@ dataset('roles', [
         'general' => ['/dashboard'],
         'condominium' => ['/condominio/viviendas', '/condominio/residentes'],
         'billing' => ['/condominio/cobranza/cuentas', '/condominio/cobranza/tarifas', '/condominio/cobranza/cargos/resumen', '/condominio/cobranza/abonos/estado-de-deudas'],
+        'community' => ['/condominio/comunicados'],
         'administration' => ['/condominio/invitaciones', '/condominio/auditoria', '/condominio/ajustes'],
     ]],
     'directorio' => [CondominiumRole::Board, [
         'general' => ['/dashboard'],
         'condominium' => ['/condominio/viviendas', '/condominio/residentes'],
         'billing' => ['/condominio/cobranza/cuentas', '/condominio/cobranza/tarifas', '/condominio/cobranza/cargos/resumen', '/condominio/cobranza/abonos/estado-de-deudas'],
+        'community' => ['/condominio/comunicados'],
         'administration' => ['/condominio/auditoria'],
     ]],
     'contador' => [CondominiumRole::Accountant, [
         'general' => ['/dashboard'],
         'condominium' => ['/condominio/viviendas', '/condominio/residentes'],
         'billing' => ['/condominio/cobranza/cuentas', '/condominio/cobranza/tarifas', '/condominio/cobranza/cargos/resumen', '/condominio/cobranza/abonos/estado-de-deudas'],
+        'community' => ['/condominio/comunicados'],
     ]],
-    'guardia' => [CondominiumRole::Guard, ['general' => ['/dashboard']]],
-    'propietario' => [CondominiumRole::Owner, ['general' => ['/dashboard']]],
+    'guardia' => [CondominiumRole::Guard, ['general' => ['/dashboard'], 'community' => ['/condominio/comunicados']]],
+    'propietario' => [CondominiumRole::Owner, ['general' => ['/dashboard'], 'community' => ['/condominio/comunicados']]],
 ]);
 
 it('muestra el menú según el rol, y cada ítem se puede abrir', function (CondominiumRole $role, array $expected) {
@@ -80,6 +83,7 @@ it('un residente con vivienda ve "Mis pagos" en cobranza, y se abre', function (
     expect($menu)->toBe([
         'general' => ['/dashboard'],
         'billing' => ['/condominio/cobranza/mis-pagos'],
+        'community' => ['/condominio/comunicados'],
     ]);
     $this->actingAs($user)->get('/condominio/cobranza/mis-pagos')->assertOk();
 });
@@ -105,7 +109,7 @@ it('el superadmin sin condominio ve la plataforma; con uno, también el condomin
 
     app(AddMember::class)->handle($this->condominium, $superadmin, CondominiumRole::Admin);
 
-    expect(array_keys(menuOf($superadmin)))->toBe(['general', 'condominium', 'billing', 'administration', 'platform']);
+    expect(array_keys(menuOf($superadmin)))->toBe(['general', 'condominium', 'billing', 'community', 'administration', 'platform']);
 });
 
 it('el menú del condominio sigue en los ajustes de la cuenta', function () {

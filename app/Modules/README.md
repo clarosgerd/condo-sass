@@ -1,8 +1,8 @@
 # Módulos
 
 Monolito modular (ver `02-arquitectura.md` de la documentación). Cada carpeta es un módulo con
-límites claros: `Tenancy`, `Billing` (cobranza, desde la fase 1A) y más adelante `Payments`,
-`Access`, `Community`, `Facilities` y `Tasks`. Lo común a todos va en `app/Shared/`.
+límites claros: `Tenancy`, `Billing` (cobranza, desde la fase 1A), `Community` (comunicados) y más
+adelante `Payments`, `Access`, `Facilities` y `Tasks`. Lo común a todos va en `app/Shared/`.
 
 ## Estructura de un módulo
 
@@ -59,6 +59,13 @@ Modelo de referencia: `Tenancy` (administradoras).
 - **Mora (H2):** las multas son cargos aparte en otra cuenta de ingreso, creados por
   `Billing\Actions\ApplyLateFees` (comando `cobranza:aplicar-mora`, cada día a las 06:00 de La Paz).
   `late_fees` guarda una fila por cargo multado (único): correrlo de nuevo no duplica nada.
+- **Audiencias (I2):** para saber a quién le llega algo, `Tenancy\Actions\ListAudience` (todos los
+  roles menos mantenimiento, un rol, o los residentes vigentes de un bloque), `DescribeAudienceMember`
+  (roles y bloques de un usuario) y `ListBlocks`. Siempre con membresía activa en el condominio.
+- **Comunicados (I2):** `Community\Actions\PublishAnnouncement` fija `published_at` y manda el
+  correo a la audiencia (en cola); un publicado solo cambia título y texto. Lo ve quien está hoy en
+  la audiencia (`Community\Support\Audience`); `community.manage` (administración) ve todos y
+  quién los leyó. Abrirlo lo marca leído (`announcement_reads`, una fila por persona).
 - **Fechas:** `timestampsTz()` y `timestampTz()` (timestamptz). La app corre en UTC y se muestra
   en la zona del condominio.
 - **Dinero:** enteros en unidad menor (centavos) con su moneda.
@@ -124,6 +131,8 @@ tenancy `TenancyArchTest.php`.
   unidades donde el usuario es residente vigente (`Billing\Policies\ResidentAccessPolicy`). Los
   PDF salen por URL firmada que vence a los 10 minutos (`SignedDocumentController`): la API la da
   después de verificar el permiso y la descarga no pide token. Montos como `{amount, currency}`.
+- **Comunicados (I2):** `announcements` (los publicados que le llegan, con `read`) y
+  `announcements/{id}` (con el texto; lo marca leído).
 
 ## Agregar un módulo
 
