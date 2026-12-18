@@ -18,6 +18,7 @@ import {
 } from '@/routes/condominium/billing/debts';
 import { indicators } from '@/routes/condominium/billing';
 import { create as registerPayment } from '@/routes/condominium/billing/payments';
+import { show as statement } from '@/routes/condominium/billing/statements';
 import type { DebtRow, Paginated } from '@/types';
 
 type NumberOption = { value: number; label: string };
@@ -75,7 +76,15 @@ export default function DebtsIndex({
             key: 'code',
             label: 'Unidad',
             sortable: true,
-            render: (row) => <span className="font-medium">{row.code}</span>,
+            render: (row) => (
+                <Link
+                    href={statement(row.unit_id)}
+                    className="font-medium hover:underline"
+                    title="Ver estado de cuenta"
+                >
+                    {row.code}
+                </Link>
+            ),
         },
         {
             key: 'contact',

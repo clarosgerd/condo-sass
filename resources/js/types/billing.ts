@@ -368,3 +368,24 @@ export type LateFeeRuleForm = {
     value: string;
     is_active: boolean;
 };
+
+/** H4: un movimiento del estado de cuenta. debit: lo cargado; credit: lo abonado. */
+export type StatementMovement = {
+    date: string;
+    kind: 'charge' | 'void' | 'payment' | 'refund';
+    description: string;
+    debit: number;
+    credit: number;
+    balance: number;
+};
+
+/** H4: estado de cuenta de una vivienda entre dos fechas. Saldo positivo: debe. */
+export type AccountStatement = {
+    opening: number;
+    closing: number;
+    debits: number;
+    credits: number;
+    /** Lo asentado después del cierre (cargos de períodos que todavía no empezaron). */
+    after: number;
+    movements: StatementMovement[];
+};
