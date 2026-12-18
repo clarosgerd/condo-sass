@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Modules\Access\Database\Seeders\AccessDemoSeeder;
 use App\Modules\Billing\Database\Seeders\BillingDemoSeeder;
 use App\Modules\Community\Database\Seeders\CommunityDemoSeeder;
 use App\Modules\Tenancy\Database\Seeders\TenancyDemoSeeder;
@@ -20,6 +21,7 @@ class DatabaseSeeder extends Seeder
             TenancyDemoSeeder::class,
             BillingDemoSeeder::class,
             CommunityDemoSeeder::class,
+            AccessDemoSeeder::class,
         ]);
     }
 }

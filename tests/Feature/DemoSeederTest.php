@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Models\User;
+use App\Modules\Access\Models\AccessPoint;
 use App\Modules\Billing\Models\Account;
 use App\Modules\Billing\Models\AccountRate;
 use App\Modules\Billing\Models\BankAccount;
@@ -181,6 +182,9 @@ it('deja una demo completa', function () {
             // I3: reglamento, acta y balance, con su archivo en el disco privado.
             expect(Document::query()->orderBy('id')->pluck('category')->map(fn ($category) => $category->value)->all())->toBe(['rules', 'minutes', 'financial']);
             Storage::disk('local')->assertExists(Document::query()->pluck('file_path')->all());
+
+            // K1: General (del alta) y Vehicular.
+            expect(AccessPoint::query()->orderBy('id')->pluck('name')->all())->toBe(['General', 'Vehicular']);
         });
 
         // G3: inquilino@ (vive en Torres) tiene una rechazada con su motivo.
@@ -217,6 +221,7 @@ it('deja una demo completa', function () {
         ->and(LateFeeRule::query()->withoutGlobalScopes()->count())->toBe(2)
         ->and(Announcement::query()->withoutGlobalScopes()->count())->toBe(8)
         ->and(Document::query()->withoutGlobalScopes()->count())->toBe(6)
+        ->and(AccessPoint::query()->withoutGlobalScopes()->count())->toBe(4)
         ->and(SubscriptionCharge::query()->count())->toBe(3)
         ->and(SubscriptionPayment::query()->count())->toBe(1)
         ->and(Payment::query()->withoutGlobalScopes()->count())->toBe($payments)

@@ -2,8 +2,8 @@
 
 Monolito modular (ver `02-arquitectura.md` de la documentación). Cada carpeta es un módulo con
 límites claros: `Tenancy`, `Billing` (cobranza, desde la fase 1A), `Community` (comunicados y
-documentos), `Exports` (exportaciones a Excel y PDF) y más adelante `Payments`, `Access`,
-`Facilities` y `Tasks`. Lo común a todos va en `app/Shared/`.
+documentos), `Exports` (exportaciones a Excel y PDF), `Access` (portería, desde la fase 2A-1) y
+más adelante `Payments`, `Facilities` y `Tasks`. Lo común a todos va en `app/Shared/`.
 
 ## Estructura de un módulo
 
@@ -99,6 +99,11 @@ Modelo de referencia: `Tenancy` (administradoras).
   datos pasan por las acciones del módulo (salvo planes y usuarios), así la demo prueba lo mismo que
   usa la app. `MonthCloseTest` cierra un mes de
   punta a punta. La guía para mostrarlo está en `docs/demo-cierre-de-mes.md`.
+- **Portería (K1):** módulo Access, backlog en `12-fase-2a1-backlog.md`. Permisos `access.register`
+  (guardia), `access.view` (directorio) y `access.manage` (administración). Cada condominio nace
+  con el punto de acceso "General" (`CondominiumCreated`). Los puntos no se borran, se desactivan;
+  el último activo no se desactiva. El nombre es único sin distinguir mayúsculas (índice sobre
+  `lower(name)`).
 - **Fechas:** `timestampsTz()` y `timestampTz()` (timestamptz). La app corre en UTC y se muestra
   en la zona del condominio.
 - **Dinero:** enteros en unidad menor (centavos) con su moneda.
