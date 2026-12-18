@@ -38,7 +38,7 @@ dataset('roles', [
         'general' => ['/dashboard', '/condominio/exportaciones'],
         'condominium' => ['/condominio/viviendas', '/condominio/residentes'],
         'billing' => ['/condominio/cobranza/cuentas', '/condominio/cobranza/tarifas', '/condominio/cobranza/cargos/resumen', '/condominio/cobranza/abonos/estado-de-deudas'],
-        'access' => ['/condominio/porteria', '/condominio/porteria/puntos-de-acceso'],
+        'access' => ['/condominio/porteria', '/condominio/porteria/restringidos', '/condominio/porteria/puntos-de-acceso'],
         'community' => ['/condominio/comunicados', '/condominio/documentos'],
         'administration' => ['/condominio/invitaciones', '/condominio/auditoria', '/condominio/ajustes'],
     ]],
