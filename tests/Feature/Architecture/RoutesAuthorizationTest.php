@@ -23,6 +23,7 @@ const PUBLIC_MODULE_ROUTES = [
     'invitations.register',
     'condominium.billing.signed.receipt',
     'condominium.billing.signed.statement',
+    'condominium.community.signed.document',
 ];
 
 it('toda ruta de un módulo lleva can:', function () {

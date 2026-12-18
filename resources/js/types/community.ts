@@ -31,3 +31,18 @@ export type AnnouncementReader = {
     name: string;
     read_at: string | null;
 };
+
+/** I3: un documento. roles, roles_label y uploader solo para la administración. */
+export type CommunityDocument = {
+    id: number;
+    title: string;
+    category: 'rules' | 'minutes' | 'financial' | 'other';
+    category_label: string;
+    file_name: string;
+    mime_type: string;
+    file_size: number;
+    created_at: string | null;
+    roles?: string[];
+    roles_label?: string[];
+    uploader?: string | null;
+};

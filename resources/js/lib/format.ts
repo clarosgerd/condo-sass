@@ -111,3 +111,12 @@ export function formatMoney(
 export function formatPercent(part: number, whole: number): string {
     return `${formatNumber(whole > 0 ? (part / whole) * 100 : 0, 1)} %`;
 }
+
+/** I3: tamaño de un archivo, "1,2 MB" o "340 KB". */
+export function formatFileSize(bytes: number): string {
+    if (bytes >= 1024 * 1024) {
+        return `${(bytes / (1024 * 1024)).toLocaleString('es-BO', { maximumFractionDigits: 1 })} MB`;
+    }
+
+    return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+}
