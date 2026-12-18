@@ -11,6 +11,7 @@ use App\Modules\Access\Enums\VisitType;
 use App\Modules\Access\Http\Requests\ExitsRequest;
 use App\Modules\Access\Http\Requests\VisitRequest;
 use App\Modules\Access\Models\AccessPoint;
+use App\Modules\Access\Models\RestrictedPerson;
 use App\Modules\Access\Models\Visit;
 use App\Modules\Tenancy\Actions\DescribeActiveCondominium;
 use App\Modules\Tenancy\Actions\DescribeUnits;
@@ -63,6 +64,7 @@ final class GateController extends Controller
             'entered_today' => $visit->entered_at->greaterThanOrEqualTo($since),
             'exited_at' => $visit->exited_at?->toIso8601String(),
             'notes' => $visit->notes,
+            'restricted' => $visit->restricted_person_id !== null,
         ];
 
         return Inertia::render('condominium/access/gate', [
@@ -73,6 +75,14 @@ final class GateController extends Controller
             'points' => AccessPoint::query()->where('is_active', true)->orderBy('name')->get()
                 ->map(fn (AccessPoint $point) => ['value' => $point->id, 'label' => $point->name])->values(),
             'types' => VisitType::options(),
+            // L1: las restricciones activas, para avisar mientras se escribe el CI (y sin conexión, en la 2B).
+            'restricted' => RestrictedPerson::query()->where('is_active', true)->orderBy('document')->get()
+                ->map(fn (RestrictedPerson $person) => [
+                    'document' => $person->document,
+                    'name' => $person->name,
+                    'reason' => $person->reason,
+                    'unit_id' => $person->unit_id,
+                ])->values(),
             'inside' => $inside->map($present)->values(),
             'inside_total' => Visit::query()->inside()->count(),
             'exited_today' => $exited->map($present)->values(),
@@ -86,9 +96,11 @@ final class GateController extends Controller
         $result = $register->handle($request->visitData(), $request->user()?->id);
         $who = $result['visit']->name ?? $result['visit']->document;
 
-        Inertia::flash('toast', $result['created']
-            ? ['type' => 'success', 'message' => __('Ingreso de :who registrado.', ['who' => $who])]
-            : ['type' => 'info', 'message' => __('Ese ingreso ya estaba registrado.')]);
+        Inertia::flash('toast', match (true) {
+            ! $result['created'] => ['type' => 'info', 'message' => __('Ese ingreso ya estaba registrado.')],
+            $result['visit']->restricted_person_id !== null => ['type' => 'warning', 'message' => __('Ingreso de :who registrado con alerta: persona restringida.', ['who' => $who])],
+            default => ['type' => 'success', 'message' => __('Ingreso de :who registrado.', ['who' => $who])],
+        });
 
         return to_route('condominium.access.gate');
     }

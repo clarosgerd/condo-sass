@@ -114,6 +114,10 @@ Modelo de referencia: `Tenancy` (administradoras).
   la hora del servidor (nunca antes del ingreso); una salida repetida se ignora y cada una queda en
   la auditoría. "Adentro ahora" son todas las visitas sin salida, de cualquier día (las de otro día
   se resaltan); "Salieron hoy" se filtra por la hora de salida en la zona del condominio.
+- **Personas restringidas (L1):** la administración restringe un CI para todo el condominio o para
+  una sola vivienda (una activa por CI y alcance; se levanta, no se borra). Portería recibe la lista
+  activa y avisa mientras se escribe, sin ir al servidor (sirve también sin conexión en la 2B). El
+  ingreso no se bloquea: decide el guardia y la visita queda marcada con `restricted_person_id`.
 - **Fechas:** `timestampsTz()` y `timestampTz()` (timestamptz). La app corre en UTC y se muestra
   en la zona del condominio.
 - **Dinero:** enteros en unidad menor (centavos) con su moneda.

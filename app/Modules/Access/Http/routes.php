@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 use App\Modules\Access\Http\Controllers\AccessPointController;
 use App\Modules\Access\Http\Controllers\GateController;
+use App\Modules\Access\Http\Controllers\RestrictedPersonController;
 use App\Modules\Access\Models\AccessPoint;
+use App\Modules\Access\Models\RestrictedPerson;
 use App\Modules\Access\Models\Visit;
 use Illuminate\Support\Facades\Route;
 
@@ -22,6 +24,14 @@ Route::middleware(['auth', 'verified', 'condominium'])->prefix('condominio/porte
     // K3: salida de una o varias visitas ("Registrar salidas").
     Route::post('salidas', [GateController::class, 'exits'])
         ->name('visits.exits')->can('register', Visit::class);
+
+    // L1: personas restringidas. Las lleva la administración; portería recibe la lista al registrar.
+    Route::get('restringidos', [RestrictedPersonController::class, 'index'])
+        ->name('restricted.index')->can('viewAny', RestrictedPerson::class);
+    Route::post('restringidos', [RestrictedPersonController::class, 'store'])
+        ->name('restricted.store')->can('create', RestrictedPerson::class);
+    Route::put('restringidos/{restrictedPerson}', [RestrictedPersonController::class, 'update'])
+        ->name('restricted.update')->can('update', 'restrictedPerson')->whereNumber('restrictedPerson');
 
     // K1: puntos de acceso. Los configura la administración.
     Route::get('puntos-de-acceso', [AccessPointController::class, 'index'])

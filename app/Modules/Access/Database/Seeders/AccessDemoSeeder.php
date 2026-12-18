@@ -8,8 +8,10 @@ use App\Models\User;
 use App\Modules\Access\Actions\CreateAccessPoint;
 use App\Modules\Access\Actions\EnsureDefaultAccessPoint;
 use App\Modules\Access\Actions\RegisterVisit;
+use App\Modules\Access\Actions\SaveRestrictedPerson;
 use App\Modules\Access\Enums\VisitType;
 use App\Modules\Access\Models\AccessPoint;
+use App\Modules\Access\Models\RestrictedPerson;
 use App\Modules\Access\Models\Visit;
 use App\Modules\Tenancy\Actions\ListActiveUnits;
 use App\Modules\Tenancy\Actions\RunForEachCondominium;
@@ -24,6 +26,7 @@ use Illuminate\Support\Str;
  * - K1: cada condominio tiene "General" (lo crea el alta) y suma "Vehicular".
  * - K2: seis visitas de los últimos tres días, contados desde que corre el seeder (portería
  *   trabaja con el día de hoy). Dos siguen adentro.
+ * - L1: una persona restringida en todo el condominio, para probar la alerta (CI 4455667).
  *
  * Idempotente: lo que ya existe no se repite.
  */
@@ -43,11 +46,12 @@ final class AccessDemoSeeder extends Seeder
         ['days' => 0, 'in' => '00:10', 'out' => null, 'type' => VisitType::Provider, 'name' => 'Técnico de internet', 'document' => '7123450', 'plate' => '4512KTP', 'unit' => null, 'notes' => 'Revisa la antena del techo'],
     ];
 
-    public function run(RunForEachCondominium $condominiums, EnsureDefaultAccessPoint $default, CreateAccessPoint $create, RegisterVisit $register, ListActiveUnits $units): void
+    public function run(RunForEachCondominium $condominiums, EnsureDefaultAccessPoint $default, CreateAccessPoint $create, RegisterVisit $register, ListActiveUnits $units, SaveRestrictedPerson $restrict): void
     {
         $guardId = User::query()->where('email', 'guardia@demo.test')->value('id');
+        $adminId = User::query()->where('email', 'admin@demo.test')->value('id');
 
-        $condominiums->handle(function (Condominium $condominium) use ($default, $create, $register, $units, $guardId): void {
+        $condominiums->handle(function (Condominium $condominium) use ($default, $create, $register, $units, $restrict, $guardId, $adminId): void {
             $default->handle($condominium->id);
 
             if (! AccessPoint::query()->whereRaw('lower(name) = ?', ['vehicular'])->exists()) {
@@ -56,6 +60,16 @@ final class AccessDemoSeeder extends Seeder
 
             if (! Visit::query()->exists()) {
                 $this->seedVisits($condominium, $register, $units->handle(), $guardId);
+            }
+
+            if (! RestrictedPerson::query()->exists()) {
+                $restrict->handle(null, [
+                    'document' => '4455667',
+                    'name' => 'Ricardo Saucedo',
+                    'reason' => 'Ingreso prohibido por el directorio: daños en áreas comunes. Avisar a la administración.',
+                    'unit_id' => null,
+                    'is_active' => true,
+                ], $adminId);
             }
         });
     }

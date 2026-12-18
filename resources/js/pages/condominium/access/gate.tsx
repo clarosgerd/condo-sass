@@ -1,10 +1,11 @@
 import { Head, router, useForm } from '@inertiajs/react';
 import type { FormEvent } from 'react';
-import { ChevronDown } from 'lucide-react';
+import { ChevronDown, ShieldAlert } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Heading from '@/components/heading';
 import { Field } from '@/components/tenancy/field';
 import { NativeSelect } from '@/components/tenancy/native-select';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import {
@@ -37,7 +38,19 @@ type GateVisit = {
     entered_today: boolean;
     exited_at: string | null;
     notes: string | null;
+    restricted: boolean;
 };
+
+type Restriction = {
+    document: string;
+    name: string | null;
+    reason: string;
+    unit_id: number | null;
+};
+
+/** Igual que el servidor: el CI se compara en mayúsculas y sin espacios. */
+const normalizeDocument = (value: string) =>
+    value.replace(/\s+/g, '').toUpperCase();
 
 /** El último punto de acceso que usó este teléfono, por condominio. */
 const pointKey = (condominiumId: number) => `porteria.punto.${condominiumId}`;
@@ -49,6 +62,7 @@ export default function Gate({
     inside,
     inside_total,
     exited_today,
+    restricted,
     client_uuid,
 }: {
     units: Option[];
@@ -57,6 +71,7 @@ export default function Gate({
     inside: GateVisit[];
     inside_total: number;
     exited_today: GateVisit[];
+    restricted: Restriction[];
     client_uuid: string;
 }) {
     const { tenant, UnitLabel, timezone } = useTenant();
@@ -93,6 +108,23 @@ export default function Gate({
     const currentPoint = points.find(
         (point) => String(point.value) === form.data.access_point_id,
     )?.label;
+
+    // L1: la alerta sale mientras se escribe, sin esperar al servidor. Una restricción de todo el
+    // condominio salta con el CI; la de un solo lugar, cuando se elige ese lugar.
+    const alerts = useMemo(() => {
+        const document = normalizeDocument(form.data.document);
+
+        if (document === '') {
+            return [];
+        }
+
+        return restricted.filter(
+            (restriction) =>
+                restriction.document === document &&
+                (restriction.unit_id === null ||
+                    String(restriction.unit_id) === form.data.unit_id),
+        );
+    }, [restricted, form.data.document, form.data.unit_id]);
 
     // Cada ingreso guardado trae un uuid nuevo del servidor.
     useEffect(() => {
@@ -168,6 +200,31 @@ export default function Gate({
                             className="h-12 text-lg"
                         />
                     </Field>
+
+                    {alerts.length > 0 && (
+                        <div
+                            role="alert"
+                            data-alert="restricted"
+                            className="flex gap-3 rounded-md border border-destructive/50 bg-destructive/10 p-3 text-sm text-destructive"
+                        >
+                            <ShieldAlert className="mt-0.5 size-5 shrink-0" />
+                            <div className="space-y-1">
+                                <p className="font-semibold">
+                                    Persona restringida
+                                    {alerts[0].name
+                                        ? `: ${alerts[0].name}`
+                                        : ''}
+                                </p>
+                                {alerts.map((alert, index) => (
+                                    <p key={index}>{alert.reason}</p>
+                                ))}
+                                <p className="text-destructive/80">
+                                    Consultá antes de dejar pasar. Si pasa, el
+                                    ingreso queda marcado.
+                                </p>
+                            </div>
+                        </div>
+                    )}
 
                     <Field
                         id="name"
@@ -344,9 +401,12 @@ export default function Gate({
                     <Button
                         type="submit"
                         disabled={form.processing}
+                        variant={alerts.length > 0 ? 'destructive' : 'default'}
                         className="h-12 w-full text-base"
                     >
-                        Registrar ingreso
+                        {alerts.length > 0
+                            ? 'Registrar igual'
+                            : 'Registrar ingreso'}
                     </Button>
                 </form>
 
@@ -413,8 +473,15 @@ function VisitSummary({
 }) {
     return (
         <div className="min-w-0">
-            <div className="truncate font-medium">
-                {visit.name ?? visit.document}
+            <div className="flex items-center gap-2">
+                <span className="truncate font-medium">
+                    {visit.name ?? visit.document}
+                </span>
+                {visit.restricted && (
+                    <Badge variant="destructive" className="shrink-0">
+                        Restringido
+                    </Badge>
+                )}
             </div>
             <div className="text-sm text-muted-foreground">
                 {[

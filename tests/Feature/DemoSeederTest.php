@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Models\User;
 use App\Modules\Access\Models\AccessPoint;
+use App\Modules\Access\Models\RestrictedPerson;
 use App\Modules\Access\Models\Visit;
 use App\Modules\Billing\Models\Account;
 use App\Modules\Billing\Models\AccountRate;
@@ -191,7 +192,8 @@ it('deja una demo completa', function () {
             expect(Visit::query()->count())->toBe(6)
                 ->and(Visit::query()->inside()->count())->toBe(2)
                 ->and(Visit::query()->where('entered_at', '>', now())->exists())->toBeFalse()
-                ->and(Visit::query()->where('entered_at', '<', now()->subDays(3)->startOfDay())->exists())->toBeFalse();
+                ->and(Visit::query()->where('entered_at', '<', now()->subDays(3)->startOfDay())->exists())->toBeFalse()
+                ->and(RestrictedPerson::query()->where('document', '4455667')->whereNull('unit_id')->count())->toBe(1);
         });
 
         // G3: inquilino@ (vive en Torres) tiene una rechazada con su motivo.
@@ -230,6 +232,7 @@ it('deja una demo completa', function () {
         ->and(Document::query()->withoutGlobalScopes()->count())->toBe(6)
         ->and(AccessPoint::query()->withoutGlobalScopes()->count())->toBe(4)
         ->and(Visit::query()->withoutGlobalScopes()->count())->toBe(12)
+        ->and(RestrictedPerson::query()->withoutGlobalScopes()->count())->toBe(2)
         ->and(SubscriptionCharge::query()->count())->toBe(3)
         ->and(SubscriptionPayment::query()->count())->toBe(1)
         ->and(Payment::query()->withoutGlobalScopes()->count())->toBe($payments)

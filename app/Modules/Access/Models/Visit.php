@@ -30,6 +30,7 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $exited_at
  * @property Carbon|null $device_entered_at
  * @property string|null $notes
+ * @property int|null $restricted_person_id L1: coincidió con una persona restringida
  * @property string $source guard o invitation (2A-2)
  * @property int|null $registered_by
  * @property int|null $exited_by
@@ -37,6 +38,7 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $updated_at
  * @property-read AccessPoint $accessPoint
  * @property-read User|null $registrar
+ * @property-read RestrictedPerson|null $restriction
  */
 final class Visit extends Model
 {
@@ -44,7 +46,7 @@ final class Visit extends Model
 
     protected $fillable = [
         'client_uuid', 'type', 'name', 'document', 'plate', 'unit_id', 'access_point_id',
-        'entered_at', 'exited_at', 'device_entered_at', 'notes', 'source', 'registered_by', 'exited_by',
+        'entered_at', 'exited_at', 'device_entered_at', 'notes', 'restricted_person_id', 'source', 'registered_by', 'exited_by',
     ];
 
     /** @var array<string, mixed> */
@@ -69,6 +71,14 @@ final class Visit extends Model
     public function accessPoint(): BelongsTo
     {
         return $this->belongsTo(AccessPoint::class);
+    }
+
+    /**
+     * @return BelongsTo<RestrictedPerson, $this>
+     */
+    public function restriction(): BelongsTo
+    {
+        return $this->belongsTo(RestrictedPerson::class, 'restricted_person_id');
     }
 
     /**
