@@ -1,7 +1,7 @@
 # Módulos
 
 Monolito modular (ver `02-arquitectura.md` de la documentación). Cada carpeta es un módulo con
-límites claros: `Tenancy`, `Billing` (cobranza, desde la fase 1A), `Community` (comunicados) y más
+límites claros: `Tenancy`, `Billing` (cobranza, desde la fase 1A), `Community` (comunicados y documentos) y más
 adelante `Payments`, `Access`, `Facilities` y `Tasks`. Lo común a todos va en `app/Shared/`.
 
 ## Estructura de un módulo
@@ -66,6 +66,9 @@ Modelo de referencia: `Tenancy` (administradoras).
   correo a la audiencia (en cola); un publicado solo cambia título y texto. Lo ve quien está hoy en
   la audiencia (`Community\Support\Audience`); `community.manage` (administración) ve todos y
   quién los leyó. Abrirlo lo marca leído (`announcement_reads`, una fila por persona).
+- **Documentos (I3):** cada uno lo ven los roles elegidos (`documents.roles`, nunca administración,
+  que ve todos, ni mantenimiento). El archivo va al disco privado con `Community\Support\DocumentFiles`
+  y se baja solo por la ruta con permiso; reemplazarlo o borrar el documento borra el archivo.
 - **Fechas:** `timestampsTz()` y `timestampTz()` (timestamptz). La app corre en UTC y se muestra
   en la zona del condominio.
 - **Dinero:** enteros en unidad menor (centavos) con su moneda.
@@ -133,6 +136,8 @@ tenancy `TenancyArchTest.php`.
   después de verificar el permiso y la descarga no pide token. Montos como `{amount, currency}`.
 - **Comunicados (I2):** `announcements` (los publicados que le llegan, con `read`) y
   `announcements/{id}` (con el texto; lo marca leído).
+- **Documentos (I3):** `documents` (`?category=`) y `documents/{id}/download` (URL firmada que vence
+  a los 10 minutos, como los PDF de cobranza).
 
 ## Agregar un módulo
 
