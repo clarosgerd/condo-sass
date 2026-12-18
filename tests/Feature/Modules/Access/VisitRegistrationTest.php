@@ -58,7 +58,9 @@ it('el guardia ve la pantalla de portería con viviendas, puntos y un uuid nuevo
         ->where('units', [['value' => $this->unit->id, 'label' => 'A-101 · Rosa Rojas']])
         ->where('points', [['value' => $this->general->id, 'label' => 'General']])
         ->has('types', 3)
-        ->where('today', [])
+        ->where('inside', [])
+        ->where('inside_total', 0)
+        ->where('exited_today', [])
         ->where('client_uuid', fn (string $uuid) => Str::isUuid($uuid)));
 });
 
@@ -83,11 +85,13 @@ it('registra un ingreso con la hora del servidor y lo muestra en los de hoy', fu
         ->and($visit->registered_by)->toBe($this->guard->id);
 
     ($this->asGuard)()->get('/condominio/porteria')->assertInertia(fn (Assert $page) => $page
-        ->has('today', 1)
-        ->where('today.0.name', 'Carlos Méndez')
-        ->where('today.0.unit', 'A-101')
-        ->where('today.0.type_label', 'Persona')
-        ->where('today.0.exited_at', null));
+        ->has('inside', 1)
+        ->where('inside_total', 1)
+        ->where('inside.0.name', 'Carlos Méndez')
+        ->where('inside.0.unit', 'A-101')
+        ->where('inside.0.type_label', 'Persona')
+        ->where('inside.0.entered_today', true)
+        ->where('inside.0.exited_at', null));
 
     $event = DB::table('activity_log')->where('subject_type', $visit->getMorphClass())->where('subject_id', $visit->id)->value('event');
     expect($event)->toBe('created');
@@ -160,12 +164,12 @@ it('solo quien tiene access.register entra a portería', function (CondominiumRo
     'propietario' => [CondominiumRole::Owner, 403],
 ]);
 
-it('en los de hoy solo aparecen los ingresos de hoy en La Paz y del condominio', function () {
-    $this->travelTo(CarbonImmutable::parse('2026-12-18 08:00', 'America/La_Paz'));
-    ($this->asGuard)()->post('/condominio/porteria/ingresos', ($this->entry)(['document' => 'HOY']));
-
+it('adentro van todas las abiertas del condominio; salieron hoy, según la hora de salida en La Paz', function () {
     $this->travelTo(CarbonImmutable::parse('2026-12-17 23:30', 'America/La_Paz'));
     ($this->asGuard)()->post('/condominio/porteria/ingresos', ($this->entry)(['document' => 'AYER']));
+
+    $this->travelTo(CarbonImmutable::parse('2026-12-18 08:00', 'America/La_Paz'));
+    ($this->asGuard)()->post('/condominio/porteria/ingresos', ($this->entry)(['document' => 'HOY']));
 
     $other = Condominium::factory()->create();
     app(EnsureDefaultAccessPoint::class)->handle($other->id);
@@ -176,7 +180,18 @@ it('en los de hoy solo aparecen los ingresos de hoy en La Paz y del condominio',
 
     $this->travelTo(CarbonImmutable::parse('2026-12-18 09:00', 'America/La_Paz'));
     ($this->asGuard)()->get('/condominio/porteria')->assertInertia(fn (Assert $page) => $page
-        ->has('today', 1)->where('today.0.document', 'HOY'));
+        ->where('inside_total', 2)
+        ->where('inside.0.document', 'HOY')->where('inside.0.entered_today', true)
+        ->where('inside.1.document', 'AYER')->where('inside.1.entered_today', false)
+        ->where('exited_today', []));
+
+    // AYER sale hoy: sale de adentro y aparece en "salieron hoy".
+    $ayer = ($this->in)(fn () => Visit::query()->where('document', 'AYER')->sole());
+    ($this->asGuard)()->post('/condominio/porteria/salidas', ['visit_ids' => [$ayer->id]])->assertSessionHasNoErrors();
+
+    ($this->asGuard)()->get('/condominio/porteria')->assertInertia(fn (Assert $page) => $page
+        ->where('inside_total', 1)
+        ->has('exited_today', 1)->where('exited_today.0.document', 'AYER'));
 });
 
 it('una vivienda con visitas no se borra', function () {
