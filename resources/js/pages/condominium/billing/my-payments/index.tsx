@@ -1,4 +1,4 @@
-import { Head, useForm } from '@inertiajs/react';
+import { Head, Link, useForm } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 import { requestStatusVariant } from '@/components/billing/payments-tabs';
 import Heading from '@/components/heading';
@@ -11,13 +11,17 @@ import { useTenant } from '@/hooks/use-tenant';
 import { formatDate, formatDateTime, formatMoney } from '@/lib/format';
 import {
     index,
+    paymentPdf,
     pdf,
     receipt,
+    statement,
     store,
 } from '@/routes/condominium/billing/my-payments';
 import type {
     BankAccount,
     MyPaymentRequestRow,
+    MyPaymentRow,
+    MyUnit,
     Option,
     Paginated,
 } from '@/types';
@@ -26,6 +30,8 @@ type NumberOption = { value: number; label: string };
 
 export default function MyPayments({
     bank_account,
+    my_units,
+    payments,
     units,
     methods,
     today,
@@ -33,6 +39,8 @@ export default function MyPayments({
     requests,
 }: {
     bank_account: BankAccount | null;
+    my_units: MyUnit[];
+    payments: MyPaymentRow[];
     units: NumberOption[];
     methods: Option[];
     today: string;
@@ -78,6 +86,92 @@ export default function MyPayments({
                     title="Mis pagos"
                     description="Transferí o depositá a la cuenta del condominio y avisá acá con el comprobante. La administración lo revisa y te llega un correo con el recibo o con el motivo si hay un problema."
                 />
+
+                {my_units.length > 0 && (
+                    <section className="space-y-3">
+                        <Heading
+                            variant="small"
+                            title={
+                                my_units.length === 1
+                                    ? 'Mi unidad'
+                                    : 'Mis unidades'
+                            }
+                            description="Lo que deben hoy. En el estado de cuenta están todos los cargos y abonos."
+                        />
+                        <ul className="grid gap-3 sm:grid-cols-2">
+                            {my_units.map((unit) => (
+                                <li
+                                    key={unit.id}
+                                    className="space-y-2 rounded-lg border p-4 text-sm"
+                                >
+                                    <div className="flex items-start justify-between gap-2">
+                                        <div>
+                                            <p className="font-medium">
+                                                {unit.code}
+                                            </p>
+                                            <p className="text-muted-foreground">
+                                                {unit.type_label} ·{' '}
+                                                {unit.relation_label}
+                                            </p>
+                                        </div>
+                                        {unit.debt === 0 ? (
+                                            <Badge variant="secondary">
+                                                Al día
+                                            </Badge>
+                                        ) : unit.in_arrears ? (
+                                            <Badge variant="destructive">
+                                                En mora
+                                            </Badge>
+                                        ) : (
+                                            <Badge variant="outline">
+                                                Vigente
+                                            </Badge>
+                                        )}
+                                    </div>
+                                    <dl className="grid grid-cols-2 gap-2">
+                                        <div>
+                                            <dt className="text-muted-foreground">
+                                                Deuda
+                                            </dt>
+                                            <dd className="text-base font-semibold tabular-nums">
+                                                {formatMoney(
+                                                    unit.debt,
+                                                    currency,
+                                                )}
+                                            </dd>
+                                        </div>
+                                        <div>
+                                            <dt className="text-muted-foreground">
+                                                Vencido
+                                            </dt>
+                                            <dd className="text-base font-semibold tabular-nums">
+                                                {formatMoney(
+                                                    unit.overdue,
+                                                    currency,
+                                                )}
+                                            </dd>
+                                        </div>
+                                    </dl>
+                                    {unit.balance < 0 && (
+                                        <p className="text-muted-foreground">
+                                            Saldo a favor:{' '}
+                                            {formatMoney(
+                                                -unit.balance,
+                                                currency,
+                                            )}
+                                        </p>
+                                    )}
+                                    <Link
+                                        href={statement(unit.id)}
+                                        className="inline-block font-medium hover:underline"
+                                    >
+                                        Ver estado de cuenta
+                                    </Link>
+                                </li>
+                            ))}
+                        </ul>
+                    </section>
+                )}
 
                 <section className="space-y-3 rounded-lg border p-4 text-sm">
                     <h2 className="font-medium">Cuenta del condominio</h2>
@@ -327,6 +421,50 @@ export default function MyPayments({
                                     >
                                         {item.status_label}
                                     </Badge>
+                                </li>
+                            ))}
+                        </ul>
+                    )}
+                </section>
+
+                <section className="space-y-3">
+                    <Heading
+                        variant="small"
+                        title="Abonos registrados"
+                        description="Los últimos pagos que registró la administración en tus unidades, con su recibo."
+                    />
+                    {payments.length === 0 ? (
+                        <p className="text-sm text-muted-foreground">
+                            Todavía no hay abonos en tus unidades.
+                        </p>
+                    ) : (
+                        <ul className="divide-y rounded-lg border text-sm">
+                            {payments.map((payment) => (
+                                <li
+                                    key={payment.id}
+                                    className="flex flex-wrap items-center justify-between gap-3 p-4"
+                                >
+                                    <div>
+                                        <p className="font-medium">
+                                            {payment.unit} ·{' '}
+                                            {formatMoney(
+                                                payment.amount,
+                                                currency,
+                                            )}
+                                        </p>
+                                        <p className="text-muted-foreground">
+                                            {payment.method_label} del{' '}
+                                            {formatDate(payment.paid_on)}
+                                        </p>
+                                    </div>
+                                    <a
+                                        href={paymentPdf(payment.id).url}
+                                        target="_blank"
+                                        rel="noopener"
+                                        className="font-medium hover:underline"
+                                    >
+                                        Recibo N.º {payment.receipt_number}
+                                    </a>
                                 </li>
                             ))}
                         </ul>

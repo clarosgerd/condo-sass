@@ -119,6 +119,11 @@ tenancy `TenancyArchTest.php`.
   los modelos de la ruta se resuelven dentro de ese condominio. Listados por cursor
   (`?cursor=&limit=`, `meta.next_cursor`). Ejemplo: `GET /api/v1/units`. Plantilla de pruebas:
   `tests/Feature/Api/CondominiumContextTest.php`.
+- **Cobranza del residente (I1):** `units/{id}/statement` (y `/pdf`), `charges`, `payments`,
+  `payments/{id}/receipt`, `payment-requests` (GET y POST multipart) y `bank-account`. Solo las
+  unidades donde el usuario es residente vigente (`Billing\Policies\ResidentAccessPolicy`). Los
+  PDF salen por URL firmada que vence a los 10 minutos (`SignedDocumentController`): la API la da
+  después de verificar el permiso y la descarga no pide token. Montos como `{amount, currency}`.
 
 ## Agregar un módulo
 

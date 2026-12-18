@@ -389,3 +389,26 @@ export type AccountStatement = {
     after: number;
     movements: StatementMovement[];
 };
+
+/** I1: una unidad del residente con su deuda de hoy. balance: saldo del libro (negativo: a favor). */
+export type MyUnit = {
+    id: number;
+    code: string;
+    type_label: string;
+    relation_label: string;
+    debt: number;
+    overdue: number;
+    months: number;
+    in_arrears: boolean;
+    balance: number;
+};
+
+/** I1: un abono registrado a una unidad del residente. */
+export type MyPaymentRow = {
+    id: number;
+    receipt_number: string;
+    unit: string;
+    paid_on: string;
+    method_label: string;
+    amount: number;
+};

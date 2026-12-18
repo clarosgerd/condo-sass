@@ -25,6 +25,7 @@ use App\Modules\Billing\Policies\LateFeeRulePolicy;
 use App\Modules\Billing\Policies\PaymentPolicy;
 use App\Modules\Billing\Policies\PaymentRequestPolicy;
 use App\Modules\Billing\Policies\RefundPolicy;
+use App\Modules\Billing\Policies\ResidentAccessPolicy;
 use App\Modules\Tenancy\Events\CondominiumCreated;
 use App\Modules\Tenancy\Events\UnitDeleting;
 use App\Shared\Navigation\Navigation;
@@ -53,6 +54,8 @@ final class BillingServiceProvider extends ServiceProvider
         Gate::policy(Refund::class, RefundPolicy::class);
         Gate::policy(BillingSettings::class, BillingSettingsPolicy::class);
         Gate::policy(LateFeeRule::class, LateFeeRulePolicy::class);
+        Gate::define(ResidentAccessPolicy::RESIDENT, [ResidentAccessPolicy::class, 'resident']);
+        Gate::define(ResidentAccessPolicy::OWN_UNIT, [ResidentAccessPolicy::class, 'ownUnit']);
 
         if ($this->app->runningInConsole()) {
             $this->commands([ApplyLateFeesCommand::class]);
@@ -63,6 +66,10 @@ final class BillingServiceProvider extends ServiceProvider
 
         if (! $this->app->routesAreCached()) {
             Route::middleware('web')->group(__DIR__.'/Http/routes.php');
+            // I1: la API del residente, dentro del condominio de X-Condominium-Id (como la de Tenancy).
+            Route::middleware(['api', 'auth:sanctum', 'throttle:api', 'condominium.api'])
+                ->prefix('api/v1')->name('api.v1.')
+                ->group(__DIR__.'/Http/api.php');
         }
 
         $navigation = $this->app->make(Navigation::class);
