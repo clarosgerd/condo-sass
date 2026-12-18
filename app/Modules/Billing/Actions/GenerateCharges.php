@@ -10,6 +10,7 @@ use App\Modules\Billing\Enums\LedgerSource;
 use App\Modules\Billing\Models\Account;
 use App\Modules\Billing\Models\Charge;
 use App\Modules\Billing\Models\ChargeBatch;
+use App\Modules\Billing\Support\BillingNotices;
 use App\Modules\Billing\Support\ChargePeriod;
 use App\Modules\Billing\Support\ChargePlan;
 use App\Modules\Tenancy\Actions\DescribeActiveCondominium;
@@ -34,6 +35,7 @@ final class GenerateCharges
         private readonly DescribeActiveCondominium $condominium,
         private readonly PostLedgerEntry $ledger,
         private readonly ApplyUnitCredit $credit,
+        private readonly BillingNotices $notices,
     ) {}
 
     public function handle(Account $account, CarbonImmutable $period, ?int $generatedBy = null): ChargeBatch
@@ -43,7 +45,7 @@ final class GenerateCharges
 
         ChargePeriod::ensureAllowed($period, $condominium['current_month']);
 
-        return DB::transaction(function () use ($account, $period, $generatedBy, $condominium): ChargeBatch {
+        $batch = DB::transaction(function () use ($account, $period, $generatedBy, $condominium): ChargeBatch {
             // Bloquea la cuenta: otra generación de la misma cuenta espera a que esta termine.
             $account = Account::query()->lockForUpdate()->findOrFail($account->id);
 
@@ -101,5 +103,10 @@ final class GenerateCharges
 
             return $batch;
         });
+
+        // J2: un aviso por persona con sus cargos nuevos.
+        $this->notices->chargesOfBatch($batch->id);
+
+        return $batch;
     }
 }

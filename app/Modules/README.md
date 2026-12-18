@@ -76,6 +76,13 @@ Modelo de referencia: `Tenancy` (administradoras).
   módulo lo registra en `ExportRegistry` con un tipo y la habilidad de su listado, y la tabla pasa
   `exportType` a `DataTable`. Hasta 1000 filas se baja en el momento; más, lo arma la cola
   (`exports`) y avisa por correo; se borran a los 7 días (`exportaciones:limpiar`). PDF hasta 5000.
+- **Avisos (J2):** una notificación a personas extiende `App\Notifications\UserNotification` y
+  dice su `type()` (`App\Enums\NotificationType`): `via()` respeta lo que cada uno eligió por tipo
+  y canal (`Notifications\Preferences`; sin fila, todo prendido). Con `HasPush` también va por
+  push: `PushChannel` encola `SendPush`, que manda por FCM (`FCM_CREDENTIALS`, archivo de la cuenta
+  de servicio fuera del repo), borra los tokens inválidos y reintenta los 429/5xx. Sin
+  credenciales, `NullPushSender`: solo correo. Los avisos se mandan después de la transacción; un
+  tipo nuevo se suma al enum y aparece solo en Ajustes → Notificaciones y en la API.
 - **Fechas:** `timestampsTz()` y `timestampTz()` (timestamptz). La app corre en UTC y se muestra
   en la zona del condominio.
 - **Dinero:** enteros en unidad menor (centavos) con su moneda.
@@ -145,6 +152,9 @@ tenancy `TenancyArchTest.php`.
   `announcements/{id}` (con el texto; lo marca leído).
 - **Documentos (I3):** `documents` (`?category=`) y `documents/{id}/download` (URL firmada que vence
   a los 10 minutos, como los PDF de cobranza).
+- **Preferencias de aviso (J2):** `GET/PUT notification-preferences` (sin `X-Condominium-Id`: son
+  de la cuenta). El PUT lleva solo los tipos que cambian; `push_enabled` y `has_devices` dicen si el
+  push puede llegar.
 
 ## Agregar un módulo
 

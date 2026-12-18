@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 namespace App\Modules\Community\Notifications;
 
+use App\Enums\NotificationType;
 use App\Models\User;
 use App\Modules\Community\Models\Announcement;
-use Illuminate\Bus\Queueable;
+use App\Notifications\Push\HasPush;
+use App\Notifications\Push\PushMessage;
+use App\Notifications\UserNotification;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
-use Illuminate\Notifications\Notification;
 use Illuminate\Support\Str;
 
 /**
@@ -17,20 +19,15 @@ use Illuminate\Support\Str;
  * cientos. Lleva el comienzo del texto y el enlace; leerlo en la app es lo que cuenta como lectura.
  * El nombre del condominio llega armado: en la cola no hay condominio activo.
  */
-final class AnnouncementPublished extends Notification implements ShouldQueue
+final class AnnouncementPublished extends UserNotification implements HasPush, ShouldQueue
 {
-    use Queueable;
-
     public const int EXCERPT = 400;
 
     public function __construct(public readonly Announcement $announcement, public readonly string $condominium) {}
 
-    /**
-     * @return list<string>
-     */
-    public function via(User $notifiable): array
+    public function type(): NotificationType
     {
-        return ['mail'];
+        return NotificationType::Announcements;
     }
 
     public function toMail(User $notifiable): MailMessage
@@ -44,5 +41,14 @@ final class AnnouncementPublished extends Notification implements ShouldQueue
             ->line('**'.$this->announcement->title.'**')
             ->line(Str::limit($this->announcement->body, self::EXCERPT))
             ->action(__('Leer el comunicado'), route('condominium.community.announcements.show', $this->announcement->id));
+    }
+
+    public function toPush(User $notifiable): PushMessage
+    {
+        return new PushMessage(
+            title: __(':condominium: comunicado', ['condominium' => $this->condominium]),
+            body: $this->announcement->title,
+            link: 'app://announcements/'.$this->announcement->id,
+        );
     }
 }

@@ -35,4 +35,10 @@ return [
         ],
     ],
 
+    // J2: push por Firebase Cloud Messaging. Ruta al JSON de la cuenta de servicio del proyecto
+    // (fuera del repo); sin él, los avisos salen solo por correo.
+    'fcm' => [
+        'credentials' => env('FCM_CREDENTIALS'),
+    ],
+
 ];

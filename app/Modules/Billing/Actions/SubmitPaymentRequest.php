@@ -6,6 +6,7 @@ namespace App\Modules\Billing\Actions;
 
 use App\Modules\Billing\Enums\PaymentMethod;
 use App\Modules\Billing\Models\PaymentRequest;
+use App\Modules\Billing\Support\BillingNotices;
 use App\Modules\Billing\Support\ReceiptFiles;
 use App\Modules\Tenancy\Actions\ListResidentUnits;
 use App\Shared\Tenancy\TenantContext;
@@ -24,6 +25,7 @@ final class SubmitPaymentRequest
     public function __construct(
         private readonly ListResidentUnits $units,
         private readonly TenantContext $tenant,
+        private readonly BillingNotices $notices,
     ) {}
 
     /**
@@ -46,7 +48,7 @@ final class SubmitPaymentRequest
         $path = ReceiptFiles::store($data['receipt'], $data['receipt_name'], 'payment-requests/'.$this->tenant->idOrFail());
 
         try {
-            return PaymentRequest::query()->create([
+            $request = PaymentRequest::query()->create([
                 'unit_id' => $data['unit_id'],
                 'submitted_by' => $userId,
                 'method' => $data['method'],
@@ -62,5 +64,10 @@ final class SubmitPaymentRequest
 
             throw $e;
         }
+
+        // J2: aviso a quienes cobran.
+        $this->notices->paymentRequestSubmitted($request);
+
+        return $request;
     }
 }

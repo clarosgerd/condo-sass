@@ -12,6 +12,7 @@ use App\Modules\Billing\Models\Account;
 use App\Modules\Billing\Models\Charge;
 use App\Modules\Billing\Models\ChargeBatch;
 use App\Modules\Billing\Models\MeterReading;
+use App\Modules\Billing\Support\BillingNotices;
 use App\Modules\Billing\Support\ChargePeriod;
 use App\Modules\Billing\Support\ConsumptionImportResult;
 use App\Modules\Billing\Support\Reading;
@@ -40,6 +41,7 @@ final class ImportConsumption
         private readonly DescribeActiveCondominium $condominium,
         private readonly PostLedgerEntry $ledger,
         private readonly ApplyUnitCredit $credit,
+        private readonly BillingNotices $notices,
     ) {}
 
     /**
@@ -52,7 +54,7 @@ final class ImportConsumption
         $period = $period->startOfMonth();
         ChargePeriod::ensureAllowed($period, $condominium['current_month']);
 
-        return DB::transaction(function () use ($account, $period, $unitPrice, $rows, $importedBy, $condominium): ConsumptionImportResult {
+        $result = DB::transaction(function () use ($account, $period, $unitPrice, $rows, $importedBy, $condominium): ConsumptionImportResult {
             // Bloquea la cuenta, como la generación: no corren dos cargas de la misma cuenta a la vez.
             $account = Account::query()->lockForUpdate()->findOrFail($account->id);
 
@@ -199,5 +201,12 @@ final class ImportConsumption
                 batchId: $batch?->id,
             );
         });
+
+        // J2: un aviso por persona con sus cargos nuevos.
+        if ($result->batchId !== null) {
+            $this->notices->chargesOfBatch($result->batchId);
+        }
+
+        return $result;
     }
 }
