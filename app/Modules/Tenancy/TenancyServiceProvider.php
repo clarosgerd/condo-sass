@@ -101,5 +101,6 @@ final class TenancyServiceProvider extends ServiceProvider
 
         $navigation->add(new NavigationItem('platform', __('Administradoras'), 'platform.organizations.index', 'building', order: 10));
         $navigation->add(new NavigationItem('platform', __('Planes'), 'platform.plans.index', 'layers', order: 20));
+        $navigation->add(new NavigationItem('platform', __('Facturación'), 'platform.subscriptions.index', 'receipt', order: 30));
     }
 }

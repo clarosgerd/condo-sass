@@ -32,4 +32,10 @@ final class OrganizationPolicy
     {
         return $user->is_superadmin;
     }
+
+    /** J4: la facturación de la plataforma a las administradoras (cobros y pagos). */
+    public function bill(User $user): bool
+    {
+        return $user->is_superadmin;
+    }
 }
