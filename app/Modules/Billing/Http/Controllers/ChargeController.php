@@ -8,6 +8,7 @@ use App\Http\Controllers\Controller;
 use App\Modules\Billing\Actions\GenerateCharges;
 use App\Modules\Billing\Enums\AccountType;
 use App\Modules\Billing\Http\Requests\GenerateChargesRequest;
+use App\Modules\Billing\Listings\ChargeBatchList;
 use App\Modules\Billing\Models\Account;
 use App\Modules\Billing\Models\Charge;
 use App\Modules\Billing\Models\ChargeBatch;
@@ -16,7 +17,6 @@ use App\Modules\Billing\Support\IncomeAccountOptions;
 use App\Modules\Tenancy\Actions\DescribeActiveCondominium;
 use App\Modules\Tenancy\Actions\DescribeUnits;
 use App\Modules\Tenancy\Actions\ListBillableUnits;
-use App\Shared\Http\Listing;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -34,21 +34,10 @@ final class ChargeController extends Controller
 
     public function index(Request $request): Response
     {
-        $listing = Listing::fromRequest($request, [
-            'period' => 'period',
-            'created_at' => 'created_at',
-        ], defaultSort: 'period', defaultDirection: 'desc');
-        $accountId = $request->integer('account') ?: null;
-
-        $query = ChargeBatch::query()
-            ->with(['account:id,code,name', 'generator:id,name'])
-            ->when($accountId !== null, fn ($query) => $query->where('account_id', $accountId))
-            ->when($listing->search !== '', fn ($query) => $query->whereHas('account', fn ($account) => $listing->search($account, ['code', 'name'])));
-
-        $listing->sort($query)->orderByDesc('id');
+        $list = new ChargeBatchList($request);
 
         return Inertia::render('condominium/billing/charges/index', [
-            'batches' => $listing->paginate($query)->through(fn (ChargeBatch $batch) => [
+            'batches' => $list->listing->paginate($list->query())->through(fn (ChargeBatch $batch) => [
                 'id' => $batch->id,
                 'period' => $batch->period->format('Y-m'),
                 'account' => ['code' => $batch->account->code, 'name' => $batch->account->name],
@@ -57,7 +46,7 @@ final class ChargeController extends Controller
                 'generated_by' => $batch->generator?->name,
                 'created_at' => $batch->created_at?->toIso8601String(),
             ]),
-            'filters' => [...$listing->filters(), 'account' => $accountId],
+            'filters' => $list->filters(),
             'accounts' => IncomeAccountOptions::get(onlyActive: false),
             'can' => ['create' => Gate::allows('create', ChargeBatch::class)],
         ]);

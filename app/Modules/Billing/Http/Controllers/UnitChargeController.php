@@ -10,6 +10,7 @@ use App\Modules\Billing\Actions\VoidCharge;
 use App\Modules\Billing\Enums\ChargeStatus;
 use App\Modules\Billing\Http\Requests\ChargeRequest;
 use App\Modules\Billing\Http\Requests\VoidChargeRequest;
+use App\Modules\Billing\Listings\ChargeList;
 use App\Modules\Billing\Models\Account;
 use App\Modules\Billing\Models\Charge;
 use App\Modules\Billing\Models\LedgerEntry;
@@ -18,7 +19,6 @@ use App\Modules\Billing\Support\IncomeAccountOptions;
 use App\Modules\Tenancy\Actions\DescribeActiveCondominium;
 use App\Modules\Tenancy\Actions\DescribeUnits;
 use App\Modules\Tenancy\Actions\ListBillableUnits;
-use App\Shared\Http\Listing;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -33,25 +33,8 @@ final class UnitChargeController extends Controller
 {
     public function index(Request $request, DescribeUnits $describe, ListBillableUnits $units): Response
     {
-        $listing = Listing::fromRequest($request, [
-            'period' => 'period',
-            'due_date' => 'due_date',
-            'amount' => 'amount',
-        ], defaultSort: 'period', defaultDirection: 'desc');
-        $accountId = $request->integer('account') ?: null;
-        $unitId = $request->integer('unit') ?: null;
-        $status = ChargeStatus::tryFrom((string) $request->query('status', ''));
-
-        $query = Charge::query()
-            ->with('account:id,code')
-            ->when($accountId !== null, fn ($query) => $query->where('account_id', $accountId))
-            ->when($unitId !== null, fn ($query) => $query->where('unit_id', $unitId))
-            ->when($status !== null, fn ($query) => $query->where('status', $status));
-
-        $listing->search($query, ['concept']);
-        $listing->sort($query)->orderByDesc('id');
-
-        $page = $listing->paginate($query);
+        $list = new ChargeList($request);
+        $page = $list->listing->paginate($list->query());
         $described = $describe->handle(array_values($page->getCollection()->map(fn (Charge $charge): int => $charge->unit_id)->all()));
 
         return Inertia::render('condominium/billing/charges/list', [
@@ -59,7 +42,7 @@ final class UnitChargeController extends Controller
                 ...$this->present($charge),
                 'unit' => $described[$charge->unit_id]['code'] ?? '—',
             ]),
-            'filters' => [...$listing->filters(), 'account' => $accountId, 'unit' => $unitId, 'status' => $status?->value],
+            'filters' => $list->filters(),
             'accounts' => IncomeAccountOptions::get(onlyActive: false),
             'units' => array_map(fn (array $unit) => ['value' => $unit['id'], 'label' => $unit['code']], $units->handle()),
             'statuses' => array_map(fn (ChargeStatus $status) => ['value' => $status->value, 'label' => $status->label()], ChargeStatus::cases()),

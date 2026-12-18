@@ -176,6 +176,7 @@ export default function ChargesSummary({
                 <ChargesTabs active="summary" />
 
                 <DataTable
+                    exportType="billing.charge-summary"
                     url={url}
                     rows={rows}
                     columns={columns}

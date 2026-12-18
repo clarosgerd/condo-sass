@@ -13,3 +13,6 @@ Schedule::command('sanctum:prune-expired --hours=24')->daily();
 
 // H2: multas por mora y recordatorios de cada condominio, a primera hora (idempotente).
 Schedule::command('cobranza:aplicar-mora')->dailyAt('06:00')->timezone('America/La_Paz')->withoutOverlapping();
+
+// J1: borra las exportaciones de la cola con más de 7 días (y sus archivos).
+Schedule::command('exportaciones:limpiar')->dailyAt('03:00')->timezone('America/La_Paz')->withoutOverlapping();

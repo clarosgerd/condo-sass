@@ -110,6 +110,7 @@ export default function ChargesIndex({
                 <ChargesTabs active="batches" />
 
                 <DataTable
+                    exportType="billing.charge-batches"
                     url={url}
                     rows={batches}
                     columns={columns}

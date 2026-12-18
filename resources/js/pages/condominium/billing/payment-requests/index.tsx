@@ -105,6 +105,7 @@ export default function PaymentRequestsIndex({
                 />
 
                 <DataTable
+                    exportType="billing.payment-requests"
                     url={url}
                     rows={requests}
                     columns={columns}

@@ -5,12 +5,12 @@ declare(strict_types=1);
 namespace App\Modules\Billing\Http\Controllers;
 
 use App\Http\Controllers\Controller;
+use App\Modules\Billing\Listings\ChargeSummaryList;
 use App\Modules\Billing\Models\Account;
 use App\Modules\Billing\Models\Charge;
 use App\Modules\Billing\Support\ChargeSummary;
 use App\Modules\Billing\Support\IncomeAccountOptions;
 use App\Modules\Tenancy\Actions\DescribeUnits;
-use App\Shared\Http\Listing;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
@@ -23,36 +23,13 @@ use Inertia\Response;
  */
 final class ChargeSummaryController extends Controller
 {
-    /** Clave pública → alias de la consulta del resumen. */
-    private const array SORTABLE = [
-        'period' => 'u.period',
-        'total' => 'total',
-        'collected' => 'collected',
-        'balance' => 'balance',
-        'units_unpaid' => 'units_unpaid',
-        'recovered' => 'recovered',
-    ];
-
     public function index(Request $request): Response
     {
-        $listing = Listing::fromRequest($request, self::SORTABLE, defaultSort: 'period', defaultDirection: 'desc');
-        $year = $request->integer('year') ?: null;
-        $month = $request->integer('month');
-        $month = $month >= 1 && $month <= 12 ? $month : null;
-        $accountId = $request->integer('account') ?: null;
-
-        $query = ChargeSummary::query($year, $month, $accountId);
-
-        if ($listing->search !== '') {
-            $like = '%'.addcslashes($listing->search, '\\%_').'%';
-            $query->where(fn ($where) => $where->whereLike('accounts.code', $like)->orWhereLike('accounts.name', $like));
-        }
-
-        $query->orderBy(self::SORTABLE[$listing->sort ?? 'period'], $listing->direction)
-            ->orderBy('accounts.code');
+        $list = new ChargeSummaryList($request);
+        $query = $list->query();
 
         /** @var LengthAwarePaginator<int, object{period: string, account_id: int, account_code: string, account_name: string, units_up_to_date: int, units_unpaid: int, total: int|string, collected: int|string, balance: int|string, recovered: int|string}> $page */
-        $page = $query->paginate($listing->perPage)->withQueryString();
+        $page = $query->paginate($list->listing->perPage)->withQueryString();
 
         return Inertia::render('condominium/billing/charges/summary', [
             'rows' => $page->through(fn (object $row) => [
@@ -67,7 +44,7 @@ final class ChargeSummaryController extends Controller
                 'balance' => (int) $row->balance,
                 'recovered' => (int) $row->recovered,
             ]),
-            'filters' => [...$listing->filters(), 'year' => $year, 'month' => $month, 'account' => $accountId],
+            'filters' => $list->filters(),
             'years' => ChargeSummary::years(),
             'accounts' => IncomeAccountOptions::get(onlyActive: false),
         ]);

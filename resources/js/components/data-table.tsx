@@ -2,6 +2,7 @@ import { router } from '@inertiajs/react';
 import { ArrowDown, ArrowUp, ArrowUpDown } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useEffect, useRef, useState } from 'react';
+import { ExportMenu } from '@/components/export-menu';
 import { NativeSelect } from '@/components/tenancy/native-select';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -67,6 +68,7 @@ export function DataTable<T>({
     filteredMessage = 'Nada coincide con la búsqueda.',
     toolbar,
     filtered = false,
+    exportType,
 }: {
     url: string;
     rows: Paginated<T>;
@@ -80,6 +82,8 @@ export function DataTable<T>({
     toolbar?: ReactNode;
     /** Si hay filtros extra aplicados (además de la búsqueda). */
     filtered?: boolean;
+    /** J1: el tipo de exportación registrado en el servidor (p. ej. billing.payments). */
+    exportType?: string;
 }) {
     const apply = useListing(url, filters);
     const [search, setSearch] = useState(filters.q);
@@ -135,6 +139,11 @@ export function DataTable<T>({
                     >
                         Limpiar
                     </Button>
+                )}
+                {exportType && (
+                    <div className="ml-auto">
+                        <ExportMenu type={exportType} filters={filters} />
+                    </div>
                 )}
             </div>
 

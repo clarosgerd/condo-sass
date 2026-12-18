@@ -86,6 +86,7 @@ export default function RefundsIndex({
                 />
 
                 <DataTable
+                    exportType="billing.refunds"
                     url={index().url}
                     rows={refunds}
                     columns={columns}
