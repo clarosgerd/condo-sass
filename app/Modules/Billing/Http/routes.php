@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Modules\Billing\Http\Controllers\AccountController;
 use App\Modules\Billing\Http\Controllers\AccountImportController;
 use App\Modules\Billing\Http\Controllers\AccountRateController;
+use App\Modules\Billing\Http\Controllers\AccountStatementController;
 use App\Modules\Billing\Http\Controllers\BankAccountController;
 use App\Modules\Billing\Http\Controllers\ChargeController;
 use App\Modules\Billing\Http\Controllers\ChargeSummaryController;
@@ -117,6 +118,12 @@ Route::middleware(['auth', 'verified', 'condominium'])->prefix('condominio/cobra
         ->name('debts.index')->can('viewAny', Payment::class);
     Route::put('abonos/estado-de-deudas/tolerancia', [DebtStatusController::class, 'updateTolerance'])
         ->name('debts.tolerance')->can('update', BillingSettings::class);
+
+    // H4: estado de cuenta de una vivienda, en pantalla y en PDF.
+    Route::get('estado-de-cuenta/{unit}', [AccountStatementController::class, 'show'])
+        ->name('statements.show')->can('viewAny', Payment::class)->whereNumber('unit');
+    Route::get('estado-de-cuenta/{unit}/pdf', [AccountStatementController::class, 'pdf'])
+        ->name('statements.pdf')->can('viewAny', Payment::class)->whereNumber('unit');
 
     // G3: solicitudes de pago de los residentes y la cuenta bancaria que ven. Antes que abonos/{payment}.
     Route::get('abonos/solicitudes', [PaymentRequestController::class, 'index'])
