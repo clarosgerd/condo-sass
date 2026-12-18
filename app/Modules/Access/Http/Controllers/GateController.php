@@ -7,6 +7,7 @@ namespace App\Modules\Access\Http\Controllers;
 use App\Http\Controllers\Controller;
 use App\Modules\Access\Actions\RegisterExits;
 use App\Modules\Access\Actions\RegisterVisit;
+use App\Modules\Access\Actions\SuggestVisitors;
 use App\Modules\Access\Enums\VisitType;
 use App\Modules\Access\Http\Requests\ExitsRequest;
 use App\Modules\Access\Http\Requests\VisitRequest;
@@ -17,13 +18,15 @@ use App\Modules\Tenancy\Actions\DescribeActiveCondominium;
 use App\Modules\Tenancy\Actions\DescribeUnits;
 use App\Modules\Tenancy\Actions\ListActiveUnits;
 use Carbon\CarbonImmutable;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * K2 y K3 (ACC-02, ACC-03, ACC-08): la pantalla de portería, pensada para el teléfono Android del
+ * K2, K3 y L2 (ACC-02, ACC-03, ACC-05, ACC-08): la pantalla de portería, pensada para el teléfono Android del
  * guardia. Registra ingresos y salidas (una o varias) y muestra quién está adentro y quién salió
  * hoy. La autorización va en cada ruta (`can:`).
  */
@@ -114,5 +117,17 @@ final class GateController extends Controller
             : ['type' => 'success', 'message' => trans_choice('{1} Salida registrada.|[2,*] :count salidas registradas.', $count, ['count' => $count])]);
 
         return to_route('condominium.access.gate');
+    }
+
+    /**
+     * L2: JSON para el buscador del CI. El CI se normaliza como al guardar (mayúsculas, sin espacios).
+     */
+    public function suggestions(Request $request, SuggestVisitors $suggest): JsonResponse
+    {
+        $document = mb_strtoupper(preg_replace('/\s+/u', '', (string) $request->query('ci')) ?? '');
+
+        return response()->json([
+            'suggestions' => mb_strlen($document) > 20 ? [] : $suggest->handle($document),
+        ]);
     }
 }
