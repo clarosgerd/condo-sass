@@ -23,4 +23,6 @@ enum Permission: string
     // E1: cobranza (cuentas, tarifas, cargos y abonos).
     case BillingView = 'billing.view';
     case BillingManage = 'billing.manage';
+    // I2: comunicados (publicar, editar y ver las lecturas). Leerlos depende de la audiencia.
+    case CommunityManage = 'community.manage';
 }

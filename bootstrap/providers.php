@@ -1,6 +1,7 @@
 <?php
 
 use App\Modules\Billing\BillingServiceProvider;
+use App\Modules\Community\CommunityServiceProvider;
 use App\Modules\Tenancy\TenancyServiceProvider;
 use App\Providers\AppServiceProvider;
 use App\Providers\FortifyServiceProvider;
@@ -10,4 +11,5 @@ return [
     FortifyServiceProvider::class,
     TenancyServiceProvider::class,
     BillingServiceProvider::class,
+    CommunityServiceProvider::class,
 ];
