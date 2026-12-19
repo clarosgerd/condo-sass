@@ -3,7 +3,9 @@
 declare(strict_types=1);
 
 use App\Modules\Access\Http\Controllers\AccessPointController;
+use App\Modules\Access\Http\Controllers\AdministrationAuthorizedVisitorController;
 use App\Modules\Access\Http\Controllers\AdministrationInvitationController;
+use App\Modules\Access\Http\Controllers\AuthorizedVisitorController;
 use App\Modules\Access\Http\Controllers\GateController;
 use App\Modules\Access\Http\Controllers\PublicInvitationController;
 use App\Modules\Access\Http\Controllers\RestrictedPersonController;
@@ -11,6 +13,7 @@ use App\Modules\Access\Http\Controllers\VisitInvitationController;
 use App\Modules\Access\Http\Controllers\VisitLogController;
 use App\Modules\Access\Http\Controllers\VisitNotesController;
 use App\Modules\Access\Models\AccessPoint;
+use App\Modules\Access\Models\AuthorizedVisitor;
 use App\Modules\Access\Models\RestrictedPerson;
 use App\Modules\Access\Models\Visit;
 use App\Modules\Access\Models\VisitInvitation;
@@ -34,6 +37,16 @@ Route::middleware(['auth', 'verified', 'condominium'])->prefix('condominio/mis-v
         ->name('show')->can('view', 'visitInvitation')->whereNumber('visitInvitation');
     Route::delete('{visitInvitation}', [VisitInvitationController::class, 'destroy'])
         ->name('destroy')->can('revoke', 'visitInvitation')->whereNumber('visitInvitation');
+});
+
+// P1: el personal doméstico y las visitas frecuentes de cada residente.
+Route::middleware(['auth', 'verified', 'condominium'])->prefix('condominio/mis-visitas-frecuentes')->name('condominium.access.frequent.mine.')->group(function () {
+    Route::get('/', [AuthorizedVisitorController::class, 'index'])
+        ->name('index')->can('viewAny', AuthorizedVisitor::class);
+    Route::post('/', [AuthorizedVisitorController::class, 'store'])
+        ->middleware('throttle:30,1')->name('store')->can('create', AuthorizedVisitor::class);
+    Route::put('{authorizedVisitor}', [AuthorizedVisitorController::class, 'update'])
+        ->name('update')->can('update', 'authorizedVisitor')->whereNumber('authorizedVisitor');
 });
 
 Route::middleware(['auth', 'verified', 'condominium'])->prefix('condominio/porteria')->name('condominium.access.')->group(function () {
@@ -70,6 +83,14 @@ Route::middleware(['auth', 'verified', 'condominium'])->prefix('condominio/porte
         ->name('guests.show')->can('manage', 'visitInvitation')->whereNumber('visitInvitation');
     Route::delete('invitaciones/{visitInvitation}', [AdministrationInvitationController::class, 'destroy'])
         ->name('guests.destroy')->can('manage', 'visitInvitation')->whereNumber('visitInvitation');
+
+    // P1: las visitas frecuentes de todo el condominio.
+    Route::get('frecuentes', [AdministrationAuthorizedVisitorController::class, 'index'])
+        ->name('frequent.index')->can('manageAny', AuthorizedVisitor::class);
+    Route::post('frecuentes', [AdministrationAuthorizedVisitorController::class, 'store'])
+        ->name('frequent.store')->can('manageAny', AuthorizedVisitor::class);
+    Route::put('frecuentes/{authorizedVisitor}', [AdministrationAuthorizedVisitorController::class, 'update'])
+        ->name('frequent.update')->can('manage', 'authorizedVisitor')->whereNumber('authorizedVisitor');
 
     // L1: personas restringidas. Las lleva la administración; portería recibe la lista al registrar.
     Route::get('restringidos', [RestrictedPersonController::class, 'index'])

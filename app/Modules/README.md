@@ -157,6 +157,10 @@ Modelo de referencia: `Tenancy` (administradoras).
   "Mis visitas" de quien las cargó, el guardia y el invitado leen "Administración" y valen mientras
   la unidad esté activa. De las de los residentes no se muestra el QR, el código ni el CI, y no las
   anula. La bitácora filtra por `origin` (`invited`, `direct`).
+- **Visitas frecuentes (P1):** `authorized_visitors`, personal doméstico y visitas que vienen seguido a
+  una unidad, por CI. Cada residente lleva las suyas y no ve las de otros de su unidad; con
+  `access.manage` se ven y cambian todas. `days` son días ISO y las horas son de pared del condominio;
+  si la de fin es menor, termina al día siguiente. La unidad no cambia y no se borran: se pausan.
 - **Fechas:** `timestampsTz()` y `timestampTz()` (timestamptz). La app corre en UTC y se muestra
   en la zona del condominio.
 - **Dinero:** enteros en unidad menor (centavos) con su moneda.

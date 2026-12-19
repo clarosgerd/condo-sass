@@ -9,9 +9,11 @@ use App\Modules\Access\Actions\CreateAccessPoint;
 use App\Modules\Access\Actions\CreateVisitInvitation;
 use App\Modules\Access\Actions\EnsureDefaultAccessPoint;
 use App\Modules\Access\Actions\RegisterVisit;
+use App\Modules\Access\Actions\SaveAuthorizedVisitor;
 use App\Modules\Access\Actions\SaveRestrictedPerson;
 use App\Modules\Access\Enums\VisitType;
 use App\Modules\Access\Models\AccessPoint;
+use App\Modules\Access\Models\AuthorizedVisitor;
 use App\Modules\Access\Models\RestrictedPerson;
 use App\Modules\Access\Models\Visit;
 use App\Modules\Access\Models\VisitInvitation;
@@ -51,13 +53,13 @@ final class AccessDemoSeeder extends Seeder
         ['days' => 0, 'in' => '00:10', 'out' => null, 'type' => VisitType::Provider, 'name' => 'Técnico de internet', 'document' => '7123450', 'plate' => '4512KTP', 'unit' => null, 'notes' => 'Revisa la antena del techo'],
     ];
 
-    public function run(RunForEachCondominium $condominiums, EnsureDefaultAccessPoint $default, CreateAccessPoint $create, RegisterVisit $register, ListActiveUnits $units, SaveRestrictedPerson $restrict, CreateVisitInvitation $invite, ListResidentUnits $residentUnits): void
+    public function run(RunForEachCondominium $condominiums, EnsureDefaultAccessPoint $default, CreateAccessPoint $create, RegisterVisit $register, ListActiveUnits $units, SaveRestrictedPerson $restrict, CreateVisitInvitation $invite, ListResidentUnits $residentUnits, SaveAuthorizedVisitor $frequent): void
     {
         $guardId = User::query()->where('email', 'guardia@demo.test')->value('id');
         $adminId = User::query()->where('email', 'admin@demo.test')->value('id');
         $hostId = User::query()->where('email', 'propietario@demo.test')->value('id');
 
-        $condominiums->handle(function (Condominium $condominium) use ($default, $create, $register, $units, $restrict, $invite, $residentUnits, $guardId, $adminId, $hostId): void {
+        $condominiums->handle(function (Condominium $condominium) use ($default, $create, $register, $units, $restrict, $invite, $residentUnits, $frequent, $guardId, $adminId, $hostId): void {
             $default->handle($condominium->id);
 
             if (! AccessPoint::query()->whereRaw('lower(name) = ?', ['vehicular'])->exists()) {
@@ -82,6 +84,14 @@ final class AccessDemoSeeder extends Seeder
 
             if ($unitId !== null && ! VisitInvitation::query()->exists()) {
                 $this->seedInvitations($condominium, $invite, $unitId, $hostId);
+            }
+
+            // P1: el personal doméstico de propietario@.
+            if ($unitId !== null && ! AuthorizedVisitor::query()->exists()) {
+                $frequent->handle(null, [
+                    'type' => 'domestic', 'name' => 'Juana Choque', 'document' => '3344556', 'plate' => null,
+                    'days' => [1, 3, 5], 'starts_at' => '08:00', 'ends_at' => '17:00', 'is_active' => true,
+                ], ['unit_id' => $unitId, 'host_id' => $hostId, 'by_administration' => false]);
             }
 
             // O3: la administración espera al técnico del ascensor.
