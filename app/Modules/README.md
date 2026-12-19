@@ -121,6 +121,10 @@ Modelo de referencia: `Tenancy` (administradoras).
 - **Sugerencias por CI (L2):** desde 3 caracteres, `SuggestVisitors` devuelve la última visita de
   cada CI que empieza con lo escrito (exacta primero; `%` y `_` no son comodines), solo del
   condominio activo. Tocar una completa nombre, placa, tipo y vivienda (si sigue activa).
+- **Bitácora (M1):** `Listings/VisitLog` arma la consulta de la pantalla y de la exportación
+  (`access.visits`, habilidad `viewAny` de Visit = access.view). El rango es de días del
+  condominio sobre la hora de entrada; sin fechas, los últimos 3 días. El archivo lleva las fechas
+  explícitas, así una exportación en cola sale igual aunque cambie el día.
 - **Fechas:** `timestampsTz()` y `timestampTz()` (timestamptz). La app corre en UTC y se muestra
   en la zona del condominio.
 - **Dinero:** enteros en unidad menor (centavos) con su moneda.
