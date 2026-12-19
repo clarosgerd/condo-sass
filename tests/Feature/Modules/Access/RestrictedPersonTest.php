@@ -8,6 +8,7 @@ use App\Modules\Access\Models\AccessPoint;
 use App\Modules\Access\Models\RestrictedPerson;
 use App\Modules\Access\Models\Visit;
 use App\Modules\Tenancy\Actions\AddMember;
+use App\Modules\Tenancy\Actions\DeleteUnit;
 use App\Modules\Tenancy\Authorization\CondominiumRole;
 use App\Modules\Tenancy\Http\Middleware\ResolveCondominium;
 use App\Modules\Tenancy\Models\Condominium;
@@ -15,6 +16,7 @@ use App\Modules\Tenancy\Models\Unit;
 use App\Shared\Tenancy\TenantContext;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Inertia\Testing\AssertableInertia as Assert;
 
 /*
@@ -89,6 +91,26 @@ it('el índice único frena dos activas iguales aunque la validación no las vea
     ($this->person)();
 
     expect(fn () => ($this->person)())->toThrow(UniqueConstraintViolationException::class);
+});
+
+it('levanta la restricción de una vivienda que se desactivó', function () {
+    $person = ($this->person)(['unit_id' => $this->unit->id]);
+    ($this->in)(fn () => $this->unit->update(['is_active' => false]));
+    $admin = ($this->as)(CondominiumRole::Admin);
+    $data = ['document' => '4455667', 'reason' => 'Levantada', 'unit_id' => $this->unit->id, 'is_active' => false];
+
+    $admin->put("/condominio/porteria/restringidos/{$person->id}", $data)->assertSessionHasNoErrors();
+    expect($person->fresh()?->is_active)->toBeFalse()->and($person->fresh()?->unit_id)->toBe($this->unit->id);
+
+    // Una nueva sí pide una vivienda activa.
+    $admin->post('/condominio/porteria/restringidos', $data)->assertSessionHasErrors('unit_id');
+});
+
+it('una vivienda con personas restringidas no se borra', function () {
+    ($this->person)(['unit_id' => $this->unit->id, 'is_active' => false]);
+
+    expect(fn () => ($this->in)(fn () => app(DeleteUnit::class)->handle($this->unit)))
+        ->toThrow(ValidationException::class, 'Tiene personas restringidas en portería');
 });
 
 it('valida motivo, CI y alcance', function () {
