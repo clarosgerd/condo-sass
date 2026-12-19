@@ -4,18 +4,36 @@ declare(strict_types=1);
 
 use App\Modules\Access\Http\Controllers\AccessPointController;
 use App\Modules\Access\Http\Controllers\GateController;
+use App\Modules\Access\Http\Controllers\PublicInvitationController;
 use App\Modules\Access\Http\Controllers\RestrictedPersonController;
+use App\Modules\Access\Http\Controllers\VisitInvitationController;
 use App\Modules\Access\Http\Controllers\VisitLogController;
 use App\Modules\Access\Http\Controllers\VisitNotesController;
 use App\Modules\Access\Models\AccessPoint;
 use App\Modules\Access\Models\RestrictedPerson;
 use App\Modules\Access\Models\Visit;
+use App\Modules\Access\Models\VisitInvitation;
 use Illuminate\Support\Facades\Route;
 
 /*
  * Rutas web del módulo Access (portería). Todas llevan `can:` (B6) y van dentro del condominio
- * activo.
+ * activo. La única pública es la página que abre el invitado (N2): su token firmado la autoriza.
  */
+
+Route::get('visita/{token}', [PublicInvitationController::class, 'show'])
+    ->middleware('throttle:60,1')->name('visits.invitation');
+
+// N1: "Mis visitas", las invitaciones de cada residente.
+Route::middleware(['auth', 'verified', 'condominium'])->prefix('condominio/mis-visitas')->name('condominium.access.invitations.')->group(function () {
+    Route::get('/', [VisitInvitationController::class, 'index'])
+        ->name('index')->can('viewAny', VisitInvitation::class);
+    Route::post('/', [VisitInvitationController::class, 'store'])
+        ->middleware('throttle:30,1')->name('store')->can('create', VisitInvitation::class);
+    Route::get('{visitInvitation}', [VisitInvitationController::class, 'show'])
+        ->name('show')->can('view', 'visitInvitation')->whereNumber('visitInvitation');
+    Route::delete('{visitInvitation}', [VisitInvitationController::class, 'destroy'])
+        ->name('destroy')->can('revoke', 'visitInvitation')->whereNumber('visitInvitation');
+});
 
 Route::middleware(['auth', 'verified', 'condominium'])->prefix('condominio/porteria')->name('condominium.access.')->group(function () {
     // K2: la pantalla del guardia. Registra ingresos y muestra los de hoy.

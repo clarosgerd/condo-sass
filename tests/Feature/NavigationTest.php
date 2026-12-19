@@ -73,7 +73,7 @@ it('muestra el menú según el rol, y cada ítem se puede abrir', function (Cond
     }
 })->with('roles');
 
-it('un residente con vivienda ve "Mis pagos" en cobranza, y se abre', function () {
+it('un residente con vivienda ve "Mis pagos" y "Mis visitas", y se abren', function () {
     $user = User::factory()->create(['email' => 'rosa@demo.test']);
     app(TenantContext::class)->run($this->condominium->id, function () {
         $unit = Unit::factory()->create(['code' => 'A-101']);
@@ -85,9 +85,11 @@ it('un residente con vivienda ve "Mis pagos" en cobranza, y se abre', function (
     expect($menu)->toBe([
         'general' => ['/dashboard'],
         'billing' => ['/condominio/cobranza/mis-pagos'],
+        'access' => ['/condominio/mis-visitas'],
         'community' => ['/condominio/comunicados', '/condominio/documentos'],
     ]);
     $this->actingAs($user)->get('/condominio/cobranza/mis-pagos')->assertOk();
+    $this->actingAs($user)->get('/condominio/mis-visitas')->assertOk();
 });
 
 it('nombra la sección con el condominio y la unidad con su etiqueta', function () {

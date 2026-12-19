@@ -6,6 +6,7 @@ namespace App\Modules\Access\Database\Seeders;
 
 use App\Models\User;
 use App\Modules\Access\Actions\CreateAccessPoint;
+use App\Modules\Access\Actions\CreateVisitInvitation;
 use App\Modules\Access\Actions\EnsureDefaultAccessPoint;
 use App\Modules\Access\Actions\RegisterVisit;
 use App\Modules\Access\Actions\SaveRestrictedPerson;
@@ -13,7 +14,9 @@ use App\Modules\Access\Enums\VisitType;
 use App\Modules\Access\Models\AccessPoint;
 use App\Modules\Access\Models\RestrictedPerson;
 use App\Modules\Access\Models\Visit;
+use App\Modules\Access\Models\VisitInvitation;
 use App\Modules\Tenancy\Actions\ListActiveUnits;
+use App\Modules\Tenancy\Actions\ListResidentUnits;
 use App\Modules\Tenancy\Actions\RunForEachCondominium;
 use App\Modules\Tenancy\Models\Condominium;
 use Carbon\CarbonImmutable;
@@ -27,6 +30,7 @@ use Illuminate\Support\Str;
  * - K2: seis visitas de los últimos tres días, contados desde que corre el seeder (portería
  *   trabaja con el día de hoy). Dos siguen adentro.
  * - L1: una persona restringida en todo el condominio, para probar la alerta (CI 4455667).
+ * - N1: propietario@ espera a una persona hoy y tiene un cumpleaños para 20 el fin de semana.
  *
  * Idempotente: lo que ya existe no se repite.
  */
@@ -46,12 +50,13 @@ final class AccessDemoSeeder extends Seeder
         ['days' => 0, 'in' => '00:10', 'out' => null, 'type' => VisitType::Provider, 'name' => 'Técnico de internet', 'document' => '7123450', 'plate' => '4512KTP', 'unit' => null, 'notes' => 'Revisa la antena del techo'],
     ];
 
-    public function run(RunForEachCondominium $condominiums, EnsureDefaultAccessPoint $default, CreateAccessPoint $create, RegisterVisit $register, ListActiveUnits $units, SaveRestrictedPerson $restrict): void
+    public function run(RunForEachCondominium $condominiums, EnsureDefaultAccessPoint $default, CreateAccessPoint $create, RegisterVisit $register, ListActiveUnits $units, SaveRestrictedPerson $restrict, CreateVisitInvitation $invite, ListResidentUnits $residentUnits): void
     {
         $guardId = User::query()->where('email', 'guardia@demo.test')->value('id');
         $adminId = User::query()->where('email', 'admin@demo.test')->value('id');
+        $hostId = User::query()->where('email', 'propietario@demo.test')->value('id');
 
-        $condominiums->handle(function (Condominium $condominium) use ($default, $create, $register, $units, $restrict, $guardId, $adminId): void {
+        $condominiums->handle(function (Condominium $condominium) use ($default, $create, $register, $units, $restrict, $invite, $residentUnits, $guardId, $adminId, $hostId): void {
             $default->handle($condominium->id);
 
             if (! AccessPoint::query()->whereRaw('lower(name) = ?', ['vehicular'])->exists()) {
@@ -71,7 +76,30 @@ final class AccessDemoSeeder extends Seeder
                     'is_active' => true,
                 ], $adminId);
             }
+
+            $unitId = $hostId === null ? null : ($residentUnits->handle($hostId)[0]['id'] ?? null);
+
+            if ($unitId !== null && ! VisitInvitation::query()->exists()) {
+                $this->seedInvitations($condominium, $invite, $unitId, $hostId);
+            }
         });
+    }
+
+    private function seedInvitations(Condominium $condominium, CreateVisitInvitation $invite, int $unitId, int $hostId): void
+    {
+        $now = CarbonImmutable::now($condominium->timezone);
+        $party = $now->next(CarbonImmutable::SATURDAY);
+
+        $invite->handle([
+            'unit_id' => $unitId, 'type' => VisitType::Person->value, 'name' => 'Lucía Fernández', 'document' => '6543210', 'plate' => null,
+            'valid_from' => $now->startOfDay()->utc(), 'valid_until' => $now->addDay()->endOfDay()->utc(),
+            'max_uses' => 1, 'instructions' => 'Puede estacionar en visitas.',
+        ], $hostId);
+        $invite->handle([
+            'unit_id' => $unitId, 'type' => VisitType::Person->value, 'name' => 'Cumpleaños de Mateo', 'document' => null, 'plate' => null,
+            'valid_from' => $party->setTime(15, 0)->utc(), 'valid_until' => $party->setTime(22, 0)->utc(),
+            'max_uses' => 20, 'instructions' => 'Es en el salón de eventos.',
+        ], $hostId);
     }
 
     /**

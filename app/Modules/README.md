@@ -135,6 +135,13 @@ Modelo de referencia: `Tenancy` (administradoras).
   que la app funcione sin conexión.
 - **Cierre de la 2A-1 (M4):** `GateWeekTest` recorre la fase de punta a punta. Guía para los
   guardias en `docs/guia-porteria.md` y para mostrarla en `docs/demo-porteria.md`.
+- **Invitaciones de visitas (N1, N2):** backlog en `13-fase-2a2-backlog.md`. `visit_invitations` no es
+  `user_invitations` (Tenancy, sumar usuarios). Invita quien es residente vigente, para una unidad
+  suya, y cada uno ve y anula solo las suyas. El estado no se guarda: `VisitInvitation::status()`. El
+  QR lleva la URL pública `/visita/{token}`; el token va firmado con la clave de la app
+  (`Support/InvitationToken`, acepta `APP_PREVIOUS_KEYS`) y no se guarda. `code` es lo que se dicta si
+  la cámara no sirve. Ni el token ni el código van a la auditoría, y la página pública nunca muestra
+  CI ni placa.
 - **Fechas:** `timestampsTz()` y `timestampTz()` (timestamptz). La app corre en UTC y se muestra
   en la zona del condominio.
 - **Dinero:** enteros en unidad menor (centavos) con su moneda.

@@ -6,6 +6,7 @@ use App\Models\User;
 use App\Modules\Access\Models\AccessPoint;
 use App\Modules\Access\Models\RestrictedPerson;
 use App\Modules\Access\Models\Visit;
+use App\Modules\Access\Models\VisitInvitation;
 use App\Modules\Billing\Models\Account;
 use App\Modules\Billing\Models\AccountRate;
 use App\Modules\Billing\Models\BankAccount;
@@ -194,6 +195,9 @@ it('deja una demo completa', function () {
                 ->and(Visit::query()->where('entered_at', '>', now())->exists())->toBeFalse()
                 ->and(Visit::query()->where('entered_at', '<', now()->subDays(3)->startOfDay())->exists())->toBeFalse()
                 ->and(RestrictedPerson::query()->where('document', '4455667')->whereNull('unit_id')->count())->toBe(1);
+
+            // N1: propietario@ invitó a una persona para hoy y a un grupo.
+            expect(VisitInvitation::query()->open()->orderBy('max_uses')->pluck('max_uses')->all())->toBe([1, 20]);
         });
 
         // G3: inquilino@ (vive en Torres) tiene una rechazada con su motivo.
@@ -233,6 +237,7 @@ it('deja una demo completa', function () {
         ->and(AccessPoint::query()->withoutGlobalScopes()->count())->toBe(4)
         ->and(Visit::query()->withoutGlobalScopes()->count())->toBe(12)
         ->and(RestrictedPerson::query()->withoutGlobalScopes()->count())->toBe(2)
+        ->and(VisitInvitation::query()->withoutGlobalScopes()->count())->toBe(4)
         ->and(SubscriptionCharge::query()->count())->toBe(3)
         ->and(SubscriptionPayment::query()->count())->toBe(1)
         ->and(Payment::query()->withoutGlobalScopes()->count())->toBe($payments)

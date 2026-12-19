@@ -6,11 +6,12 @@ namespace App\Modules\Access\Listeners;
 
 use App\Modules\Access\Models\RestrictedPerson;
 use App\Modules\Access\Models\Visit;
+use App\Modules\Access\Models\VisitInvitation;
 use App\Modules\Tenancy\Events\UnitDeleting;
 use Illuminate\Validation\ValidationException;
 
 /**
- * K2, M4: una vivienda con visitas en la bitácora o con personas restringidas no se borra (la clave foránea también lo impide,
+ * K2, M4, N1: una vivienda con visitas, personas restringidas o invitaciones no se borra (la clave foránea también lo impide,
  * pero con un error de base en lugar de un mensaje): se desactiva.
  */
 final class BlockUnitDeletionWithVisits
@@ -36,6 +37,17 @@ final class BlockUnitDeletionWithVisits
         if ($hasRestrictions) {
             throw ValidationException::withMessages([
                 'unit' => __('Tiene personas restringidas en portería: desactivá la unidad en lugar de borrarla.'),
+            ]);
+        }
+
+        $hasInvitations = VisitInvitation::query()->withoutGlobalScopes()
+            ->where('condominium_id', $event->condominiumId)
+            ->where('unit_id', $event->unitId)
+            ->exists();
+
+        if ($hasInvitations) {
+            throw ValidationException::withMessages([
+                'unit' => __('Tiene invitaciones de visitas: desactivá la unidad en lugar de borrarla.'),
             ]);
         }
     }
