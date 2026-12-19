@@ -19,6 +19,7 @@ import {
     ReceiptText,
     Settings2,
     ShieldAlert,
+    Ticket,
     Users,
     Wallet,
 } from 'lucide-react';
@@ -46,6 +47,7 @@ const icons: Record<string, LucideIcon> = {
     receipt: ReceiptText,
     settings: Settings2,
     'shield-alert': ShieldAlert,
+    ticket: Ticket,
     users: Users,
     wallet: Wallet,
 };
