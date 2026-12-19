@@ -6,6 +6,7 @@ use App\Modules\Access\Http\Controllers\AccessPointController;
 use App\Modules\Access\Http\Controllers\GateController;
 use App\Modules\Access\Http\Controllers\RestrictedPersonController;
 use App\Modules\Access\Http\Controllers\VisitLogController;
+use App\Modules\Access\Http\Controllers\VisitNotesController;
 use App\Modules\Access\Models\AccessPoint;
 use App\Modules\Access\Models\RestrictedPerson;
 use App\Modules\Access\Models\Visit;
@@ -28,6 +29,10 @@ Route::middleware(['auth', 'verified', 'condominium'])->prefix('condominio/porte
     // L2: visitantes anteriores por CI, para completar el formulario.
     Route::get('sugerencias', [GateController::class, 'suggestions'])
         ->name('visits.suggestions')->can('register', Visit::class);
+
+    // M2: editar las observaciones, desde portería y desde la bitácora.
+    Route::put('visitas/{visit}/observaciones', [VisitNotesController::class, 'update'])
+        ->name('visits.notes')->can('updateNotes', 'visit')->whereNumber('visit');
 
     // M1: la bitácora (administración y directorio).
     Route::get('bitacora', [VisitLogController::class, 'index'])

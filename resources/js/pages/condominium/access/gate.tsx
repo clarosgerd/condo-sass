@@ -2,6 +2,7 @@ import { Head, router, useForm } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 import { ChevronDown, ShieldAlert } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { EditNotes } from '@/components/access/edit-notes';
 import Heading from '@/components/heading';
 import { Field } from '@/components/tenancy/field';
 import { NativeSelect } from '@/components/tenancy/native-select';
@@ -556,6 +557,10 @@ export default function Gate({
                                         visit={visit}
                                         showPoint={points.length > 1}
                                     />
+                                    <EditNotes
+                                        visit={visit}
+                                        className="ml-auto size-11"
+                                    />
                                     <div className="shrink-0 text-right text-sm text-muted-foreground tabular-nums">
                                         <div>
                                             Entró{' '}
@@ -791,6 +796,7 @@ function Inside({
                                               )}
                                     </div>
                                 </div>
+                                <EditNotes visit={visit} className="size-11" />
                                 <Button
                                     variant="outline"
                                     className="h-11 shrink-0"

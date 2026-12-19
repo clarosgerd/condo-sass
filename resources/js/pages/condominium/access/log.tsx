@@ -1,5 +1,6 @@
 import { Head } from '@inertiajs/react';
 import { useState } from 'react';
+import { EditNotes } from '@/components/access/edit-notes';
 import type { Column, ListingFilters } from '@/components/data-table';
 import { DataTable, useListing } from '@/components/data-table';
 import Heading from '@/components/heading';
@@ -24,6 +25,7 @@ type LogVisit = {
     notes: string | null;
     restricted: boolean;
     registrar: string | null;
+    can_edit_notes: boolean;
 };
 
 type Option = { value: number | string; label: string };
@@ -118,9 +120,12 @@ export default function VisitLogPage({
             key: 'notes',
             label: 'Observaciones',
             render: (visit) => (
-                <span className="text-muted-foreground">
-                    {visit.notes ?? '—'}
-                </span>
+                <div className="flex items-center gap-1 text-muted-foreground">
+                    <span className="whitespace-pre-line">
+                        {visit.notes ?? '—'}
+                    </span>
+                    {visit.can_edit_notes && <EditNotes visit={visit} />}
+                </div>
             ),
         },
         {

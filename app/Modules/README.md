@@ -125,6 +125,9 @@ Modelo de referencia: `Tenancy` (administradoras).
   (`access.visits`, habilidad `viewAny` de Visit = access.view). El rango es de días del
   condominio sobre la hora de entrada; sin fechas, los últimos 3 días. El archivo lleva las fechas
   explícitas, así una exportación en cola sale igual aunque cambie el día.
+- **Observaciones (M2):** se editan desde portería y desde la bitácora por la misma ruta
+  (`VisitPolicy::updateNotes`): la administración en cualquier visita; el guardia solo en las que
+  siguen adentro o salieron hoy. El antes y el después quedan en la auditoría.
 - **Fechas:** `timestampsTz()` y `timestampTz()` (timestamptz). La app corre en UTC y se muestra
   en la zona del condominio.
 - **Dinero:** enteros en unidad menor (centavos) con su moneda.
