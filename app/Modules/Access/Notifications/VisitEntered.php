@@ -61,6 +61,7 @@ final class VisitEntered extends UserNotification implements HasPush, ShouldQueu
             title: __(':condominium: portería', ['condominium' => $this->condominium]),
             body: implode(' · ', array_filter([$this->what(), $this->unit, $this->offSchedule ? (string) __('fuera de horario') : null])),
             link: 'app://visits',
+            url: $this->url,
         );
     }
 

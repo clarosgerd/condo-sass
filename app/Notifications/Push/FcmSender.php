@@ -64,8 +64,16 @@ final class FcmSender implements PushSender
         $payload = [
             'token' => $token,
             'notification' => ['title' => $message->title, 'body' => $message->body],
-            'data' => array_filter(['link' => $message->link], fn (?string $value) => $value !== null),
         ];
+        $data = array_filter(
+            ['link' => $message->link, 'url' => $message->url, 'tag' => $message->collapseKey],
+            fn (?string $value) => $value !== null,
+        );
+
+        // Vacío no se manda: PHP lo escribiría como lista y FCM rechaza el mensaje.
+        if ($data !== []) {
+            $payload['data'] = $data;
+        }
 
         if ($message->collapseKey !== null) {
             $payload['android'] = ['collapse_key' => $message->collapseKey];

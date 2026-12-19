@@ -65,6 +65,7 @@ final class PaymentRequestReviewed extends UserNotification implements HasPush
                 ? __('Tu pago de :amount para :unit quedó registrado (recibo N.º :number).', ['amount' => $this->amount, 'unit' => $this->unit, 'number' => (string) $this->receiptNumber])
                 : __('Tu pago de :amount para :unit: :reason', ['amount' => $this->amount, 'unit' => $this->unit, 'reason' => (string) $this->reason]),
             link: 'app://payments',
+            url: $this->url,
             collapseKey: 'payment-request',
         );
     }

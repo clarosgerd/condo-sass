@@ -56,6 +56,7 @@ final class LateFeeReminder extends UserNotification implements HasPush
             title: __(':condominium: pagos vencidos en :unit', ['condominium' => $this->condominium, 'unit' => $this->unit]),
             body: __('Hoy la unidad debe :debt en total.', ['debt' => $this->debt]),
             link: 'app://payments',
+            url: $this->url,
             collapseKey: 'late-fees-'.$this->unit,
         );
     }

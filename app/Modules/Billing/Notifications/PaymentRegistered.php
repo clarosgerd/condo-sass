@@ -47,6 +47,7 @@ final class PaymentRegistered extends UserNotification implements HasPush
             title: __(':condominium: recibimos tu pago', ['condominium' => $this->condominium]),
             body: __(':amount para :unit (recibo N.º :number).', ['amount' => $this->amount, 'unit' => $this->unit, 'number' => $this->receiptNumber]),
             link: 'app://payments',
+            url: $this->url,
         );
     }
 }

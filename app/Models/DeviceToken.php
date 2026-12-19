@@ -11,11 +11,12 @@ use Illuminate\Support\Carbon;
 use Laravel\Sanctum\PersonalAccessToken;
 
 /**
- * D5: token push de un dispositivo, atado a la sesión de Sanctum que lo registró.
+ * D5: token push de un dispositivo, atado a la sesión de Sanctum que lo registró. El de un navegador
+ * no tiene sesión de Sanctum: se borra al cerrar la sesión web (ForgetWebDevice).
  *
  * @property int $id
  * @property int $user_id
- * @property int $personal_access_token_id
+ * @property int|null $personal_access_token_id
  * @property DevicePlatform $platform
  * @property string $token
  * @property Carbon $last_seen_at

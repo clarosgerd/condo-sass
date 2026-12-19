@@ -45,6 +45,7 @@ final class PaymentRequestSubmitted extends UserNotification implements HasPush
         return new PushMessage(
             title: __(':condominium: pago avisado por :unit', ['condominium' => $this->condominium, 'unit' => $this->unit]),
             body: __(':name avisó :amount. Revisalo.', ['name' => $this->submitter, 'amount' => $this->amount]),
+            url: $this->url,
         );
     }
 }
