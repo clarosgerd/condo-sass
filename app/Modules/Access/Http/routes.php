@@ -48,6 +48,10 @@ Route::middleware(['auth', 'verified', 'condominium'])->prefix('condominio/porte
     Route::get('sugerencias', [GateController::class, 'suggestions'])
         ->name('visits.suggestions')->can('register', Visit::class);
 
+    // O1: la invitación que presenta la visita, para completar el formulario. POST: lleva el token.
+    Route::post('invitacion', [GateController::class, 'invitation'])
+        ->middleware('throttle:60,1')->name('visits.invitation')->can('register', Visit::class);
+
     // M2: editar las observaciones, desde portería y desde la bitácora.
     Route::put('visitas/{visit}/observaciones', [VisitNotesController::class, 'update'])
         ->name('visits.notes')->can('updateNotes', 'visit')->whereNumber('visit');

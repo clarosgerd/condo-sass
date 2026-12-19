@@ -31,7 +31,8 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $device_entered_at
  * @property string|null $notes
  * @property int|null $restricted_person_id L1: coincidió con una persona restringida
- * @property string $source guard o invitation (2A-2)
+ * @property string $source guard o invitation
+ * @property int|null $visit_invitation_id O1: la invitación con la que entró
  * @property int|null $registered_by
  * @property int|null $exited_by
  * @property Carbon|null $created_at
@@ -46,7 +47,7 @@ final class Visit extends Model
 
     protected $fillable = [
         'client_uuid', 'type', 'name', 'document', 'plate', 'unit_id', 'access_point_id',
-        'entered_at', 'exited_at', 'device_entered_at', 'notes', 'restricted_person_id', 'source', 'registered_by', 'exited_by',
+        'entered_at', 'exited_at', 'device_entered_at', 'notes', 'restricted_person_id', 'source', 'visit_invitation_id', 'registered_by', 'exited_by',
     ];
 
     /** @var array<string, mixed> */
