@@ -106,7 +106,7 @@ it('exporta a Excel con los filtros y las horas de La Paz', function () {
     expect($sheet['title'])->toEndWith('Bitácora de portería')
         ->and($sheet['filters'])->toContain('Del 16/12/2026 al 17/12/2026')
         ->and($sheet['filters'])->toContain('Tipo: Proveedor')
-        ->and($sheet['header'])->toBe(['Entrada', 'Salida', 'CI', 'Nombre', 'Tipo', 'Vivienda', 'Placa', 'Punto', 'Observaciones', 'Restringido', 'Registró'])
+        ->and($sheet['header'])->toBe(['Entrada', 'Salida', 'CI', 'Nombre', 'Tipo', 'Vivienda', 'Placa', 'Punto', 'Observaciones', 'Restringido', 'Con invitación', 'Registró'])
         ->and($sheet['rows'])->toHaveCount(1)
         ->and($sheet['rows'][0][2])->toBe('PROVEEDOR')
         ->and($sheet['rows'][0][5])->toBe('A-101')

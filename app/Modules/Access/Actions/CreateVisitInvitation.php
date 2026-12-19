@@ -12,7 +12,7 @@ use Illuminate\Support\Str;
 
 /**
  * N1 (ACC-09): crea la invitación con su código corto. Los datos llegan validados (la unidad es de
- * quien invita y el período está en UTC).
+ * quien invita y el período está en UTC). O3: $byAdministration si invita la administración.
  */
 final class CreateVisitInvitation
 {
@@ -26,7 +26,7 @@ final class CreateVisitInvitation
     /**
      * @param  array{unit_id: int, type: string, name: string, document: string|null, plate: string|null, valid_from: CarbonImmutable, valid_until: CarbonImmutable, max_uses: int, instructions: string|null}  $data
      */
-    public function handle(array $data, int $hostId): VisitInvitation
+    public function handle(array $data, int $hostId, bool $byAdministration = false): VisitInvitation
     {
         for ($attempt = 1; ; $attempt++) {
             try {
@@ -35,6 +35,7 @@ final class CreateVisitInvitation
                     'public_id' => (string) Str::uuid(),
                     'code' => $this->code(),
                     'host_id' => $hostId,
+                    'by_administration' => $byAdministration,
                 ]));
             } catch (UniqueConstraintViolationException $exception) {
                 // El código ya salió en este condominio: se prueba con otro.

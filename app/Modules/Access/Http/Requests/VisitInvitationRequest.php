@@ -17,7 +17,7 @@ use Illuminate\Validation\Validator;
  * N1 (ACC-09): una invitación nueva. Las fechas sin zona son de la hora del condominio (lo que manda
  * el formulario); con zona, ese instante (la app). CI y placa van como en las visitas.
  */
-final class VisitInvitationRequest extends FormRequest
+class VisitInvitationRequest extends FormRequest
 {
     /** Para algo más largo está la visita recurrente (ACC-11). */
     public const int MAX_DAYS = 30;
@@ -42,14 +42,22 @@ final class VisitInvitationRequest extends FormRequest
     }
 
     /**
+     * Las unidades para las que puede invitar.
+     *
+     * @return list<int>
+     */
+    protected function unitIds(): array
+    {
+        return array_column(app(ListResidentUnits::class)->handle((int) $this->user()?->id), 'id');
+    }
+
+    /**
      * @return array<string, list<string|ValidationRule|object>>
      */
     public function rules(): array
     {
-        $units = array_column(app(ListResidentUnits::class)->handle((int) $this->user()?->id), 'id');
-
         return [
-            'unit_id' => ['required', 'integer', Rule::in($units)],
+            'unit_id' => ['required', 'integer', Rule::in($this->unitIds())],
             'type' => ['required', Rule::enum(VisitType::class)],
             'name' => ['required', 'string', 'max:120'],
             'document' => ['nullable', 'string', 'max:20', 'regex:/^[0-9A-Z-]+$/'],

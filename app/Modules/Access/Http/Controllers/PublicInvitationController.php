@@ -34,7 +34,7 @@ final class PublicInvitationController extends Controller
 
                 return [
                     'name' => $invitation->name,
-                    'host' => $invitation->host->name,
+                    'host' => $invitation->hostLabel(),
                     'condominium' => $place['name'],
                     'address' => $place['address'],
                     'timezone' => $place['timezone'],

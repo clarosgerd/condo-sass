@@ -20,7 +20,7 @@ use Illuminate\Http\Request;
 /**
  * M1 (ACC-06): la bitácora de portería para la administración. Filtra por rango de fechas de
  * entrada (días del condominio; por defecto, los últimos 3), vivienda, tipo, placa, punto de acceso
- * y si sigue adentro o salió; busca por CI, nombre, placa u observaciones. La usan la pantalla y la
+ * si sigue adentro o salió y si entró con invitación (O3); busca por CI, nombre, placa u observaciones. La usan la pantalla y la
  * exportación, así el archivo sale con los mismos filtros.
  */
 final class VisitLog implements Exportable
@@ -45,6 +45,9 @@ final class VisitLog implements Exportable
     /** 'inside', 'exited' o null (todas). */
     public readonly ?string $status;
 
+    /** 'invited', 'direct' o null (todas). */
+    public readonly ?string $origin;
+
     private readonly string $timezone;
 
     public function __construct(Request $request)
@@ -66,6 +69,8 @@ final class VisitLog implements Exportable
         $this->pointId = $request->integer('point') ?: null;
         $status = (string) $request->query('status', '');
         $this->status = in_array($status, ['inside', 'exited'], true) ? $status : null;
+        $origin = (string) $request->query('origin', '');
+        $this->origin = in_array($origin, ['invited', 'direct'], true) ? $origin : null;
     }
 
     /**
@@ -84,7 +89,9 @@ final class VisitLog implements Exportable
             ->when($this->plate !== '', fn ($query) => $query->where('plate', 'like', '%'.addcslashes($this->plate, '\\%_').'%'))
             ->when($this->pointId !== null, fn ($query) => $query->where('access_point_id', $this->pointId))
             ->when($this->status === 'inside', fn ($query) => $query->whereNull('exited_at'))
-            ->when($this->status === 'exited', fn ($query) => $query->whereNotNull('exited_at'));
+            ->when($this->status === 'exited', fn ($query) => $query->whereNotNull('exited_at'))
+            ->when($this->origin === 'invited', fn ($query) => $query->whereNotNull('visit_invitation_id'))
+            ->when($this->origin === 'direct', fn ($query) => $query->whereNull('visit_invitation_id'));
 
         $this->listing->search($query, ['document', 'name', 'plate', 'notes']);
         $this->listing->sort($query)->orderByDesc('id');
@@ -106,6 +113,7 @@ final class VisitLog implements Exportable
             'plate' => $this->plate === '' ? null : $this->plate,
             'point' => $this->pointId,
             'status' => $this->status,
+            'origin' => $this->origin,
         ];
     }
 
@@ -131,6 +139,11 @@ final class VisitLog implements Exportable
                 'exited' => __('Solo las que salieron'),
                 default => null,
             },
+            match ($this->origin) {
+                'invited' => __('Solo con invitación'),
+                'direct' => __('Solo sin invitación'),
+                default => null,
+            },
             $this->listing->search !== '' ? __('Búsqueda: «:q»', ['q' => $this->listing->search]) : null,
         ];
 
@@ -150,6 +163,7 @@ final class VisitLog implements Exportable
             new ExportColumn(__('Punto')),
             new ExportColumn(__('Observaciones')),
             new ExportColumn(__('Restringido')),
+            new ExportColumn(__('Con invitación')),
             new ExportColumn(__('Registró')),
         ];
     }
@@ -176,6 +190,7 @@ final class VisitLog implements Exportable
                     $visit->accessPoint->name,
                     $visit->notes,
                     $visit->restricted_person_id !== null ? (string) __('Sí') : null,
+                    $visit->visit_invitation_id !== null ? (string) __('Sí') : null,
                     $visit->registrar?->name,
                 ];
             }

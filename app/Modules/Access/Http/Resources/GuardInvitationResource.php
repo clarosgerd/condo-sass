@@ -29,7 +29,7 @@ final class GuardInvitationResource extends JsonResource
             'document' => $this->document,
             'plate' => $this->plate,
             'unit_id' => $this->unit_id,
-            'host' => $this->host->name,
+            'host' => $this->hostLabel(),
             'instructions' => $this->instructions,
             'valid_from' => $this->valid_from->toIso8601String(),
             'valid_until' => $this->valid_until->toIso8601String(),
