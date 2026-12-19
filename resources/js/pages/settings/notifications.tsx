@@ -1,8 +1,10 @@
 import { Head, useForm } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 import Heading from '@/components/heading';
+import { PushDevice } from '@/components/push-device';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
+import type { WebPushConfig } from '@/lib/push';
 import { edit, update } from '@/routes/notifications';
 
 type Channel = 'mail' | 'push';
@@ -22,10 +24,12 @@ export default function Notifications({
     types,
     push_enabled,
     has_devices,
+    web_push,
 }: {
     types: TypeRow[];
     push_enabled: boolean;
     has_devices: boolean;
+    web_push: WebPushConfig | null;
 }) {
     const form = useForm<{ preferences: Preferences }>({
         preferences: Object.fromEntries(
@@ -46,7 +50,7 @@ export default function Notifications({
 
     const pushHint = !push_enabled
         ? 'Las notificaciones push todavía no están activas en este servidor. Mientras tanto los avisos llegan por correo.'
-        : !has_devices
+        : !has_devices && !web_push
           ? 'Para recibir push, entrá a la app del condominio en tu teléfono. Lo que elijas acá vale desde ese momento.'
           : null;
 
@@ -68,6 +72,8 @@ export default function Notifications({
                         {pushHint}
                     </p>
                 )}
+
+                {web_push && <PushDevice config={web_push} />}
 
                 <div className="overflow-hidden rounded-md border">
                     <table className="w-full text-sm">

@@ -24,7 +24,7 @@ final class SendPush implements ShouldQueue
     public const array BACKOFF = [30, 120, 600, 1800];
 
     /**
-     * @param  array{title: string, body: string, link: string|null, collapse_key: string|null}  $message
+     * @param  array{title: string, body: string, link: string|null, collapse_key: string|null, url?: string|null}  $message
      * @param  list<int>|null  $tokenIds  solo esos dispositivos (en un reintento); null: todos
      */
     public function __construct(

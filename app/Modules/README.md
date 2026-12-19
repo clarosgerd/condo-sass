@@ -83,6 +83,10 @@ Modelo de referencia: `Tenancy` (administradoras).
   de servicio fuera del repo), borra los tokens inválidos y reintenta los 429/5xx. Sin
   credenciales, `NullPushSender`: solo correo. Los avisos se mandan después de la transacción; un
   tipo nuevo se suma al enum y aparece solo en Ajustes → Notificaciones y en la API.
+- **Push en el navegador:** `WebPush::config()` da los datos públicos de Firebase (`FCM_WEB_*`); sin ellos no se
+  ofrece. Se activa por dispositivo en Ajustes → Notificaciones (`lib/push.ts`, `WebDeviceController`) y lo
+  muestra `public/sw.js`. El dispositivo no tiene token de Sanctum: queda en la sesión web y se borra al
+  cerrarla (`ForgetWebDevice`). Todo `toPush()` lleva `link` (app) y `url` (web). Pide HTTPS o `localhost`.
 - **App instalable (J3):** manifest en `/manifest.webmanifest` (`PwaController`, nombre de
   `APP_NAME`, abre en `/dashboard`), service worker en `public/sw.js` y `public/offline.html`. Las
   páginas siempre van a la red (sin conexión, `offline.html`); solo los `/build/assets/` con hash

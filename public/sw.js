@@ -6,11 +6,12 @@
  * - Ícono de la página sin conexión: de la caché (se guarda al instalar).
  * - /build/assets/: llevan hash en el nombre y no cambian, así que van de la caché si ya están.
  *   Se guardan las últimas MAX_ASSETS.
+ * - Avisos (push web): los manda FCM; acá se muestran y, al tocarlos, se abre su página.
  * - Todo lo demás (API, visitas de Inertia, descargas, POST) pasa directo a la red.
  *
  * Al cambiar este archivo, subir VERSION: el navegador instala el nuevo y borra las cachés viejas.
  */
-const VERSION = 'v1';
+const VERSION = 'v2';
 const SHELL = `condo-shell-${VERSION}`;
 const ASSETS = 'condo-assets';
 const OFFLINE = '/offline.html';
@@ -104,4 +105,50 @@ self.addEventListener('fetch', (event) => {
     if (url.pathname.startsWith('/build/assets/')) {
         event.respondWith(fromCacheOrNetwork(request));
     }
+});
+
+self.addEventListener('push', (event) => {
+    let payload = {};
+
+    try {
+        payload = event.data?.json() ?? {};
+    } catch {
+        // Un aviso que no se entiende igual se muestra: el navegador lo exige.
+    }
+
+    const { notification = {}, data = {} } = payload;
+
+    event.waitUntil(
+        self.registration.showNotification(
+            notification.title ?? 'Tenés un aviso',
+            {
+                body: notification.body ?? '',
+                icon: '/icons/icon-192.png',
+                // Con la misma etiqueta, el aviso nuevo reemplaza al anterior.
+                ...(data.tag ? { tag: data.tag, renotify: true } : {}),
+                data: { url: data.url ?? '/dashboard' },
+            },
+        ),
+    );
+});
+
+self.addEventListener('notificationclick', (event) => {
+    event.notification.close();
+
+    // Solo la ruta: siempre se abre en este sitio, aunque el aviso traiga otro dominio.
+    const { pathname, search } = new URL(
+        event.notification.data?.url ?? '/dashboard',
+        self.location.origin,
+    );
+    const target = self.location.origin + pathname + search;
+
+    event.waitUntil(
+        self.clients
+            .matchAll({ type: 'window', includeUncontrolled: true })
+            .then((windows) => {
+                const open = windows.find((client) => client.url === target);
+
+                return open ? open.focus() : self.clients.openWindow(target);
+            }),
+    );
 });

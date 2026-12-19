@@ -49,6 +49,7 @@ final class AnnouncementPublished extends UserNotification implements HasPush, S
             title: __(':condominium: comunicado', ['condominium' => $this->condominium]),
             body: $this->announcement->title,
             link: 'app://announcements/'.$this->announcement->id,
+            url: route('condominium.community.announcements.show', $this->announcement->id),
         );
     }
 }

@@ -9,6 +9,7 @@ use App\Http\Requests\Settings\NotificationPreferencesRequest;
 use App\Models\User;
 use App\Notifications\Preferences;
 use App\Notifications\PreferencesView;
+use App\Notifications\Push\WebPush;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -21,7 +22,10 @@ final class NotificationController extends Controller
 {
     public function edit(Request $request): Response
     {
-        return Inertia::render('settings/notifications', PreferencesView::of($this->user($request)));
+        return Inertia::render('settings/notifications', [
+            ...PreferencesView::of($this->user($request)),
+            'web_push' => WebPush::config(),
+        ]);
     }
 
     public function update(NotificationPreferencesRequest $request): RedirectResponse

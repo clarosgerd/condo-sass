@@ -3,6 +3,7 @@
 use App\Http\Controllers\Settings\NotificationController;
 use App\Http\Controllers\Settings\ProfileController;
 use App\Http\Controllers\Settings\SecurityController;
+use App\Http\Controllers\Settings\WebDeviceController;
 use Illuminate\Auth\Middleware\RequirePassword;
 use Illuminate\Support\Facades\Route;
 
@@ -30,6 +31,11 @@ Route::middleware(['auth', 'verified', 'condominium:optional'])->group(function 
     // J2: qué avisos llegan por correo y por push.
     Route::get('settings/notifications', [NotificationController::class, 'edit'])->name('notifications.edit');
     Route::put('settings/notifications', [NotificationController::class, 'update'])->name('notifications.update');
+
+    // Push web: los avisos en este navegador.
+    Route::get('settings/notifications/device', [WebDeviceController::class, 'show'])->name('notifications.device.show');
+    Route::post('settings/notifications/device', [WebDeviceController::class, 'store'])->middleware('throttle:20,1')->name('notifications.device.store');
+    Route::delete('settings/notifications/device', [WebDeviceController::class, 'destroy'])->name('notifications.device.destroy');
 });
 
 Route::get('.well-known/passkey-endpoints', function () {

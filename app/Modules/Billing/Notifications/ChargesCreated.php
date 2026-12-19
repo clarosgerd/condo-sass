@@ -61,6 +61,7 @@ final class ChargesCreated extends UserNotification implements HasPush, ShouldQu
                 ? __(':concept: :amount, vence el :date.', ['concept' => $this->charges[0]['concept'], 'amount' => $this->charges[0]['amount'], 'date' => $this->charges[0]['due_date']])
                 : __('Total: :total.', ['total' => $this->total]),
             link: 'app://charges',
+            url: $this->url,
         );
     }
 }
