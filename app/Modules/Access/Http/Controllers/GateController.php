@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Access\Http\Controllers;
 
 use App\Http\Controllers\Controller;
+use App\Modules\Access\Actions\FindVisitInvitation;
 use App\Modules\Access\Actions\RegisterExits;
 use App\Modules\Access\Actions\RegisterVisit;
 use App\Modules\Access\Actions\SuggestVisitors;
@@ -26,7 +27,7 @@ use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * K2, K3 y L2 (ACC-02, ACC-03, ACC-05, ACC-08): la pantalla de portería, pensada para el teléfono Android del
+ * K2, K3, L2 y O1 (ACC-02, ACC-03, ACC-05, ACC-08, ACC-10): la pantalla de portería, pensada para el teléfono Android del
  * guardia. Registra ingresos y salidas (una o varias) y muestra quién está adentro y quién salió
  * hoy. La autorización va en cada ruta (`can:`).
  */
@@ -68,6 +69,7 @@ final class GateController extends Controller
             'exited_at' => $visit->exited_at?->toIso8601String(),
             'notes' => $visit->notes,
             'restricted' => $visit->restricted_person_id !== null,
+            'invited' => $visit->visit_invitation_id !== null,
         ];
 
         return Inertia::render('condominium/access/gate', [
@@ -117,6 +119,31 @@ final class GateController extends Controller
             : ['type' => 'success', 'message' => trans_choice('{1} Salida registrada.|[2,*] :count salidas registradas.', $count, ['count' => $count])]);
 
         return to_route('condominium.access.gate');
+    }
+
+    /**
+     * O1: JSON con la invitación que leyó la cámara o escribió el guardia. Si no deja entrar, 422 con
+     * el motivo. No gasta el uso: eso pasa al registrar.
+     */
+    public function invitation(Request $request, FindVisitInvitation $find, DescribeUnits $describe): JsonResponse
+    {
+        $data = $request->validate(['invitation' => ['required', 'string', 'max:300']], ['invitation.required' => __('Escribí el código de la invitación.')]);
+        $invitation = $find->handle($data['invitation'])->load('host:id,name');
+
+        return response()->json(['invitation' => [
+            'code' => $invitation->formattedCode(),
+            'name' => $invitation->name,
+            'type' => $invitation->type->value,
+            'document' => $invitation->document,
+            'plate' => $invitation->plate,
+            'unit_id' => $invitation->unit_id,
+            'unit' => $describe->handle([$invitation->unit_id])[$invitation->unit_id]['code'] ?? null,
+            'host' => $invitation->host->name,
+            'instructions' => $invitation->instructions,
+            'max_uses' => $invitation->max_uses,
+            'uses' => $invitation->uses,
+            'valid_until' => $invitation->valid_until->toIso8601String(),
+        ]]);
     }
 
     /**

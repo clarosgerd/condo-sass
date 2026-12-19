@@ -15,6 +15,8 @@ use Illuminate\Validation\Rule;
  * K2 (ACC-02): ingreso desde portería. Va el CI o el nombre (en el piloto anotan el CI); lo demás
  * es opcional para que registrar no tarde más que el cuaderno. CI y placa se guardan en mayúsculas
  * y sin espacios.
+ *
+ * O1: con una invitación (lo que leyó la cámara o el código) los datos que falten salen de ella.
  */
 final class VisitRequest extends FormRequest
 {
@@ -30,6 +32,7 @@ final class VisitRequest extends FormRequest
             'name' => $clean('name', false),
             'notes' => $clean('notes', false),
             'unit_id' => $this->filled('unit_id') ? $this->input('unit_id') : null,
+            'invitation' => $this->filled('invitation') ? $this->input('invitation') : null,
         ]);
     }
 
@@ -41,12 +44,13 @@ final class VisitRequest extends FormRequest
         return [
             'client_uuid' => ['required', 'uuid'],
             'type' => ['required', Rule::enum(VisitType::class)],
-            'document' => ['nullable', 'string', 'max:20', 'regex:/^[0-9A-Z-]+$/', 'required_without:name'],
-            'name' => ['nullable', 'string', 'max:120', 'required_without:document'],
+            'document' => ['nullable', 'string', 'max:20', 'regex:/^[0-9A-Z-]+$/', 'required_without_all:name,invitation'],
+            'name' => ['nullable', 'string', 'max:120', 'required_without_all:document,invitation'],
             'plate' => ['nullable', 'string', 'max:12', 'regex:/^[0-9A-Z-]+$/'],
             'unit_id' => ['nullable', 'integer', Rule::in(array_column(app(ListActiveUnits::class)->handle(), 'id'))],
             'access_point_id' => ['required', 'integer', Rule::in(AccessPoint::query()->where('is_active', true)->pluck('id')->all())],
             'notes' => ['nullable', 'string', 'max:500'],
+            'invitation' => ['nullable', 'string', 'max:300'],
         ];
     }
 
@@ -70,8 +74,8 @@ final class VisitRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'document.required_without' => __('Anotá el CI o el nombre.'),
-            'name.required_without' => __('Anotá el CI o el nombre.'),
+            'document.required_without_all' => __('Anotá el CI o el nombre.'),
+            'name.required_without_all' => __('Anotá el CI o el nombre.'),
             'document.regex' => __('El CI lleva solo números, letras y guion.'),
             'plate.regex' => __('La placa lleva solo números, letras y guion.'),
             'unit_id.in' => __('Elegí una vivienda activa del condominio.'),
@@ -80,7 +84,7 @@ final class VisitRequest extends FormRequest
     }
 
     /**
-     * @return array{client_uuid: string, type: string, name: string|null, document: string|null, plate: string|null, unit_id: int|null, access_point_id: int, notes: string|null}
+     * @return array{client_uuid: string, type: string, name: string|null, document: string|null, plate: string|null, unit_id: int|null, access_point_id: int, notes: string|null, invitation: string|null}
      */
     public function visitData(): array
     {
@@ -95,6 +99,7 @@ final class VisitRequest extends FormRequest
             'unit_id' => isset($data['unit_id']) ? (int) $data['unit_id'] : null,
             'access_point_id' => (int) $data['access_point_id'],
             'notes' => $data['notes'] ?? null,
+            'invitation' => $data['invitation'] ?? null,
         ];
     }
 }

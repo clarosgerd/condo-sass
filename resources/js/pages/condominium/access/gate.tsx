@@ -1,9 +1,12 @@
 import { Head, router, useForm } from '@inertiajs/react';
 import type { FormEvent } from 'react';
-import { ChevronDown, ShieldAlert } from 'lucide-react';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { ChevronDown, ShieldAlert, Ticket } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { EditNotes } from '@/components/access/edit-notes';
+import { InvitationScanner } from '@/components/access/invitation-scanner';
+import type { PresentedInvitation } from '@/components/access/invitation-scanner';
 import Heading from '@/components/heading';
+import InputError from '@/components/input-error';
 import { Field } from '@/components/tenancy/field';
 import { NativeSelect } from '@/components/tenancy/native-select';
 import { Badge } from '@/components/ui/badge';
@@ -19,7 +22,7 @@ import {
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { useTenant } from '@/hooks/use-tenant';
-import { formatDateTime, formatTime } from '@/lib/format';
+import { formatDateTime, formatNumber, formatTime } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { gate } from '@/routes/condominium/access';
 import { exits, store, suggestions } from '@/routes/condominium/access/visits';
@@ -40,6 +43,7 @@ type GateVisit = {
     exited_at: string | null;
     notes: string | null;
     restricted: boolean;
+    invited: boolean;
 };
 
 type Restriction = {
@@ -147,7 +151,42 @@ export default function Gate({
         plate: '',
         access_point_id: rememberedPoint(),
         notes: '',
+        invitation: '',
     });
+
+    // O1: la invitación que se leyó; el formulario queda completo y el guardia confirma.
+    const [invitation, setInvitation] = useState<PresentedInvitation | null>(
+        null,
+    );
+    const { setData, clearErrors } = form;
+    const applyInvitation = useCallback(
+        (found: PresentedInvitation) => {
+            setInvitation(found);
+            clearErrors();
+            setData((data) => ({
+                ...data,
+                invitation: found.code,
+                document: found.document ?? '',
+                name: found.name,
+                type: found.type,
+                unit_id: String(found.unit_id),
+                plate: found.plate ?? '',
+            }));
+        },
+        [setData, clearErrors],
+    );
+    const clearForm = () => {
+        setInvitation(null);
+        form.reset(
+            'document',
+            'name',
+            'type',
+            'unit_id',
+            'plate',
+            'notes',
+            'invitation',
+        );
+    };
 
     const [more, setMore] = useState(false);
     // Se abre solo si hay un error ahí, para que no quede escondido.
@@ -183,7 +222,9 @@ export default function Gate({
     const typedDocument = normalizeDocument(form.data.document);
     const found = useVisitorSuggestions(typedDocument);
     const [picked, setPicked] = useState<string | null>(null);
-    const shownSuggestions = picked === typedDocument ? [] : found;
+    // Con invitación la vivienda y el nombre ya vienen: una sugerencia los pisaría.
+    const shownSuggestions =
+        invitation !== null || picked === typedDocument ? [] : found;
 
     const pick = (suggestion: Suggestion) => {
         const unitAvailable = units.some(
@@ -222,14 +263,7 @@ export default function Gate({
         form.post(store().url, {
             preserveScroll: true,
             onSuccess: () => {
-                form.reset(
-                    'document',
-                    'name',
-                    'type',
-                    'unit_id',
-                    'plate',
-                    'notes',
-                );
+                clearForm();
                 documentRef.current?.focus();
             },
         });
@@ -258,6 +292,52 @@ export default function Gate({
                     className="space-y-4 rounded-xl border p-4"
                     data-form="visit"
                 >
+                    {invitation === null ? (
+                        <InvitationScanner onFound={applyInvitation} />
+                    ) : (
+                        <div
+                            data-invitation
+                            className="space-y-1 rounded-md border border-primary/50 bg-primary/5 p-3 text-sm"
+                        >
+                            <div className="flex items-start justify-between gap-3">
+                                <p className="flex items-center gap-2 font-semibold">
+                                    <Ticket className="size-5 shrink-0" />
+                                    Invitación vigente
+                                </p>
+                                <button
+                                    type="button"
+                                    onClick={() => {
+                                        clearForm();
+                                        form.clearErrors();
+                                    }}
+                                    className="shrink-0 underline"
+                                >
+                                    Quitar
+                                </button>
+                            </div>
+                            <p>
+                                Invita {invitation.host}
+                                {invitation.unit && ` · ${invitation.unit}`}
+                            </p>
+                            {invitation.max_uses > 1 && (
+                                <p>
+                                    {invitation.name}: entraron{' '}
+                                    {formatNumber(invitation.uses)} de{' '}
+                                    {formatNumber(invitation.max_uses)}
+                                </p>
+                            )}
+                            {invitation.instructions && (
+                                <p className="whitespace-pre-line">
+                                    {invitation.instructions}
+                                </p>
+                            )}
+                            <p className="text-muted-foreground">
+                                Anotá el CI si falta y confirmá el ingreso.
+                            </p>
+                        </div>
+                    )}
+                    <InputError message={form.errors.invitation} />
+
                     <Field
                         id="document"
                         label="CI"
@@ -411,6 +491,7 @@ export default function Gate({
                             onChange={(event) =>
                                 form.setData('unit_id', event.target.value)
                             }
+                            disabled={invitation !== null}
                             className="h-12"
                         >
                             <option value="">
@@ -607,6 +688,11 @@ function VisitSummary({
                 {visit.restricted && (
                     <Badge variant="destructive" className="shrink-0">
                         Restringido
+                    </Badge>
+                )}
+                {visit.invited && (
+                    <Badge variant="secondary" className="shrink-0">
+                        Invitado
                     </Badge>
                 )}
             </div>

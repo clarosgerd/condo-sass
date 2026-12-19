@@ -32,6 +32,7 @@ use Illuminate\Support\ServiceProvider;
  * K1: puntos de acceso. K2 y K3: ingresos y salidas. L1 y L2: restringidos y sugerencias.
  * M1: bitácora con exportación. M2: observaciones. M3: API del guardia.
  * Fase 2A-2 (13-fase-2a2-backlog.md): N1 y N2, invitaciones de los residentes.
+ * O1: escanearlas en portería.
  */
 final class AccessServiceProvider extends ServiceProvider
 {

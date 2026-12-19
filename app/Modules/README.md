@@ -142,6 +142,12 @@ Modelo de referencia: `Tenancy` (administradoras).
   (`Support/InvitationToken`, acepta `APP_PREVIOUS_KEYS`) y no se guarda. `code` es lo que se dicta si
   la cámara no sirve. Ni el token ni el código van a la auditoría, y la página pública nunca muestra
   CI ni placa.
+- **Escanear la invitación (O1):** `FindVisitInvitation` la busca por la URL, el token o el código,
+  solo en el condominio activo, y falla con el motivo si no deja entrar ahora (también si quien
+  invitó ya no reside ahí). Buscar no gasta nada: el uso se descuenta en `RegisterVisit`, con la fila
+  bloqueada y en la misma transacción que la visita (`source = invitation`, `visit_invitation_id`).
+  La unidad sale siempre de la invitación y la alerta de restringidos sigue valiendo. La cámara usa
+  `jsqr` (se carga al abrir el lector) y pide HTTPS; sin eso queda el código.
 - **Fechas:** `timestampsTz()` y `timestampTz()` (timestamptz). La app corre en UTC y se muestra
   en la zona del condominio.
 - **Dinero:** enteros en unidad menor (centavos) con su moneda.

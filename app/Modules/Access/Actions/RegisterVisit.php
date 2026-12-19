@@ -17,12 +17,17 @@ use Illuminate\Validation\ValidationException;
  * L1 (ACC-04): si el CI coincide con una persona restringida, se registra igual (el guardia ya la
  * dejó pasar o no) y la visita queda marcada con la restricción.
  *
+ * O1 (ACC-10): con una invitación, va a la unidad de quien invitó, completa lo que falte con los datos
+ * de la invitación y gasta un uso en la misma transacción: si la visita no se guarda, no se gasta.
+ *
  * Los datos llegan validados (vivienda y punto de acceso activos del condominio activo).
  */
 final class RegisterVisit
 {
+    public function __construct(private readonly FindVisitInvitation $invitations) {}
+
     /**
-     * @param  array{client_uuid: string, type: string, name?: string|null, document?: string|null, plate?: string|null, unit_id?: int|null, access_point_id: int, notes?: string|null}  $data
+     * @param  array{client_uuid: string, type: string, name?: string|null, document?: string|null, plate?: string|null, unit_id?: int|null, access_point_id: int, notes?: string|null, invitation?: string|null}  $data
      * @return array{visit: Visit, created: bool}
      */
     public function handle(array $data, ?int $registeredBy): array
@@ -35,12 +40,16 @@ final class RegisterVisit
 
         try {
             // Savepoint: si otro pedido con el mismo uuid ganó la carrera, la transacción de afuera sigue viva.
-            $visit = DB::transaction(fn () => Visit::query()->create([
-                ...$data,
-                'restricted_person_id' => $this->restriction($data['document'] ?? null, $data['unit_id'] ?? null),
-                'entered_at' => now(),
-                'registered_by' => $registeredBy,
-            ]));
+            $visit = DB::transaction(function () use ($data, $registeredBy): Visit {
+                $data = $this->applyInvitation($data);
+
+                return Visit::query()->create([
+                    ...$data,
+                    'restricted_person_id' => $this->restriction($data['document'] ?? null, $data['unit_id'] ?? null),
+                    'entered_at' => now(),
+                    'registered_by' => $registeredBy,
+                ]);
+            });
         } catch (UniqueConstraintViolationException) {
             $existing = Visit::query()->where('client_uuid', $data['client_uuid'])->first();
 
@@ -53,6 +62,34 @@ final class RegisterVisit
         }
 
         return ['visit' => $visit, 'created' => true];
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    private function applyInvitation(array $data): array
+    {
+        $presented = $data['invitation'] ?? null;
+        unset($data['invitation']);
+
+        if ($presented === null) {
+            return $data;
+        }
+
+        // Con la fila bloqueada, dos guardias a la vez no pasan del máximo de usos.
+        $invitation = $this->invitations->handle((string) $presented, lock: true);
+        $invitation->increment('uses');
+
+        return [
+            ...$data,
+            'name' => $data['name'] ?? $invitation->name,
+            'document' => $data['document'] ?? $invitation->document,
+            'plate' => $data['plate'] ?? $invitation->plate,
+            'unit_id' => $invitation->unit_id,
+            'source' => 'invitation',
+            'visit_invitation_id' => $invitation->id,
+        ];
     }
 
     /** La restricción que alcanza a la visita: primero la de su vivienda, después la de todo el condominio. */
