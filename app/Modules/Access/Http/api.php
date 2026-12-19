@@ -2,10 +2,13 @@
 
 declare(strict_types=1);
 
+use App\Modules\Access\Http\Controllers\Api\GuardInvitationController;
 use App\Modules\Access\Http\Controllers\Api\GuardRestrictedController;
 use App\Modules\Access\Http\Controllers\Api\GuardSetupController;
 use App\Modules\Access\Http\Controllers\Api\GuardVisitController;
+use App\Modules\Access\Http\Controllers\Api\InvitationController;
 use App\Modules\Access\Models\Visit;
+use App\Modules\Access\Models\VisitInvitation;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -25,4 +28,21 @@ Route::prefix('guard')->name('guard.')->group(function () {
         ->name('visits.exit')->can('register', Visit::class)->whereNumber('visit');
     Route::get('restricted', [GuardRestrictedController::class, 'index'])
         ->name('restricted')->can('register', Visit::class);
+    // O2: invitaciones.
+    Route::post('scan', [GuardInvitationController::class, 'scan'])
+        ->middleware('throttle:60,1')->name('scan')->can('register', Visit::class);
+    Route::get('invitations/today', [GuardInvitationController::class, 'today'])
+        ->name('invitations.today')->can('register', Visit::class);
+});
+
+// N3: las invitaciones del residente, las mismas de "Mis visitas".
+Route::prefix('invitations')->name('invitations.')->group(function () {
+    Route::get('/', [InvitationController::class, 'index'])
+        ->name('index')->can('viewAny', VisitInvitation::class);
+    Route::post('/', [InvitationController::class, 'store'])
+        ->middleware('throttle:30,1')->name('store')->can('create', VisitInvitation::class);
+    Route::get('{visitInvitation}', [InvitationController::class, 'show'])
+        ->name('show')->can('view', 'visitInvitation')->whereNumber('visitInvitation');
+    Route::delete('{visitInvitation}', [InvitationController::class, 'destroy'])
+        ->name('destroy')->can('revoke', 'visitInvitation')->whereNumber('visitInvitation');
 });

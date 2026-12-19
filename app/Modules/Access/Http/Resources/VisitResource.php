@@ -32,6 +32,7 @@ final class VisitResource extends JsonResource
             'entered_at' => $this->entered_at->toIso8601String(),
             'exited_at' => $this->exited_at?->toIso8601String(),
             'notes' => $this->notes,
+            'source' => $this->source,
             // La alerta: coincidió con una persona restringida (null si no).
             'restriction' => $this->restriction === null ? null : [
                 'name' => $this->restriction->name,
