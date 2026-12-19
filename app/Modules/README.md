@@ -148,6 +148,10 @@ Modelo de referencia: `Tenancy` (administradoras).
   bloqueada y en la misma transacción que la visita (`source = invitation`, `visit_invitation_id`).
   La unidad sale siempre de la invitación y la alerta de restringidos sigue valiendo. La cámara usa
   `jsqr` (se carga al abrir el lector) y pide HTTPS; sin eso queda el código.
+- **API de invitaciones (N3, O2):** el residente usa `/api/v1/invitations` (mismas Actions, FormRequest
+  y Policy que la web). El guardia busca con `guard/scan`, que no registra nada, y confirma con
+  `guard/visits` mandando `invitation`. `guard/invitations/today` va completa, con `code` y
+  `token_hash` (nunca el token), para reconocer el QR sin conexión en la 2B.
 - **Fechas:** `timestampsTz()` y `timestampTz()` (timestamptz). La app corre en UTC y se muestra
   en la zona del condominio.
 - **Dinero:** enteros en unidad menor (centavos) con su moneda.

@@ -28,6 +28,9 @@ final class GuardVisitController extends Controller
      *
      * Idempotente por `client_uuid`: si se repite, devuelve la visita que ya existe con 200 en vez
      * de 201. Si el CI está restringido se registra igual y `restriction` trae el motivo.
+     *
+     * Con `invitation` (lo que leyó la cámara o el código) completa lo que falte, va a la unidad de quien
+     * invitó y gasta un uso. Si la invitación no deja entrar, 422 y no se registra.
      */
     public function store(VisitRequest $request, RegisterVisit $register): JsonResponse
     {
