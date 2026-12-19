@@ -38,7 +38,7 @@ dataset('roles', [
         'general' => ['/dashboard', '/condominio/exportaciones'],
         'condominium' => ['/condominio/viviendas', '/condominio/residentes'],
         'billing' => ['/condominio/cobranza/cuentas', '/condominio/cobranza/tarifas', '/condominio/cobranza/cargos/resumen', '/condominio/cobranza/abonos/estado-de-deudas'],
-        'access' => ['/condominio/porteria', '/condominio/porteria/bitacora', '/condominio/porteria/invitaciones', '/condominio/porteria/restringidos', '/condominio/porteria/puntos-de-acceso'],
+        'access' => ['/condominio/porteria', '/condominio/porteria/bitacora', '/condominio/porteria/invitaciones', '/condominio/porteria/frecuentes', '/condominio/porteria/restringidos', '/condominio/porteria/puntos-de-acceso'],
         'community' => ['/condominio/comunicados', '/condominio/documentos'],
         'administration' => ['/condominio/invitaciones', '/condominio/auditoria', '/condominio/ajustes'],
     ]],
@@ -85,11 +85,12 @@ it('un residente con vivienda ve "Mis pagos" y "Mis visitas", y se abren', funct
     expect($menu)->toBe([
         'general' => ['/dashboard'],
         'billing' => ['/condominio/cobranza/mis-pagos'],
-        'access' => ['/condominio/mis-visitas'],
+        'access' => ['/condominio/mis-visitas', '/condominio/mis-visitas-frecuentes'],
         'community' => ['/condominio/comunicados', '/condominio/documentos'],
     ]);
     $this->actingAs($user)->get('/condominio/cobranza/mis-pagos')->assertOk();
     $this->actingAs($user)->get('/condominio/mis-visitas')->assertOk();
+    $this->actingAs($user)->get('/condominio/mis-visitas-frecuentes')->assertOk();
 });
 
 it('nombra la sección con el condominio y la unidad con su etiqueta', function () {

@@ -20,6 +20,7 @@ import {
     Settings2,
     ShieldAlert,
     Ticket,
+    UserCheck,
     Users,
     Wallet,
 } from 'lucide-react';
@@ -48,6 +49,7 @@ const icons: Record<string, LucideIcon> = {
     settings: Settings2,
     'shield-alert': ShieldAlert,
     ticket: Ticket,
+    'user-check': UserCheck,
     users: Users,
     wallet: Wallet,
 };

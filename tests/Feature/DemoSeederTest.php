@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Models\User;
 use App\Modules\Access\Models\AccessPoint;
+use App\Modules\Access\Models\AuthorizedVisitor;
 use App\Modules\Access\Models\RestrictedPerson;
 use App\Modules\Access\Models\Visit;
 use App\Modules\Access\Models\VisitInvitation;
@@ -198,6 +199,9 @@ it('deja una demo completa', function () {
 
             // N1: propietario@ invitó a una persona para hoy y a un grupo. O3: la administración, al técnico.
             expect(VisitInvitation::query()->open()->orderBy('max_uses')->pluck('max_uses')->all())->toBe([1, 2, 20]);
+
+            // P1: el personal doméstico de propietario@.
+            expect(AuthorizedVisitor::query()->sole()->scheduleLabel())->toBe('Lun, Mié, Vie · 08:00 a 17:00');
         });
 
         // G3: inquilino@ (vive en Torres) tiene una rechazada con su motivo.
