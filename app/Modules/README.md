@@ -177,6 +177,9 @@ Modelo de referencia: `Tenancy` (administradoras).
   criterio que los avisos: las que invitó o cargó, y las demás de la unidad donde vive, desde que vive ahí
   (`ListOccupiedUnits`). No ve las que invitó otro residente, ni las del inquilino si es el propietario.
   Sin CI, placa ni observaciones.
+- **Cierre de la fase 2A-2 (Q3):** `tests/Feature/InvitationJourneyTest.php` hace el recorrido de punta a
+  punta. La guía para mostrarlo está en `docs/demo-invitaciones.md` y la de residentes, en
+  `docs/guia-residentes.md`.
 - **Fechas:** `timestampsTz()` y `timestampTz()` (timestamptz). La app corre en UTC y se muestra
   en la zona del condominio.
 - **Dinero:** enteros en unidad menor (centavos) con su moneda.
