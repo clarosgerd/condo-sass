@@ -16,6 +16,7 @@ use App\Modules\Access\Http\Requests\VisitRequest;
 use App\Modules\Access\Models\AccessPoint;
 use App\Modules\Access\Models\RestrictedPerson;
 use App\Modules\Access\Models\Visit;
+use App\Modules\Access\Support\VisitNotices;
 use App\Modules\Tenancy\Actions\DescribeActiveCondominium;
 use App\Modules\Tenancy\Actions\DescribeUnits;
 use App\Modules\Tenancy\Actions\ListActiveUnits;
@@ -99,9 +100,14 @@ final class GateController extends Controller
         ]);
     }
 
-    public function store(VisitRequest $request, RegisterVisit $register): RedirectResponse
+    public function store(VisitRequest $request, RegisterVisit $register, VisitNotices $notices): RedirectResponse
     {
         $result = $register->handle($request->visitData(), $request->user()?->id);
+
+        if ($result['created']) {
+            $notices->entered($result['visit']);
+        }
+
         $who = $result['visit']->name ?? $result['visit']->document;
 
         Inertia::flash('toast', match (true) {
