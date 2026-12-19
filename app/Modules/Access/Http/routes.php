@@ -8,6 +8,7 @@ use App\Modules\Access\Http\Controllers\AdministrationInvitationController;
 use App\Modules\Access\Http\Controllers\AuthorizedVisitorController;
 use App\Modules\Access\Http\Controllers\GateController;
 use App\Modules\Access\Http\Controllers\PublicInvitationController;
+use App\Modules\Access\Http\Controllers\ResidentVisitController;
 use App\Modules\Access\Http\Controllers\RestrictedPersonController;
 use App\Modules\Access\Http\Controllers\VisitInvitationController;
 use App\Modules\Access\Http\Controllers\VisitLogController;
@@ -33,6 +34,9 @@ Route::middleware(['auth', 'verified', 'condominium'])->prefix('condominio/mis-v
         ->name('index')->can('viewAny', VisitInvitation::class);
     Route::post('/', [VisitInvitationController::class, 'store'])
         ->middleware('throttle:30,1')->name('store')->can('create', VisitInvitation::class);
+    // Q2: quiénes entraron.
+    Route::get('ingresos', [ResidentVisitController::class, 'index'])
+        ->name('entries')->can('viewOwn', Visit::class);
     Route::get('{visitInvitation}', [VisitInvitationController::class, 'show'])
         ->name('show')->can('view', 'visitInvitation')->whereNumber('visitInvitation');
     Route::delete('{visitInvitation}', [VisitInvitationController::class, 'destroy'])

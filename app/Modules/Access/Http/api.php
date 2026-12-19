@@ -7,6 +7,7 @@ use App\Modules\Access\Http\Controllers\Api\GuardRestrictedController;
 use App\Modules\Access\Http\Controllers\Api\GuardSetupController;
 use App\Modules\Access\Http\Controllers\Api\GuardVisitController;
 use App\Modules\Access\Http\Controllers\Api\InvitationController;
+use App\Modules\Access\Http\Controllers\Api\ResidentVisitController;
 use App\Modules\Access\Models\Visit;
 use App\Modules\Access\Models\VisitInvitation;
 use Illuminate\Support\Facades\Route;
@@ -34,6 +35,10 @@ Route::prefix('guard')->name('guard.')->group(function () {
     Route::get('invitations/today', [GuardInvitationController::class, 'today'])
         ->name('invitations.today')->can('register', Visit::class);
 });
+
+// Q2: las visitas que ve el residente.
+Route::get('visits', [ResidentVisitController::class, 'index'])
+    ->name('visits.index')->can('viewOwn', Visit::class);
 
 // N3: las invitaciones del residente, las mismas de "Mis visitas".
 Route::prefix('invitations')->name('invitations.')->group(function () {

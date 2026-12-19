@@ -9,6 +9,7 @@ use App\Modules\Access\Actions\CreateVisitInvitation;
 use App\Modules\Access\Actions\RevokeVisitInvitation;
 use App\Modules\Access\Enums\VisitType;
 use App\Modules\Access\Http\Requests\VisitInvitationRequest;
+use App\Modules\Access\Listings\ResidentVisits;
 use App\Modules\Access\Models\VisitInvitation;
 use App\Modules\Access\Support\InvitationView;
 use App\Modules\Tenancy\Actions\DescribeUnits;
@@ -27,7 +28,10 @@ final class VisitInvitationController extends Controller
     /** Las terminadas que se muestran (las más nuevas). */
     private const int PAST_LIMIT = 20;
 
-    public function index(Request $request, ListResidentUnits $residentUnits, DescribeUnits $describe, InvitationView $view): Response
+    /** Q2: los últimos ingresos; el resto, en su propia pantalla. */
+    private const int ENTRIES_LIMIT = 5;
+
+    public function index(Request $request, ListResidentUnits $residentUnits, DescribeUnits $describe, InvitationView $view, ResidentVisits $visits): Response
     {
         $userId = (int) $request->user()?->id;
         $open = VisitInvitation::query()->hostedBy($userId)->open()
@@ -40,6 +44,7 @@ final class VisitInvitationController extends Controller
         return Inertia::render('condominium/access/invitations/index', [
             'open' => $open->map($row)->values(),
             'past' => $past->map($row)->values(),
+            'entries' => $visits->rows($visits->query($userId)->limit(self::ENTRIES_LIMIT)->get()),
             'units' => array_map(fn (array $unit) => ['value' => $unit['id'], 'label' => $unit['code']], $residentUnits->handle($userId)),
             'types' => VisitType::options(),
             'defaults' => $view->defaults(),
