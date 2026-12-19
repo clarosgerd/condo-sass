@@ -55,6 +55,24 @@ beforeEach(function () {
     ]), $condominium);
 });
 
+it('da lo necesario para armar el formulario, y con eso se registra', function () {
+    ($this->in)(function () {
+        AccessPoint::query()->create(['name' => 'Cerrado', 'is_active' => false]);
+        Unit::factory()->create(['code' => 'Z-900', 'is_active' => false]);
+    });
+
+    $setup = ($this->api)('GET', 'setup')->assertOk()
+        ->assertJsonPath('data.access_points', [['id' => $this->point->id, 'name' => 'General']])
+        ->assertJsonPath('data.units', [['id' => $this->unit->id, 'code' => 'A-101', 'resident' => null]])
+        ->assertJsonPath('data.visit_types.*.value', ['person', 'delivery', 'provider'])
+        ->json('data');
+
+    ($this->api)('POST', 'visits', [
+        'client_uuid' => (string) Str::uuid7(), 'document' => '1', 'type' => $setup['visit_types'][1]['value'],
+        'unit_id' => $setup['units'][0]['id'], 'access_point_id' => $setup['access_points'][0]['id'],
+    ])->assertCreated();
+});
+
 it('registra un ingreso con la hora del servidor', function () {
     $entry = ($this->entry)(['document' => ' 51 23456 ', 'name' => 'Carlos', 'plate' => '2333 ckt', 'unit_id' => $this->unit->id]);
 
@@ -147,6 +165,7 @@ it('es solo para quien registra ingresos', function (CondominiumRole $role, bool
     $user = ($this->member)($role);
     $visit = ($this->visit)();
 
+    ($this->api)('GET', 'setup', user: $user)->assertStatus($allowed ? 200 : 403);
     ($this->api)('GET', 'restricted', user: $user)->assertStatus($allowed ? 200 : 403);
     ($this->api)('POST', 'visits', ($this->entry)(), $user)->assertStatus($allowed ? 201 : 403);
     ($this->api)('POST', "visits/{$visit->id}/exit", user: $user)->assertStatus($allowed ? 200 : 403);

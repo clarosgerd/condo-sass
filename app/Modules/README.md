@@ -131,7 +131,10 @@ Modelo de referencia: `Tenancy` (administradoras).
 - **API del guardia (M3):** `Http/api.php` (`/api/v1/guard/...`, access.register) usa las Actions y
   los FormRequest de la web. Un `client_uuid` repetido devuelve la visita existente con 200 (la
   nueva, 201); `exit-batch` es todo o nada en la validación y no pisa salidas anteriores;
-  `guard/restricted` va completa, sin paginar, para avisar sin conexión.
+  `guard/restricted` y `guard/setup` (puntos, viviendas y tipos) van completas, sin paginar, para
+  que la app funcione sin conexión.
+- **Cierre de la 2A-1 (M4):** `GateWeekTest` recorre la fase de punta a punta. Guía para los
+  guardias en `docs/guia-porteria.md` y para mostrarla en `docs/demo-porteria.md`.
 - **Fechas:** `timestampsTz()` y `timestampTz()` (timestamptz). La app corre en UTC y se muestra
   en la zona del condominio.
 - **Dinero:** enteros en unidad menor (centavos) con su moneda.

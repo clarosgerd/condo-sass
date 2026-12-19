@@ -178,9 +178,22 @@ function PersonDialog({
         is_active: person?.is_active ?? true,
     });
 
+    // Si su vivienda se desactivó ya no viene en la lista: se suma para no perder el alcance.
+    const options =
+        person?.unit_id &&
+        !units.some((unit) => Number(unit.value) === person.unit_id)
+            ? [
+                  ...units,
+                  {
+                      value: person.unit_id,
+                      label: `${person.unit ?? person.unit_id} (inactiva)`,
+                  },
+              ]
+            : units;
+
     const submit = (event: FormEvent) => {
         event.preventDefault();
-        const options = {
+        const visitOptions = {
             preserveScroll: true,
             onSuccess: () => {
                 setOpen(false);
@@ -192,9 +205,9 @@ function PersonDialog({
         };
 
         if (person) {
-            form.put(update(person.id).url, options);
+            form.put(update(person.id).url, visitOptions);
         } else {
-            form.post(store().url, options);
+            form.post(store().url, visitOptions);
         }
     };
 
@@ -270,7 +283,7 @@ function PersonDialog({
                             }
                         >
                             <option value="">Todo el condominio</option>
-                            {units.map((unit) => (
+                            {options.map((unit) => (
                                 <option key={unit.value} value={unit.value}>
                                     Solo {unit.label}
                                 </option>

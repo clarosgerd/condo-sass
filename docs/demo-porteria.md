@@ -1,0 +1,56 @@
+# Demo: portería sin cuaderno
+
+Esta guía sirve para mostrar el cierre de la fase 2A-1. Un guardia registra ingresos y salidas desde el teléfono, y la administración busca y exporta la bitácora. Se hace sobre la demo (`php artisan db:seed`). La prueba `tests/Feature/GateWeekTest.php` hace el mismo recorrido de punta a punta.
+
+## Antes de empezar
+
+- **Cuentas:** todas usan la contraseña `password`.
+
+| Cuenta                 | Para qué                                    |
+| ---------------------- | ------------------------------------------- |
+| `guardia@demo.test`    | Gabriel: registra desde portería            |
+| `admin@demo.test`      | Ana: restringidos, puntos y bitácora        |
+| `directorio@demo.test` | Directorio: mira la bitácora, pero no edita |
+
+- **Teléfono:** la parte del guardia se muestra mejor en un Android. También sirve el navegador en tamaño de teléfono.
+- **Datos:** cada condominio trae dos puntos de acceso (General y Vehicular), seis visitas y una persona restringida (Ricardo Saucedo, CI 4455667). Las visitas son de los tres días anteriores a la primera carga. Si la demo es vieja, ampliá las fechas en la bitácora.
+
+## 1. Un ingreso (guardia)
+
+1. **Portería → Registrar ingreso.** Escribí `690`: aparece Jardinería El Bosque, que ya vino antes. Al tocarla se completan el nombre, la placa, el tipo y el departamento.
+2. Tocá **Registrar ingreso**. La hora la pone el servidor, y el contador **Adentro** sube.
+
+## 2. Una persona restringida (guardia)
+
+1. Escribí el CI `4455667`. La alerta roja muestra el motivo, y el botón pasa a **Registrar igual**.
+2. Registralo. El sistema no bloquea: decide el guardia, y la visita queda marcada como **Restringido**.
+
+## 3. Las salidas (guardia)
+
+1. **Adentro ahora:** tocá **Salió** en una visita.
+2. Marcá las demás y tocá **Registrar salidas**. Pide confirmación antes de guardar.
+3. En **Salieron hoy**, tocá el lápiz de una visita y anotá una observación.
+
+## 4. La bitácora (administración)
+
+1. **Portería → Bitácora:** abre con los últimos 3 días. Filtrá por fechas, departamento, tipo, placa, punto o estado, o buscá por CI o nombre.
+2. Corregí una observación con el lápiz. En **Administración → Auditoría** quedan el antes, el después y quién hizo el cambio.
+3. **Exportar:** Excel o PDF, con los mismos filtros que la pantalla.
+
+## 5. Lo que se configura (administración)
+
+- **Portería → Restringidos:** se restringe un CI para todo el condominio o para un solo departamento. La lista muestra cuántas veces se presentó. Una restricción se levanta, no se borra.
+- **Portería → Puntos de acceso:** agregar o desactivar puntos.
+
+## Para el piloto
+
+La fase termina cuando portería trabaja **dos semanas sin el cuaderno de papel**. Antes de empezar:
+
+1. Cargar los departamentos y residentes del condominio.
+2. Crear los puntos de acceso y la lista de restringidos.
+3. Crear una cuenta para cada guardia, con el rol de guardia.
+4. Publicar el sistema con HTTPS. Sin HTTPS, Android no ofrece instalar la app.
+5. Probar la conexión en portería. El sistema necesita internet para registrar.
+6. Repasar [la guía para portería](guia-porteria.md) con cada guardia.
+
+Durante el piloto conviene anotar cuántas visitas hay por día y cuántas veces se cortó internet. Con eso se decide si el modo sin conexión (fase 2B) se adelanta.

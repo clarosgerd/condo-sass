@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Modules\Access\Http\Controllers\Api\GuardRestrictedController;
+use App\Modules\Access\Http\Controllers\Api\GuardSetupController;
 use App\Modules\Access\Http\Controllers\Api\GuardVisitController;
 use App\Modules\Access\Models\Visit;
 use Illuminate\Support\Facades\Route;
@@ -13,6 +14,9 @@ use Illuminate\Support\Facades\Route;
  * `X-Condominium-Id`. Todas piden access.register, como la pantalla de portería.
  */
 Route::prefix('guard')->name('guard.')->group(function () {
+    // M4: puntos, viviendas y tipos para armar el formulario.
+    Route::get('setup', [GuardSetupController::class, 'show'])
+        ->name('setup')->can('register', Visit::class);
     Route::post('visits', [GuardVisitController::class, 'store'])
         ->name('visits.store')->can('register', Visit::class);
     Route::post('visits/exit-batch', [GuardVisitController::class, 'exitBatch'])

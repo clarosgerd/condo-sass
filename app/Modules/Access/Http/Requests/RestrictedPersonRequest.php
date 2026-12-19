@@ -37,6 +37,12 @@ final class RestrictedPersonRequest extends FormRequest
     {
         $current = $this->route('restrictedPerson');
         $ignore = $current instanceof RestrictedPerson ? $current->id : null;
+        $units = array_column(app(ListActiveUnits::class)->handle(), 'id');
+
+        // La vivienda que ya tenía vale aunque se haya desactivado: si no, no se podría levantar.
+        if ($current instanceof RestrictedPerson && $current->unit_id !== null) {
+            $units[] = $current->unit_id;
+        }
 
         return [
             'document' => ['required', 'string', 'max:20', 'regex:/^[0-9A-Z-]+$/', function (string $attribute, mixed $value, Closure $fail) use ($ignore): void {
@@ -56,7 +62,7 @@ final class RestrictedPersonRequest extends FormRequest
             }],
             'name' => ['nullable', 'string', 'max:120'],
             'reason' => ['required', 'string', 'max:500'],
-            'unit_id' => ['nullable', 'integer', Rule::in(array_column(app(ListActiveUnits::class)->handle(), 'id'))],
+            'unit_id' => ['nullable', 'integer', Rule::in($units)],
             'is_active' => ['boolean'],
         ];
     }
