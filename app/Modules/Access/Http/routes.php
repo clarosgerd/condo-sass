@@ -24,6 +24,9 @@ Route::middleware(['auth', 'verified', 'condominium'])->prefix('condominio/porte
     // K3: salida de una o varias visitas ("Registrar salidas").
     Route::post('salidas', [GateController::class, 'exits'])
         ->name('visits.exits')->can('register', Visit::class);
+    // L2: visitantes anteriores por CI, para completar el formulario.
+    Route::get('sugerencias', [GateController::class, 'suggestions'])
+        ->name('visits.suggestions')->can('register', Visit::class);
 
     // L1: personas restringidas. Las lleva la administración; portería recibe la lista al registrar.
     Route::get('restringidos', [RestrictedPersonController::class, 'index'])

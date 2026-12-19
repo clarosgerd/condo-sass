@@ -118,6 +118,9 @@ Modelo de referencia: `Tenancy` (administradoras).
   una sola vivienda (una activa por CI y alcance; se levanta, no se borra). Portería recibe la lista
   activa y avisa mientras se escribe, sin ir al servidor (sirve también sin conexión en la 2B). El
   ingreso no se bloquea: decide el guardia y la visita queda marcada con `restricted_person_id`.
+- **Sugerencias por CI (L2):** desde 3 caracteres, `SuggestVisitors` devuelve la última visita de
+  cada CI que empieza con lo escrito (exacta primero; `%` y `_` no son comodines), solo del
+  condominio activo. Tocar una completa nombre, placa, tipo y vivienda (si sigue activa).
 - **Fechas:** `timestampsTz()` y `timestampTz()` (timestamptz). La app corre en UTC y se muestra
   en la zona del condominio.
 - **Dinero:** enteros en unidad menor (centavos) con su moneda.

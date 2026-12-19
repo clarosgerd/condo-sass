@@ -21,7 +21,7 @@ import { useTenant } from '@/hooks/use-tenant';
 import { formatDateTime, formatTime } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { gate } from '@/routes/condominium/access';
-import { exits, store } from '@/routes/condominium/access/visits';
+import { exits, store, suggestions } from '@/routes/condominium/access/visits';
 
 type Option = { value: number | string; label: string };
 
@@ -47,6 +47,58 @@ type Restriction = {
     reason: string;
     unit_id: number | null;
 };
+
+type Suggestion = {
+    document: string;
+    name: string | null;
+    plate: string | null;
+    type: string;
+    unit_id: number | null;
+    last_at: string;
+};
+
+/** Desde cuántos caracteres se buscan visitantes anteriores (como SuggestVisitors). */
+const SUGGEST_FROM = 3;
+
+/**
+ * L2 (ACC-05): visitantes anteriores cuyo CI empieza con lo escrito. Espera a que el guardia
+ * deje de tipear y descarta las respuestas viejas; si falla la red, simplemente no sugiere.
+ */
+function useVisitorSuggestions(ci: string): Suggestion[] {
+    const [found, setFound] = useState<{ query: string; items: Suggestion[] }>({
+        query: '',
+        items: [],
+    });
+
+    useEffect(() => {
+        if (ci.length < SUGGEST_FROM) {
+            return;
+        }
+
+        const controller = new AbortController();
+        const timer = window.setTimeout(() => {
+            fetch(suggestions.url({ query: { ci } }), {
+                headers: { Accept: 'application/json' },
+                signal: controller.signal,
+            })
+                .then((response) => (response.ok ? response.json() : null))
+                .then((body: { suggestions: Suggestion[] } | null) =>
+                    setFound({
+                        query: ci,
+                        items: body?.suggestions ?? [],
+                    }),
+                )
+                .catch(() => undefined);
+        }, 250);
+
+        return () => {
+            window.clearTimeout(timer);
+            controller.abort();
+        };
+    }, [ci]);
+
+    return ci.length >= SUGGEST_FROM && found.query === ci ? found.items : [];
+}
 
 /** Igual que el servidor: el CI se compara en mayúsculas y sin espacios. */
 const normalizeDocument = (value: string) =>
@@ -126,6 +178,30 @@ export default function Gate({
         );
     }, [restricted, form.data.document, form.data.unit_id]);
 
+    // L2: sugerencias por CI. Se esconden cuando el guardia ya eligió una para este CI.
+    const typedDocument = normalizeDocument(form.data.document);
+    const found = useVisitorSuggestions(typedDocument);
+    const [picked, setPicked] = useState<string | null>(null);
+    const shownSuggestions = picked === typedDocument ? [] : found;
+
+    const pick = (suggestion: Suggestion) => {
+        const unitAvailable = units.some(
+            (unit) => String(unit.value) === String(suggestion.unit_id),
+        );
+
+        form.setData({
+            ...form.data,
+            document: suggestion.document,
+            name: suggestion.name ?? '',
+            plate: suggestion.plate ?? '',
+            type: types.some((type) => type.value === suggestion.type)
+                ? suggestion.type
+                : form.data.type,
+            unit_id: unitAvailable ? String(suggestion.unit_id) : '',
+        });
+        setPicked(suggestion.document);
+    };
+
     // Cada ingreso guardado trae un uuid nuevo del servidor.
     useEffect(() => {
         form.setData('client_uuid', client_uuid);
@@ -200,6 +276,52 @@ export default function Gate({
                             className="h-12 text-lg"
                         />
                     </Field>
+
+                    {shownSuggestions.length > 0 && (
+                        <div className="space-y-1" data-suggestions>
+                            <p className="text-sm text-muted-foreground">
+                                Vinieron antes. Tocá uno para completar:
+                            </p>
+                            <ul className="divide-y rounded-md border">
+                                {shownSuggestions.map((suggestion) => (
+                                    <li key={suggestion.document}>
+                                        <button
+                                            type="button"
+                                            onClick={() => pick(suggestion)}
+                                            className="w-full px-3 py-2 text-left hover:bg-muted"
+                                        >
+                                            <span className="font-medium">
+                                                {suggestion.document}
+                                            </span>
+                                            {suggestion.name && (
+                                                <span>
+                                                    {' · '}
+                                                    {suggestion.name}
+                                                </span>
+                                            )}
+                                            <span className="block text-sm text-muted-foreground">
+                                                {[
+                                                    units.find(
+                                                        (unit) =>
+                                                            String(
+                                                                unit.value,
+                                                            ) ===
+                                                            String(
+                                                                suggestion.unit_id,
+                                                            ),
+                                                    )?.label,
+                                                    suggestion.plate,
+                                                    `última vez ${formatDateTime(suggestion.last_at, timezone)}`,
+                                                ]
+                                                    .filter(Boolean)
+                                                    .join(' · ')}
+                                            </span>
+                                        </button>
+                                    </li>
+                                ))}
+                            </ul>
+                        </div>
+                    )}
 
                     {alerts.length > 0 && (
                         <div
