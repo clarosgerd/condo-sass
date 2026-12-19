@@ -31,6 +31,9 @@ final class GuardVisitController extends Controller
      *
      * Con `invitation` (lo que leyó la cámara o el código) completa lo que falte, va a la unidad de quien
      * invitó y gasta un uso. Si la invitación no deja entrar, 422 y no se registra.
+     *
+     * Si el CI es de una visita frecuente de esa unidad, `frequent` es true; `off_schedule` avisa que vino
+     * fuera de su día u horario. Se registra igual.
      */
     public function store(VisitRequest $request, RegisterVisit $register): JsonResponse
     {

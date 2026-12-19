@@ -35,7 +35,7 @@ use Illuminate\Support\ServiceProvider;
  * M1: bitácora con exportación. M2: observaciones. M3: API del guardia.
  * Fase 2A-2 (13-fase-2a2-backlog.md): N1 y N2, invitaciones de los residentes.
  * O1: escanearlas en portería. O3: las de la administración.
- * P1: personal doméstico y visitas frecuentes.
+ * P1 y P2: personal doméstico y visitas frecuentes, y cómo las reconoce portería.
  */
 final class AccessServiceProvider extends ServiceProvider
 {

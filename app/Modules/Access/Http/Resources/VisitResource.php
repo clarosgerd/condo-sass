@@ -33,6 +33,9 @@ final class VisitResource extends JsonResource
             'exited_at' => $this->exited_at?->toIso8601String(),
             'notes' => $this->notes,
             'source' => $this->source,
+            // P2: es una visita frecuente de esa unidad, y si vino fuera de su día u horario.
+            'frequent' => $this->authorized_visitor_id !== null,
+            'off_schedule' => $this->off_schedule,
             // La alerta: coincidió con una persona restringida (null si no).
             'restriction' => $this->restriction === null ? null : [
                 'name' => $this->restriction->name,

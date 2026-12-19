@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Modules\Access\Enums\AuthorizedVisitorType;
 use App\Shared\Audit\Audited;
 use App\Shared\Tenancy\BelongsToCondominium;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -77,6 +78,30 @@ final class AuthorizedVisitor extends Model
     public function endTime(): ?string
     {
         return $this->ends_at === null ? null : substr($this->ends_at, 0, 5);
+    }
+
+    /**
+     * Si la esperan en ese momento (en la hora del condominio). Un turno que cruza la medianoche
+     * pertenece al día en que empieza.
+     */
+    public function isExpectedAt(CarbonImmutable $local): bool
+    {
+        $today = in_array($local->dayOfWeekIso, $this->days, true);
+        $start = $this->startTime();
+        $end = $this->endTime();
+
+        if ($start === null || $end === null) {
+            return $today;
+        }
+
+        $time = $local->format('H:i');
+
+        if ($start < $end) {
+            return $today && $time >= $start && $time <= $end;
+        }
+
+        return ($today && $time >= $start)
+            || (in_array($local->subDay()->dayOfWeekIso, $this->days, true) && $time <= $end);
     }
 
     /** "Lun, Mié, Vie · 08:00 a 18:00". */

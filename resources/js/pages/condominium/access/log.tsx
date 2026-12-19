@@ -25,6 +25,8 @@ type LogVisit = {
     notes: string | null;
     restricted: boolean;
     invited: boolean;
+    frequent: boolean;
+    off_schedule: boolean;
     registrar: string | null;
     can_edit_notes: boolean;
 };
@@ -96,6 +98,13 @@ export default function VisitLogPage({
                         )}
                         {visit.invited && (
                             <Badge variant="secondary">Con invitación</Badge>
+                        )}
+                        {visit.off_schedule ? (
+                            <Badge variant="outline">Fuera de horario</Badge>
+                        ) : (
+                            visit.frequent && (
+                                <Badge variant="secondary">Frecuente</Badge>
+                            )
                         )}
                     </div>
                     <div className="text-muted-foreground">

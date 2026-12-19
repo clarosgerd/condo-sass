@@ -20,11 +20,17 @@ use Illuminate\Validation\ValidationException;
  * O1 (ACC-10): con una invitación, va a la unidad de quien invitó, completa lo que falte con los datos
  * de la invitación y gasta un uso en la misma transacción: si la visita no se guarda, no se gasta.
  *
+ * P2 (ACC-11): sin invitación, si el CI es de una visita frecuente de esa unidad queda anotada, y si
+ * vino fuera de su día u horario también. Nunca bloquea; una pausada entra como cualquier visita.
+ *
  * Los datos llegan validados (vivienda y punto de acceso activos del condominio activo).
  */
 final class RegisterVisit
 {
-    public function __construct(private readonly FindVisitInvitation $invitations) {}
+    public function __construct(
+        private readonly FindVisitInvitation $invitations,
+        private readonly FindAuthorizedVisitors $frequent,
+    ) {}
 
     /**
      * @param  array{client_uuid: string, type: string, name?: string|null, document?: string|null, plate?: string|null, unit_id?: int|null, access_point_id: int, notes?: string|null, invitation?: string|null}  $data
@@ -45,6 +51,7 @@ final class RegisterVisit
 
                 return Visit::query()->create([
                     ...$data,
+                    ...$this->frequent($data),
                     'restricted_person_id' => $this->restriction($data['document'] ?? null, $data['unit_id'] ?? null),
                     'entered_at' => now(),
                     'registered_by' => $registeredBy,
@@ -90,6 +97,25 @@ final class RegisterVisit
             'source' => 'invitation',
             'visit_invitation_id' => $invitation->id,
         ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     * @return array{authorized_visitor_id?: int, off_schedule?: bool}
+     */
+    private function frequent(array $data): array
+    {
+        if (isset($data['visit_invitation_id']) || ! isset($data['document'], $data['unit_id'])) {
+            return [];
+        }
+
+        foreach ($this->frequent->handle((string) $data['document']) as ['visitor' => $visitor, 'status' => $status]) {
+            if ($visitor->unit_id === $data['unit_id'] && $status !== 'paused') {
+                return ['authorized_visitor_id' => $visitor->id, 'off_schedule' => $status === 'off_schedule'];
+            }
+        }
+
+        return [];
     }
 
     /** La restricción que alcanza a la visita: primero la de su vivienda, después la de todo el condominio. */
