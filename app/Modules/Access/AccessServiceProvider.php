@@ -28,7 +28,7 @@ use Illuminate\Support\ServiceProvider;
 /**
  * Módulo Access: portería, el cuaderno digital de la fase 2A-1 (12-fase-2a1-backlog.md).
  * K1: puntos de acceso. K2 y K3: ingresos y salidas. L1 y L2: restringidos y sugerencias.
- * M1: bitácora con exportación.
+ * M1: bitácora con exportación. M2: observaciones. M3: API del guardia.
  */
 final class AccessServiceProvider extends ServiceProvider
 {
@@ -45,6 +45,10 @@ final class AccessServiceProvider extends ServiceProvider
 
         if (! $this->app->routesAreCached()) {
             Route::middleware('web')->group(__DIR__.'/Http/routes.php');
+            // M3: la API del guardia, dentro del condominio de X-Condominium-Id.
+            Route::middleware(['api', 'auth:sanctum', 'throttle:api', 'condominium.api'])
+                ->prefix('api/v1')->name('api.v1.')
+                ->group(__DIR__.'/Http/api.php');
         }
 
         $navigation = $this->app->make(Navigation::class);
