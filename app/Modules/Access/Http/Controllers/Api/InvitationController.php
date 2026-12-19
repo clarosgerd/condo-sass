@@ -32,7 +32,7 @@ final class InvitationController extends Controller
     public function index(Request $request): AnonymousResourceCollection
     {
         $invitations = VisitInvitation::query()
-            ->where('host_id', $request->user()?->getAuthIdentifier())
+            ->hostedBy((int) $request->user()?->getAuthIdentifier())
             ->when($request->boolean('open'), fn ($query) => $query->open())
             ->orderByDesc('id')
             ->cursorPaginate(max(1, min(100, $request->integer('limit', 20))))

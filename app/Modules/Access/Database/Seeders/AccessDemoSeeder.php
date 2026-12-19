@@ -15,6 +15,7 @@ use App\Modules\Access\Models\AccessPoint;
 use App\Modules\Access\Models\RestrictedPerson;
 use App\Modules\Access\Models\Visit;
 use App\Modules\Access\Models\VisitInvitation;
+use App\Modules\Tenancy\Actions\EnsureAdministrationUnit;
 use App\Modules\Tenancy\Actions\ListActiveUnits;
 use App\Modules\Tenancy\Actions\ListResidentUnits;
 use App\Modules\Tenancy\Actions\RunForEachCondominium;
@@ -81,6 +82,18 @@ final class AccessDemoSeeder extends Seeder
 
             if ($unitId !== null && ! VisitInvitation::query()->exists()) {
                 $this->seedInvitations($condominium, $invite, $unitId, $hostId);
+            }
+
+            // O3: la administración espera al técnico del ascensor.
+            $administrationId = array_column($units->handle(), 'id', 'code')[EnsureAdministrationUnit::CODE] ?? null;
+
+            if ($adminId !== null && $administrationId !== null && ! VisitInvitation::query()->where('by_administration', true)->exists()) {
+                $now = CarbonImmutable::now($condominium->timezone);
+                $invite->handle([
+                    'unit_id' => $administrationId, 'type' => VisitType::Provider->value, 'name' => 'Técnico del ascensor', 'document' => null, 'plate' => null,
+                    'valid_from' => $now->startOfDay()->utc(), 'valid_until' => $now->addDays(3)->endOfDay()->utc(),
+                    'max_uses' => 2, 'instructions' => 'Que pase por la oficina a buscar la llave.',
+                ], $adminId, byAdministration: true);
             }
         });
     }

@@ -138,7 +138,7 @@ final class GateController extends Controller
             'plate' => $invitation->plate,
             'unit_id' => $invitation->unit_id,
             'unit' => $describe->handle([$invitation->unit_id])[$invitation->unit_id]['code'] ?? null,
-            'host' => $invitation->host->name,
+            'host' => $invitation->hostLabel(),
             'instructions' => $invitation->instructions,
             'max_uses' => $invitation->max_uses,
             'uses' => $invitation->uses,

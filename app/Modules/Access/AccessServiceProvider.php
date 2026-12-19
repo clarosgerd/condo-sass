@@ -32,7 +32,7 @@ use Illuminate\Support\ServiceProvider;
  * K1: puntos de acceso. K2 y K3: ingresos y salidas. L1 y L2: restringidos y sugerencias.
  * M1: bitácora con exportación. M2: observaciones. M3: API del guardia.
  * Fase 2A-2 (13-fase-2a2-backlog.md): N1 y N2, invitaciones de los residentes.
- * O1: escanearlas en portería.
+ * O1: escanearlas en portería. O3: las de la administración.
  */
 final class AccessServiceProvider extends ServiceProvider
 {
@@ -61,6 +61,7 @@ final class AccessServiceProvider extends ServiceProvider
         $navigation->add(new NavigationItem('access', __('Registrar ingreso'), 'condominium.access.gate', 'log-in', order: 10));
         $navigation->add(new NavigationItem('access', __('Bitácora'), 'condominium.access.log', 'notebook-pen', order: 20));
         $navigation->add(new NavigationItem('access', __('Mis visitas'), 'condominium.access.invitations.index', 'ticket', order: 30));
+        $navigation->add(new NavigationItem('access', __('Invitaciones'), 'condominium.access.guests.index', 'ticket', order: 40));
         $navigation->add(new NavigationItem('access', __('Restringidos'), 'condominium.access.restricted.index', 'shield-alert', order: 80));
         $navigation->add(new NavigationItem('access', __('Puntos de acceso'), 'condominium.access.points.index', 'map-pin', order: 90));
 

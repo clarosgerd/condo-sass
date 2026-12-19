@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Modules\Access\Http\Controllers\AccessPointController;
+use App\Modules\Access\Http\Controllers\AdministrationInvitationController;
 use App\Modules\Access\Http\Controllers\GateController;
 use App\Modules\Access\Http\Controllers\PublicInvitationController;
 use App\Modules\Access\Http\Controllers\RestrictedPersonController;
@@ -59,6 +60,16 @@ Route::middleware(['auth', 'verified', 'condominium'])->prefix('condominio/porte
     // M1: la bitácora (administración y directorio).
     Route::get('bitacora', [VisitLogController::class, 'index'])
         ->name('log')->can('viewAny', Visit::class);
+
+    // O3: las invitaciones vigentes de todo el condominio y las que hace la administración.
+    Route::get('invitaciones', [AdministrationInvitationController::class, 'index'])
+        ->name('guests.index')->can('manageAny', VisitInvitation::class);
+    Route::post('invitaciones', [AdministrationInvitationController::class, 'store'])
+        ->middleware('throttle:30,1')->name('guests.store')->can('manageAny', VisitInvitation::class);
+    Route::get('invitaciones/{visitInvitation}', [AdministrationInvitationController::class, 'show'])
+        ->name('guests.show')->can('manage', 'visitInvitation')->whereNumber('visitInvitation');
+    Route::delete('invitaciones/{visitInvitation}', [AdministrationInvitationController::class, 'destroy'])
+        ->name('guests.destroy')->can('manage', 'visitInvitation')->whereNumber('visitInvitation');
 
     // L1: personas restringidas. Las lleva la administración; portería recibe la lista al registrar.
     Route::get('restringidos', [RestrictedPersonController::class, 'index'])

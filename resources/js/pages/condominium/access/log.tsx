@@ -24,6 +24,7 @@ type LogVisit = {
     access_point: string;
     notes: string | null;
     restricted: boolean;
+    invited: boolean;
     registrar: string | null;
     can_edit_notes: boolean;
 };
@@ -38,6 +39,7 @@ type LogFilters = ListingFilters & {
     plate: string | null;
     point: number | null;
     status: string | null;
+    origin: string | null;
 };
 
 /**
@@ -92,6 +94,9 @@ export default function VisitLogPage({
                         {visit.restricted && (
                             <Badge variant="destructive">Restringido</Badge>
                         )}
+                        {visit.invited && (
+                            <Badge variant="secondary">Con invitación</Badge>
+                        )}
                     </div>
                     <div className="text-muted-foreground">
                         {[visit.name ? visit.document : null, visit.type_label]
@@ -136,7 +141,7 @@ export default function VisitLogPage({
     ];
 
     const select = (
-        key: 'unit' | 'type' | 'point' | 'status',
+        key: 'unit' | 'type' | 'point' | 'status' | 'origin',
         label: string,
         all: string,
         options: Option[],
@@ -187,7 +192,8 @@ export default function VisitLogPage({
                         filters.type !== null ||
                         filters.plate !== null ||
                         filters.point !== null ||
-                        filters.status !== null
+                        filters.status !== null ||
+                        filters.origin !== null
                     }
                     toolbar={
                         <div className="flex flex-wrap items-center gap-2">
@@ -231,6 +237,21 @@ export default function VisitLogPage({
                                 { value: 'inside', label: 'Solo adentro' },
                                 { value: 'exited', label: 'Solo salieron' },
                             ])}
+                            {select(
+                                'origin',
+                                'Invitación',
+                                'Con y sin invitación',
+                                [
+                                    {
+                                        value: 'invited',
+                                        label: 'Solo con invitación',
+                                    },
+                                    {
+                                        value: 'direct',
+                                        label: 'Solo sin invitación',
+                                    },
+                                ],
+                            )}
                             <Input
                                 value={plate}
                                 onChange={(event) =>

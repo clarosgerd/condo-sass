@@ -25,6 +25,7 @@ use Illuminate\Support\Carbon;
  * @property string $code
  * @property int $unit_id
  * @property int $host_id
+ * @property bool $by_administration
  * @property VisitType $type
  * @property string $name el invitado o el grupo
  * @property string|null $document CI
@@ -44,14 +45,14 @@ final class VisitInvitation extends Model
     use Audited, BelongsToCondominium;
 
     protected $fillable = [
-        'public_id', 'code', 'unit_id', 'host_id', 'type', 'name', 'document', 'plate',
+        'public_id', 'code', 'unit_id', 'host_id', 'by_administration', 'type', 'name', 'document', 'plate',
         'valid_from', 'valid_until', 'max_uses', 'uses', 'instructions', 'revoked_at',
     ];
 
     protected $hidden = ['public_id', 'code'];
 
     /** @var array<string, mixed> */
-    protected $attributes = ['type' => 'person', 'max_uses' => 1, 'uses' => 0];
+    protected $attributes = ['type' => 'person', 'by_administration' => false, 'max_uses' => 1, 'uses' => 0];
 
     /**
      * Lo que abre la puerta no va a la auditoría; los usos ya quedan como visitas.
@@ -67,6 +68,7 @@ final class VisitInvitation extends Model
     {
         return [
             'type' => VisitType::class,
+            'by_administration' => 'boolean',
             'valid_from' => 'datetime',
             'valid_until' => 'datetime',
             'max_uses' => 'integer',
@@ -127,6 +129,22 @@ final class VisitInvitation extends Model
     public function host(): BelongsTo
     {
         return $this->belongsTo(User::class, 'host_id');
+    }
+
+    /** Quién invita, para el guardia y el invitado: el residente o "Administración" (O3). */
+    public function hostLabel(): string
+    {
+        return $this->by_administration ? (string) __('Administración') : $this->host->name;
+    }
+
+    /**
+     * Las que hizo ese residente. Las que cargó para la administración no son suyas (O3).
+     *
+     * @param  Builder<VisitInvitation>  $query
+     */
+    public function scopeHostedBy(Builder $query, int $userId): void
+    {
+        $query->where('host_id', $userId)->where('by_administration', false);
     }
 
     public function auditType(): string

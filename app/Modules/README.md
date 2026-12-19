@@ -152,6 +152,11 @@ Modelo de referencia: `Tenancy` (administradoras).
   y Policy que la web). El guardia busca con `guard/scan`, que no registra nada, y confirma con
   `guard/visits` mandando `invitation`. `guard/invitations/today` va completa, con `code` y
   `token_hash` (nunca el token), para reconocer el QR sin conexión en la 2B.
+- **Invitaciones de la administración (O3):** con `access.manage` se ven las vigentes de todos e invita
+  para cualquier unidad activa, también "Administración". Llevan `by_administration`: no aparecen en
+  "Mis visitas" de quien las cargó, el guardia y el invitado leen "Administración" y valen mientras
+  la unidad esté activa. De las de los residentes no se muestra el QR, el código ni el CI, y no las
+  anula. La bitácora filtra por `origin` (`invited`, `direct`).
 - **Fechas:** `timestampsTz()` y `timestampTz()` (timestamptz). La app corre en UTC y se muestra
   en la zona del condominio.
 - **Dinero:** enteros en unidad menor (centavos) con su moneda.

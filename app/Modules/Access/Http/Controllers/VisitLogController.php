@@ -43,6 +43,7 @@ final class VisitLogController extends Controller
                 'access_point' => $visit->accessPoint->name,
                 'notes' => $visit->notes,
                 'restricted' => $visit->restricted_person_id !== null,
+                'invited' => $visit->visit_invitation_id !== null,
                 'registrar' => $visit->registrar?->name,
                 'can_edit_notes' => Gate::allows('updateNotes', $visit),
             ]),

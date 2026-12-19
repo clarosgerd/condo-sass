@@ -8,6 +8,7 @@ use App\Modules\Access\Enums\InvitationStatus;
 use App\Modules\Access\Models\VisitInvitation;
 use App\Modules\Access\Support\InvitationToken;
 use App\Modules\Tenancy\Actions\DescribeActiveCondominium;
+use App\Modules\Tenancy\Actions\DescribeUnits;
 use App\Modules\Tenancy\Actions\ListResidentUnits;
 use Illuminate\Validation\ValidationException;
 
@@ -21,6 +22,7 @@ final class FindVisitInvitation
     public function __construct(
         private readonly ListResidentUnits $residentUnits,
         private readonly DescribeActiveCondominium $condominium,
+        private readonly DescribeUnits $units,
     ) {}
 
     /**
@@ -58,10 +60,24 @@ final class FindVisitInvitation
             InvitationStatus::Used => (string) __('La invitación de :name ya se usó.', ['name' => $invitation->name]),
             InvitationStatus::Expired => (string) __('La invitación de :name venció el :date.', ['name' => $invitation->name, 'date' => $at($invitation->valid_until->copy())]),
             InvitationStatus::Scheduled => (string) __('La invitación de :name empieza el :date.', ['name' => $invitation->name, 'date' => $at($invitation->valid_from->copy())]),
-            // Quien invitó se mudó o su unidad se desactivó: ya no puede hacer entrar a nadie.
-            InvitationStatus::Active => $this->residentUnits->includes($invitation->host_id, $invitation->unit_id)
-                ? null
-                : (string) __('Quien invitó a :name ya no reside en esa unidad.', ['name' => $invitation->name]),
+            InvitationStatus::Active => $this->hostProblem($invitation),
         };
+    }
+
+    /**
+     * Quien invitó se mudó o su unidad se desactivó: ya no puede hacer entrar a nadie. La de la
+     * administración (O3) no depende de quién la cargó, solo de que la unidad siga activa.
+     */
+    private function hostProblem(VisitInvitation $invitation): ?string
+    {
+        if ($invitation->by_administration) {
+            return ($this->units->handle([$invitation->unit_id])[$invitation->unit_id]['is_active'] ?? false)
+                ? null
+                : (string) __('La unidad a la que va :name está desactivada.', ['name' => $invitation->name]);
+        }
+
+        return $this->residentUnits->includes($invitation->host_id, $invitation->unit_id)
+            ? null
+            : (string) __('Quien invitó a :name ya no reside en esa unidad.', ['name' => $invitation->name]);
     }
 }
