@@ -161,6 +161,10 @@ Modelo de referencia: `Tenancy` (administradoras).
   una unidad, por CI. Cada residente lleva las suyas y no ve las de otros de su unidad; con
   `access.manage` se ven y cambian todas. `days` son días ISO y las horas son de pared del condominio;
   si la de fin es menor, termina al día siguiente. La unidad no cambia y no se borran: se pausan.
+- **Reconocerlas en portería (P2):** `FindAuthorizedVisitors` busca por el CI exacto y dice si la esperan
+  ahora, si vino fuera de horario o si está pausada; descarta las de un residente que ya no vive ahí.
+  `RegisterVisit` lo vuelve a calcular y guarda `authorized_visitor_id` y `off_schedule`. Nunca
+  bloquea el ingreso. Con invitación no se aplica.
 - **Fechas:** `timestampsTz()` y `timestampTz()` (timestamptz). La app corre en UTC y se muestra
   en la zona del condominio.
 - **Dinero:** enteros en unidad menor (centavos) con su moneda.

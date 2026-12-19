@@ -33,6 +33,8 @@ use Illuminate\Support\Carbon;
  * @property int|null $restricted_person_id L1: coincidió con una persona restringida
  * @property string $source guard o invitation
  * @property int|null $visit_invitation_id O1: la invitación con la que entró
+ * @property int|null $authorized_visitor_id P2: la visita frecuente que se reconoció
+ * @property bool $off_schedule P2: vino fuera de su día u horario
  * @property int|null $registered_by
  * @property int|null $exited_by
  * @property Carbon|null $created_at
@@ -47,11 +49,12 @@ final class Visit extends Model
 
     protected $fillable = [
         'client_uuid', 'type', 'name', 'document', 'plate', 'unit_id', 'access_point_id',
-        'entered_at', 'exited_at', 'device_entered_at', 'notes', 'restricted_person_id', 'source', 'visit_invitation_id', 'registered_by', 'exited_by',
+        'entered_at', 'exited_at', 'device_entered_at', 'notes', 'restricted_person_id', 'source', 'visit_invitation_id',
+        'authorized_visitor_id', 'off_schedule', 'registered_by', 'exited_by',
     ];
 
     /** @var array<string, mixed> */
-    protected $attributes = ['type' => 'person', 'source' => 'guard'];
+    protected $attributes = ['type' => 'person', 'source' => 'guard', 'off_schedule' => false];
 
     /**
      * @return array<string, string>
@@ -63,6 +66,7 @@ final class Visit extends Model
             'entered_at' => 'datetime',
             'exited_at' => 'datetime',
             'device_entered_at' => 'datetime',
+            'off_schedule' => 'boolean',
         ];
     }
 

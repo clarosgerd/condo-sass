@@ -44,6 +44,8 @@ final class VisitLogController extends Controller
                 'notes' => $visit->notes,
                 'restricted' => $visit->restricted_person_id !== null,
                 'invited' => $visit->visit_invitation_id !== null,
+                'frequent' => $visit->authorized_visitor_id !== null,
+                'off_schedule' => $visit->off_schedule,
                 'registrar' => $visit->registrar?->name,
                 'can_edit_notes' => Gate::allows('updateNotes', $visit),
             ]),

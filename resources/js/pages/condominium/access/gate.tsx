@@ -1,6 +1,6 @@
 import { Head, router, useForm } from '@inertiajs/react';
 import type { FormEvent } from 'react';
-import { ChevronDown, ShieldAlert, Ticket } from 'lucide-react';
+import { ChevronDown, ShieldAlert, Ticket, UserCheck } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { EditNotes } from '@/components/access/edit-notes';
 import { InvitationScanner } from '@/components/access/invitation-scanner';
@@ -44,6 +44,8 @@ type GateVisit = {
     notes: string | null;
     restricted: boolean;
     invited: boolean;
+    frequent: boolean;
+    off_schedule: boolean;
 };
 
 type Restriction = {
@@ -62,17 +64,32 @@ type Suggestion = {
     last_at: string;
 };
 
+/** P2: una visita frecuente con ese CI, y si la esperan ahora. */
+type FrequentMatch = {
+    name: string;
+    plate: string | null;
+    unit_id: number;
+    type_label: string;
+    schedule: string;
+    status: 'expected' | 'off_schedule' | 'paused';
+};
+
+type Lookup = { suggestions: Suggestion[]; frequent: FrequentMatch[] };
+
+const NOTHING_FOUND: Lookup = { suggestions: [], frequent: [] };
+
 /** Desde cuántos caracteres se buscan visitantes anteriores (como SuggestVisitors). */
 const SUGGEST_FROM = 3;
 
 /**
  * L2 (ACC-05): visitantes anteriores cuyo CI empieza con lo escrito. Espera a que el guardia
- * deje de tipear y descarta las respuestas viejas; si falla la red, simplemente no sugiere.
+ * deje de tipear y descarta las respuestas viejas; si falla la red, simplemente no sugiere. P2: con
+ * el CI completo vienen también las visitas frecuentes.
  */
-function useVisitorSuggestions(ci: string): Suggestion[] {
-    const [found, setFound] = useState<{ query: string; items: Suggestion[] }>({
+function useVisitorLookup(ci: string): Lookup {
+    const [found, setFound] = useState<{ query: string; result: Lookup }>({
         query: '',
-        items: [],
+        result: NOTHING_FOUND,
     });
 
     useEffect(() => {
@@ -87,10 +104,10 @@ function useVisitorSuggestions(ci: string): Suggestion[] {
                 signal: controller.signal,
             })
                 .then((response) => (response.ok ? response.json() : null))
-                .then((body: { suggestions: Suggestion[] } | null) =>
+                .then((body: Lookup | null) =>
                     setFound({
                         query: ci,
-                        items: body?.suggestions ?? [],
+                        result: body ?? NOTHING_FOUND,
                     }),
                 )
                 .catch(() => undefined);
@@ -102,7 +119,9 @@ function useVisitorSuggestions(ci: string): Suggestion[] {
         };
     }, [ci]);
 
-    return ci.length >= SUGGEST_FROM && found.query === ci ? found.items : [];
+    return ci.length >= SUGGEST_FROM && found.query === ci
+        ? found.result
+        : NOTHING_FOUND;
 }
 
 /** Igual que el servidor: el CI se compara en mayúsculas y sin espacios. */
@@ -220,11 +239,30 @@ export default function Gate({
 
     // L2: sugerencias por CI. Se esconden cuando el guardia ya eligió una para este CI.
     const typedDocument = normalizeDocument(form.data.document);
-    const found = useVisitorSuggestions(typedDocument);
+    const found = useVisitorLookup(typedDocument);
     const [picked, setPicked] = useState<string | null>(null);
     // Con invitación la vivienda y el nombre ya vienen: una sugerencia los pisaría.
     const shownSuggestions =
-        invitation !== null || picked === typedDocument ? [] : found;
+        invitation !== null || picked === typedDocument
+            ? []
+            : found.suggestions.filter(
+                  // Si es una visita frecuente, ya sale en su propio aviso.
+                  (suggestion) =>
+                      found.frequent.length === 0 ||
+                      suggestion.document !== typedDocument,
+              );
+    // P2: el aviso sigue a la vista después de elegir, para que se lea el horario.
+    const frequent = invitation === null ? found.frequent : [];
+
+    const pickFrequent = (match: FrequentMatch) => {
+        form.setData({
+            ...form.data,
+            name: match.name,
+            plate: match.plate ?? '',
+            unit_id: String(match.unit_id),
+        });
+        setPicked(typedDocument);
+    };
 
     const pick = (suggestion: Suggestion) => {
         const unitAvailable = units.some(
@@ -357,6 +395,15 @@ export default function Gate({
                             className="h-12 text-lg"
                         />
                     </Field>
+
+                    {frequent.length > 0 && (
+                        <FrequentMatches
+                            matches={frequent}
+                            units={units}
+                            unitId={form.data.unit_id}
+                            onPick={pickFrequent}
+                        />
+                    )}
 
                     {shownSuggestions.length > 0 && (
                         <div className="space-y-1" data-suggestions>
@@ -672,6 +719,91 @@ Gate.layout = {
     breadcrumbs: [{ title: 'Portería', href: gate() }],
 };
 
+const FREQUENT_STATUS = {
+    expected: { label: 'La esperan', variant: 'default' },
+    off_schedule: { label: 'Fuera de horario', variant: 'destructive' },
+    paused: { label: 'Pausada', variant: 'destructive' },
+} as const;
+
+/**
+ * P2 (ACC-11): quién es y a dónde va, con su horario. Tocarla completa el formulario. Fuera de
+ * horario o pausada avisa y no bloquea: decide el guardia.
+ */
+function FrequentMatches({
+    matches,
+    units,
+    unitId,
+    onPick,
+}: {
+    matches: FrequentMatch[];
+    units: Option[];
+    unitId: string;
+    onPick: (match: FrequentMatch) => void;
+}) {
+    const warn = matches.every((match) => match.status !== 'expected');
+
+    return (
+        <div className="space-y-1" data-frequent>
+            <p className="flex items-center gap-2 text-sm font-medium">
+                <UserCheck className="size-4 shrink-0" />
+                Visita frecuente. Tocala para completar:
+            </p>
+            <ul className="divide-y rounded-md border">
+                {matches.map((match) => {
+                    const status = FREQUENT_STATUS[match.status];
+                    const chosen = String(match.unit_id) === unitId;
+
+                    return (
+                        <li key={match.unit_id}>
+                            <button
+                                type="button"
+                                aria-pressed={chosen}
+                                onClick={() => onPick(match)}
+                                className={cn(
+                                    'w-full space-y-1 px-3 py-2 text-left hover:bg-muted',
+                                    chosen && 'bg-muted',
+                                )}
+                            >
+                                <span className="flex items-start justify-between gap-3">
+                                    <span className="font-medium">
+                                        {match.name}
+                                    </span>
+                                    <Badge
+                                        variant={status.variant}
+                                        className="shrink-0"
+                                    >
+                                        {status.label}
+                                    </Badge>
+                                </span>
+                                <span className="block text-sm text-muted-foreground">
+                                    {[
+                                        units.find(
+                                            (unit) =>
+                                                String(unit.value) ===
+                                                String(match.unit_id),
+                                        )?.label,
+                                        match.type_label,
+                                    ]
+                                        .filter(Boolean)
+                                        .join(' · ')}
+                                </span>
+                                <span className="block text-sm text-muted-foreground">
+                                    {match.schedule}
+                                </span>
+                            </button>
+                        </li>
+                    );
+                })}
+            </ul>
+            {warn && (
+                <p className="text-sm text-destructive">
+                    Consultá antes de dejar pasar.
+                </p>
+            )}
+        </div>
+    );
+}
+
 function VisitSummary({
     visit,
     showPoint,
@@ -681,8 +813,8 @@ function VisitSummary({
 }) {
     return (
         <div className="min-w-0">
-            <div className="flex items-center gap-2">
-                <span className="truncate font-medium">
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                <span className="font-medium break-words">
                     {visit.name ?? visit.document}
                 </span>
                 {visit.restricted && (
@@ -694,6 +826,17 @@ function VisitSummary({
                     <Badge variant="secondary" className="shrink-0">
                         Invitado
                     </Badge>
+                )}
+                {visit.off_schedule ? (
+                    <Badge variant="outline" className="shrink-0">
+                        Fuera de horario
+                    </Badge>
+                ) : (
+                    visit.frequent && (
+                        <Badge variant="secondary" className="shrink-0">
+                            Frecuente
+                        </Badge>
+                    )
                 )}
             </div>
             <div className="text-sm text-muted-foreground">

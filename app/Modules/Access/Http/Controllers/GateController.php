@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Access\Http\Controllers;
 
 use App\Http\Controllers\Controller;
+use App\Modules\Access\Actions\FindAuthorizedVisitors;
 use App\Modules\Access\Actions\FindVisitInvitation;
 use App\Modules\Access\Actions\RegisterExits;
 use App\Modules\Access\Actions\RegisterVisit;
@@ -70,6 +71,8 @@ final class GateController extends Controller
             'notes' => $visit->notes,
             'restricted' => $visit->restricted_person_id !== null,
             'invited' => $visit->visit_invitation_id !== null,
+            'frequent' => $visit->authorized_visitor_id !== null,
+            'off_schedule' => $visit->off_schedule,
         ];
 
         return Inertia::render('condominium/access/gate', [
@@ -104,6 +107,7 @@ final class GateController extends Controller
         Inertia::flash('toast', match (true) {
             ! $result['created'] => ['type' => 'info', 'message' => __('Ese ingreso ya estaba registrado.')],
             $result['visit']->restricted_person_id !== null => ['type' => 'warning', 'message' => __('Ingreso de :who registrado con alerta: persona restringida.', ['who' => $who])],
+            $result['visit']->off_schedule => ['type' => 'warning', 'message' => __('Ingreso de :who registrado fuera de su día u horario.', ['who' => $who])],
             default => ['type' => 'success', 'message' => __('Ingreso de :who registrado.', ['who' => $who])],
         });
 
@@ -147,14 +151,25 @@ final class GateController extends Controller
     }
 
     /**
-     * L2: JSON para el buscador del CI. El CI se normaliza como al guardar (mayúsculas, sin espacios).
+     * L2: JSON para el buscador del CI. P2: con el CI completo, `frequent` trae las visitas frecuentes
+     * que coinciden y si las esperan ahora. El CI se normaliza como al guardar (mayúsculas, sin espacios).
      */
-    public function suggestions(Request $request, SuggestVisitors $suggest): JsonResponse
+    public function suggestions(Request $request, SuggestVisitors $suggest, FindAuthorizedVisitors $frequent): JsonResponse
     {
         $document = mb_strtoupper(preg_replace('/\s+/u', '', (string) $request->query('ci')) ?? '');
 
+        $searchable = mb_strlen($document) >= SuggestVisitors::MIN_LENGTH && mb_strlen($document) <= 20;
+
         return response()->json([
-            'suggestions' => mb_strlen($document) > 20 ? [] : $suggest->handle($document),
+            'suggestions' => $searchable ? $suggest->handle($document) : [],
+            'frequent' => array_map(fn (array $match) => [
+                'name' => $match['visitor']->name,
+                'plate' => $match['visitor']->plate,
+                'unit_id' => $match['visitor']->unit_id,
+                'type_label' => $match['visitor']->type->label(),
+                'schedule' => $match['visitor']->scheduleLabel(),
+                'status' => $match['status'],
+            ], $searchable ? $frequent->handle($document) : []),
         ]);
     }
 }
