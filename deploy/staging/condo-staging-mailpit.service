@@ -1,0 +1,17 @@
+# condo-sass staging: buzón de pruebas (Mailpit). Recibe los correos de staging y no los entrega a nadie.
+# SMTP solo desde la misma máquina; la bandeja se ve en http://192.168.0.12:8025 desde la red local.
+[Unit]
+Description=condo-sass staging mail catcher (Mailpit)
+After=network.target
+
+[Service]
+DynamicUser=yes
+StateDirectory=condo-staging-mailpit
+ExecStart=/usr/local/bin/mailpit --smtp 127.0.0.1:1025 --listen 0.0.0.0:8025 --database /var/lib/condo-staging-mailpit/mailpit.db --max 500 --disable-version-check
+Restart=always
+RestartSec=5
+ProtectHome=yes
+MemoryMax=256M
+
+[Install]
+WantedBy=multi-user.target
