@@ -11,6 +11,7 @@ use App\Modules\Access\Http\Requests\ExitsRequest;
 use App\Modules\Access\Http\Requests\VisitRequest;
 use App\Modules\Access\Http\Resources\VisitResource;
 use App\Modules\Access\Models\Visit;
+use App\Modules\Access\Support\VisitNotices;
 use Dedoc\Scramble\Attributes\Group;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -35,9 +36,13 @@ final class GuardVisitController extends Controller
      * Si el CI es de una visita frecuente de esa unidad, `frequent` es true; `off_schedule` avisa que vino
      * fuera de su día u horario. Se registra igual.
      */
-    public function store(VisitRequest $request, RegisterVisit $register): JsonResponse
+    public function store(VisitRequest $request, RegisterVisit $register, VisitNotices $notices): JsonResponse
     {
         $result = $register->handle($request->visitData(), $request->user()?->id);
+
+        if ($result['created']) {
+            $notices->entered($result['visit']);
+        }
 
         return VisitResource::make($result['visit']->load('restriction'))->response()
             ->setStatusCode($result['created'] ? 201 : 200);
