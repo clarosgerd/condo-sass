@@ -16,7 +16,28 @@ Cómo registrar las visitas en el teléfono en lugar del cuaderno.
 4. Si viene en vehículo, abrí **Más datos** y anotá la placa. Ahí también se cambia el punto de acceso.
 5. Tocá **Registrar ingreso**. La hora se pone sola.
 
-Esperá el aviso **«Ingreso de … registrado»** antes de dejar el teléfono.
+Esperá el aviso **«Ingreso de … registrado»** antes de dejar el teléfono. El residente recibe un aviso con el nombre y la hora, así que fijate que la vivienda sea la correcta.
+
+## Si tiene invitación
+
+La visita muestra un **QR** o dice un **código** de 8 caracteres.
+
+1. Tocá **Tiene invitación** y apuntá la cámara al QR. La primera vez el teléfono pide permiso para usar la cámara: aceptalo. Si no se puede leer, escribí el código y tocá **Buscar**.
+2. El formulario se completa solo. Leé quién invita y las indicaciones, si hay.
+3. Anotá el **CI** si falta y tocá **Registrar ingreso**.
+
+Leer el QR **no registra** la visita: siempre hay que tocar **Registrar ingreso**.
+
+- **Es un grupo:** todos usan el mismo QR. Leelo una vez por persona y cambiá el nombre por el de quien entra.
+- **No sirve:** la pantalla dice por qué (venció, ya se usó, fue anulada). Llamá a la vivienda. Si la autorizan, registrala como una visita común.
+- **Aparece el cuadro rojo:** vale igual aunque tenga invitación. Seguí los pasos de abajo.
+
+## Si viene seguido
+
+Al escribir el CI puede aparecer **Visita frecuente**, con su horario. Tocala y se completan los datos.
+
+- **La esperan:** registrá el ingreso.
+- **Fuera de horario** o **Pausada:** consultá con la vivienda antes de dejarla pasar. Si la autorizan, registrala igual.
 
 ## Si aparece un cuadro rojo
 

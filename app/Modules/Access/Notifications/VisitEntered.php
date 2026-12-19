@@ -52,7 +52,7 @@ final class VisitEntered extends UserNotification implements HasPush, ShouldQueu
 
         return $message
             ->action(__('Ver mis visitas'), $this->url)
-            ->line(__('Si no esperabas a nadie, avisá en portería. Estos avisos se apagan en Ajustes → Notificaciones.'));
+            ->line(__('Si no esperabas a nadie, avisá en portería. Estos avisos se apagan en Mi cuenta → Notificaciones.'));
     }
 
     public function toPush(User $notifiable): PushMessage
