@@ -12,6 +12,25 @@ export type User = {
 
 export type Auth = {
     user: User;
+    isSuperadmin: boolean;
+};
+
+/** Condominio activo y permisos del usuario en él; nulo fuera de un condominio. */
+export type Tenant = {
+    id: number;
+    name: string;
+    unitLabel: string;
+    unitLabelPlural: string;
+    timezone: string;
+    currency: string;
+    permissions: string[];
+} | null;
+
+/** Condominios a los que el usuario puede cambiar (selector del menú). */
+export type CondominiumChoice = {
+    id: number;
+    name: string;
+    organization: string;
 };
 
 export type Passkey = {

@@ -1,0 +1,127 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Models\User;
+use App\Modules\Tenancy\Actions\AddMember;
+use App\Modules\Tenancy\Actions\AddResident;
+use App\Modules\Tenancy\Authorization\CondominiumRole;
+use App\Modules\Tenancy\Models\Condominium;
+use App\Modules\Tenancy\Models\Unit;
+use App\Shared\Tenancy\TenantContext;
+use Inertia\Testing\AssertableInertia as Assert;
+
+/*
+ * D1: el menú depende del rol en el condominio activo, y todo lo que ofrece se puede abrir.
+ */
+
+/** @return array<string, list<string>> sección → hrefs */
+function menuOf(User $user, string $url = '/dashboard'): array
+{
+    $menu = [];
+
+    test()->actingAs($user)->get($url)->assertOk()->assertInertia(function (Assert $page) use (&$menu) {
+        foreach ($page->toArray()['props']['navigation'] as $section) {
+            $menu[$section['key']] = array_column($section['items'], 'href');
+        }
+    });
+
+    return $menu;
+}
+
+beforeEach(function () {
+    $this->condominium = Condominium::factory()->create(['name' => 'Torres del Sur', 'unit_label' => 'departamento']);
+});
+
+dataset('roles', [
+    'administración' => [CondominiumRole::Admin, [
+        'general' => ['/dashboard', '/condominio/exportaciones'],
+        'condominium' => ['/condominio/viviendas', '/condominio/residentes'],
+        'billing' => ['/condominio/cobranza/cuentas', '/condominio/cobranza/tarifas', '/condominio/cobranza/cargos/resumen', '/condominio/cobranza/abonos/estado-de-deudas'],
+        'access' => ['/condominio/porteria', '/condominio/porteria/bitacora', '/condominio/porteria/restringidos', '/condominio/porteria/puntos-de-acceso'],
+        'community' => ['/condominio/comunicados', '/condominio/documentos'],
+        'administration' => ['/condominio/invitaciones', '/condominio/auditoria', '/condominio/ajustes'],
+    ]],
+    'directorio' => [CondominiumRole::Board, [
+        'general' => ['/dashboard', '/condominio/exportaciones'],
+        'condominium' => ['/condominio/viviendas', '/condominio/residentes'],
+        'billing' => ['/condominio/cobranza/cuentas', '/condominio/cobranza/tarifas', '/condominio/cobranza/cargos/resumen', '/condominio/cobranza/abonos/estado-de-deudas'],
+        'access' => ['/condominio/porteria/bitacora'],
+        'community' => ['/condominio/comunicados', '/condominio/documentos'],
+        'administration' => ['/condominio/auditoria'],
+    ]],
+    'contador' => [CondominiumRole::Accountant, [
+        'general' => ['/dashboard', '/condominio/exportaciones'],
+        'condominium' => ['/condominio/viviendas', '/condominio/residentes'],
+        'billing' => ['/condominio/cobranza/cuentas', '/condominio/cobranza/tarifas', '/condominio/cobranza/cargos/resumen', '/condominio/cobranza/abonos/estado-de-deudas'],
+        'community' => ['/condominio/comunicados', '/condominio/documentos'],
+    ]],
+    'guardia' => [CondominiumRole::Guard, ['general' => ['/dashboard'], 'access' => ['/condominio/porteria'], 'community' => ['/condominio/comunicados', '/condominio/documentos']]],
+    'propietario' => [CondominiumRole::Owner, ['general' => ['/dashboard'], 'community' => ['/condominio/comunicados', '/condominio/documentos']]],
+]);
+
+it('muestra el menú según el rol, y cada ítem se puede abrir', function (CondominiumRole $role, array $expected) {
+    $user = User::factory()->create();
+    app(AddMember::class)->handle($this->condominium, $user, $role);
+
+    $menu = menuOf($user);
+
+    expect($menu)->toBe($expected);
+
+    foreach (array_merge(...array_values($menu)) as $href) {
+        $this->actingAs($user)->get($href)->assertOk();
+    }
+})->with('roles');
+
+it('un residente con vivienda ve "Mis pagos" en cobranza, y se abre', function () {
+    $user = User::factory()->create(['email' => 'rosa@demo.test']);
+    app(TenantContext::class)->run($this->condominium->id, function () {
+        $unit = Unit::factory()->create(['code' => 'A-101']);
+        app(AddResident::class)->handle($unit, ['name' => 'Rosa', 'email' => 'rosa@demo.test', 'relation' => 'owner']);
+    });
+
+    $menu = menuOf($user);
+
+    expect($menu)->toBe([
+        'general' => ['/dashboard'],
+        'billing' => ['/condominio/cobranza/mis-pagos'],
+        'community' => ['/condominio/comunicados', '/condominio/documentos'],
+    ]);
+    $this->actingAs($user)->get('/condominio/cobranza/mis-pagos')->assertOk();
+});
+
+it('nombra la sección con el condominio y la unidad con su etiqueta', function () {
+    $admin = User::factory()->create();
+    app(AddMember::class)->handle($this->condominium, $admin, CondominiumRole::Admin);
+
+    $this->actingAs($admin)->get('/dashboard')->assertInertia(fn (Assert $page) => $page
+        ->where('navigation.1.label', 'Torres del Sur')
+        ->where('navigation.1.items.0.title', 'Departamentos')
+        ->where('navigation.1.items.0.icon', 'door-open')
+        ->where('navigation.0.label', 'General'));
+});
+
+it('el superadmin sin condominio ve la plataforma; con uno, también el condominio', function () {
+    $superadmin = User::factory()->superadmin()->create();
+
+    expect(menuOf($superadmin))->toBe([
+        'general' => ['/dashboard'],
+        'platform' => ['/plataforma/organizaciones', '/plataforma/planes', '/plataforma/facturacion'],
+    ]);
+
+    app(AddMember::class)->handle($this->condominium, $superadmin, CondominiumRole::Admin);
+
+    expect(array_keys(menuOf($superadmin)))->toBe(['general', 'condominium', 'billing', 'access', 'community', 'administration', 'platform']);
+});
+
+it('el menú del condominio sigue en los ajustes de la cuenta', function () {
+    $admin = User::factory()->create();
+    app(AddMember::class)->handle($this->condominium, $admin, CondominiumRole::Admin);
+
+    expect(menuOf($admin, '/settings/profile'))->toHaveKey('condominium')
+        ->and(menuOf($admin, '/settings/appearance'))->toHaveKey('administration');
+});
+
+it('sin condominio solo queda el inicio', function () {
+    expect(menuOf(User::factory()->create()))->toBe(['general' => ['/dashboard']]);
+});

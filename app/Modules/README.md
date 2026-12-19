@@ -1,0 +1,219 @@
+# Módulos
+
+Monolito modular (ver `02-arquitectura.md` de la documentación). Cada carpeta es un módulo con
+límites claros: `Tenancy`, `Billing` (cobranza, desde la fase 1A), `Community` (comunicados y
+documentos), `Exports` (exportaciones a Excel y PDF), `Access` (portería, desde la fase 2A-1) y
+más adelante `Payments`, `Facilities` y `Tasks`. Lo común a todos va en `app/Shared/`.
+
+## Estructura de un módulo
+
+```
+app/Modules/<Modulo>/
+  <Modulo>ServiceProvider.php   migraciones, policies y rutas del módulo
+  Actions/        un caso de uso por clase: final, con handle(); sin HTTP
+  Models/         modelos Eloquent (los de negocio usan BelongsToCondominium)
+  Enums/          estados y tipos
+  Policies/       una por modelo, terminan en Policy
+  Http/           controllers delgados, Form Requests, Resources
+  Database/
+    Migrations/   las carga el provider del módulo
+    Factories/    el modelo las declara en newFactory()
+  Events/ Listeners/ Jobs/   cuando hagan falta
+```
+
+Modelo de referencia: `Tenancy` (administradoras).
+
+## Reglas
+
+- **Actions:** las comparten la web (Inertia) y la API móvil. Reciben datos ya validados y no
+  dependen de `Illuminate\Http`. La autorización la hace quien llama, con la Policy.
+- **Controllers:** validan con un Form Request, autorizan con la Policy y llaman a la Action. Sin
+  lógica de negocio.
+- **Rutas:** en `Http/routes.php` del módulo (las carga su provider con el grupo `web`). Toda ruta
+  lleva `->can(...)`: lo exige `tests/Feature/Architecture/RoutesAuthorizationTest.php`. Las de un
+  condominio van con el middleware `condominium`, que se resuelve antes que los modelos de la ruta.
+- **Roles y permisos:** catálogo en `Tenancy/Authorization` (`Permission` y `CondominiumRole`, según
+  la matriz de `01-producto-y-alcance.md`). Un permiso nuevo se suma al enum y a los roles, y una
+  migración llama a `SyncRolesAndPermissions`. Los roles se asignan por condominio con `AddMember`;
+  el "team" de spatie es siempre el condominio activo de `TenantContext`.
+- **Policies de recursos de un condominio:** extienden `TenantPolicy` y resuelven cada habilidad con
+  `$this->allows($user, Permission::X, $model)`: niega sin condominio activo y si el modelo es de
+  otro condominio.
+- **Entre módulos:** un módulo no consulta las tablas de otro; usa sus Actions o escucha sus
+  eventos. Eventos de Tenancy: `CondominiumCreated` (dentro de la transacción del alta; Billing
+  crea ahí las cuentas de sistema) y `UnitDeleting` (antes de borrar una vivienda; un listener lo
+  impide con una `ValidationException`, como hace Billing si hay movimientos en el libro). Los
+  listeners se registran con `Event::listen` en el provider.
+- **Libro:** `ledger_entries` es de solo inserción (un trigger rechaza `UPDATE`, `DELETE` y
+  `TRUNCATE`). Los asientos se crean con `Billing\Actions\PostLedgerEntry` y se anulan con
+  `ReverseLedgerEntry` (contra-asiento); nunca se tocan a mano.
+- **Abonos y saldo a favor:** lo cobrado de un cargo (`charges.paid_amount`) solo lo mueve
+  `Billing\Actions\ApplyUnitCredit`, que asigna los abonos a los cargos abiertos más antiguos. Se
+  llama al registrar un abono y al crear cargos (generación, individual, consumos), así un saldo a
+  favor cubre los cargos que llegan después. Un código nuevo que cree cargos tiene que llamarlo.
+- **Comprobantes:** se guardan con `Billing\Support\ReceiptFiles` en el disco `local` (privado) y
+  se bajan por una ruta con permiso, nunca por URL pública. Al aprobar una solicitud de pago (G3)
+  el abono recibe su propia copia.
+- **Residentes:** para saber qué unidades tiene hoy un usuario en el condominio activo, otros
+  módulos usan `Tenancy\Actions\ListResidentUnits` (residencia vigente y unidad que recibe cargos).
+  Para escribirle a quien paga una unidad, `Tenancy\Actions\ListBillingContacts` (unidad → usuario).
+- **Mora (H2):** las multas son cargos aparte en otra cuenta de ingreso, creados por
+  `Billing\Actions\ApplyLateFees` (comando `cobranza:aplicar-mora`, cada día a las 06:00 de La Paz).
+  `late_fees` guarda una fila por cargo multado (único): correrlo de nuevo no duplica nada.
+- **Audiencias (I2):** para saber a quién le llega algo, `Tenancy\Actions\ListAudience` (todos los
+  roles menos mantenimiento, un rol, o los residentes vigentes de un bloque), `DescribeAudienceMember`
+  (roles y bloques de un usuario) y `ListBlocks`. Siempre con membresía activa en el condominio.
+- **Comunicados (I2):** `Community\Actions\PublishAnnouncement` fija `published_at` y manda el
+  correo a la audiencia (en cola); un publicado solo cambia título y texto. Lo ve quien está hoy en
+  la audiencia (`Community\Support\Audience`); `community.manage` (administración) ve todos y
+  quién los leyó. Abrirlo lo marca leído (`announcement_reads`, una fila por persona).
+- **Documentos (I3):** cada uno lo ven los roles elegidos (`documents.roles`, nunca administración,
+  que ve todos, ni mantenimiento). El archivo va al disco privado con `Community\Support\DocumentFiles`
+  y se baja solo por la ruta con permiso; reemplazarlo o borrar el documento borra el archivo.
+- **Exportaciones (J1):** un listado exportable implementa `App\Shared\Export\Exportable` (título,
+  filtros aplicados, columnas y filas) en la misma clase que arma la consulta de la pantalla (p. ej.
+  `Billing\Listings\PaymentList`), así salen los mismos filtros, búsqueda y orden. El provider del
+  módulo lo registra en `ExportRegistry` con un tipo y la habilidad de su listado, y la tabla pasa
+  `exportType` a `DataTable`. Hasta 1000 filas se baja en el momento; más, lo arma la cola
+  (`exports`) y avisa por correo; se borran a los 7 días (`exportaciones:limpiar`). PDF hasta 5000.
+- **Avisos (J2):** una notificación a personas extiende `App\Notifications\UserNotification` y
+  dice su `type()` (`App\Enums\NotificationType`): `via()` respeta lo que cada uno eligió por tipo
+  y canal (`Notifications\Preferences`; sin fila, todo prendido). Con `HasPush` también va por
+  push: `PushChannel` encola `SendPush`, que manda por FCM (`FCM_CREDENTIALS`, archivo de la cuenta
+  de servicio fuera del repo), borra los tokens inválidos y reintenta los 429/5xx. Sin
+  credenciales, `NullPushSender`: solo correo. Los avisos se mandan después de la transacción; un
+  tipo nuevo se suma al enum y aparece solo en Ajustes → Notificaciones y en la API.
+- **App instalable (J3):** manifest en `/manifest.webmanifest` (`PwaController`, nombre de
+  `APP_NAME`, abre en `/dashboard`), service worker en `public/sw.js` y `public/offline.html`. Las
+  páginas siempre van a la red (sin conexión, `offline.html`); solo los `/build/assets/` con hash
+  salen de la caché. Al cambiar `sw.js`, subir su `VERSION`. Se registra solo en el build de
+  producción. El service worker y la instalación en Android piden HTTPS (o `localhost`): en
+  staging por IP y HTTP no se ofrecen; en iPhone se agrega desde Compartir igual.
+- **Facturación de la plataforma (J4):** en Tenancy (lee administradoras y planes). Un cobro por
+  administradora y mes (`subscription_charges`, con el plan y las viviendas facturables de ese
+  momento; uno vigente por mes, índice parcial) y los pagos (`subscription_payments`). Nada se
+  borra: se anula con motivo. `SubscriptionAccount` reparte lo pagado del cobro más viejo al más
+  nuevo; lo impago con vencimiento pasado es la deuda vencida. En bolivianos y con días de La Paz.
+- **Cierre de la fase 1A (J5):** cada módulo tiene su seeder de demo (`TenancyDemoSeeder`,
+  `BillingDemoSeeder`, `CommunityDemoSeeder`), idempotente: lo que ya existe no se repite. Los
+  datos pasan por las acciones del módulo (salvo planes y usuarios), así la demo prueba lo mismo que
+  usa la app. `MonthCloseTest` cierra un mes de
+  punta a punta. La guía para mostrarlo está en `docs/demo-cierre-de-mes.md`.
+- **Portería (K1):** módulo Access, backlog en `12-fase-2a1-backlog.md`. Permisos `access.register`
+  (guardia), `access.view` (directorio) y `access.manage` (administración). Cada condominio nace
+  con el punto de acceso "General" (`CondominiumCreated`). Los puntos no se borran, se desactivan;
+  el último activo no se desactiva. El nombre es único sin distinguir mayúsculas (índice sobre
+  `lower(name)`).
+- **Ingresos (K2):** `visits` es la bitácora; no se borra. Cada formulario trae un `client_uuid`
+  nuevo y `RegisterVisit` es idempotente por él (doble toque o reintento devuelven la misma
+  visita). Alcanza con el CI o el nombre (en el piloto anotan el CI); la hora la pone el servidor.
+  "Hoy" es la medianoche del condominio pasada a UTC antes de comparar. La pantalla
+  (`/condominio/porteria`) está pensada para el Android del guardia: foco en el CI, teclado
+  numérico y lo poco usado plegado en "Más datos".
+- **Salidas y "Adentro ahora" (K3):** `RegisterExits` marca la salida de una o varias visitas con
+  la hora del servidor (nunca antes del ingreso); una salida repetida se ignora y cada una queda en
+  la auditoría. "Adentro ahora" son todas las visitas sin salida, de cualquier día (las de otro día
+  se resaltan); "Salieron hoy" se filtra por la hora de salida en la zona del condominio.
+- **Personas restringidas (L1):** la administración restringe un CI para todo el condominio o para
+  una sola vivienda (una activa por CI y alcance; se levanta, no se borra). Portería recibe la lista
+  activa y avisa mientras se escribe, sin ir al servidor (sirve también sin conexión en la 2B). El
+  ingreso no se bloquea: decide el guardia y la visita queda marcada con `restricted_person_id`.
+- **Sugerencias por CI (L2):** desde 3 caracteres, `SuggestVisitors` devuelve la última visita de
+  cada CI que empieza con lo escrito (exacta primero; `%` y `_` no son comodines), solo del
+  condominio activo. Tocar una completa nombre, placa, tipo y vivienda (si sigue activa).
+- **Bitácora (M1):** `Listings/VisitLog` arma la consulta de la pantalla y de la exportación
+  (`access.visits`, habilidad `viewAny` de Visit = access.view). El rango es de días del
+  condominio sobre la hora de entrada; sin fechas, los últimos 3 días. El archivo lleva las fechas
+  explícitas, así una exportación en cola sale igual aunque cambie el día.
+- **Observaciones (M2):** se editan desde portería y desde la bitácora por la misma ruta
+  (`VisitPolicy::updateNotes`): la administración en cualquier visita; el guardia solo en las que
+  siguen adentro o salieron hoy. El antes y el después quedan en la auditoría.
+- **API del guardia (M3):** `Http/api.php` (`/api/v1/guard/...`, access.register) usa las Actions y
+  los FormRequest de la web. Un `client_uuid` repetido devuelve la visita existente con 200 (la
+  nueva, 201); `exit-batch` es todo o nada en la validación y no pisa salidas anteriores;
+  `guard/restricted` y `guard/setup` (puntos, viviendas y tipos) van completas, sin paginar, para
+  que la app funcione sin conexión.
+- **Cierre de la 2A-1 (M4):** `GateWeekTest` recorre la fase de punta a punta. Guía para los
+  guardias en `docs/guia-porteria.md` y para mostrarla en `docs/demo-porteria.md`.
+- **Fechas:** `timestampsTz()` y `timestampTz()` (timestamptz). La app corre en UTC y se muestra
+  en la zona del condominio.
+- **Dinero:** enteros en unidad menor (centavos) con su moneda.
+- **Textos:** siempre con `__()`. El idioma es `es` (`lang/es` y `lang/es.json`, de laravel-lang);
+  los textos propios son la clave. En el frente, fechas, números y dinero con
+  `resources/js/lib/format.ts` (es-BO; `formatMoney(836000)` → `Bs. 8.360,00`); un test impide
+  `toLocale…` o `Intl` sueltos.
+- **Código:** `declare(strict_types=1);` en todos los archivos.
+- **Jobs:** los que tocan datos de un condominio extienden `App\Shared\Jobs\TenantAwareJob` y se
+  despachan con `->forTenant($id)`; sin condominio fallan cerrado. Pasar ids o modelos sin
+  relaciones cargadas.
+- **Comandos y tareas por condominio:** recorrer con `RunForEachCondominium` (solo administradoras
+  activas, cada uno con su contexto). Ejemplo: `php artisan condominios:resumen`.
+- **Correlativos** (tareas, recibos): `App\Shared\Tenancy\Sequences::next('clave')`, nunca el `id`.
+  Su prueba de concurrencia está en `tests/Concurrency/`.
+- **Menú** (D1): cada módulo registra sus ítems en su provider con
+  `Navigation::add(new NavigationItem(sección, título, ruta, ícono))` (secciones: `general`,
+  `condominium`, `administration`, `platform`). Un ítem aparece solo si su ruta deja entrar al
+  usuario (mismo `can:` y condominio activo). El ícono se mapea en `resources/js/lib/nav-icons.ts`.
+- **Listados** (C8): en el controlador `App\Shared\Http\Listing::fromRequest($request, [clave => columna])`
+  lee `q`, `sort`, `direction` y `per_page` (10/25/50/100); `search()`, `sort()` y `paginate()`
+  sobre la query y `filters()` para la página. Solo se ordena por las claves declaradas. En el
+  frente, `components/data-table.tsx` (`DataTable` y `useListing` para filtros extra).
+- **Importación de viviendas** (C5/C6): columnas en `Tenancy/Support/UnitImportColumns` (de ahí
+  salen la plantilla, el lector y el reporte de errores). Cada fila se importa en su propia
+  transacción; la clave es el código de vivienda y, dentro de ella, el correo del residente.
+  Excel con `maatwebsite/excel` (exportaciones en `Tenancy/Exports`).
+- **Otras importaciones** (E2 cuentas; F4 consumos): lo común está en `App\Shared\Import`
+  (`SpreadsheetReader` lee la planilla, `Cells` interpreta las celdas, `DataSheet` arma la plantilla
+  y el reporte, `ImportErrorReport` guarda las filas con error una hora para quien importó) y
+  `App\Shared\Http\ImportFileRequest` valida el archivo. Cada módulo define sus columnas en un
+  `…ImportColumns` y su Action de importación. En el frente, `components/import/`.
+- **Auditoría** (C9): los modelos de negocio usan el trait `App\Shared\Audit\Audited` y definen
+  `auditType()` y `auditLabel()`; se registran alta, cambio y baja de los campos asignables, con
+  autor y condominio. Campos sensibles: `protected array $auditExcept = [...]`. Lo que no dispara
+  eventos de Eloquent (roles, por ejemplo) se registra con `activity('audit')` (ver
+  `Tenancy/Support/RoleAudit`). Se lee con `Activity::query()->inActiveCondominium()`; la página
+  es `/condominio/auditoria` (permiso `audit.view`).
+
+Las reglas de capas las verifica `tests/Feature/Architecture/ModulesArchTest.php` y las de
+tenancy `TenancyArchTest.php`.
+
+## API móvil (`/api/v1`)
+
+- Rutas en `routes/api.php`; controladores en `app/Http/Controllers/Api/V1` y respuestas con
+  API Resources (`app/Http/Resources/Api/V1`), nunca modelos.
+- Sesión con Sanctum: `POST auth/login` (email, contraseña, `device_name`) da un token por
+  dispositivo que vence a los `API_DEVICE_TOKEN_DAYS` días (90); `auth/logout` y `auth/logout-all`.
+  Cuentas sin verificar o con verificación en dos pasos no entran por la API (todavía).
+- `GET me`: el usuario y sus condominios con roles y viviendas (`DescribeMemberships`).
+- Errores con un solo formato (`App\Http\Api\ApiErrorRenderer`):
+  `{"error": {"code", "message", "fields"?, "request_id"}}`. Para un código propio,
+  `throw new ApiException(403, 'codigo', __('…'))`. Cada respuesta lleva `X-Request-Id`.
+- Límites: login 10/min por IP y 5/min por cuenta; el resto 120/min por usuario.
+- **Condominio en la API** (D4): las rutas de un módulo van en su `Http/api.php` (el provider les
+  pone `api/v1`, `auth:sanctum`, `throttle:api` y `condominium.api`). La app manda
+  `X-Condominium-Id`; sin membresía utilizable ahí, 403. Como en la web, toda ruta lleva `can:` y
+  los modelos de la ruta se resuelven dentro de ese condominio. Listados por cursor
+  (`?cursor=&limit=`, `meta.next_cursor`). Ejemplo: `GET /api/v1/units`. Plantilla de pruebas:
+  `tests/Feature/Api/CondominiumContextTest.php`.
+- **Cobranza del residente (I1):** `units/{id}/statement` (y `/pdf`), `charges`, `payments`,
+  `payments/{id}/receipt`, `payment-requests` (GET y POST multipart) y `bank-account`. Solo las
+  unidades donde el usuario es residente vigente (`Billing\Policies\ResidentAccessPolicy`). Los
+  PDF salen por URL firmada que vence a los 10 minutos (`SignedDocumentController`): la API la da
+  después de verificar el permiso y la descarga no pide token. Montos como `{amount, currency}`.
+- **Comunicados (I2):** `announcements` (los publicados que le llegan, con `read`) y
+  `announcements/{id}` (con el texto; lo marca leído).
+- **Documentos (I3):** `documents` (`?category=`) y `documents/{id}/download` (URL firmada que vence
+  a los 10 minutos, como los PDF de cobranza).
+- **Preferencias de aviso (J2):** `GET/PUT notification-preferences` (sin `X-Condominium-Id`: son
+  de la cuenta). El PUT lleva solo los tipos que cambian; `push_enabled` y `has_devices` dicen si el
+  push puede llegar.
+
+## Agregar un módulo
+
+1. Crear la carpeta con su `<Modulo>ServiceProvider` y registrarlo en `bootstrap/providers.php`.
+2. Cada modelo de negocio: columna `condominium_id`, trait `BelongsToCondominium` y un test de
+   aislamiento entre condominios por HTTP (B8): con los ids del otro condominio, listar no los
+   muestra y abrir, editar o borrar da 404. Plantilla: `tests/Feature/Modules/Tenancy/UnitsIsolationTest.php`.
+3. Rutas anidadas (`{unit}/residentes/{resident}`) con `scopeBindings()`.
+4. Listados con `Listing` + `DataTable`, los modelos con `Audited` y sus pantallas en el menú.
+5. Tests en `tests/Feature/Modules/<Modulo>/`.

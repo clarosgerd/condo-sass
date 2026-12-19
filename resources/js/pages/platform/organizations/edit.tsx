@@ -1,0 +1,184 @@
+import { Form, Head, Link, router } from '@inertiajs/react';
+import OrganizationController from '@/actions/App/Modules/Tenancy/Http/Controllers/Platform/OrganizationController';
+import Heading from '@/components/heading';
+import { OrganizationFields } from '@/components/tenancy/organization-fields';
+import { OrganizationStatusBadge } from '@/components/tenancy/organization-status-badge';
+import { Button } from '@/components/ui/button';
+import {
+    create as createCondominium,
+    edit as editCondominium,
+} from '@/routes/platform/condominiums';
+import {
+    activate,
+    edit,
+    index,
+    suspend,
+} from '@/routes/platform/organizations';
+import { formatNumber } from '@/lib/format';
+import type { Organization, PlanOption, PlanUsage } from '@/types';
+
+type CondominiumRow = {
+    id: number;
+    name: string;
+    currency: string;
+    timezone: string;
+};
+
+export default function OrganizationsEdit({
+    organization,
+    condominiums,
+    plans,
+    usage,
+}: {
+    organization: Organization;
+    condominiums: CondominiumRow[];
+    plans: PlanOption[];
+    usage: PlanUsage;
+}) {
+    const suspended = organization.status === 'suspended';
+
+    const toggleStatus = () => {
+        if (
+            !suspended &&
+            !confirm(
+                'Sus usuarios dejan de entrar a todos sus condominios. ¿Suspender?',
+            )
+        ) {
+            return;
+        }
+
+        router.post(
+            suspended
+                ? activate(organization.id).url
+                : suspend(organization.id).url,
+            {},
+            { preserveScroll: true },
+        );
+    };
+
+    return (
+        <>
+            <Head title={organization.name} />
+
+            <div className="max-w-3xl space-y-10 p-4">
+                <section className="space-y-6">
+                    <div className="flex items-start justify-between gap-4">
+                        <Heading
+                            title={organization.name}
+                            description="Datos de la administradora."
+                        />
+                        <OrganizationStatusBadge status={organization.status} />
+                    </div>
+
+                    <Form
+                        {...OrganizationController.update.form(organization.id)}
+                        options={{ preserveScroll: true }}
+                        className="space-y-6"
+                    >
+                        {({ processing, errors }) => (
+                            <>
+                                <OrganizationFields
+                                    organization={organization}
+                                    plans={plans}
+                                    errors={errors}
+                                />
+                                <Button disabled={processing}>Guardar</Button>
+                            </>
+                        )}
+                    </Form>
+                </section>
+
+                <section className="space-y-2">
+                    <Heading
+                        variant="small"
+                        title="Uso del plan"
+                        description="Viviendas activas de tipo vivienda o comercial, en todos sus condominios."
+                    />
+                    <p
+                        className={
+                            usage.exceeds_plan
+                                ? 'text-sm font-medium text-red-600 dark:text-red-400'
+                                : 'text-sm'
+                        }
+                    >
+                        {formatNumber(usage.units_count)}
+                        {usage.max_units === null
+                            ? organization.plan === null
+                                ? ' viviendas · sin plan'
+                                : ' viviendas · el plan no tiene tope'
+                            : ` de ${formatNumber(usage.max_units)} viviendas`}
+                        {usage.exceeds_plan && ' · excede el plan'}
+                    </p>
+                </section>
+
+                <section className="space-y-4">
+                    <div className="flex items-start justify-between gap-4">
+                        <Heading
+                            variant="small"
+                            title="Condominios"
+                            description="Los que administra esta empresa."
+                        />
+                        <Button variant="outline" asChild>
+                            <Link href={createCondominium(organization.id)}>
+                                Nuevo condominio
+                            </Link>
+                        </Button>
+                    </div>
+
+                    {condominiums.length === 0 ? (
+                        <p className="text-sm text-muted-foreground">
+                            Todavía no tiene condominios.
+                        </p>
+                    ) : (
+                        <ul className="divide-y rounded-lg border">
+                            {condominiums.map((condominium) => (
+                                <li
+                                    key={condominium.id}
+                                    className="flex items-center justify-between px-4 py-2 text-sm"
+                                >
+                                    <Link
+                                        href={editCondominium(condominium.id)}
+                                        className="font-medium hover:underline"
+                                    >
+                                        {condominium.name}
+                                    </Link>
+                                    <span className="text-muted-foreground">
+                                        {condominium.currency} ·{' '}
+                                        {condominium.timezone}
+                                    </span>
+                                </li>
+                            ))}
+                        </ul>
+                    )}
+                </section>
+
+                <section className="space-y-4 rounded-lg border p-4">
+                    <Heading
+                        variant="small"
+                        title={suspended ? 'Reactivar' : 'Suspender'}
+                        description={
+                            suspended
+                                ? 'Sus usuarios vuelven a entrar a sus condominios.'
+                                : 'Sus usuarios dejan de entrar a sus condominios. Los datos se conservan.'
+                        }
+                    />
+                    <Button
+                        variant={suspended ? 'default' : 'destructive'}
+                        onClick={toggleStatus}
+                    >
+                        {suspended
+                            ? 'Reactivar administradora'
+                            : 'Suspender administradora'}
+                    </Button>
+                </section>
+            </div>
+        </>
+    );
+}
+
+OrganizationsEdit.layout = (props: { organization: Organization }) => ({
+    breadcrumbs: [
+        { title: 'Administradoras', href: index() },
+        { title: props.organization.name, href: edit(props.organization.id) },
+    ],
+});

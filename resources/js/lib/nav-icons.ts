@@ -1,0 +1,55 @@
+import type { LucideIcon } from 'lucide-react';
+import {
+    BookOpen,
+    Building2,
+    Calculator,
+    Circle,
+    DoorOpen,
+    Download,
+    FileText,
+    HandCoins,
+    History,
+    Layers,
+    LayoutGrid,
+    LogIn,
+    MailPlus,
+    MapPin,
+    NotebookPen,
+    Megaphone,
+    ReceiptText,
+    Settings2,
+    ShieldAlert,
+    Users,
+    Wallet,
+} from 'lucide-react';
+
+/**
+ * D1: íconos del menú por nombre. El servidor manda el nombre (App\Shared\Navigation); un módulo
+ * nuevo suma acá el suyo.
+ */
+const icons: Record<string, LucideIcon> = {
+    'book-open': BookOpen,
+    building: Building2,
+    calculator: Calculator,
+    'door-open': DoorOpen,
+    download: Download,
+    'file-text': FileText,
+    'hand-coins': HandCoins,
+    history: History,
+    layers: Layers,
+    'layout-grid': LayoutGrid,
+    'log-in': LogIn,
+    'mail-plus': MailPlus,
+    'map-pin': MapPin,
+    'notebook-pen': NotebookPen,
+    megaphone: Megaphone,
+    receipt: ReceiptText,
+    settings: Settings2,
+    'shield-alert': ShieldAlert,
+    users: Users,
+    wallet: Wallet,
+};
+
+export function navIcon(name: string): LucideIcon {
+    return icons[name] ?? Circle;
+}

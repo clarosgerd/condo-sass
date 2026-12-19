@@ -1,12 +1,14 @@
-import { createInertiaApp } from '@inertiajs/react';
+import { createInertiaApp, router } from '@inertiajs/react';
+import { toast } from 'sonner';
 import { Toaster } from '@/components/ui/sonner';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { initializeTheme } from '@/hooks/use-appearance';
 import AppLayout from '@/layouts/app-layout';
 import AuthLayout from '@/layouts/auth-layout';
 import SettingsLayout from '@/layouts/settings/layout';
+import { setupPwa } from '@/lib/pwa';
 
-const appName = import.meta.env.VITE_APP_NAME || 'Laravel';
+const appName = import.meta.env.VITE_APP_NAME || 'Condominios';
 
 void createInertiaApp({
     title: (title) => (title ? `${title} - ${appName}` : appName),
@@ -38,3 +40,15 @@ void createInertiaApp({
 
 // This will set light / dark mode on load...
 initializeTheme();
+
+// J3: app instalable (service worker y pedido de instalación).
+setupPwa();
+
+// Sin red, una visita no llega al servidor: avisarlo en vez de quedarse sin respuesta.
+router.on('networkError', () => {
+    toast.error(
+        navigator.onLine
+            ? 'No pudimos conectar con el servidor. Probá de nuevo en un momento.'
+            : 'Sin conexión. Revisá el internet del teléfono y probá de nuevo.',
+    );
+});

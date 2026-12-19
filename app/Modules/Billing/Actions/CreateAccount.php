@@ -1,0 +1,21 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Billing\Actions;
+
+use App\Modules\Billing\Models\Account;
+
+/**
+ * E1 (BIL-01): alta de una cuenta en el condominio activo. Nunca es de sistema.
+ */
+final class CreateAccount
+{
+    /**
+     * @param  array{code: string, name: string, type: string, is_active?: bool, due_day?: int}  $data
+     */
+    public function handle(array $data): Account
+    {
+        return Account::query()->create($data);
+    }
+}

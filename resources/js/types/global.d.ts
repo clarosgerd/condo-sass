@@ -1,4 +1,11 @@
-import type { Auth } from '@/types/auth';
+import type { Auth, CondominiumChoice, Tenant } from '@/types/auth';
+import type {
+    AccountImportResult,
+    ConsumptionImportResult,
+} from '@/types/billing';
+import type { NavSection } from '@/types/navigation';
+import type { ImportResult } from '@/types/tenancy';
+import type { FlashToast } from '@/types/ui';
 
 declare module 'react' {
     interface InputHTMLAttributes<T> {
@@ -8,9 +15,23 @@ declare module 'react' {
 
 declare module '@inertiajs/core' {
     export interface InertiaConfig {
+        flashDataType: {
+            toast?: FlashToast;
+            /** C7: enlace de una invitación recién creada o reenviada; se muestra una sola vez. */
+            invitationLink?: string;
+            /** C5: resultado de la importación de viviendas. */
+            importResult?: ImportResult;
+            /** E2: resultado de la carga de cuentas. */
+            accountImportResult?: AccountImportResult;
+            /** F4: resultado de la carga de consumos. */
+            consumptionImportResult?: ConsumptionImportResult;
+        };
         sharedPageProps: {
             name: string;
             auth: Auth;
+            tenant: Tenant;
+            condominiums: CondominiumChoice[];
+            navigation: NavSection[];
             sidebarOpen: boolean;
             [key: string]: unknown;
         };

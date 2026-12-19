@@ -1,0 +1,251 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Billing\Database\Seeders;
+
+use App\Models\User;
+use App\Modules\Billing\Actions\ApplyLateFees;
+use App\Modules\Billing\Actions\GenerateCharges;
+use App\Modules\Billing\Actions\ImportConsumption;
+use App\Modules\Billing\Actions\RegisterPayment;
+use App\Modules\Billing\Actions\RegisterRefund;
+use App\Modules\Billing\Actions\RejectPaymentRequest;
+use App\Modules\Billing\Actions\SaveAccountRate;
+use App\Modules\Billing\Actions\SaveLateFeeRule;
+use App\Modules\Billing\Actions\SubmitPaymentRequest;
+use App\Modules\Billing\Enums\AccountType;
+use App\Modules\Billing\Enums\LateFeeType;
+use App\Modules\Billing\Enums\PaymentMethod;
+use App\Modules\Billing\Enums\RateMethod;
+use App\Modules\Billing\Models\Account;
+use App\Modules\Billing\Models\BankAccount;
+use App\Modules\Billing\Models\Charge;
+use App\Modules\Billing\Models\ChargeBatch;
+use App\Modules\Billing\Models\LateFeeRule;
+use App\Modules\Billing\Models\Payment;
+use App\Modules\Billing\Models\PaymentRequest;
+use App\Modules\Billing\Models\Refund;
+use App\Modules\Tenancy\Actions\ListBillableUnits;
+use App\Modules\Tenancy\Actions\ListResidentUnits;
+use App\Modules\Tenancy\Actions\RunForEachCondominium;
+use App\Shared\Tenancy\TenantContext;
+use Barryvdh\DomPDF\Facade\Pdf;
+use Carbon\CarbonImmutable;
+use Illuminate\Database\Seeder;
+use Illuminate\Validation\ValidationException;
+use RuntimeException;
+use SplFileInfo;
+
+/**
+ * Datos de ejemplo de cobranza (03-modelo-de-datos.md §10). Corre después de TenancyDemoSeeder.
+ *
+ * - E1: además de EXPEN (de sistema, la crea el alta del condominio), las cuentas EXTRA y AGUA.
+ * - E3: EXPEN reparte Bs. 4.000 por alícuota desde junio de 2026 y Bs. 4.400 desde diciembre;
+ *   EXTRA cobra Bs. 150 fijos desde octubre, con un ajuste a Bs. 75 en la primera vivienda. AGUA
+ *   no tiene tarifa: se carga por consumo (F4).
+ * - F2: cargos de EXPEN y EXTRA de octubre a diciembre de 2026, con su débito en el libro.
+ * - G1: abonos variados, de a cuatro viviendas: una paga todo y le queda Bs. 100 a favor, otra paga
+ *   octubre y noviembre, otra solo octubre y otra no paga nada.
+ * - G4: de la primera vivienda que pagó de más se devuelven Bs. 50 de sus Bs. 100 a favor.
+ * - G3: la cuenta bancaria de cada condominio; propietario@ avisó un pago que espera revisión y, en el
+ *   condominio donde vive, inquilino@ tiene uno rechazado con su motivo.
+ * - F4 (J5): el agua de diciembre por lecturas del medidor, a Bs. 6,50 el m³.
+ * - H2 (J5): regla de mora en EXPEN (Bs. 20 fijos después de 5 días de gracia, a la cuenta MORA) y
+ *   la corrida del 18 de diciembre: multa a cada expensa vencida e impaga, con su recordatorio.
+ *
+ * Idempotente: lo que ya existe no se repite.
+ */
+final class BillingDemoSeeder extends Seeder
+{
+    /** @var array<string, string> */
+    private const array ACCOUNTS = [
+        'EXTRA' => 'Cuotas extraordinarias',
+        'AGUA' => 'Consumo de agua',
+        'MORA' => 'Multas por mora',
+    ];
+
+    /** Precio del m³ de agua de la demo, en centavos. */
+    private const int WATER_PRICE = 650;
+
+    /** Día en que corre el proceso de mora de la demo. */
+    private const string LATE_FEES_ON = '2026-12-18';
+
+    /** @var list<string> */
+    private const array CHARGE_MONTHS = ['2026-10', '2026-11', '2026-12'];
+
+    public function run(
+        RunForEachCondominium $forEach,
+        SaveAccountRate $saveRate,
+        ListBillableUnits $units,
+        GenerateCharges $generate,
+        RegisterPayment $pay,
+        SubmitPaymentRequest $submit,
+        RejectPaymentRequest $reject,
+        ListResidentUnits $residentUnits,
+        RegisterRefund $refund,
+        ImportConsumption $consumption,
+        SaveLateFeeRule $lateFeeRule,
+        ApplyLateFees $lateFees,
+    ): void {
+        if (app()->isProduction()) {
+            throw new RuntimeException('Los datos de ejemplo no se cargan en producción.');
+        }
+
+        $forEach->handle(function () use ($saveRate, $units, $generate, $pay, $submit, $reject, $residentUnits, $refund, $consumption, $lateFeeRule, $lateFees): void {
+            foreach (self::ACCOUNTS as $code => $name) {
+                Account::query()->firstOrCreate(['code' => $code], ['name' => $name, 'type' => AccountType::Income]);
+            }
+
+            $expen = Account::query()->where('code', 'EXPEN')->sole();
+            $extra = Account::query()->where('code', 'EXTRA')->sole();
+
+            if (! $expen->rates()->exists() && ! $extra->rates()->exists()) {
+                $this->seedRates($saveRate, $units, $expen, $extra);
+            }
+
+            if (! ChargeBatch::query()->exists()) {
+                foreach (self::CHARGE_MONTHS as $month) {
+                    foreach ([$expen, $extra] as $account) {
+                        try {
+                            $generate->handle($account, CarbonImmutable::parse($month.'-01'));
+                        } catch (ValidationException) {
+                            // Sin tarifa en ese mes, o sin unidades que cobren: no hay cargos de ejemplo.
+                        }
+                    }
+                }
+            }
+
+            if (! Payment::query()->exists()) {
+                $this->seedPayments($pay, $units);
+            }
+
+            if (! Refund::query()->exists()) {
+                $this->seedRefund($refund);
+            }
+
+            BankAccount::query()->firstOrCreate([], [
+                'bank_name' => 'Banco de Ejemplo', 'account_type' => 'Caja de ahorro en bolivianos',
+                'account_number' => '1000-'.str_pad((string) app(TenantContext::class)->idOrFail(), 4, '0', STR_PAD_LEFT).'-01',
+                'holder_name' => 'Condominio de ejemplo', 'instructions' => 'Poné el código de tu unidad en la glosa.',
+            ]);
+
+            if (! PaymentRequest::query()->exists()) {
+                $this->seedRequests($submit, $reject, $residentUnits);
+            }
+
+            $water = Account::query()->where('code', 'AGUA')->sole();
+            if (! ChargeBatch::query()->where('account_id', $water->id)->exists()) {
+                $this->seedWater($consumption, $units, $water);
+            }
+
+            if (! LateFeeRule::query()->exists()) {
+                $lateFeeRule->handle($expen, [
+                    'fee_account_id' => Account::query()->where('code', 'MORA')->sole()->id,
+                    'grace_days' => 5, 'type' => LateFeeType::Fixed, 'value' => 2_000, 'is_active' => true,
+                ]);
+                $lateFees->handle(CarbonImmutable::parse(self::LATE_FEES_ON));
+            }
+        });
+    }
+
+    private function seedPayments(RegisterPayment $pay, ListBillableUnits $units): void
+    {
+        foreach ($units->handle() as $i => $unit) {
+            $owed = fn (array $months): int => (int) Charge::query()
+                ->where('unit_id', $unit['id'])
+                ->whereIn('period', array_map(fn (string $month) => $month.'-01', $months))
+                ->where('status', '!=', 'void')
+                ->sum('amount');
+
+            [$amount, $paidOn, $method] = match ($i % 4) {
+                0 => [$owed(self::CHARGE_MONTHS) + 10_000, '2026-12-05', PaymentMethod::Transfer],
+                1 => [$owed(['2026-10', '2026-11']), '2026-11-28', PaymentMethod::Cash],
+                2 => [$owed(['2026-10']), '2026-10-20', PaymentMethod::Deposit],
+                default => [0, '', PaymentMethod::Cash],
+            };
+
+            if ($amount > 0) {
+                $pay->handle([
+                    'unit_id' => $unit['id'], 'method' => $method, 'amount' => $amount,
+                    'paid_on' => CarbonImmutable::parse($paidOn), 'reference' => $method === PaymentMethod::Cash ? null : 'DEMO-'.($i + 1),
+                ]);
+            }
+        }
+    }
+
+    /** Lecturas del medidor: cada vivienda gasta entre 8 y 22 m³. */
+    private function seedWater(ImportConsumption $consumption, ListBillableUnits $units, Account $water): void
+    {
+        $rows = [];
+        foreach ($units->handle() as $i => $unit) {
+            $previous = 1_200 + $i * 37;
+            $rows[] = ['row' => $i + 2, 'values' => [
+                'unit' => $unit['code'], 'previous' => (string) $previous, 'current' => (string) ($previous + 8 + ($i * 5) % 15),
+            ]];
+        }
+
+        $consumption->handle($water, CarbonImmutable::parse('2026-12-01'), self::WATER_PRICE, $rows);
+    }
+
+    private function seedRefund(RegisterRefund $refund): void
+    {
+        $payment = Payment::query()->where('method', PaymentMethod::Transfer)->orderBy('id')->get()
+            ->first(fn (Payment $payment): bool => $payment->unallocated() >= 5_000);
+
+        if ($payment !== null) {
+            $refund->handle($payment, [
+                'method' => PaymentMethod::Transfer, 'amount' => 5_000, 'refunded_on' => CarbonImmutable::parse('2026-12-12'),
+                'reason' => 'Devolución parcial del saldo a favor', 'reference' => 'DEMO-DEV-1',
+            ]);
+        }
+    }
+
+    private function seedRequests(SubmitPaymentRequest $submit, RejectPaymentRequest $reject, ListResidentUnits $residentUnits): void
+    {
+        $receipt = tempnam(sys_get_temp_dir(), 'demo');
+
+        if ($receipt === false) {
+            return;
+        }
+
+        file_put_contents($receipt, Pdf::loadHTML('<p>Comprobante de transferencia de ejemplo.</p>')->output());
+
+        try {
+            foreach (['propietario@demo.test' => null, 'inquilino@demo.test' => 'El monto no coincide con el comprobante.'] as $email => $rejection) {
+                $user = User::query()->where('email', $email)->first();
+                $unit = $user === null ? null : ($residentUnits->handle($user->id)[0] ?? null);
+
+                if ($user === null || $unit === null) {
+                    continue;
+                }
+
+                $request = $submit->handle($user->id, [
+                    'unit_id' => $unit['id'], 'method' => PaymentMethod::Transfer, 'amount' => 45_000,
+                    'paid_on' => CarbonImmutable::parse('2026-12-14'), 'reference' => 'DEMO-SOL-'.$unit['code'],
+                    'receipt' => new SplFileInfo($receipt), 'receipt_name' => 'comprobante-'.$unit['code'].'.pdf',
+                ]);
+
+                if ($rejection !== null) {
+                    $reject->handle($request, $rejection, null);
+                }
+            }
+        } finally {
+            @unlink($receipt);
+        }
+    }
+
+    private function seedRates(SaveAccountRate $saveRate, ListBillableUnits $units, Account $expen, Account $extra): void
+    {
+        $rate = fn (string $month, RateMethod $method, int $amount, array $overrides = []) => [
+            'effective_from' => CarbonImmutable::parse($month.'-01'),
+            'method' => $method, 'amount' => $amount, 'amounts_by_type' => null, 'overrides' => $overrides,
+        ];
+
+        $saveRate->handle($expen, $rate('2026-06', RateMethod::Aliquot, 400_000));
+        $saveRate->handle($expen, $rate('2026-12', RateMethod::Aliquot, 440_000));
+
+        $first = $units->handle()[0]['id'] ?? null;
+        $saveRate->handle($extra, $rate('2026-10', RateMethod::Fixed, 15_000, $first === null ? [] : [$first => 7_500]));
+    }
+}

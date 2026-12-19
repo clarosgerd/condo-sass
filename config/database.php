@@ -96,6 +96,10 @@ return [
             'prefix' => '',
             'prefix_indexes' => true,
             'search_path' => 'public',
+            // La app corre en UTC y Laravel escribe las fechas sin zona: la sesión de PostgreSQL
+            // tiene que estar en UTC o cada timestamptz se guarda corrido (el servidor puede tener
+            // otra zona, como America/La_Paz). Lo vigila DatabaseTimezoneTest.
+            'timezone' => 'UTC',
             'sslmode' => env('DB_SSLMODE', 'prefer'),
         ],
 

@@ -1,0 +1,123 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Billing;
+
+use App\Models\User;
+use App\Modules\Billing\Console\ApplyLateFeesCommand;
+use App\Modules\Billing\Listeners\BlockUnitDeletionWithMovements;
+use App\Modules\Billing\Listeners\CreateSystemAccounts;
+use App\Modules\Billing\Listings\AccountList;
+use App\Modules\Billing\Listings\ChargeBatchList;
+use App\Modules\Billing\Listings\ChargeList;
+use App\Modules\Billing\Listings\ChargeSummaryList;
+use App\Modules\Billing\Listings\DebtList;
+use App\Modules\Billing\Listings\PaymentList;
+use App\Modules\Billing\Listings\PaymentRequestList;
+use App\Modules\Billing\Listings\RefundList;
+use App\Modules\Billing\Models\Account;
+use App\Modules\Billing\Models\BankAccount;
+use App\Modules\Billing\Models\BillingSettings;
+use App\Modules\Billing\Models\Charge;
+use App\Modules\Billing\Models\ChargeBatch;
+use App\Modules\Billing\Models\LateFeeRule;
+use App\Modules\Billing\Models\Payment;
+use App\Modules\Billing\Models\PaymentRequest;
+use App\Modules\Billing\Models\Refund;
+use App\Modules\Billing\Policies\AccountPolicy;
+use App\Modules\Billing\Policies\BankAccountPolicy;
+use App\Modules\Billing\Policies\BillingSettingsPolicy;
+use App\Modules\Billing\Policies\ChargeBatchPolicy;
+use App\Modules\Billing\Policies\ChargePolicy;
+use App\Modules\Billing\Policies\LateFeeRulePolicy;
+use App\Modules\Billing\Policies\PaymentPolicy;
+use App\Modules\Billing\Policies\PaymentRequestPolicy;
+use App\Modules\Billing\Policies\RefundPolicy;
+use App\Modules\Billing\Policies\ResidentAccessPolicy;
+use App\Modules\Tenancy\Events\CondominiumCreated;
+use App\Modules\Tenancy\Events\UnitDeleting;
+use App\Shared\Export\ExportRegistry;
+use App\Shared\Navigation\Navigation;
+use App\Shared\Navigation\NavigationItem;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Route;
+use Illuminate\Support\ServiceProvider;
+
+/**
+ * Módulo Billing: cobranza manual de la fase 1A (cuentas, tarifas, cargos, abonos, mora y libro).
+ */
+final class BillingServiceProvider extends ServiceProvider
+{
+    public function boot(): void
+    {
+        $this->loadMigrationsFrom(__DIR__.'/Database/Migrations');
+        $this->loadViewsFrom(__DIR__.'/Resources/views', 'billing');
+
+        Gate::policy(Account::class, AccountPolicy::class);
+        Gate::policy(ChargeBatch::class, ChargeBatchPolicy::class);
+        Gate::policy(Charge::class, ChargePolicy::class);
+        Gate::policy(Payment::class, PaymentPolicy::class);
+        Gate::policy(PaymentRequest::class, PaymentRequestPolicy::class);
+        Gate::policy(BankAccount::class, BankAccountPolicy::class);
+        Gate::policy(Refund::class, RefundPolicy::class);
+        Gate::policy(BillingSettings::class, BillingSettingsPolicy::class);
+        Gate::policy(LateFeeRule::class, LateFeeRulePolicy::class);
+        Gate::define(ResidentAccessPolicy::RESIDENT, [ResidentAccessPolicy::class, 'resident']);
+        Gate::define(ResidentAccessPolicy::OWN_UNIT, [ResidentAccessPolicy::class, 'ownUnit']);
+
+        if ($this->app->runningInConsole()) {
+            $this->commands([ApplyLateFeesCommand::class]);
+        }
+
+        $this->registerExports();
+
+        Event::listen(CondominiumCreated::class, CreateSystemAccounts::class);
+        Event::listen(UnitDeleting::class, BlockUnitDeletionWithMovements::class);
+
+        if (! $this->app->routesAreCached()) {
+            Route::middleware('web')->group(__DIR__.'/Http/routes.php');
+            // I1: la API del residente, dentro del condominio de X-Condominium-Id (como la de Tenancy).
+            Route::middleware(['api', 'auth:sanctum', 'throttle:api', 'condominium.api'])
+                ->prefix('api/v1')->name('api.v1.')
+                ->group(__DIR__.'/Http/api.php');
+        }
+
+        $navigation = $this->app->make(Navigation::class);
+        $navigation->section('billing', __('Cobranza'), order: 20);
+        $navigation->add(new NavigationItem('billing', __('Cuentas'), 'condominium.billing.accounts.index', 'book-open', order: 10));
+        $navigation->add(new NavigationItem('billing', __('Tarifas'), 'condominium.billing.rates.index', 'calculator', order: 20));
+        $navigation->add(new NavigationItem('billing', __('Cargos'), 'condominium.billing.charges.summary', 'receipt', order: 30));
+        $navigation->add(new NavigationItem('billing', __('Abonos'), 'condominium.billing.debts.index', 'wallet', order: 40));
+        $navigation->add(new NavigationItem('billing', __('Mis pagos'), 'condominium.billing.my-payments.index', 'hand-coins', order: 90));
+    }
+
+    /**
+     * J1: cada tabla de cobranza se exporta con los mismos filtros y la misma habilidad que su
+     * pantalla (tipo → habilidad → listado).
+     */
+    private function registerExports(): void
+    {
+        $registry = $this->app->make(ExportRegistry::class);
+        $lists = [
+            'billing.accounts' => [Account::class, AccountList::class],
+            'billing.charge-batches' => [ChargeBatch::class, ChargeBatchList::class],
+            'billing.charges' => [Charge::class, ChargeList::class],
+            'billing.charge-summary' => [Charge::class, ChargeSummaryList::class],
+            'billing.debts' => [Payment::class, DebtList::class],
+            'billing.payment-requests' => [PaymentRequest::class, PaymentRequestList::class],
+            'billing.refunds' => [Refund::class, RefundList::class],
+            'billing.payments' => [Payment::class, PaymentList::class],
+        ];
+
+        foreach ($lists as $type => [$model, $list]) {
+            $registry->register(
+                $type,
+                fn (User $user): bool => Gate::forUser($user)->allows('viewAny', $model),
+                fn (array $params) => new $list(Request::create('/', 'GET', $params)),
+            );
+        }
+    }
+}

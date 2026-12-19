@@ -2,9 +2,18 @@
 
 namespace App\Providers;
 
+use App\Http\Api\ApiDocumentation;
+use App\Notifications\Push\FcmSender;
+use App\Notifications\Push\NullPushSender;
+use App\Notifications\Push\PushSender;
+use App\Shared\Navigation\Navigation;
+use App\Shared\Navigation\NavigationItem;
 use Carbon\CarbonImmutable;
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
 
@@ -15,7 +24,15 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        $this->app->singleton(Navigation::class);
+
+        // J2: push por FCM solo si hay credenciales de la cuenta de servicio; si no, solo correo.
+        $this->app->singleton(PushSender::class, function (): PushSender {
+            $path = config('services.fcm.credentials');
+            $credentials = FcmSender::credentials(is_string($path) ? $path : null);
+
+            return $credentials === null ? new NullPushSender : new FcmSender($credentials);
+        });
     }
 
     /**
@@ -24,6 +41,36 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->configureDefaults();
+        $this->configureNavigation();
+        $this->configureRateLimiting();
+        ApiDocumentation::register();
+    }
+
+    /**
+     * D3: límites de la API. El login, por IP y por cuenta; el resto, por usuario.
+     */
+    protected function configureRateLimiting(): void
+    {
+        RateLimiter::for('api-login', fn (Request $request) => [
+            Limit::perMinute(10)->by('ip:'.$request->ip()),
+            Limit::perMinute(5)->by('email:'.mb_strtolower(trim((string) $request->input('email')))),
+        ]);
+
+        RateLimiter::for('api', fn (Request $request) => Limit::perMinute(120)
+            ->by($request->user()?->getAuthIdentifier() ?? $request->ip()));
+    }
+
+    /**
+     * D1: secciones comunes del menú. Cada módulo suma las suyas en su provider.
+     */
+    protected function configureNavigation(): void
+    {
+        $navigation = $this->app->make(Navigation::class);
+        $navigation->section('general', __('General'), order: 0);
+        $navigation->section('administration', __('Administración'), order: 50);
+        $navigation->section('platform', __('Plataforma'), order: 90);
+
+        $navigation->add(new NavigationItem('general', __('Panel'), 'dashboard', 'layout-grid', order: 0));
     }
 
     /**

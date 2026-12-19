@@ -1,0 +1,2 @@
+# condo-sass staging (A7): scheduler de Laravel cada minuto.
+* * * * * www-data cd /var/www/condo-staging && /usr/bin/php artisan schedule:run >> /dev/null 2>&1

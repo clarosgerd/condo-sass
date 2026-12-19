@@ -1,0 +1,191 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Modules\Billing\Http\Controllers\AccountController;
+use App\Modules\Billing\Http\Controllers\AccountImportController;
+use App\Modules\Billing\Http\Controllers\AccountRateController;
+use App\Modules\Billing\Http\Controllers\AccountStatementController;
+use App\Modules\Billing\Http\Controllers\BankAccountController;
+use App\Modules\Billing\Http\Controllers\ChargeController;
+use App\Modules\Billing\Http\Controllers\ChargeSummaryController;
+use App\Modules\Billing\Http\Controllers\ConsumptionImportController;
+use App\Modules\Billing\Http\Controllers\DebtStatusController;
+use App\Modules\Billing\Http\Controllers\IndicatorController;
+use App\Modules\Billing\Http\Controllers\LateFeeRuleController;
+use App\Modules\Billing\Http\Controllers\MyPaymentsController;
+use App\Modules\Billing\Http\Controllers\PaymentController;
+use App\Modules\Billing\Http\Controllers\PaymentRequestController;
+use App\Modules\Billing\Http\Controllers\RefundController;
+use App\Modules\Billing\Http\Controllers\SignedDocumentController;
+use App\Modules\Billing\Http\Controllers\UnitChargeController;
+use App\Modules\Billing\Models\Account;
+use App\Modules\Billing\Models\BankAccount;
+use App\Modules\Billing\Models\BillingSettings;
+use App\Modules\Billing\Models\Charge;
+use App\Modules\Billing\Models\ChargeBatch;
+use App\Modules\Billing\Models\LateFeeRule;
+use App\Modules\Billing\Models\Payment;
+use App\Modules\Billing\Models\PaymentRequest;
+use App\Modules\Billing\Models\Refund;
+use App\Modules\Billing\Policies\ResidentAccessPolicy;
+use Illuminate\Support\Facades\Route;
+
+/*
+ * Rutas web del módulo Billing (cobranza). Todas llevan `can:` (B6) y van dentro del condominio
+ * activo.
+ */
+
+// I1: PDFs para la app por URL firmada. Sin sesión: la firma (que da la API tras verificar el permiso) es la autorización.
+Route::middleware('signed')->prefix('cobranza/documentos')->name('condominium.billing.signed.')->group(function () {
+    Route::get('recibo/{condominium}/{payment}', [SignedDocumentController::class, 'receipt'])
+        ->name('receipt')->whereNumber(['condominium', 'payment']);
+    Route::get('estado-de-cuenta/{condominium}/{unit}', [SignedDocumentController::class, 'statement'])
+        ->name('statement')->whereNumber(['condominium', 'unit']);
+});
+
+Route::middleware(['auth', 'verified', 'condominium'])->prefix('condominio/cobranza')->name('condominium.billing.')->group(function () {
+    // E1: catálogo de cuentas.
+    Route::get('cuentas', [AccountController::class, 'index'])
+        ->name('accounts.index')->can('viewAny', Account::class);
+    Route::get('cuentas/crear', [AccountController::class, 'create'])
+        ->name('accounts.create')->can('create', Account::class);
+    Route::post('cuentas', [AccountController::class, 'store'])
+        ->name('accounts.store')->can('create', Account::class);
+    // E2: carga por plantilla. Antes de {account}, para que "importar" no se lea como cuenta.
+    Route::get('cuentas/importar', [AccountImportController::class, 'show'])
+        ->name('accounts.import')->can('import', Account::class);
+    Route::get('cuentas/importar/plantilla', [AccountImportController::class, 'template'])
+        ->name('accounts.import.template')->can('import', Account::class);
+    Route::post('cuentas/importar', [AccountImportController::class, 'store'])
+        ->name('accounts.import.store')->can('import', Account::class);
+    Route::get('cuentas/importar/errores/{report}', [AccountImportController::class, 'errors'])
+        ->name('accounts.import.errors')->can('import', Account::class)->whereUuid('report');
+    Route::get('cuentas/{account}/editar', [AccountController::class, 'edit'])
+        ->name('accounts.edit')->can('update', 'account');
+    Route::put('cuentas/{account}', [AccountController::class, 'update'])
+        ->name('accounts.update')->can('update', 'account');
+    // H2: regla de mora de la cuenta.
+    Route::put('cuentas/{account}/mora', [LateFeeRuleController::class, 'update'])
+        ->name('accounts.late-fee')->can('update', LateFeeRule::class);
+    Route::delete('cuentas/{account}', [AccountController::class, 'destroy'])
+        ->name('accounts.destroy')->can('delete', 'account');
+
+    // E3: tarifas por cuenta.
+    Route::get('tarifas', [AccountRateController::class, 'index'])
+        ->name('rates.index')->can('viewAny', Account::class);
+    Route::get('tarifas/{account}', [AccountRateController::class, 'show'])
+        ->name('rates.show')->can('viewRates', 'account');
+    Route::put('tarifas/{account}', [AccountRateController::class, 'update'])
+        ->name('rates.update')->can('manageRates', 'account');
+    Route::delete('tarifas/{account}/{rate}', [AccountRateController::class, 'destroy'])
+        ->name('rates.destroy')->can('manageRates', 'account')->scopeBindings();
+
+    // F2: cargos generados por período y generación con vista previa.
+    Route::get('cargos', [ChargeController::class, 'index'])
+        ->name('charges.index')->can('viewAny', ChargeBatch::class);
+    Route::get('cargos/generar', [ChargeController::class, 'create'])
+        ->name('charges.create')->can('create', ChargeBatch::class);
+    Route::post('cargos/generar', [ChargeController::class, 'store'])
+        ->name('charges.store')->can('create', ChargeBatch::class);
+    Route::get('cargos/lotes/{batch}', [ChargeController::class, 'show'])
+        ->name('charges.batches.show')->can('view', 'batch');
+
+    // F4: consumos (agua) por plantilla. Generan cargos periódicos: el mismo permiso que generar.
+    Route::get('cargos/consumos', [ConsumptionImportController::class, 'show'])
+        ->name('charges.consumption')->can('create', ChargeBatch::class);
+    Route::get('cargos/consumos/plantilla', [ConsumptionImportController::class, 'template'])
+        ->name('charges.consumption.template')->can('create', ChargeBatch::class);
+    Route::post('cargos/consumos', [ConsumptionImportController::class, 'store'])
+        ->name('charges.consumption.store')->can('create', ChargeBatch::class);
+    Route::get('cargos/consumos/errores/{report}', [ConsumptionImportController::class, 'errors'])
+        ->name('charges.consumption.errors')->can('create', ChargeBatch::class)->whereUuid('report');
+
+    // F5: resumen por período y cuenta, con detalle por vivienda.
+    Route::get('cargos/resumen', [ChargeSummaryController::class, 'index'])
+        ->name('charges.summary')->can('viewAny', Charge::class);
+    Route::get('cargos/resumen/{account}/{period}', [ChargeSummaryController::class, 'show'])
+        ->name('charges.summary.show')->can('viewAny', Charge::class)->where('period', '\d{4}-\d{2}');
+
+    // H3: indicadores de cobranza (los del resumen de cargos y los del estado de deudas).
+    Route::get('indicadores', IndicatorController::class)
+        ->name('indicators')->can('viewAny', Charge::class)->can('viewAny', Payment::class);
+
+    // F3: todos los cargos, cargos individuales y anulación.
+    Route::get('cargos/todos', [UnitChargeController::class, 'index'])
+        ->name('charges.list')->can('viewAny', Charge::class);
+    Route::get('cargos/nuevo', [UnitChargeController::class, 'create'])
+        ->name('charges.individual.create')->can('create', Charge::class);
+    Route::post('cargos/nuevo', [UnitChargeController::class, 'store'])
+        ->name('charges.individual.store')->can('create', Charge::class);
+    Route::get('cargos/{charge}', [UnitChargeController::class, 'show'])
+        ->name('charges.show')->can('view', 'charge')->whereNumber('charge');
+    Route::post('cargos/{charge}/anular', [UnitChargeController::class, 'void'])
+        ->name('charges.void')->can('void', 'charge')->whereNumber('charge');
+
+    // H1: estado de deudas por vivienda y la tolerancia de mora.
+    Route::get('abonos/estado-de-deudas', [DebtStatusController::class, 'index'])
+        ->name('debts.index')->can('viewAny', Payment::class);
+    Route::put('abonos/estado-de-deudas/tolerancia', [DebtStatusController::class, 'updateTolerance'])
+        ->name('debts.tolerance')->can('update', BillingSettings::class);
+
+    // H4: estado de cuenta de una vivienda, en pantalla y en PDF.
+    Route::get('estado-de-cuenta/{unit}', [AccountStatementController::class, 'show'])
+        ->name('statements.show')->can('viewAny', Payment::class)->whereNumber('unit');
+    Route::get('estado-de-cuenta/{unit}/pdf', [AccountStatementController::class, 'pdf'])
+        ->name('statements.pdf')->can('viewAny', Payment::class)->whereNumber('unit');
+
+    // G3: solicitudes de pago de los residentes y la cuenta bancaria que ven. Antes que abonos/{payment}.
+    Route::get('abonos/solicitudes', [PaymentRequestController::class, 'index'])
+        ->name('payment-requests.index')->can('viewAny', PaymentRequest::class);
+    Route::get('abonos/solicitudes/{paymentRequest}', [PaymentRequestController::class, 'show'])
+        ->name('payment-requests.show')->can('view', 'paymentRequest')->whereNumber('paymentRequest');
+    Route::get('abonos/solicitudes/{paymentRequest}/comprobante', [PaymentRequestController::class, 'receipt'])
+        ->name('payment-requests.receipt')->can('view', 'paymentRequest')->whereNumber('paymentRequest');
+    Route::post('abonos/solicitudes/{paymentRequest}/aprobar', [PaymentRequestController::class, 'approve'])
+        ->name('payment-requests.approve')->can('review', 'paymentRequest')->whereNumber('paymentRequest');
+    Route::post('abonos/solicitudes/{paymentRequest}/rechazar', [PaymentRequestController::class, 'reject'])
+        ->name('payment-requests.reject')->can('review', 'paymentRequest')->whereNumber('paymentRequest');
+    Route::get('abonos/cuenta-bancaria', [BankAccountController::class, 'edit'])
+        ->name('bank-account.edit')->can('update', BankAccount::class);
+    Route::put('abonos/cuenta-bancaria', [BankAccountController::class, 'update'])
+        ->name('bank-account.update')->can('update', BankAccount::class);
+
+    // G4: reintegros, desde el abono que tiene el saldo a favor.
+    Route::get('abonos/reintegros', [RefundController::class, 'index'])
+        ->name('refunds.index')->can('viewAny', Refund::class);
+    Route::post('abonos/{payment}/reintegros', [RefundController::class, 'store'])
+        ->name('refunds.store')->can('create', Refund::class)->whereNumber('payment');
+
+    // G3: "Mis pagos" del residente.
+    Route::get('mis-pagos', [MyPaymentsController::class, 'index'])
+        ->name('my-payments.index')->can('submit', PaymentRequest::class);
+    Route::post('mis-pagos', [MyPaymentsController::class, 'store'])
+        ->name('my-payments.store')->can('submit', PaymentRequest::class);
+    // I1: portal del residente: estado de cuenta de sus unidades y recibos de sus abonos.
+    Route::get('mis-pagos/estado-de-cuenta/{unit}', [AccountStatementController::class, 'mine'])
+        ->name('my-payments.statement')->can(ResidentAccessPolicy::OWN_UNIT, 'unit')->whereNumber('unit');
+    Route::get('mis-pagos/estado-de-cuenta/{unit}/pdf', [AccountStatementController::class, 'minePdf'])
+        ->name('my-payments.statement.pdf')->can(ResidentAccessPolicy::OWN_UNIT, 'unit')->whereNumber('unit');
+    Route::get('mis-pagos/abonos/{payment}/recibo', [MyPaymentsController::class, 'paymentPdf'])
+        ->name('my-payments.payment-pdf')->can('viewOwn', 'payment')->whereNumber('payment');
+    Route::get('mis-pagos/{paymentRequest}/comprobante', [MyPaymentsController::class, 'receipt'])
+        ->name('my-payments.receipt')->can('viewOwn', 'paymentRequest')->whereNumber('paymentRequest');
+    Route::get('mis-pagos/{paymentRequest}/recibo', [MyPaymentsController::class, 'pdf'])
+        ->name('my-payments.pdf')->can('viewOwn', 'paymentRequest')->whereNumber('paymentRequest');
+
+    // G1: abonos con su asignación a cargos y comprobante.
+    Route::get('abonos', [PaymentController::class, 'index'])
+        ->name('payments.index')->can('viewAny', Payment::class);
+    Route::get('abonos/registrar', [PaymentController::class, 'create'])
+        ->name('payments.create')->can('create', Payment::class);
+    Route::post('abonos', [PaymentController::class, 'store'])
+        ->name('payments.store')->can('create', Payment::class);
+    Route::get('abonos/{payment}', [PaymentController::class, 'show'])
+        ->name('payments.show')->can('view', 'payment')->whereNumber('payment');
+    Route::get('abonos/{payment}/comprobante', [PaymentController::class, 'receipt'])
+        ->name('payments.receipt')->can('view', 'payment')->whereNumber('payment');
+    // G2: recibo en PDF con número correlativo.
+    Route::get('abonos/{payment}/recibo', [PaymentController::class, 'pdf'])
+        ->name('payments.pdf')->can('view', 'payment')->whereNumber('payment');
+});

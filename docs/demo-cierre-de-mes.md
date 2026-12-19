@@ -1,0 +1,73 @@
+# Demo: cerrar un mes de cobranza
+
+Esta guía sirve para mostrar el cierre de la fase 1A. Una administradora cierra un mes completo y el propietario ve su estado de cuenta. Se hace sobre la demo (`php artisan db:seed`). La prueba `tests/Feature/MonthCloseTest.php` hace el mismo recorrido de punta a punta.
+
+## Antes de empezar
+
+- **Datos:** la demo tiene una administradora, Gestora Andina, con dos condominios: Torres del Sur (la unidad se llama «departamento») y Jardines del Valle. Trae cargos de octubre a diciembre de 2026, abonos variados, el agua de diciembre por lecturas y una corrida de mora del 18 de diciembre.
+- **Cuentas:** todas usan la contraseña `password`.
+
+| Cuenta                  | Para qué                                     |
+| ----------------------- | -------------------------------------------- |
+| `contador@demo.test`    | Carmen: cobranza, cierre y exportaciones     |
+| `admin@demo.test`       | Administración, comunicados y documentos     |
+| `propietario@demo.test` | Patricia: A-101 de Torres del Sur, sus pagos |
+| `superadmin@demo.test`  | Plataforma: lo que cada administradora debe  |
+
+- **Volver a cargar:** la demo es idempotente. `php artisan db:seed` completa lo que falta sin duplicar. Para empezar de cero en staging está `deploy/staging/actualizar.sh --demo`, que **borra todos los datos**.
+
+## 1. Preparar el mes (contador)
+
+1. **Cobranza → Cuentas:** EXPEN, EXTRA, AGUA y MORA. En EXPEN, el botón de mora muestra la regla: Bs. 20 fijos después de 5 días de gracia, a la cuenta MORA.
+2. **Cobranza → Tarifas:** EXPEN reparte por alícuota y EXTRA cobra un monto fijo. AGUA no tiene tarifa: se carga por consumo.
+
+## 2. Cargar el mes
+
+1. **Cargos → Generar:** elegí el mes. Genera EXPEN y EXTRA para cada departamento. Si el mes ya está generado, avisa y no duplica.
+2. **Cargos → Consumos:** bajá la plantilla y completá las lecturas (anterior y actual) o el monto. Después subila. Las filas con error se descargan en un reporte aparte.
+3. Cada propietario recibe el aviso de cargos nuevos, por correo y en la app si lo tiene activado.
+
+## 3. Cobrar
+
+1. **Abonos → Registrar:** un pago en efectivo o por transferencia. Cubre los cargos más viejos primero; lo que sobra queda a favor. Cada abono tiene su recibo numerado.
+2. **Abonos → Solicitudes:** Patricia avisó un pago desde «Mis pagos» con su comprobante. Aprobalo para que se registre como abono, o rechazalo con un motivo. Ella recibe el aviso.
+3. **Abonos → Estado de deudas:** quién debe, cuánto está vencido y cuántos meses lleva en mora.
+
+## 4. Aplicar la mora
+
+El proceso corre todos los días con el programador (`cobranza:aplicar-mora`). Multa una vez cada expensa vencida e impaga después de la gracia y le manda el recordatorio al responsable de pago. Para mostrarlo a mano:
+
+```sh
+php artisan cobranza:aplicar-mora
+```
+
+Si se corre dos veces el mismo día, no repite multas.
+
+## 5. Cerrar el mes
+
+1. **Cargos → Resumen:** lo cargado, lo cobrado y el saldo de cada cuenta en el mes.
+2. **Cobranza → Indicadores:** cobranza del período y deuda total.
+3. **Exportaciones:** el estado de deudas (y los demás reportes) en Excel. El archivo se arma en segundo plano y llega un aviso cuando está listo.
+
+## 6. Lo que ve el propietario
+
+Entrá como `propietario@demo.test`:
+
+- **Mis pagos:** sus cargos abiertos, el saldo a favor y el botón para avisar un pago.
+- **Estado de cuenta:** saldo inicial, cargos, abonos y saldo final del período, con el PDF para descargar. Solo ve sus propias unidades.
+- **Comunicados y Documentos:** lo publicado para propietarios (el reglamento y el acta; el balance queda para el directorio y el contador).
+
+## 7. La plataforma (superadmin)
+
+**Facturación:** lo que Gestora Andina le debe a la plataforma por su plan. La demo tiene cobros de octubre a diciembre y un solo pago, así que noviembre aparece vencido desde el 10 de diciembre.
+
+## Con datos reales del piloto
+
+La demo no trae datos de un condominio real. Para el piloto, se cargan con las plantillas que ya existen, en este orden:
+
+1. **Departamentos y residentes:** desde la lista de departamentos, en «Importar».
+2. **Cuentas:** en Cobranza → Cuentas → Importar.
+3. **Tarifas:** en Cobranza → Tarifas, una por cuenta.
+4. **Consumos de cada mes:** en Cargos → Consumos.
+
+Las importaciones aceptan Excel o CSV. Las filas con error no se cargan y quedan en un reporte para corregirlas.
