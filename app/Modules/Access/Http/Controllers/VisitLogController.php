@@ -12,6 +12,7 @@ use App\Modules\Access\Models\Visit;
 use App\Modules\Tenancy\Actions\DescribeUnits;
 use App\Modules\Tenancy\Actions\ListActiveUnits;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -43,6 +44,7 @@ final class VisitLogController extends Controller
                 'notes' => $visit->notes,
                 'restricted' => $visit->restricted_person_id !== null,
                 'registrar' => $visit->registrar?->name,
+                'can_edit_notes' => Gate::allows('updateNotes', $visit),
             ]),
             'filters' => $log->filters(),
             'units' => array_map(fn (array $unit) => ['value' => $unit['id'], 'label' => $unit['code']], $units->handle()),
