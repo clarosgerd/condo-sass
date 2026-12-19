@@ -15,6 +15,7 @@ enum NotificationType: string
     case PaymentRequests = 'payment_requests';
     case LateFees = 'late_fees';
     case Announcements = 'announcements';
+    case Visits = 'visits';
     case Exports = 'exports';
 
     public function label(): string
@@ -25,6 +26,7 @@ enum NotificationType: string
             self::PaymentRequests => __('Solicitudes de pago'),
             self::LateFees => __('Recordatorios de mora'),
             self::Announcements => __('Comunicados'),
+            self::Visits => __('Visitas'),
             self::Exports => __('Exportaciones listas'),
         };
     }
@@ -37,6 +39,7 @@ enum NotificationType: string
             self::PaymentRequests => __('La respuesta a los pagos que avisás y, si cobrás, las solicitudes nuevas.'),
             self::LateFees => __('Cuando un cargo vence sin pagarse y genera una multa.'),
             self::Announcements => __('Los comunicados de la administración.'),
+            self::Visits => __('Cuando portería registra el ingreso de tu visita.'),
             self::Exports => __('Cuando una exportación grande está lista para bajar.'),
         };
     }

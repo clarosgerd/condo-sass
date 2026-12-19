@@ -165,6 +165,10 @@ Modelo de referencia: `Tenancy` (administradoras).
   ahora, si vino fuera de horario o si está pausada; descarta las de un residente que ya no vive ahí.
   `RegisterVisit` lo vuelve a calcular y guarda `authorized_visitor_id` y `off_schedule`. Nunca
   bloquea el ingreso. Con invitación no se aplica.
+- **Aviso de ingreso (Q1):** `Support/VisitNotices`, que llaman los controladores de portería (web y
+  API) después de `RegisterVisit` y solo si la visita es nueva; los datos de demo no avisan. Va a quien
+  invitó, a quien cargó la visita frecuente o a quienes viven en la unidad (`ListUnitOccupants`: si
+  está alquilada, no al propietario). De un grupo se avisa solo la primera llegada. Nunca lleva el CI.
 - **Fechas:** `timestampsTz()` y `timestampTz()` (timestamptz). La app corre en UTC y se muestra
   en la zona del condominio.
 - **Dinero:** enteros en unidad menor (centavos) con su moneda.
