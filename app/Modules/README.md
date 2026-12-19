@@ -128,6 +128,10 @@ Modelo de referencia: `Tenancy` (administradoras).
 - **Observaciones (M2):** se editan desde portería y desde la bitácora por la misma ruta
   (`VisitPolicy::updateNotes`): la administración en cualquier visita; el guardia solo en las que
   siguen adentro o salieron hoy. El antes y el después quedan en la auditoría.
+- **API del guardia (M3):** `Http/api.php` (`/api/v1/guard/...`, access.register) usa las Actions y
+  los FormRequest de la web. Un `client_uuid` repetido devuelve la visita existente con 200 (la
+  nueva, 201); `exit-batch` es todo o nada en la validación y no pisa salidas anteriores;
+  `guard/restricted` va completa, sin paginar, para avisar sin conexión.
 - **Fechas:** `timestampsTz()` y `timestampTz()` (timestamptz). La app corre en UTC y se muestra
   en la zona del condominio.
 - **Dinero:** enteros en unidad menor (centavos) con su moneda.
