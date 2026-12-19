@@ -173,6 +173,10 @@ Modelo de referencia: `Tenancy` (administradoras).
   API) después de `RegisterVisit` y solo si la visita es nueva; los datos de demo no avisan. Va a quien
   invitó, a quien cargó la visita frecuente o a quienes viven en la unidad (`ListUnitOccupants`: si
   está alquilada, no al propietario). De un grupo se avisa solo la primera llegada. Nunca lleva el CI.
+- **Visitas del residente (Q2):** `Listings/ResidentVisits`, en "Mis visitas" y en `GET /api/v1/visits`. Mismo
+  criterio que los avisos: las que invitó o cargó, y las demás de la unidad donde vive, desde que vive ahí
+  (`ListOccupiedUnits`). No ve las que invitó otro residente, ni las del inquilino si es el propietario.
+  Sin CI, placa ni observaciones.
 - **Fechas:** `timestampsTz()` y `timestampTz()` (timestamptz). La app corre en UTC y se muestra
   en la zona del condominio.
 - **Dinero:** enteros en unidad menor (centavos) con su moneda.

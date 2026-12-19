@@ -1,4 +1,6 @@
 import { Head, Link } from '@inertiajs/react';
+import type { EnteredVisit } from '@/components/access/entered-visits';
+import { EnteredVisits } from '@/components/access/entered-visits';
 import type {
     InviteDefaults,
     UnitOption,
@@ -8,7 +10,12 @@ import Heading from '@/components/heading';
 import { Badge } from '@/components/ui/badge';
 import { useTenant } from '@/hooks/use-tenant';
 import { formatDateTime, formatNumber } from '@/lib/format';
-import { index, show, store } from '@/routes/condominium/access/invitations';
+import {
+    entries as allEntries,
+    index,
+    show,
+    store,
+} from '@/routes/condominium/access/invitations';
 import type { Option } from '@/types';
 
 type Row = {
@@ -31,6 +38,7 @@ type Row = {
 export default function MyVisits({
     open,
     past,
+    entries,
     units,
     types,
     defaults,
@@ -38,6 +46,7 @@ export default function MyVisits({
 }: {
     open: Row[];
     past: Row[];
+    entries: EnteredVisit[];
     units: UnitOption[];
     types: Option[];
     defaults: InviteDefaults;
@@ -73,9 +82,33 @@ export default function MyVisits({
                     )}
                 </section>
 
+                <section className="space-y-3">
+                    <div className="flex items-start justify-between gap-4">
+                        <Heading variant="small" title="Últimos ingresos" />
+                        {entries.length > 0 && (
+                            <Link
+                                href={allEntries()}
+                                className="shrink-0 text-sm underline underline-offset-4"
+                            >
+                                Ver todos
+                            </Link>
+                        )}
+                    </div>
+                    {entries.length === 0 ? (
+                        <p className="text-sm text-muted-foreground">
+                            Todavía no entró ninguna visita.
+                        </p>
+                    ) : (
+                        <EnteredVisits rows={entries} />
+                    )}
+                </section>
+
                 {past.length > 0 && (
                     <section className="space-y-3">
-                        <Heading variant="small" title="Anteriores" />
+                        <Heading
+                            variant="small"
+                            title="Invitaciones anteriores"
+                        />
                         <InvitationList rows={past} />
                     </section>
                 )}
