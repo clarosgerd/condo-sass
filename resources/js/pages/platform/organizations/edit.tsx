@@ -19,7 +19,7 @@ import {
 } from '@/routes/platform/organizations';
 import { destroy, store } from '@/routes/platform/organizations/managers';
 import { index as signups } from '@/routes/platform/signups';
-import { formatNumber } from '@/lib/format';
+import { formatDate, formatNumber } from '@/lib/format';
 import type { Organization, PlanOption, PlanUsage } from '@/types';
 
 type Manager = { id: number; name: string; email: string };
@@ -33,12 +33,14 @@ type CondominiumRow = {
 
 export default function OrganizationsEdit({
     organization,
+    next_plan,
     managers,
     condominiums,
     plans,
     usage,
 }: {
     organization: Organization;
+    next_plan: { name: string; from: string | null } | null;
     managers: Manager[];
     condominiums: CondominiumRow[];
     plans: PlanOption[];
@@ -91,6 +93,14 @@ export default function OrganizationsEdit({
                         />
                         <OrganizationStatusBadge status={organization.status} />
                     </div>
+
+                    {next_plan && (
+                        <p className="rounded-lg border p-3 text-sm">
+                            Pidió pasar a <strong>{next_plan.name}</strong>{' '}
+                            desde el {formatDate(next_plan.from ?? '')}. Si
+                            cambiás el plan acá, rige ya y reemplaza el pedido.
+                        </p>
+                    )}
 
                     <Form
                         {...OrganizationController.update.form(organization.id)}

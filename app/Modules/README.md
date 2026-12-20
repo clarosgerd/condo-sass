@@ -236,6 +236,11 @@ Modelo de referencia: `Tenancy` (administradoras).
   (`docs/guia-administradora.md`); marca lo hecho con sus datos. Con el alta, quien responde por ella crea sus
   condominios (`OrganizationPolicy::createCondominium`: activa y responsable), queda como administrador y entra
   al nuevo. El correo de alta lleva a esta página.
+- **Cambio de plan (X6):** quien responde por una administradora activa pide otro plan en Plan y pagos
+  (`SchedulePlanChange`); queda en `next_plan_id`/`next_plan_from` y rige el 1.º del mes siguiente. No baja a un
+  plan con menos viviendas de las que tiene. Lo aplican `plataforma:aplicar-cambios-de-plan` (diario, 00:10 La
+  Paz) y la generación de cobros de ese mes, que cobra con `Organization::planFor()`. Si el superadmin cambia
+  el plan en la ficha, rige ya y descarta el pedido.
 - **Fechas:** `timestampsTz()` y `timestampTz()` (timestamptz). La app corre en UTC y se muestra
   en la zona del condominio.
 - **Dinero:** enteros en unidad menor (centavos) con su moneda.

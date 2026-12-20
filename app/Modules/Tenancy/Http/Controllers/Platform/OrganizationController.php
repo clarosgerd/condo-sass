@@ -83,10 +83,12 @@ final class OrganizationController extends Controller
 
     public function edit(Organization $organization): Response
     {
-        $organization->load('plan');
+        $organization->load(['plan', 'nextPlan']);
 
         return Inertia::render('platform/organizations/edit', [
             'organization' => $this->present($organization),
+            // X6: el cambio de plan que pidió; si se cambia el plan acá, rige ya y lo reemplaza.
+            'next_plan' => $organization->nextPlan === null ? null : ['name' => $organization->nextPlan->name, 'from' => $organization->next_plan_from?->toDateString()],
             'plans' => $this->planOptions($organization->plan_id),
             'usage' => self::usage($organization, OrganizationUsage::billableUnits($organization->id)),
             // X1.

@@ -22,7 +22,14 @@ final class UpdateOrganization
             'country' => strtoupper($data['country']),
             'plan_id' => $data['plan_id'] ?? null,
             'contact_email' => isset($data['contact_email']) ? mb_strtolower(trim($data['contact_email'])) : null,
-        ])->save();
+        ]);
+
+        // X6: el plan que pone el superadmin rige ya y reemplaza el cambio que había pedido.
+        if ($organization->isDirty('plan_id')) {
+            $organization->forceFill(['next_plan_id' => null, 'next_plan_from' => null]);
+        }
+
+        $organization->save();
 
         return $organization;
     }

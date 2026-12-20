@@ -13,6 +13,7 @@ use App\Modules\Payments\Enums\Resolution;
 use App\Modules\Payments\Models\PaymentIntent;
 use App\Modules\Tenancy\Actions\StartSubscriptionPayment;
 use App\Modules\Tenancy\Models\Organization;
+use App\Modules\Tenancy\Models\Plan;
 use App\Modules\Tenancy\Models\SubscriptionCharge;
 use App\Modules\Tenancy\Models\SubscriptionPayment;
 use App\Modules\Tenancy\Models\SubscriptionReceipt;
@@ -42,7 +43,7 @@ final class OrganizationAccountController extends Controller
 
     public function show(Organization $organization, #[CurrentUser] User $user): Response
     {
-        $organization->load('plan');
+        $organization->load(['plan', 'nextPlan']);
         $today = SubscriptionAccount::today();
         // Lo anulado y las notas internas son de la plataforma.
         $charges = SubscriptionCharge::query()->current()->where('organization_id', $organization->id)
@@ -63,6 +64,24 @@ final class OrganizationAccountController extends Controller
                 'monthly_price' => $plan?->monthly_price === null ? null : Money::format($plan->monthly_price, SubscriptionAccount::CURRENCY),
                 'units' => OrganizationUsage::billableUnits($organization->id),
                 'max_units' => $plan?->max_units,
+            ],
+            // X6: otro plan, desde el mes siguiente.
+            'plan_change' => [
+                'from' => $today->startOfMonth()->addMonthNoOverflow()->toDateString(),
+                'next' => $organization->nextPlan === null ? null : [
+                    'name' => $organization->nextPlan->name,
+                    'monthly_price' => $organization->nextPlan->monthly_price === null ? null : Money::format($organization->nextPlan->monthly_price, SubscriptionAccount::CURRENCY),
+                    'from' => $organization->next_plan_from?->toDateString(),
+                ],
+                'plans' => $organization->isActive() ? Plan::query()->where('is_active', true)->where('monthly_price', '>', 0)
+                    ->orderByRaw('max_units is null')->orderBy('max_units')->orderBy('name')->get()
+                    ->map(fn (Plan $option): array => [
+                        'id' => $option->id,
+                        'name' => $option->name,
+                        'max_units' => $option->max_units,
+                        'monthly_price' => Money::format((int) $option->monthly_price, SubscriptionAccount::CURRENCY),
+                        'current' => $option->id === $organization->plan_id,
+                    ])->values() : [],
             ],
             'organizations' => self::managedBy($user)->get()->map(fn (Organization $own): array => ['value' => $own->id, 'label' => $own->name]),
             'account' => SubscriptionAccount::money($account),

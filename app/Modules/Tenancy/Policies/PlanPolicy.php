@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Tenancy\Policies;
 
 use App\Models\User;
+use App\Modules\Tenancy\Models\Organization;
 use App\Modules\Tenancy\Models\Plan;
 
 /**
@@ -30,6 +31,7 @@ final class PlanPolicy
     /** Solo si ninguna administradora lo usa. */
     public function delete(User $user, Plan $plan): bool
     {
-        return $user->is_superadmin && ! $plan->organizations()->exists();
+        return $user->is_superadmin && ! $plan->organizations()->exists()
+            && ! Organization::query()->where('next_plan_id', $plan->id)->exists();
     }
 }
