@@ -21,6 +21,9 @@ use Illuminate\Support\Facades\Route;
 const PUBLIC_MODULE_ROUTES = [
     'invitations.show',
     'invitations.register',
+    // X3: el registro público de una administradora.
+    'signup.create',
+    'signup.store',
     'condominium.billing.signed.receipt',
     'condominium.billing.signed.statement',
     'condominium.billing.signed.qr',

@@ -221,6 +221,11 @@ Modelo de referencia: `Tenancy` (administradoras).
   **plataforma** (`platform: true`), nunca con la de un condominio. `RegisterQrSubscriptionPayment` registra
   el pago (`subscription_payments.payment_intent_id`, único) y no reactiva a una suspendida. Lo que no calza
   lo resuelve el superadmin en Facturación. Un cobro de la plataforma entra a las rutas como `{platformIntent}`.
+- **Registro de una administradora (X3):** `/registro`, sin sesión y con límite de intentos.
+  `RegisterOrganization` crea la cuenta, la administradora en `pending`, su responsable y el cobro del primer
+  mes (vence a los 7 días). Hasta el alta (`ActivateOrganization`) nadie entra a sus condominios. El primer mes
+  se paga por QR (X2) o por transferencia con comprobante (`subscription_receipts`), que el superadmin aprueba
+  o rechaza en Facturación. La cuenta para transferir sale de `config/platform.php`.
 - **Fechas:** `timestampsTz()` y `timestampTz()` (timestamptz). La app corre en UTC y se muestra
   en la zona del condominio.
 - **Dinero:** enteros en unidad menor (centavos) con su moneda.

@@ -44,10 +44,13 @@ export default function OrganizationsEdit({
     usage: PlanUsage;
 }) {
     const suspended = organization.status === 'suspended';
+    // X3: se registró sola y espera el alta.
+    const pending = organization.status === 'pending';
 
     const toggleStatus = () => {
         if (
             !suspended &&
+            !pending &&
             !confirm(
                 'Sus usuarios dejan de entrar a todos sus condominios. ¿Suspender?',
             )
@@ -56,7 +59,7 @@ export default function OrganizationsEdit({
         }
 
         router.post(
-            suspended
+            suspended || pending
                 ? activate(organization.id).url
                 : suspend(organization.id).url,
             {},
@@ -73,7 +76,15 @@ export default function OrganizationsEdit({
                     <div className="flex items-start justify-between gap-4">
                         <Heading
                             title={organization.name}
-                            description="Datos de la administradora."
+                            description={[
+                                'Datos de la administradora.',
+                                organization.phone &&
+                                    `Teléfono ${organization.phone}`,
+                                organization.tax_id &&
+                                    `NIT ${organization.tax_id}`,
+                            ]
+                                .filter(Boolean)
+                                .join(' · ')}
                         />
                         <OrganizationStatusBadge status={organization.status} />
                     </div>
@@ -168,20 +179,32 @@ export default function OrganizationsEdit({
                 <section className="space-y-4 rounded-lg border p-4">
                     <Heading
                         variant="small"
-                        title={suspended ? 'Reactivar' : 'Suspender'}
+                        title={
+                            pending
+                                ? 'Dar el alta'
+                                : suspended
+                                  ? 'Reactivar'
+                                  : 'Suspender'
+                        }
                         description={
-                            suspended
-                                ? 'Sus usuarios vuelven a entrar a sus condominios.'
-                                : 'Sus usuarios dejan de entrar a sus condominios. Los datos se conservan.'
+                            pending
+                                ? 'Se registró sola. Revisá su pago en Facturación antes de darle el alta.'
+                                : suspended
+                                  ? 'Sus usuarios vuelven a entrar a sus condominios.'
+                                  : 'Sus usuarios dejan de entrar a sus condominios. Los datos se conservan.'
                         }
                     />
                     <Button
-                        variant={suspended ? 'default' : 'destructive'}
+                        variant={
+                            suspended || pending ? 'default' : 'destructive'
+                        }
                         onClick={toggleStatus}
                     >
-                        {suspended
-                            ? 'Reactivar administradora'
-                            : 'Suspender administradora'}
+                        {pending
+                            ? 'Dar el alta'
+                            : suspended
+                              ? 'Reactivar administradora'
+                              : 'Suspender administradora'}
                     </Button>
                 </section>
             </div>

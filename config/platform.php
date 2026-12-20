@@ -1,0 +1,14 @@
+<?php
+
+return [
+    /*
+     * X3: la cuenta bancaria de la plataforma, para que las administradoras paguen su plan por
+     * transferencia. Sin número de cuenta no se muestra.
+     */
+    'bank' => [
+        'name' => env('PLATFORM_BANK_NAME', ''),
+        'holder' => env('PLATFORM_BANK_HOLDER', ''),
+        'account' => env('PLATFORM_BANK_ACCOUNT', ''),
+        'tax_id' => env('PLATFORM_BANK_TAX_ID', ''),
+    ],
+];

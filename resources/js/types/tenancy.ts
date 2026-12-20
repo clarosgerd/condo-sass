@@ -1,4 +1,4 @@
-export type OrganizationStatus = 'active' | 'suspended';
+export type OrganizationStatus = 'active' | 'suspended' | 'pending';
 
 export type Organization = {
     id: number;
@@ -7,6 +7,8 @@ export type Organization = {
     plan_id: number | null;
     plan: string | null;
     contact_email: string | null;
+    phone?: string | null;
+    tax_id?: string | null;
     status: OrganizationStatus;
 };
 

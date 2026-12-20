@@ -9,6 +9,7 @@ use App\Modules\Tenancy\Http\Controllers\CondominiumSwitchController;
 use App\Modules\Tenancy\Http\Controllers\InvitationAcceptanceController;
 use App\Modules\Tenancy\Http\Controllers\InvitationController;
 use App\Modules\Tenancy\Http\Controllers\OrganizationAccountController;
+use App\Modules\Tenancy\Http\Controllers\OrganizationSignupController;
 use App\Modules\Tenancy\Http\Controllers\Platform\CondominiumController;
 use App\Modules\Tenancy\Http\Controllers\Platform\OrganizationController;
 use App\Modules\Tenancy\Http\Controllers\Platform\OrganizationManagerController;
@@ -16,6 +17,7 @@ use App\Modules\Tenancy\Http\Controllers\Platform\PlanController;
 use App\Modules\Tenancy\Http\Controllers\Platform\SubscriptionController;
 use App\Modules\Tenancy\Http\Controllers\Platform\SubscriptionReviewController;
 use App\Modules\Tenancy\Http\Controllers\ResidentController;
+use App\Modules\Tenancy\Http\Controllers\SubscriptionReceiptController;
 use App\Modules\Tenancy\Http\Controllers\UnitController;
 use App\Modules\Tenancy\Http\Controllers\UnitImportController;
 use App\Modules\Tenancy\Http\Controllers\UnitResidentController;
@@ -40,6 +42,12 @@ Route::middleware('throttle:30,1')->group(function () {
         ->middleware('guest')->name('invitations.register');
     Route::post('invitaciones/{invitationToken}/aceptar', [InvitationAcceptanceController::class, 'accept'])
         ->middleware('auth')->name('invitations.accept')->can('accept', 'invitationToken');
+});
+
+// X3: el registro público de una administradora.
+Route::middleware('guest')->group(function () {
+    Route::get('registro', [OrganizationSignupController::class, 'create'])->name('signup.create');
+    Route::post('registro', [OrganizationSignupController::class, 'store'])->name('signup.store')->middleware('throttle:5,10');
 });
 
 // Plataforma (superadmin): administradoras y condominios. No usa condominio activo.
@@ -93,6 +101,13 @@ Route::middleware(['auth', 'verified'])->prefix('plataforma')->name('platform.')
         ->name('subscriptions.reviews.refund')->can('bill', Organization::class)->whereNumber('platformIntent');
     Route::post('facturacion/{organization}/pagos-qr/{platformIntent}/devuelto', [SubscriptionReviewController::class, 'refunded'])
         ->name('subscriptions.reviews.refunded')->can('bill', Organization::class)->whereNumber('platformIntent');
+    // X3: comprobantes de transferencias.
+    Route::get('facturacion/{organization}/comprobantes/{receipt}', [SubscriptionReceiptController::class, 'download'])
+        ->name('subscriptions.receipts.show')->can('bill', Organization::class)->scopeBindings();
+    Route::post('facturacion/{organization}/comprobantes/{receipt}/aprobar', [SubscriptionReceiptController::class, 'approve'])
+        ->name('subscriptions.receipts.approve')->can('bill', Organization::class)->scopeBindings();
+    Route::post('facturacion/{organization}/comprobantes/{receipt}/rechazar', [SubscriptionReceiptController::class, 'reject'])
+        ->name('subscriptions.receipts.reject')->can('bill', Organization::class)->scopeBindings();
     Route::post('facturacion/{organization}/cobros', [SubscriptionController::class, 'storeCharge'])
         ->name('subscriptions.charges.store')->can('bill', Organization::class);
     Route::post('facturacion/{organization}/pagos', [SubscriptionController::class, 'storePayment'])
@@ -121,6 +136,11 @@ Route::middleware(['auth', 'verified', 'condominium:optional'])->prefix('mi-admi
         ->name('show')->can('manage', 'organization')->whereNumber('organization');
     Route::post('{organization}/pagar', [OrganizationAccountController::class, 'pay'])
         ->name('pay')->can('manage', 'organization')->whereNumber('organization');
+    // X3: transferencias con comprobante.
+    Route::post('{organization}/comprobantes', [SubscriptionReceiptController::class, 'store'])
+        ->name('receipts.store')->can('manage', 'organization')->whereNumber('organization');
+    Route::get('{organization}/comprobantes/{receipt}', [SubscriptionReceiptController::class, 'download'])
+        ->name('receipts.show')->can('manage', 'organization')->whereNumber('organization')->scopeBindings();
 });
 
 // B4: cambiar de condominio. No usa el condominio activo: lo cambia.

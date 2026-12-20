@@ -15,8 +15,10 @@ use App\Modules\Tenancy\Actions\StartSubscriptionPayment;
 use App\Modules\Tenancy\Models\Organization;
 use App\Modules\Tenancy\Models\SubscriptionCharge;
 use App\Modules\Tenancy\Models\SubscriptionPayment;
+use App\Modules\Tenancy\Models\SubscriptionReceipt;
 use App\Modules\Tenancy\Support\OrganizationUsage;
 use App\Modules\Tenancy\Support\SubscriptionAccount;
+use App\Modules\Tenancy\Support\SubscriptionReceiptFiles;
 use App\Shared\Money\Money;
 use Illuminate\Container\Attributes\CurrentUser;
 use Illuminate\Database\Eloquent\Builder;
@@ -65,6 +67,20 @@ final class OrganizationAccountController extends Controller
             'account' => SubscriptionAccount::money($account),
             'can_pay' => $account['balance'] > 0 && $this->accounts->handle(platform: true) !== null,
             'intents' => $this->openIntents($organization, $user),
+            // X3: transferencias con comprobante.
+            'bank' => self::bank(),
+            'receipt_max_kb' => SubscriptionReceiptFiles::MAX_KB,
+            'today' => $today->toDateString(),
+            'receipts' => $organization->subscriptionReceipts()->latest('id')->limit(20)->get()->map(fn (SubscriptionReceipt $receipt): array => [
+                'id' => $receipt->id,
+                'paid_on' => $receipt->paid_on->toDateString(),
+                'amount' => Money::format($receipt->amount, $receipt->currency),
+                'reference' => $receipt->reference,
+                'receipt_name' => $receipt->receipt_name,
+                'status' => $receipt->status->value,
+                'status_label' => $receipt->status->label(),
+                'reject_reason' => $receipt->reject_reason,
+            ]),
             'charges' => $charges->reverse()->values()->map(fn (SubscriptionCharge $charge): array => [
                 'id' => $charge->id,
                 'period' => $charge->period->format('m/Y'),
@@ -88,6 +104,23 @@ final class OrganizationAccountController extends Controller
     public function pay(Organization $organization, #[CurrentUser] User $user, StartSubscriptionPayment $start): RedirectResponse
     {
         return to_route('organization.payments.show', $start->handle($organization, $user->id)->id);
+    }
+
+    /**
+     * X3: la cuenta de la plataforma para transferir, si está configurada.
+     *
+     * @return array{bank: string, holder: string, account: string, tax_id: string|null}|null
+     */
+    private static function bank(): ?array
+    {
+        $bank = config('platform.bank');
+
+        return is_array($bank) && ($bank['account'] ?? '') !== '' ? [
+            'bank' => (string) $bank['name'],
+            'holder' => (string) $bank['holder'],
+            'account' => (string) $bank['account'],
+            'tax_id' => ($bank['tax_id'] ?? '') === '' ? null : (string) $bank['tax_id'],
+        ] : null;
     }
 
     /**
