@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Billing\Http\Controllers;
 
 use App\Http\Controllers\Controller;
+use App\Modules\Billing\Actions\StartQrPayment;
 use App\Modules\Billing\Actions\SubmitPaymentRequest;
 use App\Modules\Billing\Enums\PaymentMethod;
 use App\Modules\Billing\Http\Requests\PaymentRequestSubmission;
@@ -15,6 +16,8 @@ use App\Modules\Billing\Models\PaymentRequest;
 use App\Modules\Billing\Support\CollectionQr;
 use App\Modules\Billing\Support\PaymentReceipt;
 use App\Modules\Billing\Support\ResidentPortal;
+use App\Modules\Payments\Actions\FindPaymentAccount;
+use App\Modules\Payments\Actions\ListOwnIntents;
 use App\Modules\Tenancy\Actions\DescribeActiveCondominium;
 use App\Modules\Tenancy\Actions\DescribeUnits;
 use App\Modules\Tenancy\Actions\ListResidentUnits;
@@ -38,10 +41,12 @@ final class MyPaymentsController extends Controller
     /** Cuántos abonos recientes se muestran (el resto, en el estado de cuenta). */
     private const int RECENT_PAYMENTS = 10;
 
-    public function index(Request $request, ListResidentUnits $units, DescribeUnits $describe, DescribeActiveCondominium $condominium, ResidentPortal $portal, CollectionQr $qr): Response
+    public function index(Request $request, ListResidentUnits $units, DescribeUnits $describe, DescribeActiveCondominium $condominium, ResidentPortal $portal, CollectionQr $qr, FindPaymentAccount $accounts, ListOwnIntents $intents): Response
     {
         $account = BankAccount::query()->first();
-        $usable = $qr->usable();
+        // W1: con pago automático no se muestra el QR propio: dos QR en la misma pantalla confunden.
+        $automatic = $accounts->handle() !== null;
+        $usable = $automatic ? null : $qr->usable();
         $userId = (int) $request->user()?->id;
         $resident = $units->handle($userId);
         $mine = $portal->units($userId);
@@ -62,6 +67,8 @@ final class MyPaymentsController extends Controller
                 'url' => route('condominium.billing.my-payments.qr', ['v' => $usable->updated_at?->getTimestamp()]),
                 'expires_on' => $usable->qr_expires_on?->toDateString(),
             ],
+            'automatic_qr' => $automatic,
+            'intents' => $intents->handle($userId, StartQrPayment::PURPOSE),
             'my_units' => $mine,
             'payments' => ResidentPortal::payments(array_column($mine, 'id'))
                 ->limit(self::RECENT_PAYMENTS)

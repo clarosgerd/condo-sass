@@ -11,9 +11,7 @@ use App\Modules\Payments\Models\PaymentAccount;
 use App\Modules\Payments\Models\PaymentIntent;
 use App\Modules\Payments\Support\CreatedQr;
 use App\Modules\Payments\Support\RemoteStatus;
-use BaconQrCode\Renderer\Image\SvgImageBackEnd;
-use BaconQrCode\Renderer\ImageRenderer;
-use BaconQrCode\Renderer\RendererStyle\RendererStyle;
+use BaconQrCode\Renderer\GDLibRenderer;
 use BaconQrCode\Writer;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
@@ -32,10 +30,9 @@ final class SimulatedProvider implements PaymentProvider
         self::put($intent, RemoteState::Pending->value, $intent->amount);
 
         // El contenido no es un QR de banco: una app bancaria lo rechaza.
-        $svg = (new Writer(new ImageRenderer(new RendererStyle(320, 2), new SvgImageBackEnd)))
-            ->writeString('SIMULADO - NO PAGAR '.$intent->reference);
+        $png = (new Writer(new GDLibRenderer(400, 2)))->writeString('SIMULADO - NO PAGAR '.$intent->reference);
 
-        return new CreatedQr('SIM-'.$intent->id, 'data:image/svg+xml;base64,'.base64_encode($svg));
+        return new CreatedQr('SIM-'.$intent->id, 'data:image/png;base64,'.base64_encode($png));
     }
 
     public function status(PaymentAccount $account, PaymentIntent $intent): RemoteStatus

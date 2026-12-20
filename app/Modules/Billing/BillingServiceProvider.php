@@ -5,10 +5,12 @@ declare(strict_types=1);
 namespace App\Modules\Billing;
 
 use App\Models\User;
+use App\Modules\Billing\Actions\StartQrPayment;
 use App\Modules\Billing\Console\ApplyLateFeesCommand;
 use App\Modules\Billing\Console\NotifyExpiringQrCommand;
 use App\Modules\Billing\Listeners\BlockUnitDeletionWithMovements;
 use App\Modules\Billing\Listeners\CreateSystemAccounts;
+use App\Modules\Billing\Listeners\RegisterQrPayment;
 use App\Modules\Billing\Listings\AccountList;
 use App\Modules\Billing\Listings\ChargeBatchList;
 use App\Modules\Billing\Listings\ChargeList;
@@ -36,6 +38,9 @@ use App\Modules\Billing\Policies\PaymentPolicy;
 use App\Modules\Billing\Policies\PaymentRequestPolicy;
 use App\Modules\Billing\Policies\RefundPolicy;
 use App\Modules\Billing\Policies\ResidentAccessPolicy;
+use App\Modules\Payments\Events\PaymentConfirmed;
+use App\Modules\Payments\Support\PaymentPurposes;
+use App\Modules\Tenancy\Actions\DescribeUnits;
 use App\Modules\Tenancy\Events\CondominiumCreated;
 use App\Modules\Tenancy\Events\UnitDeleting;
 use App\Shared\Export\ExportRegistry;
@@ -77,6 +82,20 @@ final class BillingServiceProvider extends ServiceProvider
 
         Event::listen(CondominiumCreated::class, CreateSystemAccounts::class);
         Event::listen(UnitDeleting::class, BlockUnitDeletionWithMovements::class);
+
+        // W1: el pago de expensas por QR.
+        Event::listen(PaymentConfirmed::class, RegisterQrPayment::class);
+        $this->app->make(PaymentPurposes::class)->register(StartQrPayment::PURPOSE, function (int $intentId, array $subject): array {
+            $unitId = (int) $subject['unit_id'];
+            $payment = Payment::query()->where('payment_intent_id', $intentId)->first();
+
+            return [
+                'title' => __('Expensas de :unit', ['unit' => app(DescribeUnits::class)->handle([$unitId])[$unitId]['code'] ?? '—']),
+                'back_url' => route('condominium.billing.my-payments.index'),
+                'payment_id' => $payment?->id,
+                'receipt_url' => $payment === null ? null : route('condominium.billing.my-payments.payment-pdf', $payment->id),
+            ];
+        });
 
         if (! $this->app->routesAreCached()) {
             Route::middleware('web')->group(__DIR__.'/Http/routes.php');

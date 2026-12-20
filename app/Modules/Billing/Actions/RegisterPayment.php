@@ -36,7 +36,7 @@ final class RegisterPayment
     ) {}
 
     /**
-     * @param  array{unit_id: int, method: PaymentMethod, amount: int, paid_on: CarbonImmutable, reference?: string|null, notes?: string|null, receipt?: SplFileInfo|null, receipt_name?: string|null}  $data
+     * @param  array{unit_id: int, method: PaymentMethod, amount: int, paid_on: CarbonImmutable, reference?: string|null, notes?: string|null, receipt?: SplFileInfo|null, receipt_name?: string|null, payment_intent_id?: int|null}  $data
      */
     public function handle(array $data, ?int $recordedBy = null): Payment
     {
@@ -66,6 +66,7 @@ final class RegisterPayment
                     'receipt_path' => $path,
                     'receipt_name' => $name,
                     'recorded_by' => $recordedBy,
+                    'payment_intent_id' => $data['payment_intent_id'] ?? null,
                 ]);
 
                 $this->credit->handle($data['unit_id'], $payment);

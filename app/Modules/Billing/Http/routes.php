@@ -16,6 +16,7 @@ use App\Modules\Billing\Http\Controllers\LateFeeRuleController;
 use App\Modules\Billing\Http\Controllers\MyPaymentsController;
 use App\Modules\Billing\Http\Controllers\PaymentController;
 use App\Modules\Billing\Http\Controllers\PaymentRequestController;
+use App\Modules\Billing\Http\Controllers\QrPaymentController;
 use App\Modules\Billing\Http\Controllers\RefundController;
 use App\Modules\Billing\Http\Controllers\SignedDocumentController;
 use App\Modules\Billing\Http\Controllers\UnitChargeController;
@@ -173,6 +174,11 @@ Route::middleware(['auth', 'verified', 'condominium'])->prefix('condominio/cobra
         ->name('my-payments.store')->can('submit', PaymentRequest::class);
     Route::get('mis-pagos/qr', [MyPaymentsController::class, 'qr'])
         ->name('my-payments.qr')->can('submit', PaymentRequest::class);
+    // W1: pagar una unidad por QR.
+    Route::get('mis-pagos/pagar/{unit}', [QrPaymentController::class, 'create'])
+        ->name('my-payments.pay')->can(ResidentAccessPolicy::OWN_UNIT, 'unit')->whereNumber('unit');
+    Route::post('mis-pagos/pagar/{unit}', [QrPaymentController::class, 'store'])
+        ->middleware('throttle:10,1')->name('my-payments.pay.store')->can(ResidentAccessPolicy::OWN_UNIT, 'unit')->whereNumber('unit');
     // I1: portal del residente: estado de cuenta de sus unidades y recibos de sus abonos.
     Route::get('mis-pagos/estado-de-cuenta/{unit}', [AccountStatementController::class, 'mine'])
         ->name('my-payments.statement')->can(ResidentAccessPolicy::OWN_UNIT, 'unit')->whereNumber('unit');

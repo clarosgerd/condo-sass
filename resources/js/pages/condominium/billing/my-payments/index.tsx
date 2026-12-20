@@ -11,18 +11,21 @@ import { useTenant } from '@/hooks/use-tenant';
 import { formatDate, formatDateTime, formatMoney } from '@/lib/format';
 import {
     index,
+    pay,
     paymentPdf,
     pdf,
     receipt,
     statement,
     store,
 } from '@/routes/condominium/billing/my-payments';
+import { show as showIntent } from '@/routes/condominium/payments';
 import type {
     BankAccount,
     CollectionQr,
     MyPaymentRequestRow,
     MyPaymentRow,
     MyUnit,
+    OpenIntent,
     Option,
     Paginated,
 } from '@/types';
@@ -32,6 +35,8 @@ type NumberOption = { value: number; label: string };
 export default function MyPayments({
     bank_account,
     qr,
+    automatic_qr,
+    intents,
     my_units,
     payments,
     units,
@@ -42,6 +47,8 @@ export default function MyPayments({
 }: {
     bank_account: BankAccount | null;
     qr: CollectionQr | null;
+    automatic_qr: boolean;
+    intents: OpenIntent[];
     my_units: MyUnit[];
     payments: MyPaymentRow[];
     units: NumberOption[];
@@ -87,8 +94,52 @@ export default function MyPayments({
             <div className="max-w-4xl space-y-8 p-4">
                 <Heading
                     title="Mis pagos"
-                    description="Pagá a la cuenta del condominio y avisá acá con el comprobante. La administración lo revisa y te llega un correo con el recibo o con el motivo si hay un problema."
+                    description={
+                        automatic_qr
+                            ? 'Pagá con QR y se registra solo, con su recibo. Si preferís transferir o depositar, avisá acá con el comprobante.'
+                            : 'Pagá a la cuenta del condominio y avisá acá con el comprobante. La administración lo revisa y te llega un correo con el recibo o con el motivo si hay un problema.'
+                    }
                 />
+
+                {intents.length > 0 && (
+                    <section className="space-y-3">
+                        <Heading
+                            variant="small"
+                            title="Pagos por QR en curso"
+                        />
+                        <ul className="divide-y rounded-lg border text-sm">
+                            {intents.map((intent) => (
+                                <li
+                                    key={intent.id}
+                                    className="flex flex-wrap items-center justify-between gap-3 p-4"
+                                >
+                                    <div>
+                                        <p className="font-medium">
+                                            {intent.title} ·{' '}
+                                            {formatMoney(
+                                                intent.amount,
+                                                currency,
+                                            )}
+                                        </p>
+                                        <p className="text-muted-foreground">
+                                            {intent.status === 'pending'
+                                                ? `Vale hasta el ${formatDateTime(intent.expires_at, timezone)}`
+                                                : intent.status_label}
+                                        </p>
+                                    </div>
+                                    <Link
+                                        href={showIntent(intent.id)}
+                                        className="font-medium hover:underline"
+                                    >
+                                        {intent.status === 'pending'
+                                            ? 'Ver QR'
+                                            : 'Ver'}
+                                    </Link>
+                                </li>
+                            ))}
+                        </ul>
+                    </section>
+                )}
 
                 {my_units.length > 0 && (
                     <section className="space-y-3">
@@ -164,12 +215,21 @@ export default function MyPayments({
                                             )}
                                         </p>
                                     )}
-                                    <Link
-                                        href={statement(unit.id)}
-                                        className="inline-block font-medium hover:underline"
-                                    >
-                                        Ver estado de cuenta
-                                    </Link>
+                                    <div className="flex flex-wrap items-center gap-4">
+                                        {automatic_qr && unit.debt > 0 && (
+                                            <Button asChild size="sm">
+                                                <Link href={pay(unit.id)}>
+                                                    Pagar con QR
+                                                </Link>
+                                            </Button>
+                                        )}
+                                        <Link
+                                            href={statement(unit.id)}
+                                            className="inline-block font-medium hover:underline"
+                                        >
+                                            Ver estado de cuenta
+                                        </Link>
+                                    </div>
                                 </li>
                             ))}
                         </ul>
