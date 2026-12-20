@@ -58,6 +58,7 @@ final class OrganizationAccountController extends Controller
                 'id' => $organization->id,
                 'name' => $organization->name,
                 'status' => $organization->status->value,
+                'reject_reason' => $organization->reject_reason,
                 'plan' => $plan?->name,
                 'monthly_price' => $plan?->monthly_price === null ? null : Money::format($plan->monthly_price, SubscriptionAccount::CURRENCY),
                 'units' => OrganizationUsage::billableUnits($organization->id),

@@ -14,6 +14,7 @@ use App\Modules\Tenancy\Http\Controllers\Platform\CondominiumController;
 use App\Modules\Tenancy\Http\Controllers\Platform\OrganizationController;
 use App\Modules\Tenancy\Http\Controllers\Platform\OrganizationManagerController;
 use App\Modules\Tenancy\Http\Controllers\Platform\PlanController;
+use App\Modules\Tenancy\Http\Controllers\Platform\SignupRequestController;
 use App\Modules\Tenancy\Http\Controllers\Platform\SubscriptionController;
 use App\Modules\Tenancy\Http\Controllers\Platform\SubscriptionReviewController;
 use App\Modules\Tenancy\Http\Controllers\ResidentController;
@@ -66,6 +67,11 @@ Route::middleware(['auth', 'verified'])->prefix('plataforma')->name('platform.')
         ->name('organizations.suspend')->can('update', 'organization');
     Route::post('organizaciones/{organization}/activar', [OrganizationController::class, 'activate'])
         ->name('organizations.activate')->can('update', 'organization');
+    // X4: la bandeja de solicitudes de registro.
+    Route::get('solicitudes', [SignupRequestController::class, 'index'])
+        ->name('signups.index')->can('bill', Organization::class);
+    Route::post('organizaciones/{organization}/rechazar', [SignupRequestController::class, 'reject'])
+        ->name('organizations.reject')->can('update', 'organization');
 
     // X1: responsables de la administradora. scopeBindings: el responsable tiene que ser de ella.
     Route::post('organizaciones/{organization}/responsables', [OrganizationManagerController::class, 'store'])

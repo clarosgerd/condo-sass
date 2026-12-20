@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Tenancy\Actions;
 
 use App\Models\User;
+use App\Modules\Tenancy\Enums\OrganizationStatus;
 use App\Modules\Tenancy\Models\Organization;
 use App\Modules\Tenancy\Models\SubscriptionReceipt;
 use App\Modules\Tenancy\Notifications\SubscriptionNotice;
@@ -13,6 +14,7 @@ use App\Modules\Tenancy\Support\SubscriptionReceiptFiles;
 use App\Shared\Money\Money;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Validation\ValidationException;
 use SplFileInfo;
 use Throwable;
 
@@ -26,6 +28,11 @@ final class SubmitSubscriptionReceipt
      */
     public function handle(Organization $organization, array $data, int $userId): SubscriptionReceipt
     {
+        // X4: una solicitud rechazada ya no recibe pagos.
+        if ($organization->status === OrganizationStatus::Rejected) {
+            throw ValidationException::withMessages(['receipt' => __('Esta solicitud fue rechazada.')]);
+        }
+
         $path = SubscriptionReceiptFiles::store($data['receipt'], $data['receipt_name'], $organization->id);
 
         try {

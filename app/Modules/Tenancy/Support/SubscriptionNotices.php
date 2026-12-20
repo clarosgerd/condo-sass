@@ -12,6 +12,7 @@ use App\Modules\Tenancy\Models\Organization;
 use App\Modules\Tenancy\Models\SubscriptionPayment;
 use App\Modules\Tenancy\Notifications\SubscriptionNotice;
 use App\Shared\Money\Money;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Notification;
 
 /**
@@ -26,6 +27,37 @@ final class SubscriptionNotices
             __('Recibimos el pago del plan de :organization', ['organization' => $organization->name]),
             [__('Registramos :amount. Referencia: :reference', ['amount' => Money::format($payment->amount, $payment->currency), 'reference' => (string) $payment->reference])],
             __('Ver mi plan'),
+            route('organization.show', $organization->id),
+        ));
+    }
+
+    /** X4: el alta de una administradora que se registró sola. */
+    public function approved(Organization $organization): void
+    {
+        Notification::send($this->managers($organization), new SubscriptionNotice(
+            __('Ya está el alta de :organization', ['organization' => $organization->name]),
+            [
+                __('Revisamos tu registro y tu pago. La administradora ya está activa.'),
+                __('Entrá a tu panel para ver tu plan y tus pagos.'),
+            ],
+            __('Entrar'),
+            route('organization.show', $organization->id),
+        ));
+    }
+
+    /** X4: la solicitud no se aprobó o venció. Si pagó algo, se le devuelve. */
+    public function rejected(Organization $organization, int $refund): void
+    {
+        $lines = [__('Motivo: :reason', ['reason' => (string) $organization->reject_reason])];
+
+        if ($refund > 0) {
+            $lines[] = __('Te devolvemos :amount por transferencia.', ['amount' => Money::format($refund, SubscriptionAccount::CURRENCY)]);
+        }
+
+        Notification::send($this->managers($organization), new SubscriptionNotice(
+            __('Tu solicitud para :organization no fue aprobada', ['organization' => $organization->name]),
+            $lines,
+            __('Ver la solicitud'),
             route('organization.show', $organization->id),
         ));
     }
@@ -69,5 +101,13 @@ final class SubscriptionNotices
                 route('organization.payments.show', $intent->id),
             ));
         }
+    }
+
+    /**
+     * @return Collection<int, User>
+     */
+    private function managers(Organization $organization): Collection
+    {
+        return User::query()->whereIn('id', $organization->managers()->select('user_id'))->get();
     }
 }

@@ -28,6 +28,9 @@ use Illuminate\Support\Carbon;
  * @property string|null $phone
  * @property string|null $tax_id
  * @property CarbonImmutable|null $requested_at
+ * @property CarbonImmutable|null $rejected_at
+ * @property int|null $rejected_by
+ * @property string|null $reject_reason
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
@@ -36,7 +39,7 @@ class Organization extends Model
     /** @use HasFactory<OrganizationFactory> */
     use Audited, HasFactory;
 
-    /** El estado no es asignable en masa: cambia solo con SuspendOrganization / ActivateOrganization. */
+    /** El estado no es asignable en masa: cambia con SuspendOrganization, ActivateOrganization o RejectOrganization. */
     protected $fillable = ['name', 'country', 'plan_id', 'contact_email', 'phone', 'tax_id'];
 
     /** @var array<string, mixed> */
@@ -47,7 +50,7 @@ class Organization extends Model
      */
     protected function casts(): array
     {
-        return ['status' => OrganizationStatus::class, 'requested_at' => 'immutable_datetime'];
+        return ['status' => OrganizationStatus::class, 'requested_at' => 'immutable_datetime', 'rejected_at' => 'immutable_datetime'];
     }
 
     /**
