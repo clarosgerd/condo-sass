@@ -1,19 +1,12 @@
 import { Head, Link } from '@inertiajs/react';
-import type { Column, ListingFilters } from '@/components/data-table';
+import type { Column } from '@/components/data-table';
 import { DataTable, useListing } from '@/components/data-table';
-import Heading from '@/components/heading';
 import { TaskDueDate, TaskStatusBadge } from '@/components/tasks/task-badges';
-import { NativeSelect } from '@/components/tenancy/native-select';
-import { Button } from '@/components/ui/button';
-import { create, index, show } from '@/routes/condominium/tasks';
+import type { TaskFilterValues } from '@/components/tasks/task-filters';
+import { TaskFilters } from '@/components/tasks/task-filters';
+import { TasksHeader } from '@/components/tasks/tasks-header';
+import { index, show } from '@/routes/condominium/tasks';
 import type { Option, Paginated, TaskRow } from '@/types';
-
-type Filters = ListingFilters & {
-    status: string;
-    category: number | null;
-    priority: string | null;
-    assignee: string;
-};
 
 export default function TasksIndex({
     tasks,
@@ -25,7 +18,7 @@ export default function TasksIndex({
     can,
 }: {
     tasks: Paginated<TaskRow>;
-    filters: Filters;
+    filters: TaskFilterValues;
     statuses: Option[];
     priorities: Option[];
     categories: Option[];
@@ -99,47 +92,12 @@ export default function TasksIndex({
         },
     ];
 
-    const select = (
-        key: 'status' | 'priority' | 'category' | 'assignee',
-        label: string,
-        all: string | null,
-        options: Option[],
-    ) => (
-        <NativeSelect
-            value={String(filters[key] ?? '')}
-            onChange={(event) => apply({ [key]: event.target.value })}
-            className="w-44"
-            aria-label={label}
-        >
-            {all !== null && <option value="">{all}</option>}
-            {options.map((option) => (
-                <option key={option.value} value={option.value}>
-                    {option.label}
-                </option>
-            ))}
-        </NativeSelect>
-    );
-
     return (
         <>
             <Head title="Tareas" />
 
             <div className="space-y-6 p-4">
-                <div className="flex flex-wrap items-start justify-between gap-4">
-                    <Heading
-                        title="Tareas"
-                        description={
-                            can.view_all
-                                ? 'Lo que hay que arreglar o atender en el condominio, quién lo tiene y para cuándo.'
-                                : 'Las tareas que tenés asignadas. Abrí una para avisar en qué está.'
-                        }
-                    />
-                    {can.create && (
-                        <Button asChild>
-                            <Link href={create()}>Nueva tarea</Link>
-                        </Button>
-                    )}
-                </div>
+                <TasksHeader active="list" can={can} />
 
                 <DataTable
                     exportType={can.view_all ? 'tasks.tasks' : undefined}
@@ -162,31 +120,14 @@ export default function TasksIndex({
                         filters.assignee !== ''
                     }
                     toolbar={
-                        <>
-                            {select('status', 'Estado', null, statuses)}
-                            {select(
-                                'category',
-                                'Categoría',
-                                'Toda categoría',
-                                categories,
-                            )}
-                            {select(
-                                'priority',
-                                'Prioridad',
-                                'Toda prioridad',
-                                priorities,
-                            )}
-                            {can.view_all &&
-                                select(
-                                    'assignee',
-                                    'Responsable',
-                                    'Todo responsable',
-                                    [
-                                        { value: 'none', label: 'Sin asignar' },
-                                        ...assignees,
-                                    ],
-                                )}
-                        </>
+                        <TaskFilters
+                            filters={filters}
+                            apply={apply}
+                            statuses={statuses}
+                            categories={categories}
+                            priorities={priorities}
+                            assignees={assignees}
+                        />
                     }
                 />
             </div>

@@ -31,6 +31,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property CarbonImmutable|null $due_date
  * @property string|null $notes
  * @property CarbonImmutable|null $completed_at
+ * @property CarbonImmutable|null $archived_at
  * @property CarbonImmutable|null $created_at
  * @property CarbonImmutable|null $updated_at
  * @property-read TaskCategory|null $category
@@ -42,7 +43,10 @@ final class Task extends Model
 {
     use Audited, BelongsToCondominium;
 
-    protected $fillable = ['title', 'description', 'status', 'priority', 'category_id', 'location_id', 'assignee_id', 'due_date', 'notes'];
+    /** Con cuántos días de anticipación una tarea se marca como próxima a vencer. */
+    public const int DUE_SOON_DAYS = 3;
+
+    protected $fillable = ['title', 'description', 'status', 'priority', 'category_id', 'location_id', 'assignee_id', 'due_date', 'notes', 'archived_at'];
 
     /** @var array<string, mixed> */
     protected $attributes = ['status' => 'new', 'priority' => 'medium'];
@@ -57,6 +61,7 @@ final class Task extends Model
             'priority' => TaskPriority::class,
             'due_date' => 'immutable_date',
             'completed_at' => 'immutable_datetime',
+            'archived_at' => 'immutable_datetime',
             'created_at' => 'immutable_datetime',
             'updated_at' => 'immutable_datetime',
         ];
@@ -74,6 +79,20 @@ final class Task extends Model
     public function isOverdue(string $today): bool
     {
         return $this->status !== TaskStatus::Done && $this->due_date !== null && $this->due_date->toDateString() < $today;
+    }
+
+    /**
+     * @param  string  $today  el día de hoy del condominio (AAAA-MM-DD)
+     */
+    public function isDueSoon(string $today): bool
+    {
+        return $this->status !== TaskStatus::Done && $this->due_date !== null && ! $this->isOverdue($today)
+            && $this->due_date->toDateString() <= CarbonImmutable::parse($today)->addDays(self::DUE_SOON_DAYS)->toDateString();
+    }
+
+    public function isArchived(): bool
+    {
+        return $this->archived_at !== null;
     }
 
     /**

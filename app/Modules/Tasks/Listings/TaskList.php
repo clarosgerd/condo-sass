@@ -30,12 +30,14 @@ final class TaskList implements Exportable
 
     public const string ALL = 'all';
 
+    public const string ARCHIVED = 'archived';
+
     /** Sin responsable, en el filtro de responsable. */
     public const string UNASSIGNED = 'none';
 
     public readonly Listing $listing;
 
-    /** open, overdue, all o un TaskStatus. */
+    /** open, overdue, all, archived o un TaskStatus. */
     public readonly string $status;
 
     public readonly ?int $categoryId;
@@ -58,7 +60,7 @@ final class TaskList implements Exportable
         ], defaultSort: 'due_date');
 
         $status = (string) $request->query('status', self::OPEN);
-        $this->status = in_array($status, [self::OPEN, self::OVERDUE, self::ALL], true) || TaskStatus::tryFrom($status) !== null ? $status : self::OPEN;
+        $this->status = in_array($status, [self::OPEN, self::OVERDUE, self::ALL, self::ARCHIVED], true) || TaskStatus::tryFrom($status) !== null ? $status : self::OPEN;
         $this->categoryId = $request->integer('category') ?: null;
         $this->priority = TaskPriority::tryFrom((string) $request->query('priority', ''));
         $assignee = (string) $request->query('assignee', '');
@@ -67,20 +69,32 @@ final class TaskList implements Exportable
     }
 
     /**
+     * Las que cumplen los filtros de categoría, prioridad y responsable, en cualquier estado. La usa
+     * también el tablero.
+     *
      * @return Builder<Task>
      */
-    public function query(): Builder
+    public function matching(): Builder
     {
-        $query = Task::query()
+        return Task::query()
             ->with(['category:id,name', 'location:id,name', 'assignee:id,name'])
             ->when($this->onlyAssignedTo !== null, fn ($query) => $query->where('assignee_id', $this->onlyAssignedTo))
             ->when($this->categoryId !== null, fn ($query) => $query->where('category_id', $this->categoryId))
             ->when($this->priority !== null, fn ($query) => $query->where('priority', $this->priority))
             ->when($this->assignee === self::UNASSIGNED, fn ($query) => $query->whereNull('assignee_id'))
             ->when(ctype_digit($this->assignee), fn ($query) => $query->where('assignee_id', (int) $this->assignee));
+    }
+
+    /**
+     * @return Builder<Task>
+     */
+    public function query(): Builder
+    {
+        $query = $this->matching()
+            ->when($this->status === self::ARCHIVED, fn ($query) => $query->whereNotNull('archived_at'), fn ($query) => $query->whereNull('archived_at'));
 
         match ($this->status) {
-            self::ALL => $query,
+            self::ALL, self::ARCHIVED => $query,
             self::OPEN => $query->where('status', '<>', TaskStatus::Done),
             self::OVERDUE => $query->where('status', '<>', TaskStatus::Done)->where('due_date', '<', $this->today),
             default => $query->where('status', $this->status),
@@ -126,6 +140,7 @@ final class TaskList implements Exportable
             ['value' => self::OVERDUE, 'label' => __('Vencidas')],
             ...array_map(fn (TaskStatus $status): array => ['value' => $status->value, 'label' => $status->label()], TaskStatus::cases()),
             ['value' => self::ALL, 'label' => __('Todas')],
+            ['value' => self::ARCHIVED, 'label' => __('Archivadas')],
         ];
     }
 

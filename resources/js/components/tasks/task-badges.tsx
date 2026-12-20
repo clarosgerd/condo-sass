@@ -22,20 +22,28 @@ export function TaskStatusBadge({
     );
 }
 
-/** La fecha límite; si venció y sigue abierta, en rojo y con la palabra. */
+/** La fecha límite: vencida en rojo, próxima en amarillo, y siempre con la palabra. */
 export function TaskDueDate({
     task,
 }: {
-    task: Pick<TaskRow, 'due_date' | 'overdue'>;
+    task: Pick<TaskRow, 'due_date' | 'overdue' | 'due_soon'>;
 }) {
     if (task.due_date === null) {
         return <span className="text-muted-foreground">Sin fecha</span>;
     }
 
     return (
-        <span className={task.overdue ? 'font-medium text-destructive' : ''}>
+        <span
+            className={
+                task.overdue
+                    ? 'font-medium text-destructive'
+                    : task.due_soon
+                      ? 'font-medium text-amber-700 dark:text-amber-400'
+                      : ''
+            }
+        >
             {formatDate(task.due_date)}
-            {task.overdue && ' · vencida'}
+            {task.overdue ? ' · vencida' : task.due_soon && ' · pronto'}
         </span>
     );
 }

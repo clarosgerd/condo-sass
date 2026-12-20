@@ -75,6 +75,7 @@ Modelo de referencia: `Tenancy` (administradoras).
   `tasks.view` ve todas, `tasks.manage` las administra y `tasks.work` (mantenimiento) trabaja en las que
   tiene asignadas: las pasa a «En proceso» o «En revisión»; finalizar es de la administración. Las
   categorías y ubicaciones se desactivan, no se borran (arranque en `Support\DefaultCatalogs`).
+  Archivar (S3) es aparte del estado: una archivada no se edita, y solo una archivada se borra.
 - **Mensajes para WhatsApp:** `message_templates`, los mensajes comunes de cada condominio (arranca con
   `Community\Support\DefaultMessageTemplates`). Lo que va entre corchetes se completa en la pantalla;
   `MessageData` pone lo que el sistema ya sabe, nunca datos de una persona. No usa la API de WhatsApp:

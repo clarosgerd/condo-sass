@@ -29,6 +29,9 @@ Route::middleware(['auth', 'verified', 'condominium'])->prefix('condominio/tarea
     // R2: tareas.
     Route::get('/', [TaskController::class, 'index'])
         ->name('index')->can('viewAny', Task::class);
+    // R3: el tablero.
+    Route::get('tablero', [TaskController::class, 'board'])
+        ->name('board')->can('viewAny', Task::class);
     Route::get('crear', [TaskController::class, 'create'])
         ->name('create')->can('create', Task::class);
     Route::post('/', [TaskController::class, 'store'])
@@ -41,4 +44,11 @@ Route::middleware(['auth', 'verified', 'condominium'])->prefix('condominio/tarea
         ->name('update')->can('update', 'task')->whereNumber('task');
     Route::put('{task}/estado', [TaskController::class, 'status'])
         ->name('status')->can('changeStatus', 'task')->whereNumber('task');
+    // S3: archivar, restaurar y borrar.
+    Route::post('{task}/archivar', [TaskController::class, 'archive'])
+        ->name('archive')->can('update', 'task')->whereNumber('task');
+    Route::post('{task}/restaurar', [TaskController::class, 'restore'])
+        ->name('restore')->can('manageArchived', 'task')->whereNumber('task');
+    Route::delete('{task}', [TaskController::class, 'destroy'])
+        ->name('destroy')->can('manageArchived', 'task')->whereNumber('task');
 });

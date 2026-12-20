@@ -24,7 +24,7 @@ use Illuminate\Support\ServiceProvider;
 
 /**
  * Módulo Tasks: tareas y solicitudes (14-tareas-backlog.md). R1: categorías y ubicaciones. R2: tareas
- * con número, lista y exportación.
+ * con número, lista y exportación. R3: tablero. S3: archivar, restaurar y borrar.
  */
 final class TasksServiceProvider extends ServiceProvider
 {
@@ -44,7 +44,7 @@ final class TasksServiceProvider extends ServiceProvider
 
         $navigation = $this->app->make(Navigation::class);
         $navigation->section('tasks', __('Mantenimiento'), order: 27);
-        $navigation->add(new NavigationItem('tasks', __('Tareas'), 'condominium.tasks.index', 'list-checks', order: 10));
+        $navigation->add(new NavigationItem('tasks', __('Tareas'), 'condominium.tasks.board', 'list-checks', order: 10));
         $navigation->add(new NavigationItem('tasks', __('Categorías y ubicaciones'), 'condominium.tasks.catalogs', 'tags', order: 90));
 
         // Se exportan todas: quien ve solo las asignadas no exporta.

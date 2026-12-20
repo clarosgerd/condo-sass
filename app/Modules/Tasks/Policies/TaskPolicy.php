@@ -13,6 +13,8 @@ use App\Modules\Tenancy\Policies\TenantPolicy;
 /**
  * R1: la administración (tasks.manage) crea, edita y finaliza. El directorio (tasks.view) ve todas.
  * Mantenimiento (tasks.work) ve las que tiene asignadas y avisa en qué están, hasta que se finalizan.
+ *
+ * S3: una archivada no se cambia: primero se restaura. Solo una archivada se borra.
  */
 final class TaskPolicy extends TenantPolicy
 {
@@ -39,12 +41,18 @@ final class TaskPolicy extends TenantPolicy
 
     public function update(User $user, Task $task): bool
     {
-        return $this->allows($user, Permission::TasksManage, $task);
+        return ! $task->isArchived() && $this->allows($user, Permission::TasksManage, $task);
+    }
+
+    /** Restaurarla o borrarla. */
+    public function manageArchived(User $user, Task $task): bool
+    {
+        return $task->isArchived() && $this->allows($user, Permission::TasksManage, $task);
     }
 
     public function changeStatus(User $user, Task $task): bool
     {
-        return $this->update($user, $task) || ($task->status !== TaskStatus::Done && $this->isAssigned($user, $task));
+        return $this->update($user, $task) || (! $task->isArchived() && $task->status !== TaskStatus::Done && $this->isAssigned($user, $task));
     }
 
     private function isAssigned(User $user, Task $task): bool
