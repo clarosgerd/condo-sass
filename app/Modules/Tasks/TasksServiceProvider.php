@@ -1,0 +1,57 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Tasks;
+
+use App\Models\User;
+use App\Modules\Tasks\Listeners\CreateDefaultCatalogs;
+use App\Modules\Tasks\Listings\TaskList;
+use App\Modules\Tasks\Models\Location;
+use App\Modules\Tasks\Models\Task;
+use App\Modules\Tasks\Models\TaskCategory;
+use App\Modules\Tasks\Policies\CatalogPolicy;
+use App\Modules\Tasks\Policies\TaskPolicy;
+use App\Modules\Tenancy\Events\CondominiumCreated;
+use App\Shared\Export\ExportRegistry;
+use App\Shared\Navigation\Navigation;
+use App\Shared\Navigation\NavigationItem;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Route;
+use Illuminate\Support\ServiceProvider;
+
+/**
+ * Módulo Tasks: tareas y solicitudes (14-tareas-backlog.md). R1: categorías y ubicaciones. R2: tareas
+ * con número, lista y exportación.
+ */
+final class TasksServiceProvider extends ServiceProvider
+{
+    public function boot(): void
+    {
+        $this->loadMigrationsFrom(__DIR__.'/Database/Migrations');
+
+        Gate::policy(Task::class, TaskPolicy::class);
+        Gate::policy(TaskCategory::class, CatalogPolicy::class);
+        Gate::policy(Location::class, CatalogPolicy::class);
+
+        Event::listen(CondominiumCreated::class, CreateDefaultCatalogs::class);
+
+        if (! $this->app->routesAreCached()) {
+            Route::middleware('web')->group(__DIR__.'/Http/routes.php');
+        }
+
+        $navigation = $this->app->make(Navigation::class);
+        $navigation->section('tasks', __('Mantenimiento'), order: 27);
+        $navigation->add(new NavigationItem('tasks', __('Tareas'), 'condominium.tasks.index', 'list-checks', order: 10));
+        $navigation->add(new NavigationItem('tasks', __('Categorías y ubicaciones'), 'condominium.tasks.catalogs', 'tags', order: 90));
+
+        // Se exportan todas: quien ve solo las asignadas no exporta.
+        $this->app->make(ExportRegistry::class)->register(
+            'tasks.tasks',
+            fn (User $user): bool => Gate::forUser($user)->allows('viewAll', Task::class),
+            fn (array $params) => new TaskList(Request::create('/', 'GET', $params)),
+        );
+    }
+}

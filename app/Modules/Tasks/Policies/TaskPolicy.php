@@ -1,0 +1,54 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Tasks\Policies;
+
+use App\Models\User;
+use App\Modules\Tasks\Enums\TaskStatus;
+use App\Modules\Tasks\Models\Task;
+use App\Modules\Tenancy\Authorization\Permission;
+use App\Modules\Tenancy\Policies\TenantPolicy;
+
+/**
+ * R1: la administración (tasks.manage) crea, edita y finaliza. El directorio (tasks.view) ve todas.
+ * Mantenimiento (tasks.work) ve las que tiene asignadas y avisa en qué están, hasta que se finalizan.
+ */
+final class TaskPolicy extends TenantPolicy
+{
+    public function viewAny(User $user): bool
+    {
+        return $this->viewAll($user) || $this->allows($user, Permission::TasksWork);
+    }
+
+    /** Todas, no solo las asignadas. */
+    public function viewAll(User $user): bool
+    {
+        return $this->allows($user, Permission::TasksView);
+    }
+
+    public function view(User $user, Task $task): bool
+    {
+        return $this->allows($user, Permission::TasksView, $task) || $this->isAssigned($user, $task);
+    }
+
+    public function create(User $user): bool
+    {
+        return $this->allows($user, Permission::TasksManage);
+    }
+
+    public function update(User $user, Task $task): bool
+    {
+        return $this->allows($user, Permission::TasksManage, $task);
+    }
+
+    public function changeStatus(User $user, Task $task): bool
+    {
+        return $this->update($user, $task) || ($task->status !== TaskStatus::Done && $this->isAssigned($user, $task));
+    }
+
+    private function isAssigned(User $user, Task $task): bool
+    {
+        return $task->assignee_id === $user->id && $this->allows($user, Permission::TasksWork, $task);
+    }
+}

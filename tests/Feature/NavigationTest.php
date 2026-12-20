@@ -39,6 +39,7 @@ dataset('roles', [
         'condominium' => ['/condominio/viviendas', '/condominio/residentes'],
         'billing' => ['/condominio/cobranza/cuentas', '/condominio/cobranza/tarifas', '/condominio/cobranza/cargos/resumen', '/condominio/cobranza/abonos/estado-de-deudas'],
         'access' => ['/condominio/porteria', '/condominio/porteria/bitacora', '/condominio/porteria/invitaciones', '/condominio/porteria/frecuentes', '/condominio/porteria/restringidos', '/condominio/porteria/puntos-de-acceso'],
+        'tasks' => ['/condominio/tareas', '/condominio/tareas/catalogos'],
         'community' => ['/condominio/comunicados', '/condominio/documentos', '/condominio/mensajes'],
         'administration' => ['/condominio/invitaciones', '/condominio/auditoria', '/condominio/ajustes'],
     ]],
@@ -47,6 +48,7 @@ dataset('roles', [
         'condominium' => ['/condominio/viviendas', '/condominio/residentes'],
         'billing' => ['/condominio/cobranza/cuentas', '/condominio/cobranza/tarifas', '/condominio/cobranza/cargos/resumen', '/condominio/cobranza/abonos/estado-de-deudas'],
         'access' => ['/condominio/porteria/bitacora'],
+        'tasks' => ['/condominio/tareas'],
         'community' => ['/condominio/comunicados', '/condominio/documentos'],
         'administration' => ['/condominio/auditoria'],
     ]],
@@ -56,6 +58,7 @@ dataset('roles', [
         'billing' => ['/condominio/cobranza/cuentas', '/condominio/cobranza/tarifas', '/condominio/cobranza/cargos/resumen', '/condominio/cobranza/abonos/estado-de-deudas'],
         'community' => ['/condominio/comunicados', '/condominio/documentos'],
     ]],
+    'mantenimiento' => [CondominiumRole::Maintenance, ['general' => ['/dashboard'], 'tasks' => ['/condominio/tareas']]],
     'guardia' => [CondominiumRole::Guard, ['general' => ['/dashboard'], 'access' => ['/condominio/porteria'], 'community' => ['/condominio/comunicados', '/condominio/documentos']]],
     'propietario' => [CondominiumRole::Owner, ['general' => ['/dashboard'], 'community' => ['/condominio/comunicados', '/condominio/documentos']]],
 ]);
@@ -114,7 +117,7 @@ it('el superadmin sin condominio ve la plataforma; con uno, también el condomin
 
     app(AddMember::class)->handle($this->condominium, $superadmin, CondominiumRole::Admin);
 
-    expect(array_keys(menuOf($superadmin)))->toBe(['general', 'condominium', 'billing', 'access', 'community', 'administration', 'platform']);
+    expect(array_keys(menuOf($superadmin)))->toBe(['general', 'condominium', 'billing', 'access', 'tasks', 'community', 'administration', 'platform']);
 });
 
 it('el menú del condominio sigue en los ajustes de la cuenta', function () {

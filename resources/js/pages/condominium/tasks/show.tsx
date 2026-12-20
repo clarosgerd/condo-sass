@@ -1,0 +1,145 @@
+import { Head, Link, router } from '@inertiajs/react';
+import type { ReactNode } from 'react';
+import { useState } from 'react';
+import Heading from '@/components/heading';
+import { TaskDueDate, TaskStatusBadge } from '@/components/tasks/task-badges';
+import { Button } from '@/components/ui/button';
+import { useTenant } from '@/hooks/use-tenant';
+import { formatDateTime } from '@/lib/format';
+import { edit, index, status } from '@/routes/condominium/tasks';
+import type { Option, TaskDetail } from '@/types';
+
+export default function TaskShow({
+    task,
+    statuses,
+    can,
+}: {
+    task: TaskDetail;
+    /** Los estados que puede poner quien mira; vacío si no puede cambiarlo. */
+    statuses: Option[];
+    can: { update: boolean };
+}) {
+    const { tenant } = useTenant();
+    const [saving, setSaving] = useState(false);
+
+    const change = (value: string) =>
+        router.put(
+            status(task.id).url,
+            { status: value },
+            {
+                preserveScroll: true,
+                onStart: () => setSaving(true),
+                onFinish: () => setSaving(false),
+            },
+        );
+
+    return (
+        <>
+            <Head title={`Tarea ${task.number}`} />
+
+            <div className="max-w-3xl space-y-6 p-4">
+                <div className="flex flex-wrap items-start justify-between gap-4">
+                    <Heading
+                        title={task.title}
+                        description={`Tarea N.º ${task.number}`}
+                    />
+                    {can.update && (
+                        <Button variant="outline" asChild>
+                            <Link href={edit(task.id)}>Editar</Link>
+                        </Button>
+                    )}
+                </div>
+
+                <section className="space-y-3 rounded-lg border p-4">
+                    <div className="flex items-center gap-2 text-sm">
+                        <span className="text-muted-foreground">Estado</span>
+                        <TaskStatusBadge task={task} />
+                    </div>
+                    {statuses.length > 0 && (
+                        <div className="flex flex-wrap gap-2">
+                            {statuses
+                                .filter(
+                                    (option) => option.value !== task.status,
+                                )
+                                .map((option) => (
+                                    <Button
+                                        key={option.value}
+                                        variant="outline"
+                                        size="sm"
+                                        disabled={saving}
+                                        onClick={() => change(option.value)}
+                                    >
+                                        Pasar a «{option.label}»
+                                    </Button>
+                                ))}
+                        </div>
+                    )}
+                    {statuses.length > 0 && !can.update && (
+                        <p className="text-sm text-muted-foreground">
+                            Cuando termines, pasala a «En revisión»: la
+                            administración la revisa y la finaliza.
+                        </p>
+                    )}
+                </section>
+
+                {task.description && (
+                    <p className="text-sm leading-relaxed whitespace-pre-line">
+                        {task.description}
+                    </p>
+                )}
+
+                <dl className="grid gap-4 text-sm sm:grid-cols-2">
+                    <Item label="Categoría">
+                        {task.category}
+                        {task.category_kind && (
+                            <span className="text-muted-foreground">
+                                {' '}
+                                · {task.category_kind}
+                            </span>
+                        )}
+                    </Item>
+                    <Item label="Ubicación">{task.location ?? '—'}</Item>
+                    <Item label="Responsable">
+                        {task.assignee ?? 'Sin asignar'}
+                    </Item>
+                    <Item label="Prioridad">{task.priority_label}</Item>
+                    <Item label="Vence">
+                        <TaskDueDate task={task} />
+                    </Item>
+                    <Item label="Creada">
+                        {formatDateTime(task.created_at, tenant?.timezone)}
+                        {task.creator && ` · ${task.creator}`}
+                    </Item>
+                    {task.completed_at && (
+                        <Item label="Finalizada">
+                            {formatDateTime(
+                                task.completed_at,
+                                tenant?.timezone,
+                            )}
+                        </Item>
+                    )}
+                </dl>
+
+                {task.notes && (
+                    <section className="space-y-1 text-sm">
+                        <h2 className="text-muted-foreground">Observaciones</h2>
+                        <p className="whitespace-pre-line">{task.notes}</p>
+                    </section>
+                )}
+            </div>
+        </>
+    );
+}
+
+function Item({ label, children }: { label: string; children: ReactNode }) {
+    return (
+        <div>
+            <dt className="text-muted-foreground">{label}</dt>
+            <dd className="font-medium">{children}</dd>
+        </div>
+    );
+}
+
+TaskShow.layout = {
+    breadcrumbs: [{ title: 'Tareas', href: index() }],
+};

@@ -1,0 +1,196 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Tasks\Http\Controllers;
+
+use App\Http\Controllers\Controller;
+use App\Models\User;
+use App\Modules\Tasks\Actions\ChangeTaskStatus;
+use App\Modules\Tasks\Actions\SaveTask;
+use App\Modules\Tasks\Enums\TaskPriority;
+use App\Modules\Tasks\Enums\TaskStatus;
+use App\Modules\Tasks\Http\Requests\TaskRequest;
+use App\Modules\Tasks\Http\Requests\TaskStatusRequest;
+use App\Modules\Tasks\Listings\TaskList;
+use App\Modules\Tasks\Models\Location;
+use App\Modules\Tasks\Models\Task;
+use App\Modules\Tasks\Models\TaskCategory;
+use App\Modules\Tenancy\Actions\DescribeActiveCondominium;
+use App\Modules\Tenancy\Actions\ListMembersWithPermission;
+use App\Modules\Tenancy\Authorization\Permission;
+use Carbon\CarbonImmutable;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
+use Inertia\Inertia;
+use Inertia\Response;
+
+/**
+ * R2 (TAR-02, TAR-03): las tareas del condominio. Mantenimiento ve solo las que tiene asignadas. La
+ * autorización va en cada ruta (`can:`).
+ */
+final class TaskController extends Controller
+{
+    public function __construct(private readonly ListMembersWithPermission $members) {}
+
+    public function index(Request $request): Response
+    {
+        $viewAll = Gate::allows('viewAll', Task::class);
+        $list = new TaskList($request, $viewAll ? null : (int) $request->user()?->id);
+
+        return Inertia::render('condominium/tasks/index', [
+            'tasks' => $list->listing->paginate($list->query())->through(fn (Task $task): array => self::present($task, $list->today)),
+            'filters' => $list->filters(),
+            'statuses' => TaskList::statusOptions(),
+            'priorities' => self::priorities(),
+            'categories' => TaskCategory::query()->orderBy('name')->get()->map(fn (TaskCategory $category): array => self::option($category->id, $category->name))->values(),
+            'assignees' => $viewAll ? $this->assignees(null) : [],
+            'can' => ['view_all' => $viewAll, 'create' => Gate::allows('create', Task::class)],
+        ]);
+    }
+
+    public function create(): Response
+    {
+        return $this->form(null);
+    }
+
+    public function store(TaskRequest $request, SaveTask $save): RedirectResponse
+    {
+        $task = $save->handle(null, $request->taskData(), $request->user()?->id);
+
+        return $this->toTask($task, __('Tarea :number creada.', ['number' => $task->label()]));
+    }
+
+    public function show(Task $task, DescribeActiveCondominium $condominium): Response
+    {
+        $task->load(['category', 'location', 'assignee:id,name', 'creator:id,name']);
+        $manages = Gate::allows('update', $task);
+        $statuses = match (true) {
+            ! Gate::allows('changeStatus', $task) => [],
+            $manages => TaskStatus::cases(),
+            default => TaskStatus::forWorker(),
+        };
+
+        return Inertia::render('condominium/tasks/show', [
+            'task' => [
+                ...self::present($task, CarbonImmutable::now($condominium->handle()['timezone'])->toDateString()),
+                'description' => $task->description,
+                'notes' => $task->notes,
+                'category_kind' => $task->category?->kind->label(),
+                'creator' => $task->creator?->name,
+                'completed_at' => $task->completed_at?->toIso8601String(),
+            ],
+            'statuses' => array_map(fn (TaskStatus $status): array => ['value' => $status->value, 'label' => $status->label()], $statuses),
+            'can' => ['update' => $manages],
+        ]);
+    }
+
+    public function edit(Task $task): Response
+    {
+        return $this->form($task);
+    }
+
+    public function update(TaskRequest $request, Task $task, SaveTask $save): RedirectResponse
+    {
+        $save->handle($task, $request->taskData());
+
+        return $this->toTask($task, __('Tarea guardada.'));
+    }
+
+    public function status(TaskStatusRequest $request, Task $task, ChangeTaskStatus $change): RedirectResponse
+    {
+        $change->handle($task, $request->status());
+
+        return $this->toTask($task, __('La tarea quedó: :status.', ['status' => $task->status->label()]));
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private static function present(Task $task, string $today): array
+    {
+        return [
+            'id' => $task->id,
+            'number' => $task->label(),
+            'title' => $task->title,
+            'status' => $task->status->value,
+            'status_label' => $task->status->label(),
+            'priority' => $task->priority->value,
+            'priority_label' => $task->priority->label(),
+            'category' => $task->category?->name,
+            'location' => $task->location?->name,
+            'assignee' => $task->assignee?->name,
+            'due_date' => $task->due_date?->toDateString(),
+            'overdue' => $task->isOverdue($today),
+            'created_at' => $task->created_at?->toIso8601String(),
+        ];
+    }
+
+    private function form(?Task $task): Response
+    {
+        return Inertia::render('condominium/tasks/form', [
+            'task' => $task === null ? null : [
+                'id' => $task->id,
+                'number' => $task->label(),
+                'title' => $task->title,
+                'description' => $task->description,
+                'priority' => $task->priority->value,
+                'category_id' => $task->category_id,
+                'location_id' => $task->location_id,
+                'assignee_id' => $task->assignee_id,
+                'due_date' => $task->due_date?->toDateString(),
+                'notes' => $task->notes,
+            ],
+            'priorities' => self::priorities(),
+            // Los activos, y el que ya tiene aunque se haya desactivado.
+            'categories' => TaskCategory::query()
+                ->where(fn ($query) => $query->where('is_active', true)->orWhere('id', $task?->category_id))
+                ->orderBy('name')->get()->map(fn (TaskCategory $category): array => self::option($category->id, $category->name))->values(),
+            'locations' => Location::query()
+                ->where(fn ($query) => $query->where('is_active', true)->orWhere('id', $task?->location_id))
+                ->orderBy('name')->get()->map(fn (Location $location): array => self::option($location->id, $location->name))->values(),
+            'assignees' => $this->assignees($task),
+        ]);
+    }
+
+    /**
+     * Quienes pueden tener una tarea asignada, y quien ya la tiene aunque haya dejado el puesto.
+     *
+     * @return list<array{value: string, label: string}>
+     */
+    private function assignees(?Task $task): array
+    {
+        $people = $this->members->handle(Permission::TasksWork)->get(['users.id', 'users.name']);
+        $current = $task?->assignee;
+
+        if ($current !== null && ! $people->contains('id', $current->id)) {
+            $people->push($current);
+        }
+
+        return array_values($people->map(fn (User $user): array => self::option($user->id, $user->name))->all());
+    }
+
+    /**
+     * @return array{value: string, label: string}
+     */
+    private static function option(int $id, string $name): array
+    {
+        return ['value' => (string) $id, 'label' => $name];
+    }
+
+    /**
+     * @return list<array{value: string, label: string}>
+     */
+    private static function priorities(): array
+    {
+        return array_map(fn (TaskPriority $priority): array => ['value' => $priority->value, 'label' => $priority->label()], TaskPriority::cases());
+    }
+
+    private function toTask(Task $task, string $message): RedirectResponse
+    {
+        Inertia::flash('toast', ['type' => 'success', 'message' => $message]);
+
+        return to_route('condominium.tasks.show', $task);
+    }
+}

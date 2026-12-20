@@ -1,0 +1,120 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Tasks\Models;
+
+use App\Models\User;
+use App\Modules\Tasks\Enums\TaskPriority;
+use App\Modules\Tasks\Enums\TaskStatus;
+use App\Shared\Audit\Audited;
+use App\Shared\Tenancy\BelongsToCondominium;
+use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
+/**
+ * R2 (TAR-02, TAR-03): una tarea del condominio, con su número correlativo. La ven la administración,
+ * el directorio y quien la tiene asignada.
+ *
+ * @property int $id
+ * @property int $condominium_id
+ * @property int $number
+ * @property string $title
+ * @property string|null $description
+ * @property TaskStatus $status
+ * @property TaskPriority $priority
+ * @property int $category_id
+ * @property int|null $location_id
+ * @property int|null $assignee_id
+ * @property int|null $created_by
+ * @property CarbonImmutable|null $due_date
+ * @property string|null $notes
+ * @property CarbonImmutable|null $completed_at
+ * @property CarbonImmutable|null $created_at
+ * @property CarbonImmutable|null $updated_at
+ * @property-read TaskCategory|null $category
+ * @property-read Location|null $location
+ * @property-read User|null $assignee
+ * @property-read User|null $creator
+ */
+final class Task extends Model
+{
+    use Audited, BelongsToCondominium;
+
+    protected $fillable = ['title', 'description', 'status', 'priority', 'category_id', 'location_id', 'assignee_id', 'due_date', 'notes'];
+
+    /** @var array<string, mixed> */
+    protected $attributes = ['status' => 'new', 'priority' => 'medium'];
+
+    /**
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'status' => TaskStatus::class,
+            'priority' => TaskPriority::class,
+            'due_date' => 'immutable_date',
+            'completed_at' => 'immutable_datetime',
+            'created_at' => 'immutable_datetime',
+            'updated_at' => 'immutable_datetime',
+        ];
+    }
+
+    /** "007": como se nombra en pantalla y en los avisos. */
+    public function label(): string
+    {
+        return str_pad((string) $this->number, 3, '0', STR_PAD_LEFT);
+    }
+
+    /**
+     * @param  string  $today  el día de hoy del condominio (AAAA-MM-DD)
+     */
+    public function isOverdue(string $today): bool
+    {
+        return $this->status !== TaskStatus::Done && $this->due_date !== null && $this->due_date->toDateString() < $today;
+    }
+
+    /**
+     * @return BelongsTo<TaskCategory, $this>
+     */
+    public function category(): BelongsTo
+    {
+        return $this->belongsTo(TaskCategory::class, 'category_id');
+    }
+
+    /**
+     * @return BelongsTo<Location, $this>
+     */
+    public function location(): BelongsTo
+    {
+        return $this->belongsTo(Location::class, 'location_id');
+    }
+
+    /**
+     * @return BelongsTo<User, $this>
+     */
+    public function assignee(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'assignee_id');
+    }
+
+    /**
+     * @return BelongsTo<User, $this>
+     */
+    public function creator(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'created_by');
+    }
+
+    public function auditType(): string
+    {
+        return __('Tarea');
+    }
+
+    public function auditLabel(): string
+    {
+        return $this->label().' · '.$this->title;
+    }
+}
