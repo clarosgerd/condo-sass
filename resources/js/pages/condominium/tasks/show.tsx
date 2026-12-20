@@ -2,7 +2,9 @@ import { Head, Link, router } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 import { useState } from 'react';
 import Heading from '@/components/heading';
+import { TaskAttachments } from '@/components/tasks/task-attachments';
 import { TaskDueDate, TaskStatusBadge } from '@/components/tasks/task-badges';
+import { TaskComments, TaskHistory } from '@/components/tasks/task-comments';
 import { Button } from '@/components/ui/button';
 import { useTenant } from '@/hooks/use-tenant';
 import { formatDateTime } from '@/lib/format';
@@ -14,17 +16,36 @@ import {
     restore,
     status,
 } from '@/routes/condominium/tasks';
-import type { Option, TaskDetail } from '@/types';
+import type {
+    Option,
+    TaskAttachment,
+    TaskComment,
+    TaskDetail,
+    TaskHistoryEntry,
+} from '@/types';
 
 export default function TaskShow({
     task,
     statuses,
+    attachments,
+    comments,
+    history,
+    limits,
     can,
 }: {
     task: TaskDetail;
     /** Los estados que puede poner quien mira; vacío si no puede cambiarlo. */
     statuses: Option[];
-    can: { update: boolean; manage_archived: boolean };
+    attachments: TaskAttachment[];
+    comments: TaskComment[];
+    history: TaskHistoryEntry[];
+    limits: { files: number; mimes: string; max_kb: number };
+    can: {
+        update: boolean;
+        manage_archived: boolean;
+        attach: boolean;
+        comment: boolean;
+    };
 }) {
     const { tenant } = useTenant();
     const [saving, setSaving] = useState(false);
@@ -181,6 +202,19 @@ export default function TaskShow({
                         <p className="whitespace-pre-line">{task.notes}</p>
                     </section>
                 )}
+
+                <TaskAttachments
+                    taskId={task.id}
+                    attachments={attachments}
+                    limits={limits}
+                    canAttach={can.attach}
+                />
+                <TaskComments
+                    taskId={task.id}
+                    comments={comments}
+                    canComment={can.comment}
+                />
+                <TaskHistory history={history} />
             </div>
         </>
     );

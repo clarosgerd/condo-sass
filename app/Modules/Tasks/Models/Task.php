@@ -10,8 +10,10 @@ use App\Modules\Tasks\Enums\TaskStatus;
 use App\Shared\Audit\Audited;
 use App\Shared\Tenancy\BelongsToCondominium;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * R2 (TAR-02, TAR-03): una tarea del condominio, con su número correlativo. La ven la administración,
@@ -38,6 +40,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property-read Location|null $location
  * @property-read User|null $assignee
  * @property-read User|null $creator
+ * @property-read Collection<int, TaskAttachment> $attachments
+ * @property-read Collection<int, TaskComment> $comments
  */
 final class Task extends Model
 {
@@ -125,6 +129,22 @@ final class Task extends Model
     public function creator(): BelongsTo
     {
         return $this->belongsTo(User::class, 'created_by');
+    }
+
+    /**
+     * @return HasMany<TaskAttachment, $this>
+     */
+    public function attachments(): HasMany
+    {
+        return $this->hasMany(TaskAttachment::class)->orderBy('id');
+    }
+
+    /**
+     * @return HasMany<TaskComment, $this>
+     */
+    public function comments(): HasMany
+    {
+        return $this->hasMany(TaskComment::class)->orderBy('id');
     }
 
     public function auditType(): string

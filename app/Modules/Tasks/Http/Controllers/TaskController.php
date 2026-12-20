@@ -6,19 +6,24 @@ namespace App\Modules\Tasks\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Modules\Tasks\Actions\AddAttachment;
 use App\Modules\Tasks\Actions\ArchiveTask;
 use App\Modules\Tasks\Actions\ChangeTaskStatus;
 use App\Modules\Tasks\Actions\DeleteTask;
 use App\Modules\Tasks\Actions\SaveTask;
 use App\Modules\Tasks\Enums\TaskPriority;
 use App\Modules\Tasks\Enums\TaskStatus;
+use App\Modules\Tasks\Http\Requests\AttachmentRequest;
 use App\Modules\Tasks\Http\Requests\TaskRequest;
 use App\Modules\Tasks\Http\Requests\TaskStatusRequest;
 use App\Modules\Tasks\Listings\TaskList;
 use App\Modules\Tasks\Models\Location;
 use App\Modules\Tasks\Models\Task;
+use App\Modules\Tasks\Models\TaskAttachment;
 use App\Modules\Tasks\Models\TaskCategory;
+use App\Modules\Tasks\Models\TaskComment;
 use App\Modules\Tasks\Support\TaskBoard;
+use App\Modules\Tasks\Support\TaskHistory;
 use App\Modules\Tenancy\Actions\DescribeActiveCondominium;
 use App\Modules\Tenancy\Actions\ListMembersWithPermission;
 use App\Modules\Tenancy\Authorization\Permission;
@@ -92,7 +97,7 @@ final class TaskController extends Controller
 
     public function show(Task $task, DescribeActiveCondominium $condominium): Response
     {
-        $task->load(['category', 'location', 'assignee:id,name', 'creator:id,name']);
+        $task->load(['category', 'location', 'assignee:id,name', 'creator:id,name', 'attachments.user:id,name', 'comments.user:id,name']);
         $manages = Gate::allows('update', $task);
         $statuses = match (true) {
             ! Gate::allows('changeStatus', $task) => [],
@@ -111,7 +116,26 @@ final class TaskController extends Controller
                 'archived_at' => $task->archived_at?->toIso8601String(),
             ],
             'statuses' => array_map(fn (TaskStatus $status): array => ['value' => $status->value, 'label' => $status->label()], $statuses),
-            'can' => ['update' => $manages, 'manage_archived' => Gate::allows('manageArchived', $task)],
+            'attachments' => $task->attachments->map(fn (TaskAttachment $attachment): array => [
+                'id' => $attachment->id,
+                'file_name' => $attachment->file_name,
+                'file_size' => $attachment->file_size,
+                'is_image' => str_starts_with($attachment->mime_type, 'image/'),
+                ...self::entry($attachment, $task),
+            ])->values(),
+            'comments' => $task->comments->map(fn (TaskComment $comment): array => [
+                'id' => $comment->id,
+                'body' => $comment->body,
+                ...self::entry($comment, $task),
+            ])->values(),
+            'history' => TaskHistory::of($task),
+            'limits' => ['files' => AddAttachment::MAX, 'mimes' => AttachmentRequest::MIMES, 'max_kb' => AttachmentRequest::FILE_MAX_KB],
+            'can' => [
+                'update' => $manages,
+                'manage_archived' => Gate::allows('manageArchived', $task),
+                'attach' => Gate::allows('attach', $task),
+                'comment' => Gate::allows('comment', $task),
+            ],
         ]);
     }
 
@@ -159,6 +183,22 @@ final class TaskController extends Controller
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Tarea :number borrada.', ['number' => $task->label()])]);
 
         return to_route('condominium.tasks.index', ['status' => TaskList::ARCHIVED]);
+    }
+
+    /**
+     * Quién puso un adjunto o un comentario, cuándo, y si quien mira lo puede borrar.
+     *
+     * @return array{user: string|null, created_at: string|null, can_delete: bool}
+     */
+    private static function entry(TaskAttachment|TaskComment $entry, Task $task): array
+    {
+        $entry->setRelation('task', $task);
+
+        return [
+            'user' => $entry->user?->name,
+            'created_at' => $entry->created_at?->toIso8601String(),
+            'can_delete' => Gate::allows('delete', $entry),
+        ];
     }
 
     /**
