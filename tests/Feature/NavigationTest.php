@@ -39,7 +39,7 @@ dataset('roles', [
         'condominium' => ['/condominio/viviendas', '/condominio/residentes'],
         'billing' => ['/condominio/cobranza/cuentas', '/condominio/cobranza/tarifas', '/condominio/cobranza/cargos/resumen', '/condominio/cobranza/abonos/estado-de-deudas'],
         'access' => ['/condominio/porteria', '/condominio/porteria/bitacora', '/condominio/porteria/invitaciones', '/condominio/porteria/frecuentes', '/condominio/porteria/restringidos', '/condominio/porteria/puntos-de-acceso'],
-        'community' => ['/condominio/comunicados', '/condominio/documentos'],
+        'community' => ['/condominio/comunicados', '/condominio/documentos', '/condominio/mensajes'],
         'administration' => ['/condominio/invitaciones', '/condominio/auditoria', '/condominio/ajustes'],
     ]],
     'directorio' => [CondominiumRole::Board, [

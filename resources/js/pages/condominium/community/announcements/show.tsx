@@ -4,6 +4,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { useTenant } from '@/hooks/use-tenant';
 import { formatDateTime } from '@/lib/format';
+import { whatsappUrl, withLink } from '@/lib/whatsapp';
 import {
     destroy,
     edit,
@@ -17,11 +18,13 @@ export default function AnnouncementShow({
     announcement,
     readers,
     audience_preview,
+    share_url,
     can,
 }: {
     announcement: AnnouncementDetail;
     readers: AnnouncementReader[] | null;
     audience_preview: number | null;
+    share_url: string;
     can: { update: boolean; publish: boolean; delete: boolean };
 }) {
     const { tenant } = useTenant();
@@ -61,7 +64,24 @@ export default function AnnouncementShow({
                         }
                     />
                     {(can.update || can.delete) && (
-                        <div className="flex gap-2">
+                        <div className="flex flex-wrap gap-2">
+                            {can.update &&
+                                announcement.published_at !== null && (
+                                    <Button asChild>
+                                        <a
+                                            href={whatsappUrl(
+                                                withLink(
+                                                    `*${announcement.title}*\n\n${announcement.body}`,
+                                                    share_url,
+                                                ),
+                                            )}
+                                            target="_blank"
+                                            rel="noreferrer"
+                                        >
+                                            Compartir por WhatsApp
+                                        </a>
+                                    </Button>
+                                )}
                             {can.update && (
                                 <Button variant="outline" asChild>
                                     <Link href={edit(announcement.id)}>
