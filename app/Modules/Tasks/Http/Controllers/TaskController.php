@@ -6,7 +6,9 @@ namespace App\Modules\Tasks\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Modules\Tasks\Actions\ArchiveTask;
 use App\Modules\Tasks\Actions\ChangeTaskStatus;
+use App\Modules\Tasks\Actions\DeleteTask;
 use App\Modules\Tasks\Actions\SaveTask;
 use App\Modules\Tasks\Enums\TaskPriority;
 use App\Modules\Tasks\Enums\TaskStatus;
@@ -16,6 +18,7 @@ use App\Modules\Tasks\Listings\TaskList;
 use App\Modules\Tasks\Models\Location;
 use App\Modules\Tasks\Models\Task;
 use App\Modules\Tasks\Models\TaskCategory;
+use App\Modules\Tasks\Support\TaskBoard;
 use App\Modules\Tenancy\Actions\DescribeActiveCondominium;
 use App\Modules\Tenancy\Actions\ListMembersWithPermission;
 use App\Modules\Tenancy\Authorization\Permission;
@@ -44,7 +47,32 @@ final class TaskController extends Controller
             'filters' => $list->filters(),
             'statuses' => TaskList::statusOptions(),
             'priorities' => self::priorities(),
-            'categories' => TaskCategory::query()->orderBy('name')->get()->map(fn (TaskCategory $category): array => self::option($category->id, $category->name))->values(),
+            'categories' => self::categories(),
+            'assignees' => $viewAll ? $this->assignees(null) : [],
+            'can' => ['view_all' => $viewAll, 'create' => Gate::allows('create', Task::class)],
+        ]);
+    }
+
+    /** R3 (TAR-01): el tablero, una columna por estado. */
+    public function board(Request $request): Response
+    {
+        $viewAll = Gate::allows('viewAll', Task::class);
+        $list = new TaskList($request, $viewAll ? null : (int) $request->user()?->id);
+
+        return Inertia::render('condominium/tasks/board', [
+            'columns' => array_map(fn (array $column): array => [
+                'status' => $column['status']->value,
+                'label' => $column['status']->label(),
+                'total' => $column['total'],
+                'tasks' => $column['tasks']->map(fn (Task $task): array => [
+                    ...self::present($task, $list->today),
+                    'next' => self::next($task),
+                ])->values(),
+            ], TaskBoard::columns($list)),
+            'done_days' => TaskBoard::DONE_DAYS,
+            'filters' => $list->filters(),
+            'priorities' => self::priorities(),
+            'categories' => self::categories(),
             'assignees' => $viewAll ? $this->assignees(null) : [],
             'can' => ['view_all' => $viewAll, 'create' => Gate::allows('create', Task::class)],
         ]);
@@ -80,9 +108,10 @@ final class TaskController extends Controller
                 'category_kind' => $task->category?->kind->label(),
                 'creator' => $task->creator?->name,
                 'completed_at' => $task->completed_at?->toIso8601String(),
+                'archived_at' => $task->archived_at?->toIso8601String(),
             ],
             'statuses' => array_map(fn (TaskStatus $status): array => ['value' => $status->value, 'label' => $status->label()], $statuses),
-            'can' => ['update' => $manages],
+            'can' => ['update' => $manages, 'manage_archived' => Gate::allows('manageArchived', $task)],
         ]);
     }
 
@@ -102,7 +131,65 @@ final class TaskController extends Controller
     {
         $change->handle($task, $request->status());
 
-        return $this->toTask($task, __('La tarea quedó: :status.', ['status' => $task->status->label()]));
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('Tarea :number: :status.', ['number' => $task->label(), 'status' => $task->status->label()])]);
+
+        // Se cambia desde el tablero o desde la tarea: se queda donde estaba.
+        return back(fallback: route('condominium.tasks.show', $task));
+    }
+
+    /** S3 (TAR-08). */
+    public function archive(Task $task, ArchiveTask $archive): RedirectResponse
+    {
+        $archive->handle($task);
+
+        return $this->toTask($task, __('Tarea archivada.'));
+    }
+
+    public function restore(Task $task, ArchiveTask $archive): RedirectResponse
+    {
+        $archive->handle($task, archive: false);
+
+        return $this->toTask($task, __('Tarea restaurada.'));
+    }
+
+    public function destroy(Task $task, DeleteTask $delete): RedirectResponse
+    {
+        $delete->handle($task);
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('Tarea :number borrada.', ['number' => $task->label()])]);
+
+        return to_route('condominium.tasks.index', ['status' => TaskList::ARCHIVED]);
+    }
+
+    /**
+     * El paso que sigue, para el botón de la tarjeta: solo si quien mira puede darlo.
+     *
+     * @return array{value: string, label: string}|null
+     */
+    private static function next(Task $task): ?array
+    {
+        $next = match ($task->status) {
+            TaskStatus::New => [TaskStatus::InProgress, __('Empezar')],
+            TaskStatus::InProgress => [TaskStatus::InReview, __('Pasar a revisión')],
+            TaskStatus::InReview => [TaskStatus::Done, __('Finalizar')],
+            TaskStatus::Done => null,
+        };
+
+        if ($next === null || ! Gate::allows('changeStatus', $task)
+            || (! in_array($next[0], TaskStatus::forWorker(), true) && ! Gate::allows('update', $task))) {
+            return null;
+        }
+
+        return ['value' => $next[0]->value, 'label' => (string) $next[1]];
+    }
+
+    /**
+     * @return list<array{value: string, label: string}>
+     */
+    private static function categories(): array
+    {
+        return array_values(TaskCategory::query()->orderBy('name')->get()
+            ->map(fn (TaskCategory $category): array => self::option($category->id, $category->name))->all());
     }
 
     /**
@@ -123,6 +210,7 @@ final class TaskController extends Controller
             'assignee' => $task->assignee?->name,
             'due_date' => $task->due_date?->toDateString(),
             'overdue' => $task->isOverdue($today),
+            'due_soon' => $task->isDueSoon($today),
             'created_at' => $task->created_at?->toIso8601String(),
         ];
     }

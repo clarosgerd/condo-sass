@@ -6,7 +6,14 @@ import { TaskDueDate, TaskStatusBadge } from '@/components/tasks/task-badges';
 import { Button } from '@/components/ui/button';
 import { useTenant } from '@/hooks/use-tenant';
 import { formatDateTime } from '@/lib/format';
-import { edit, index, status } from '@/routes/condominium/tasks';
+import {
+    archive,
+    board,
+    destroy,
+    edit,
+    restore,
+    status,
+} from '@/routes/condominium/tasks';
 import type { Option, TaskDetail } from '@/types';
 
 export default function TaskShow({
@@ -17,7 +24,7 @@ export default function TaskShow({
     task: TaskDetail;
     /** Los estados que puede poner quien mira; vacío si no puede cambiarlo. */
     statuses: Option[];
-    can: { update: boolean };
+    can: { update: boolean; manage_archived: boolean };
 }) {
     const { tenant } = useTenant();
     const [saving, setSaving] = useState(false);
@@ -44,11 +51,59 @@ export default function TaskShow({
                         description={`Tarea N.º ${task.number}`}
                     />
                     {can.update && (
-                        <Button variant="outline" asChild>
-                            <Link href={edit(task.id)}>Editar</Link>
-                        </Button>
+                        <div className="flex gap-2">
+                            <Button variant="outline" asChild>
+                                <Link href={edit(task.id)}>Editar</Link>
+                            </Button>
+                            <Button
+                                variant="outline"
+                                onClick={() =>
+                                    router.post(archive(task.id).url)
+                                }
+                            >
+                                Archivar
+                            </Button>
+                        </div>
                     )}
                 </div>
+
+                {task.archived_at && (
+                    <section className="space-y-3 rounded-lg border border-dashed p-4 text-sm">
+                        <p>
+                            Archivada el{' '}
+                            {formatDateTime(task.archived_at, tenant?.timezone)}
+                            : no aparece en el tablero.
+                        </p>
+                        {can.manage_archived && (
+                            <div className="flex flex-wrap gap-2">
+                                <Button
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={() =>
+                                        router.post(restore(task.id).url)
+                                    }
+                                >
+                                    Restaurar
+                                </Button>
+                                <Button
+                                    variant="destructive"
+                                    size="sm"
+                                    onClick={() => {
+                                        if (
+                                            confirm(
+                                                `¿Borrar para siempre la tarea ${task.number}? No se puede deshacer.`,
+                                            )
+                                        ) {
+                                            router.delete(destroy(task.id).url);
+                                        }
+                                    }}
+                                >
+                                    Borrar para siempre
+                                </Button>
+                            </div>
+                        )}
+                    </section>
+                )}
 
                 <section className="space-y-3 rounded-lg border p-4">
                     <div className="flex items-center gap-2 text-sm">
@@ -141,5 +196,5 @@ function Item({ label, children }: { label: string; children: ReactNode }) {
 }
 
 TaskShow.layout = {
-    breadcrumbs: [{ title: 'Tareas', href: index() }],
+    breadcrumbs: [{ title: 'Tareas', href: board() }],
 };
