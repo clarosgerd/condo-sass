@@ -214,6 +214,13 @@ Modelo de referencia: `Tenancy` (administradoras).
   y después se confirma la devolución, que se hace desde el banco. Lo devuelto no pasa por el libro: nunca
   fue un abono. El cobro sigue en `mismatch` y la decisión va en `resolution`. La conciliación por día
   (`SummarizeIntents`) pone cada pago en el día que entró, en la hora del condominio.
+- **Responsable de la administradora (X1):** `organization_managers`. Ve el plan, los cobros y los pagos en
+  "Plan y pagos" (`mi-administradora`), también si está suspendida. No da acceso a ningún condominio: eso
+  sigue siendo la membresía. Lo carga el superadmin en la ficha de la administradora.
+- **Pagar el plan por QR (X2):** `StartSubscriptionPayment` cobra todo el saldo con la cuenta de la
+  **plataforma** (`platform: true`), nunca con la de un condominio. `RegisterQrSubscriptionPayment` registra
+  el pago (`subscription_payments.payment_intent_id`, único) y no reactiva a una suspendida. Lo que no calza
+  lo resuelve el superadmin en Facturación. Un cobro de la plataforma entra a las rutas como `{platformIntent}`.
 - **Fechas:** `timestampsTz()` y `timestampTz()` (timestamptz). La app corre en UTC y se muestra
   en la zona del condominio.
 - **Dinero:** enteros en unidad menor (centavos) con su moneda.

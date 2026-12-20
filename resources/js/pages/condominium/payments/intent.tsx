@@ -5,21 +5,23 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { useTenant } from '@/hooks/use-tenant';
 import { formatDate, formatDateTime, formatMoney } from '@/lib/format';
-import { cancel, simulate } from '@/routes/condominium/payments';
 import type { Option, PaymentIntent } from '@/types';
 
 /** W1 (PAY-02): el QR de un cobro, hasta que entra el pago. V2: con los botones del simulador. */
 export default function IntentShow({
     intent,
+    urls,
     scenarios,
 }: {
     intent: PaymentIntent;
+    urls: { cancel: string; simulate: string };
     scenarios: Option[];
 }) {
     const { tenant } = useTenant();
     const [busy, setBusy] = useState(false);
     const waiting = intent.status === 'created' || intent.status === 'pending';
     const received = formatMoney(intent.paid_amount ?? 0, intent.currency);
+    const reviewer = intent.platform ? 'nuestro equipo' : 'la administración';
     const { start, stop } = usePoll(
         5000,
         { only: ['intent'] },
@@ -138,26 +140,26 @@ export default function IntentShow({
                     {intent.status === 'mismatch' &&
                         intent.resolution === null && (
                             <p>
-                                Recibimos {received}, pero la administración
-                                tiene que revisarlo. Motivo:{' '}
-                                {intent.review_label}. No pagues de nuevo.
+                                Recibimos {received}, pero {reviewer} tiene que
+                                revisarlo. Motivo: {intent.review_label}. No
+                                pagues de nuevo.
                             </p>
                         )}
                     {intent.resolution === 'applied' && (
                         <p>
-                            La administración revisó tu pago de {received} y ya
-                            está registrado.
+                            Ya se revisó tu pago de {received} y está
+                            registrado.
                         </p>
                     )}
                     {intent.resolution === 'refund' && (
                         <p>
-                            La administración te va a devolver {received}.
-                            Motivo: {intent.resolution_note}
+                            Te vamos a devolver {received}. Motivo:{' '}
+                            {intent.resolution_note}
                         </p>
                     )}
                     {intent.resolution === 'refunded' && (
                         <p>
-                            La administración te devolvió {received}
+                            Te devolvimos {received}
                             {intent.refunded_on &&
                                 ` el ${formatDate(intent.refunded_on)}`}
                             {intent.refund_reference &&
@@ -194,9 +196,7 @@ export default function IntentShow({
                         <Button
                             variant="ghost"
                             disabled={busy}
-                            onClick={() =>
-                                router.delete(cancel(intent.id).url, options)
-                            }
+                            onClick={() => router.delete(urls.cancel, options)}
                         >
                             Cancelar este QR
                         </Button>
@@ -219,7 +219,7 @@ export default function IntentShow({
                                     disabled={busy}
                                     onClick={() =>
                                         router.post(
-                                            simulate(intent.id).url,
+                                            urls.simulate,
                                             { scenario: scenario.value },
                                             options,
                                         )

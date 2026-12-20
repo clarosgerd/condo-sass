@@ -8,10 +8,13 @@ use App\Modules\Tenancy\Http\Controllers\CondominiumSettingsController;
 use App\Modules\Tenancy\Http\Controllers\CondominiumSwitchController;
 use App\Modules\Tenancy\Http\Controllers\InvitationAcceptanceController;
 use App\Modules\Tenancy\Http\Controllers\InvitationController;
+use App\Modules\Tenancy\Http\Controllers\OrganizationAccountController;
 use App\Modules\Tenancy\Http\Controllers\Platform\CondominiumController;
 use App\Modules\Tenancy\Http\Controllers\Platform\OrganizationController;
+use App\Modules\Tenancy\Http\Controllers\Platform\OrganizationManagerController;
 use App\Modules\Tenancy\Http\Controllers\Platform\PlanController;
 use App\Modules\Tenancy\Http\Controllers\Platform\SubscriptionController;
+use App\Modules\Tenancy\Http\Controllers\Platform\SubscriptionReviewController;
 use App\Modules\Tenancy\Http\Controllers\ResidentController;
 use App\Modules\Tenancy\Http\Controllers\UnitController;
 use App\Modules\Tenancy\Http\Controllers\UnitImportController;
@@ -56,6 +59,12 @@ Route::middleware(['auth', 'verified'])->prefix('plataforma')->name('platform.')
     Route::post('organizaciones/{organization}/activar', [OrganizationController::class, 'activate'])
         ->name('organizations.activate')->can('update', 'organization');
 
+    // X1: responsables de la administradora. scopeBindings: el responsable tiene que ser de ella.
+    Route::post('organizaciones/{organization}/responsables', [OrganizationManagerController::class, 'store'])
+        ->name('organizations.managers.store')->can('update', 'organization');
+    Route::delete('organizaciones/{organization}/responsables/{manager}', [OrganizationManagerController::class, 'destroy'])
+        ->name('organizations.managers.destroy')->can('update', 'organization')->scopeBindings();
+
     // D8: planes por cantidad de viviendas.
     Route::get('planes', [PlanController::class, 'index'])
         ->name('plans.index')->can('viewAny', Plan::class);
@@ -77,6 +86,13 @@ Route::middleware(['auth', 'verified'])->prefix('plataforma')->name('platform.')
         ->name('subscriptions.generate')->can('bill', Organization::class);
     Route::get('facturacion/{organization}', [SubscriptionController::class, 'show'])
         ->name('subscriptions.show')->can('bill', Organization::class);
+    // X2: pagos por QR que no se registraron solos.
+    Route::post('facturacion/{organization}/pagos-qr/{platformIntent}/aplicar', [SubscriptionReviewController::class, 'apply'])
+        ->name('subscriptions.reviews.apply')->can('bill', Organization::class)->whereNumber('platformIntent');
+    Route::post('facturacion/{organization}/pagos-qr/{platformIntent}/devolver', [SubscriptionReviewController::class, 'refund'])
+        ->name('subscriptions.reviews.refund')->can('bill', Organization::class)->whereNumber('platformIntent');
+    Route::post('facturacion/{organization}/pagos-qr/{platformIntent}/devuelto', [SubscriptionReviewController::class, 'refunded'])
+        ->name('subscriptions.reviews.refunded')->can('bill', Organization::class)->whereNumber('platformIntent');
     Route::post('facturacion/{organization}/cobros', [SubscriptionController::class, 'storeCharge'])
         ->name('subscriptions.charges.store')->can('bill', Organization::class);
     Route::post('facturacion/{organization}/pagos', [SubscriptionController::class, 'storePayment'])
@@ -94,6 +110,17 @@ Route::middleware(['auth', 'verified'])->prefix('plataforma')->name('platform.')
         ->name('condominiums.edit')->can('update', 'condominium');
     Route::put('condominios/{condominium}', [CondominiumController::class, 'update'])
         ->name('condominiums.update')->can('update', 'condominium');
+});
+
+// X1 y X2: la cuenta de la administradora con la plataforma, para quien responde por ella. El condominio
+// es opcional: si tiene uno, el menú lo conserva.
+Route::middleware(['auth', 'verified', 'condominium:optional'])->prefix('mi-administradora')->name('organization.')->group(function () {
+    Route::get('/', [OrganizationAccountController::class, 'index'])
+        ->name('index')->can('manageAny', Organization::class);
+    Route::get('{organization}', [OrganizationAccountController::class, 'show'])
+        ->name('show')->can('manage', 'organization')->whereNumber('organization');
+    Route::post('{organization}/pagar', [OrganizationAccountController::class, 'pay'])
+        ->name('pay')->can('manage', 'organization')->whereNumber('organization');
 });
 
 // B4: cambiar de condominio. No usa el condominio activo: lo cambia.

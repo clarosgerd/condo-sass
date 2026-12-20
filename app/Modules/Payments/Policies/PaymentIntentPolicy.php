@@ -37,11 +37,11 @@ final class PaymentIntentPolicy extends TenantPolicy
             && $this->allows($user, Permission::BillingManage, $intent);
     }
 
+    /** X2: los de la plataforma (el plan) no dependen del condominio activo. */
     public function viewOwn(User $user, PaymentIntent $intent): bool
     {
         return $intent->created_by === $user->id
-            && $intent->condominium_id !== null
-            && $intent->condominium_id === app(TenantContext::class)->id();
+            && ($intent->is_platform || ($intent->condominium_id !== null && $intent->condominium_id === app(TenantContext::class)->id()));
     }
 
     /** V2: solo un cobro simulado propio, y nunca en producción. */

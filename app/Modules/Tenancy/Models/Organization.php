@@ -67,6 +67,16 @@ class Organization extends Model
     }
 
     /**
+     * X1: quiénes responden por ella ante la plataforma.
+     *
+     * @return HasMany<OrganizationManager, $this>
+     */
+    public function managers(): HasMany
+    {
+        return $this->hasMany(OrganizationManager::class);
+    }
+
+    /**
      * @return HasMany<Condominium, $this>
      */
     public function condominiums(): HasMany

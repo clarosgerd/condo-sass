@@ -5,6 +5,8 @@ import Heading from '@/components/heading';
 import { Field } from '@/components/tenancy/field';
 import { NativeSelect } from '@/components/tenancy/native-select';
 import { OrganizationStatusBadge } from '@/components/tenancy/organization-status-badge';
+import { SubscriptionReviews } from '@/components/tenancy/subscription-reviews';
+import type { SubscriptionReview } from '@/components/tenancy/subscription-reviews';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -77,6 +79,7 @@ export default function SubscriptionShow({
     account,
     charges: chargeRows,
     payments: paymentRows,
+    qr_reviews,
     methods,
     defaults,
 }: {
@@ -92,6 +95,7 @@ export default function SubscriptionShow({
     account: Account;
     charges: Charge[];
     payments: Payment[];
+    qr_reviews: SubscriptionReview[];
     methods: Option[];
     defaults: { period: string; today: string };
 }) {
@@ -143,6 +147,12 @@ export default function SubscriptionShow({
                         </div>
                     ))}
                 </div>
+
+                <SubscriptionReviews
+                    organizationId={organization.id}
+                    reviews={qr_reviews}
+                    today={defaults.today}
+                />
 
                 <div className="grid gap-6 lg:grid-cols-2">
                     <ChargeForm

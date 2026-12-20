@@ -32,6 +32,12 @@ Esta guía sirve para mostrar el cobro automático por QR sin mover dinero. Un r
 
 En **Pagos por QR → Conciliación por día** se compara «Recibido» con el extracto del banco. Se exporta a Excel y PDF.
 
+## 4. El plan de la administradora
+
+1. Con `admin@demo.test`: **Administradora → Plan y pagos**. Muestra el plan, las viviendas usadas y lo que debe.
+2. **Pagar con QR** genera un QR por todo el saldo. Se paga igual que antes, desde el simulador.
+3. Con `superadmin@demo.test`: **Plataforma → Facturación → Gestora Andina**. El pago ya está registrado. Si en el simulador se eligió **Se paga otro monto**, acá se aplica o se devuelve.
+
 ## Otros casos para mostrar
 
 | En el simulador                        | Qué pasa                                                         |

@@ -18,9 +18,9 @@ final class CancelOwnIntents
     /**
      * @param  array<string, mixed>  $subject  lo que tiene que coincidir de `subject`
      */
-    public function handle(int $userId, string $purpose, array $subject): void
+    public function handle(int $userId, string $purpose, array $subject, bool $platform = false): void
     {
-        PaymentIntent::query()
+        ($platform ? PaymentIntent::platform() : PaymentIntent::query())
             ->where('created_by', $userId)
             ->where('purpose', $purpose)
             ->whereJsonContains('subject', $subject)

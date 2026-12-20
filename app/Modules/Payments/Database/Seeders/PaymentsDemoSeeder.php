@@ -23,6 +23,9 @@ final class PaymentsDemoSeeder extends Seeder
             return;
         }
 
+        // X2: la plataforma, para pagar el plan.
+        $enable->handle(platform: true);
+
         $forEach->handle(function (Condominium $condominium) use ($enable): void {
             if ($condominium->name === 'Torres del Sur') {
                 $enable->handle();

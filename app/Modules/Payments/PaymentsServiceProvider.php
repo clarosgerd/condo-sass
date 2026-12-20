@@ -30,6 +30,9 @@ final class PaymentsServiceProvider extends ServiceProvider
 
         Gate::policy(PaymentIntent::class, PaymentIntentPolicy::class);
 
+        // X2: un cobro de la plataforma, que la consulta común nunca trae.
+        Route::bind('platformIntent', fn (string $id): PaymentIntent => PaymentIntent::platform()->findOrFail((int) $id));
+
         if (! $this->app->routesAreCached()) {
             Route::middleware('web')->group(__DIR__.'/Http/routes.php');
             Route::middleware(['api', 'auth:sanctum', 'throttle:api', 'condominium.api'])

@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 /**
- * W2 (PAY-05): anota qué se decidió con un pago en revisión del condominio activo. Con la fila
+ * W2 (PAY-05): anota qué se decidió con un pago en revisión del condominio activo o, con `platform`, de la plataforma. Con la fila
  * bloqueada: dos personas no lo resuelven dos veces. Lo marcado para devolver todavía se puede aplicar,
  * si no se devolvió.
  */
@@ -22,10 +22,10 @@ final class ResolveIntent
      * @param  array{note?: string|null, refunded_on?: CarbonImmutable, refund_reference?: string|null}  $data
      * @param  (Closure(PaymentIntent): mixed)|null  $within  lo que se hace en la misma transacción, como registrar el abono
      */
-    public function handle(int $intentId, Resolution $to, int $userId, array $data = [], ?Closure $within = null): PaymentIntent
+    public function handle(int $intentId, Resolution $to, int $userId, array $data = [], ?Closure $within = null, bool $platform = false): PaymentIntent
     {
-        return DB::transaction(function () use ($intentId, $to, $userId, $data, $within): PaymentIntent {
-            $intent = PaymentIntent::query()->lockForUpdate()->findOrFail($intentId);
+        return DB::transaction(function () use ($intentId, $to, $userId, $data, $within, $platform): PaymentIntent {
+            $intent = ($platform ? PaymentIntent::platform() : PaymentIntent::query())->lockForUpdate()->findOrFail($intentId);
 
             $valid = match ($to) {
                 Resolution::Applied => $intent->needsReview() || $intent->resolution === Resolution::Refund,

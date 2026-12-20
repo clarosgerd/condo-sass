@@ -15,7 +15,7 @@ final class IntentPresenter
     public function __construct(private readonly PaymentPurposes $purposes) {}
 
     /**
-     * @return array{id: int, title: string, reference: string, status: string, status_label: string, review_label: string|null, resolution: string|null, resolution_note: string|null, refunded_on: string|null, refund_reference: string|null, amount: int, paid_amount: int|null, currency: string, qr_image: string|null, expires_at: string, paid_at: string|null, simulated: bool, payment_id: int|null, receipt_url: string|null, back_url: string}
+     * @return array{id: int, title: string, reference: string, status: string, status_label: string, review_label: string|null, resolution: string|null, resolution_note: string|null, refunded_on: string|null, refund_reference: string|null, amount: int, paid_amount: int|null, currency: string, qr_image: string|null, expires_at: string, paid_at: string|null, simulated: bool, platform: bool, payment_id: int|null, receipt_url: string|null, back_url: string}
      */
     public function present(PaymentIntent $intent): array
     {
@@ -36,6 +36,7 @@ final class IntentPresenter
             'expires_at' => $intent->expires_at->toIso8601String(),
             'paid_at' => $intent->paid_at?->toIso8601String(),
             'simulated' => $intent->account->provider === ProviderKey::Simulated,
+            'platform' => $intent->is_platform,
             ...$this->purposes->describe($intent),
         ];
     }
