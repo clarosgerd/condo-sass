@@ -16,6 +16,12 @@ use Illuminate\Support\Facades\Gate;
  */
 final class TaskEntryPolicy extends TenantPolicy
 {
+    /** Un archivo lo ve quien ve su tarea o su solicitud. */
+    public function view(User $user, TaskAttachment $attachment): bool
+    {
+        return Gate::forUser($user)->allows('view', $attachment->task ?? $attachment->request);
+    }
+
     public function delete(User $user, TaskAttachment|TaskComment $entry): bool
     {
         $task = $entry->task;

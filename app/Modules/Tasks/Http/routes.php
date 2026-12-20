@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Modules\Tasks\Http\Controllers\CatalogController;
 use App\Modules\Tasks\Http\Controllers\RequestController;
 use App\Modules\Tasks\Http\Controllers\RequestInboxController;
+use App\Modules\Tasks\Http\Controllers\SignedAttachmentController;
 use App\Modules\Tasks\Http\Controllers\TaskController;
 use App\Modules\Tasks\Http\Controllers\TaskEntryController;
 use App\Modules\Tasks\Models\Location;
@@ -99,3 +100,7 @@ Route::middleware(['auth', 'verified', 'condominium'])->prefix('condominio/solic
         Route::delete('{residentRequest}/adjuntos/{attachment}', [RequestController::class, 'destroyAttachment'])
             ->name('attachments.destroy')->can('delete', 'attachment');
     });
+
+// T4: un archivo para la app por URL firmada. Sin sesión: la firma (que da la API tras verificar el permiso) es la autorización.
+Route::middleware('signed')->get('tareas/archivos/{condominium}/{attachment}', [SignedAttachmentController::class, 'attachment'])
+    ->name('condominium.tasks.signed.attachment')->whereNumber(['condominium', 'attachment']);

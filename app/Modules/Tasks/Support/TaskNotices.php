@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Tasks\Support;
 
 use App\Models\User;
+use App\Modules\Tasks\Enums\RequestStatus;
 use App\Modules\Tasks\Models\ResidentRequest;
 use App\Modules\Tasks\Models\Task;
 use App\Modules\Tasks\Models\TaskComment;
@@ -101,7 +102,7 @@ final class TaskNotices
         $requester = $request->user_id === null ? collect() : $this->members->handle(Permission::TasksRequest)->whereKey($request->user_id)->get()->toBase();
         [$title, $line] = match (true) {
             $request->archive_reason !== null => [__('respuesta a tu solicitud'), __('Motivo: :reason', ['reason' => $request->archive_reason])],
-            $request->statusLabel() === __('Resuelta') => [__('se resolvió tu solicitud'), __('La administración dio el trabajo por terminado.')],
+            $request->status() === RequestStatus::Resolved => [__('se resolvió tu solicitud'), __('La administración dio el trabajo por terminado.')],
             default => [__('aceptaron tu solicitud'), __('Te avisamos cuando se resuelva.')],
         };
 

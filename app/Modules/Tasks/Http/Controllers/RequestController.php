@@ -108,7 +108,7 @@ final class RequestController extends Controller
             'category' => $request->category?->name,
             'location' => $request->location?->name,
             'created_at' => $request->created_at?->toIso8601String(),
-            'status_label' => $request->statusLabel(),
+            'status_label' => $request->status()->label(),
             'archive_reason' => $request->archive_reason,
         ];
     }

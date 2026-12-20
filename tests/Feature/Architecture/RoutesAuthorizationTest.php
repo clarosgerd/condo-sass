@@ -25,6 +25,7 @@ const PUBLIC_MODULE_ROUTES = [
     'condominium.billing.signed.statement',
     'condominium.billing.signed.qr',
     'condominium.community.signed.document',
+    'condominium.tasks.signed.attachment',
     'visits.invitation',
 ];
 

@@ -31,7 +31,7 @@ use Illuminate\Support\ServiceProvider;
 /**
  * Módulo Tasks: tareas y solicitudes (14-tareas-backlog.md). R1: categorías y ubicaciones. R2: tareas
  * con número, lista y exportación. R3: tablero. S1: adjuntos. S2: comentarios e historial. S3:
- * archivar, restaurar y borrar. T1 y T2: solicitudes de los residentes. T3: avisos.
+ * archivar, restaurar y borrar. T1 y T2: solicitudes de los residentes. T3: avisos. T4: API.
  */
 final class TasksServiceProvider extends ServiceProvider
 {
@@ -50,6 +50,9 @@ final class TasksServiceProvider extends ServiceProvider
 
         if (! $this->app->routesAreCached()) {
             Route::middleware('web')->group(__DIR__.'/Http/routes.php');
+            Route::middleware(['api', 'auth:sanctum', 'throttle:api', 'condominium.api'])
+                ->prefix('api/v1')->name('api.v1.')
+                ->group(__DIR__.'/Http/api.php');
         }
 
         if ($this->app->runningInConsole()) {
