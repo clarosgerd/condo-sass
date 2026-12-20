@@ -10,7 +10,7 @@ import { Field } from '@/components/tenancy/field';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { formatDate, formatMoney, formatNumber } from '@/lib/format';
-import { index, pay, show } from '@/routes/organization';
+import { guide, index, pay, show } from '@/routes/organization';
 import * as receiptRoutes from '@/routes/organization/receipts';
 import { show as intentShow } from '@/routes/organization/payments';
 import type { OrganizationStatus } from '@/types';
@@ -118,6 +118,14 @@ export default function OrganizationPlan({
                         title={organization.name}
                         description="Tu plan y lo que pagás por usar el sistema."
                     />
+                    {organization.status === 'active' && (
+                        <Link
+                            href={guide(organization.id)}
+                            className="text-sm underline underline-offset-4"
+                        >
+                            Primeros pasos
+                        </Link>
+                    )}
                     {organizations.length > 1 && (
                         <NativeSelect
                             aria-label="Administradora"

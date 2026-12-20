@@ -119,6 +119,7 @@ final class TenancyServiceProvider extends ServiceProvider
         $navigation->add(new NavigationItem('administration', __('Ajustes del condominio'), 'condominium.settings.edit', 'settings', order: 30));
 
         $navigation->section('organization', __('Administradora'), order: 80);
+        $navigation->add(new NavigationItem('organization', __('Primeros pasos'), 'organization.guide.index', 'list-checks', order: 5));
         $navigation->add(new NavigationItem('organization', __('Plan y pagos'), 'organization.index', 'credit-card', order: 10));
         $navigation->add(new NavigationItem('platform', __('Solicitudes'), 'platform.signups.index', 'inbox', order: 5));
         $navigation->add(new NavigationItem('platform', __('Administradoras'), 'platform.organizations.index', 'building', order: 10));

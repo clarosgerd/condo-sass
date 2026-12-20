@@ -1,0 +1,49 @@
+# Guía para una administradora nueva
+
+Cómo dejar un condominio listo para cobrar: crearlo, cargar las viviendas, armar la cobranza e invitar a la gente. La misma lista está en el sistema, en **Administradora → Primeros pasos**, y marca lo que ya hiciste.
+
+## Antes de empezar
+
+1. Registrá la administradora en la portada, con **Registrá tu administradora**, y verificá tu correo.
+2. Pagá el primer mes en **Plan y pagos**, por QR o avisando la transferencia con el comprobante.
+3. Cuando revisemos el pago te llega un correo con el alta. Desde ahí ya podés crear condominios.
+
+## 1. Creá el condominio
+
+1. En **Primeros pasos**, tocá **Crear el condominio**.
+2. Completá el nombre, el país, la moneda, la zona horaria y cómo le dicen a cada vivienda (departamento, casa, lote…).
+3. Tocá **Crear condominio**. Quedás como su administrador y el sistema te deja adentro.
+
+Si administrás varios, repetí el paso por cada uno. Para pasar de uno a otro, usá **Entrar** en **Primeros pasos** o el selector de condominio del menú.
+
+## 2. Cargá las viviendas
+
+1. En el menú del condominio, abrí **Viviendas** y tocá **Importar**.
+2. Bajá la plantilla de Excel y completá una fila por vivienda, con su propietario o inquilino si lo sabés.
+3. Subí el archivo. Las filas correctas se cargan; las que tienen un error vuelven con el motivo. Corregilas y subí el archivo de nuevo: lo que ya estaba no se duplica.
+
+También podés cargar una vivienda suelta desde **Viviendas**, con el botón para crear una.
+
+## 3. Armá la cobranza
+
+1. **Cuentas:** la de expensas ya viene creada. Sumá las otras que cobrás, como agua o fondo de reserva, con su día de vencimiento.
+2. **Tarifas:** cuánto paga cada vivienda por mes en cada cuenta.
+3. **Abonos → Cuenta bancaria:** dónde te pagan, con la cuenta o el QR del condominio. Los residentes la ven al pagar.
+4. **Cargos:** generá los cargos del mes. Los residentes los ven en su portal y les llega el aviso.
+
+## 4. Invitá a tu equipo y a los residentes
+
+1. Abrí **Invitaciones**.
+2. Escribí el correo y elegí el rol: directorio, contador, mantenimiento, guardia, propietario o inquilino. Para propietarios e inquilinos, elegí también la vivienda. Tocá **Invitar**.
+3. A cada persona le llega un correo para crear su contraseña y entrar.
+
+Las personas que cargaste en la importación no reciben nada hasta que las invitás.
+
+## 5. Contale a la gente cómo entrar
+
+- Los residentes ven sus cargos, pagan y avisan sus pagos desde el celular. Para ellos está la [guía para residentes](guia-residentes.md).
+- La guardia registra las visitas en **Portería**. Para ella está la [guía de portería](guia-porteria.md).
+
+## Tu plan
+
+En **Plan y pagos** ves tu plan, lo que debés y tus pagos. El plan tiene un tope de viviendas: si lo pasás, te avisamos, pero el sistema sigue funcionando.

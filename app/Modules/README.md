@@ -232,6 +232,10 @@ Modelo de referencia: `Tenancy` (administradoras).
   rechazada no se activa ni recibe comprobantes. `plataforma:vencer-solicitudes` (diario, 07:00 La Paz)
   rechaza las que pasaron el vencimiento del primer mes sin pago, comprobante ni QR abierto; sin
   `rejected_by`, la rechazó el sistema.
+- **Primeros pasos (X5):** `/mi-administradora/{id}/primeros-pasos` es el manual de la administradora nueva
+  (`docs/guia-administradora.md`); marca lo hecho con sus datos. Con el alta, quien responde por ella crea sus
+  condominios (`OrganizationPolicy::createCondominium`: activa y responsable), queda como administrador y entra
+  al nuevo. El correo de alta lleva a esta página.
 - **Fechas:** `timestampsTz()` y `timestampTz()` (timestamptz). La app corre en UTC y se muestra
   en la zona del condominio.
 - **Dinero:** enteros en unidad menor (centavos) con su moneda.

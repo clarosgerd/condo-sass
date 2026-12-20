@@ -9,6 +9,8 @@ use App\Modules\Tenancy\Http\Controllers\CondominiumSwitchController;
 use App\Modules\Tenancy\Http\Controllers\InvitationAcceptanceController;
 use App\Modules\Tenancy\Http\Controllers\InvitationController;
 use App\Modules\Tenancy\Http\Controllers\OrganizationAccountController;
+use App\Modules\Tenancy\Http\Controllers\OrganizationCondominiumController;
+use App\Modules\Tenancy\Http\Controllers\OrganizationGuideController;
 use App\Modules\Tenancy\Http\Controllers\OrganizationSignupController;
 use App\Modules\Tenancy\Http\Controllers\Platform\CondominiumController;
 use App\Modules\Tenancy\Http\Controllers\Platform\OrganizationController;
@@ -147,6 +149,15 @@ Route::middleware(['auth', 'verified', 'condominium:optional'])->prefix('mi-admi
         ->name('receipts.store')->can('manage', 'organization')->whereNumber('organization');
     Route::get('{organization}/comprobantes/{receipt}', [SubscriptionReceiptController::class, 'download'])
         ->name('receipts.show')->can('manage', 'organization')->whereNumber('organization')->scopeBindings();
+    // X5: primeros pasos y condominios propios.
+    Route::get('primeros-pasos', [OrganizationGuideController::class, 'index'])
+        ->name('guide.index')->can('manageAny', Organization::class);
+    Route::get('{organization}/primeros-pasos', [OrganizationGuideController::class, 'show'])
+        ->name('guide')->can('manage', 'organization')->whereNumber('organization');
+    Route::get('{organization}/condominios/crear', [OrganizationCondominiumController::class, 'create'])
+        ->name('condominiums.create')->can('createCondominium', 'organization')->whereNumber('organization');
+    Route::post('{organization}/condominios', [OrganizationCondominiumController::class, 'store'])
+        ->name('condominiums.store')->can('createCondominium', 'organization')->whereNumber('organization');
 });
 
 // B4: cambiar de condominio. No usa el condominio activo: lo cambia.

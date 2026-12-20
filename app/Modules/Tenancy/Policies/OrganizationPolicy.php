@@ -26,6 +26,12 @@ final class OrganizationPolicy
         return $organization->managers()->where('user_id', $user->id)->exists();
     }
 
+    /** X5: con el alta, quien responde por ella crea sus condominios. */
+    public function createCondominium(User $user, Organization $organization): bool
+    {
+        return $organization->isActive() && $this->manage($user, $organization);
+    }
+
     public function viewAny(User $user): bool
     {
         return $user->is_superadmin;
