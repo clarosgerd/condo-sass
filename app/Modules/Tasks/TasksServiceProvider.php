@@ -9,8 +9,11 @@ use App\Modules\Tasks\Listeners\CreateDefaultCatalogs;
 use App\Modules\Tasks\Listings\TaskList;
 use App\Modules\Tasks\Models\Location;
 use App\Modules\Tasks\Models\Task;
+use App\Modules\Tasks\Models\TaskAttachment;
 use App\Modules\Tasks\Models\TaskCategory;
+use App\Modules\Tasks\Models\TaskComment;
 use App\Modules\Tasks\Policies\CatalogPolicy;
+use App\Modules\Tasks\Policies\TaskEntryPolicy;
 use App\Modules\Tasks\Policies\TaskPolicy;
 use App\Modules\Tenancy\Events\CondominiumCreated;
 use App\Shared\Export\ExportRegistry;
@@ -24,7 +27,8 @@ use Illuminate\Support\ServiceProvider;
 
 /**
  * Módulo Tasks: tareas y solicitudes (14-tareas-backlog.md). R1: categorías y ubicaciones. R2: tareas
- * con número, lista y exportación. R3: tablero. S3: archivar, restaurar y borrar.
+ * con número, lista y exportación. R3: tablero. S1: adjuntos. S2: comentarios e historial. S3:
+ * archivar, restaurar y borrar.
  */
 final class TasksServiceProvider extends ServiceProvider
 {
@@ -33,6 +37,8 @@ final class TasksServiceProvider extends ServiceProvider
         $this->loadMigrationsFrom(__DIR__.'/Database/Migrations');
 
         Gate::policy(Task::class, TaskPolicy::class);
+        Gate::policy(TaskAttachment::class, TaskEntryPolicy::class);
+        Gate::policy(TaskComment::class, TaskEntryPolicy::class);
         Gate::policy(TaskCategory::class, CatalogPolicy::class);
         Gate::policy(Location::class, CatalogPolicy::class);
 

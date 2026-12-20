@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Modules\Tasks\Http\Controllers\CatalogController;
 use App\Modules\Tasks\Http\Controllers\TaskController;
+use App\Modules\Tasks\Http\Controllers\TaskEntryController;
 use App\Modules\Tasks\Models\Location;
 use App\Modules\Tasks\Models\Task;
 use App\Modules\Tasks\Models\TaskCategory;
@@ -51,4 +52,18 @@ Route::middleware(['auth', 'verified', 'condominium'])->prefix('condominio/tarea
         ->name('restore')->can('manageArchived', 'task')->whereNumber('task');
     Route::delete('{task}', [TaskController::class, 'destroy'])
         ->name('destroy')->can('manageArchived', 'task')->whereNumber('task');
+
+    // S1 y S2: adjuntos y comentarios, siempre de la tarea de la ruta.
+    Route::scopeBindings()->prefix('{task}')->whereNumber(['task', 'attachment', 'comment'])->group(function () {
+        Route::post('adjuntos', [TaskEntryController::class, 'storeAttachment'])
+            ->name('attachments.store')->can('attach', 'task');
+        Route::get('adjuntos/{attachment}', [TaskEntryController::class, 'showAttachment'])
+            ->name('attachments.show')->can('view', 'task');
+        Route::delete('adjuntos/{attachment}', [TaskEntryController::class, 'destroyAttachment'])
+            ->name('attachments.destroy')->can('delete', 'attachment');
+        Route::post('comentarios', [TaskEntryController::class, 'storeComment'])
+            ->name('comments.store')->can('comment', 'task');
+        Route::delete('comentarios/{comment}', [TaskEntryController::class, 'destroyComment'])
+            ->name('comments.destroy')->can('delete', 'comment');
+    });
 });

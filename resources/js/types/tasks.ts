@@ -29,6 +29,31 @@ export type TaskDetail = TaskRow & {
     archived_at: string | null;
 };
 
+type TaskEntry = {
+    id: number;
+    user: string | null;
+    created_at: string | null;
+    can_delete: boolean;
+};
+
+/** S1: un archivo de la tarea. */
+export type TaskAttachment = TaskEntry & {
+    file_name: string;
+    file_size: number;
+    is_image: boolean;
+};
+
+/** S2 */
+export type TaskComment = TaskEntry & { body: string };
+
+/** S2: un cambio de la tarea, ya dicho en palabras. who vacío: lo hizo el sistema. */
+export type TaskHistoryEntry = {
+    id: number;
+    who: string | null;
+    at: string | null;
+    changes: string[];
+};
+
 /** R3: una columna del tablero. next: el paso que sigue, si quien mira puede darlo. */
 export type TaskColumn = {
     status: TaskStatus;

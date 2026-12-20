@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Tasks\Database\Seeders;
 
+use App\Modules\Tasks\Actions\AddComment;
 use App\Modules\Tasks\Actions\ChangeTaskStatus;
 use App\Modules\Tasks\Actions\SaveTask;
 use App\Modules\Tasks\Enums\TaskPriority;
@@ -24,13 +25,13 @@ use RuntimeException;
  */
 final class TasksDemoSeeder extends Seeder
 {
-    public function run(RunForEachCondominium $forEach, ListMembersWithPermission $members, SaveTask $save, ChangeTaskStatus $change): void
+    public function run(RunForEachCondominium $forEach, ListMembersWithPermission $members, SaveTask $save, ChangeTaskStatus $change, AddComment $comment): void
     {
         if (app()->isProduction()) {
             throw new RuntimeException('Los datos de ejemplo no se cargan en producción.');
         }
 
-        $forEach->handle(function () use ($members, $save, $change): void {
+        $forEach->handle(function () use ($members, $save, $change, $comment): void {
             if (Task::query()->exists()) {
                 return;
             }
@@ -50,12 +51,16 @@ final class TasksDemoSeeder extends Seeder
                     return;
                 }
 
-                $change->handle($save->handle(null, [
+                $task = $change->handle($save->handle(null, [
                     'title' => $title, 'description' => $description, 'priority' => $priority,
                     'category_id' => $categoryId,
                     'location_id' => $location === null ? null : Location::query()->where('name', $location)->value('id'),
                     'assignee_id' => $worker, 'due_date' => $due, 'notes' => null,
                 ]), $status);
+
+                if ($title === 'El ascensor no funciona') {
+                    $comment->handle($task, 'El técnico viene mañana a la mañana.', $worker === null ? null : (int) $worker);
+                }
             }
         });
     }

@@ -55,6 +55,18 @@ final class TaskPolicy extends TenantPolicy
         return $this->update($user, $task) || (! $task->isArchived() && $task->status !== TaskStatus::Done && $this->isAssigned($user, $task));
     }
 
+    /** S1: adjuntar, quien puede cambiarla. */
+    public function attach(User $user, Task $task): bool
+    {
+        return $this->changeStatus($user, $task);
+    }
+
+    /** S2: comentar, quien la ve. */
+    public function comment(User $user, Task $task): bool
+    {
+        return ! $task->isArchived() && $this->view($user, $task);
+    }
+
     private function isAssigned(User $user, Task $task): bool
     {
         return $task->assignee_id === $user->id && $this->allows($user, Permission::TasksWork, $task);
