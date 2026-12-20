@@ -1,0 +1,42 @@
+# Demo: pagar las expensas con QR
+
+Esta guía sirve para mostrar el cobro automático por QR sin mover dinero. Un residente paga, el abono se registra solo, y la administración resuelve un pago que no calzó.
+
+## Antes de empezar
+
+- **Simulador:** tiene que estar `PAYMENTS_SIMULATOR=true` en el `.env` y haber corrido `php artisan db:seed`. En producción no funciona.
+- **Cola:** los avisos del banco entran por la cola. En la PC tiene que estar corriendo `php artisan queue:work`.
+- **Condominio:** Torres del Sur. Jardines del Valle sigue con su QR propio y comprobante, para mostrar la diferencia.
+- **Cuentas:** todas usan la contraseña `password`.
+
+| Cuenta                | Para qué                                     |
+| --------------------- | -------------------------------------------- |
+| `inquilino@demo.test` | Debe varios cargos y paga con QR             |
+| `admin@demo.test`     | Revisa los pagos que no se registraron solos |
+
+## 1. El pago (residente, en el teléfono)
+
+1. **Cobranza → Mis pagos → Pagar con QR.** Aparecen los cargos, del más antiguo al más nuevo.
+2. Desmarcá el segundo: quedan solo los anteriores. Siempre se cubre primero lo más viejo.
+3. Tocá **Generar QR**. Abajo dice «SIMULADO, no pagar».
+4. En **Simulador**, tocá **Se paga**. A los pocos segundos la pantalla pasa sola a **Pagado**, con el botón **Ver recibo**.
+
+## 2. Lo que no calza (administración)
+
+1. **Cobranza → Abonos → Pagos por QR.** La pestaña muestra cuántos esperan una decisión. La demo trae uno: el inquilino pagó de más.
+2. Abrilo: muestra el monto del QR, lo que entró y lo que debe la unidad.
+3. **Aplicar** registra un abono por lo que entró; lo que sobra queda a favor. **Marcar para devolver** pide un motivo y queda pendiente hasta confirmar la devolución.
+4. El residente recibe un correo con lo que se decidió.
+
+## 3. La conciliación
+
+En **Pagos por QR → Conciliación por día** se compara «Recibido» con el extracto del banco. Se exporta a Excel y PDF.
+
+## Otros casos para mostrar
+
+| En el simulador                        | Qué pasa                                                         |
+| -------------------------------------- | ---------------------------------------------------------------- |
+| **Se paga y el aviso llega dos veces** | Se registra un solo abono                                        |
+| **Se paga después de vencer**          | Queda en revisión                                                |
+| **El banco no responde**               | Sigue pendiente. Al tocar **Se paga** después, entra normalmente |
+| **Vence sin pagarse**                  | El QR deja de servir y hay que generar otro                      |

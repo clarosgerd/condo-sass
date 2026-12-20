@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Modules\Payments\Models;
 
+use App\Models\User;
 use App\Modules\Payments\Enums\IntentStatus;
+use App\Modules\Payments\Enums\Resolution;
 use App\Modules\Payments\Enums\ReviewReason;
 use App\Modules\Payments\Models\Concerns\HasPaymentOwner;
 use App\Shared\Tenancy\CondominiumScope;
@@ -36,9 +38,17 @@ use Illuminate\Support\Carbon;
  * @property CarbonImmutable|null $paid_at
  * @property CarbonImmutable|null $checked_at
  * @property int|null $created_by
+ * @property Resolution|null $resolution
+ * @property int|null $resolved_by
+ * @property CarbonImmutable|null $resolved_at
+ * @property string|null $resolution_note
+ * @property CarbonImmutable|null $refunded_on
+ * @property string|null $refund_reference
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  * @property-read PaymentAccount $account
+ * @property-read User|null $creator
+ * @property-read User|null $resolver
  */
 class PaymentIntent extends Model
 {
@@ -58,7 +68,38 @@ class PaymentIntent extends Model
             'paid_amount' => 'integer',
             'paid_at' => 'immutable_datetime',
             'checked_at' => 'immutable_datetime',
+            'resolution' => Resolution::class,
+            'resolved_at' => 'immutable_datetime',
+            'refunded_on' => 'immutable_date',
         ];
+    }
+
+    /** W2: entró un pago que no se registró solo y nadie decidió todavía. */
+    public function needsReview(): bool
+    {
+        return $this->status === IntentStatus::Mismatch && $this->resolution === null;
+    }
+
+    /** El estado para mostrar: si ya se resolvió, en qué quedó. */
+    public function displayLabel(): string
+    {
+        return $this->resolution?->label() ?? $this->status->label();
+    }
+
+    /**
+     * @return BelongsTo<User, $this>
+     */
+    public function creator(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'created_by');
+    }
+
+    /**
+     * @return BelongsTo<User, $this>
+     */
+    public function resolver(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'resolved_by');
     }
 
     /**

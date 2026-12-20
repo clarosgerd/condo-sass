@@ -15,7 +15,7 @@ final class IntentPresenter
     public function __construct(private readonly PaymentPurposes $purposes) {}
 
     /**
-     * @return array{id: int, title: string, reference: string, status: string, status_label: string, review_label: string|null, amount: int, paid_amount: int|null, currency: string, qr_image: string|null, expires_at: string, paid_at: string|null, simulated: bool, payment_id: int|null, receipt_url: string|null, back_url: string}
+     * @return array{id: int, title: string, reference: string, status: string, status_label: string, review_label: string|null, resolution: string|null, resolution_note: string|null, refunded_on: string|null, refund_reference: string|null, amount: int, paid_amount: int|null, currency: string, qr_image: string|null, expires_at: string, paid_at: string|null, simulated: bool, payment_id: int|null, receipt_url: string|null, back_url: string}
      */
     public function present(PaymentIntent $intent): array
     {
@@ -23,8 +23,12 @@ final class IntentPresenter
             'id' => $intent->id,
             'reference' => $intent->reference,
             'status' => $intent->status->value,
-            'status_label' => $intent->status->label(),
+            'status_label' => $intent->displayLabel(),
             'review_label' => $intent->review_reason?->label(),
+            'resolution' => $intent->resolution?->value,
+            'resolution_note' => $intent->resolution_note,
+            'refunded_on' => $intent->refunded_on?->toDateString(),
+            'refund_reference' => $intent->refund_reference,
             'amount' => $intent->amount,
             'paid_amount' => $intent->paid_amount,
             'currency' => $intent->currency,

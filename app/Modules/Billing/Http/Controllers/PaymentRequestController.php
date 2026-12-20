@@ -49,6 +49,7 @@ final class PaymentRequestController extends Controller
                 ['value' => 'all', 'label' => __('Todas')],
             ],
             'pending_requests' => self::pendingCount(),
+            'qr_review' => QrReviewController::reviewCount(),
             'can' => ['manage_bank' => Gate::allows('update', BankAccount::class)],
         ]);
     }

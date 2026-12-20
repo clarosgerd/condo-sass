@@ -37,6 +37,7 @@ final class DebtStatusController extends Controller
             'max_tolerance' => BillingSettings::MAX_TOLERANCE_MONTHS,
             'today' => $list->today->toDateString(),
             'pending_requests' => PaymentRequestController::pendingCount(),
+            'qr_review' => QrReviewController::reviewCount(),
             'can' => [
                 'manage_bank' => Gate::allows('update', BankAccount::class),
                 'update_tolerance' => Gate::allows('update', BillingSettings::class),

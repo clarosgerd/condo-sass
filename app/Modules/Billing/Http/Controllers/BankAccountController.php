@@ -36,6 +36,7 @@ final class BankAccountController extends Controller
             'qr_max_kb' => CollectionQrRequest::IMAGE_MAX_KB,
             'today' => $qr->today()->toDateString(),
             'pending_requests' => PaymentRequestController::pendingCount(),
+            'qr_review' => QrReviewController::reviewCount(),
         ]);
     }
 

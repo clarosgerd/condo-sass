@@ -8,6 +8,7 @@ use App\Modules\Payments\Enums\IntentStatus;
 use App\Modules\Payments\Enums\RemoteState;
 use App\Modules\Payments\Enums\ReviewReason;
 use App\Modules\Payments\Events\PaymentConfirmed;
+use App\Modules\Payments\Events\PaymentNeedsReview;
 use App\Modules\Payments\Exceptions\CannotApplyPayment;
 use App\Modules\Payments\Models\PaymentIntent;
 use App\Modules\Payments\Support\OwnerContext;
@@ -95,5 +96,9 @@ final class SettleIntent
         $intent->review_reason = $reason;
         $intent->paid_amount = $remote->paidAmount;
         $intent->paid_at = $remote->paidAt ?? now()->toImmutable();
+
+        if ($reason !== null) {
+            DB::afterCommit(fn () => Event::dispatch(new PaymentNeedsReview($intent->id, $intent->purpose, $intent->subject, $remote->paidAmount, $reason->label())));
+        }
     }
 }

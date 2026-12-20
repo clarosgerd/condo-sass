@@ -209,6 +209,11 @@ Modelo de referencia: `Tenancy` (administradoras).
   abono (`payments.payment_intent_id`, único). La pantalla del QR es de Payments: cada módulo describe su
   cobro en `PaymentPurposes`. Con cuenta de cobro activa no se muestra el QR propio (bloque U). Los botones
   del simulador los ve quien generó el QR.
+- **Pagos por QR en revisión (W2, W3):** `PaymentNeedsReview` avisa a quienes cobran. En Abonos → Pagos por
+  QR se aplican a una unidad (`ApplyReviewedPayment`, por lo que entró de verdad) o se marcan para devolver
+  y después se confirma la devolución, que se hace desde el banco. Lo devuelto no pasa por el libro: nunca
+  fue un abono. El cobro sigue en `mismatch` y la decisión va en `resolution`. La conciliación por día
+  (`SummarizeIntents`) pone cada pago en el día que entró, en la hora del condominio.
 - **Fechas:** `timestampsTz()` y `timestampTz()` (timestamptz). La app corre en UTC y se muestra
   en la zona del condominio.
 - **Dinero:** enteros en unidad menor (centavos) con su moneda.

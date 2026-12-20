@@ -56,6 +56,7 @@ final class PaymentController extends Controller
             'methods' => $this->methodOptions(),
             'can' => ['create' => Gate::allows('create', Payment::class), 'manage_bank' => Gate::allows('update', BankAccount::class)],
             'pending_requests' => PaymentRequestController::pendingCount(),
+            'qr_review' => QrReviewController::reviewCount(),
         ]);
     }
 
