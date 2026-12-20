@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Tasks\Models;
 
 use App\Models\User;
+use App\Modules\Tasks\Enums\RequestStatus;
 use App\Modules\Tasks\Enums\TaskStatus;
 use App\Shared\Tenancy\BelongsToCondominium;
 use Carbon\CarbonImmutable;
@@ -63,15 +64,14 @@ final class ResidentRequest extends Model
         return $this->task_id === null && $this->archived_at === null;
     }
 
-    /** En qué está, dicho para quien la envió. */
-    public function statusLabel(): string
+    public function status(): RequestStatus
     {
         return match (true) {
-            $this->archived_at !== null => __('Cerrada'),
-            $this->task === null => __('Enviada'),
-            $this->task->status === TaskStatus::Done => __('Resuelta'),
-            $this->task->status === TaskStatus::New => __('Aceptada'),
-            default => __('En proceso'),
+            $this->archived_at !== null => RequestStatus::Closed,
+            $this->task === null => RequestStatus::Sent,
+            $this->task->status === TaskStatus::Done => RequestStatus::Resolved,
+            $this->task->status === TaskStatus::New => RequestStatus::Accepted,
+            default => RequestStatus::InProgress,
         };
     }
 

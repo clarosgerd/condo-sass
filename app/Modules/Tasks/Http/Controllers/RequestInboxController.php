@@ -109,7 +109,7 @@ final class RequestInboxController extends Controller
             'location' => $request->location?->name,
             'user' => $names ? $request->user?->name : null,
             'created_at' => $request->created_at?->toIso8601String(),
-            'status_label' => $request->statusLabel(),
+            'status_label' => $request->status()->label(),
             'task' => $request->task === null ? null : ['id' => $request->task->id, 'number' => $request->task->label(), 'title' => $request->task->title],
         ];
     }

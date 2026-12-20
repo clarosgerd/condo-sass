@@ -1,6 +1,6 @@
-# Guía para residentes: tus visitas
+# Guía para residentes
 
-Cómo invitar a alguien, qué mostrar en portería y cómo enterarte de que llegó.
+Cómo invitar a alguien y enterarte de que llegó, y cómo avisar a la administración de algo roto o de un problema de convivencia.
 
 ## Antes de empezar
 
@@ -55,8 +55,34 @@ En esa misma pantalla elegís qué avisos querés por correo y cuáles en el dis
 
 En **Mis visitas** están los últimos ingresos, con la hora de entrada y de salida. **Ver todos** muestra la lista completa.
 
+## Avisar de algo roto o de un problema
+
+Para un ascensor que no anda, una luz quemada, ruidos o perros sueltos:
+
+1. En el menú, abrí **Mantenimiento → Solicitudes** y tocá **Nueva solicitud**.
+2. Elegí de qué se trata. Si ya se está atendiendo, aparece ahí mismo y no hace falta que lo envíes de nuevo.
+3. Escribí qué pasa y dónde. Si podés, sumá fotos.
+4. Tocá **Enviar**. Le llega a la administración.
+
+**Si está pasando en este momento** (música alta, un perro suelto), avisá a portería. La solicitud sirve para dejar constancia.
+
+En **Solicitudes** ves en qué está cada una:
+
+| Dice           | Qué significa                                           |
+| -------------- | ------------------------------------------------------- |
+| **Enviada**    | La administración todavía no la respondió               |
+| **Aceptada**   | Ya es una tarea y falta empezarla                       |
+| **En proceso** | La están atendiendo                                     |
+| **Resuelta**   | El trabajo está terminado                               |
+| **Cerrada**    | No se va a hacer una tarea: la respuesta dice el porqué |
+
+También te avisamos por correo cuando la aceptan, cuando se resuelve o si la cierran.
+
+Más abajo, en **Lo que se está atendiendo**, están los trabajos del condominio que la administración decidió mostrar.
+
 ## Quién ve qué
 
+- **Quién envió una solicitud** lo ve solo la administración. El directorio y quien hace el arreglo ven lo que escribiste y tus fotos, sin tu nombre. Los demás residentes no ven tu solicitud.
 - **Tus invitaciones y tus visitas frecuentes** las ves solo vos. Quien vive con vos no las ve. La administración sí las ve, pero no puede usar el QR de tus invitaciones.
 - **Las visitas sin invitación** que portería anota para tu vivienda las ven todos los que viven ahí.
 - **Si alquilás**, el propietario no ve tus visitas.
