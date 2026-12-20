@@ -17,5 +17,8 @@ Schedule::command('cobranza:aplicar-mora')->dailyAt('06:00')->timezone('America/
 // Bloque U: avisa a la administración que su QR de cobro está por vencer (una vez por vencimiento).
 Schedule::command('cobranza:avisar-qr')->dailyAt('08:00')->timezone('America/La_Paz')->withoutOverlapping();
 
+// T3: avisa de las tareas que vencen mañana u hoy (una vez por fecha límite).
+Schedule::command('tareas:avisar-vencimientos')->dailyAt('07:30')->timezone('America/La_Paz')->withoutOverlapping();
+
 // J1: borra las exportaciones de la cola con más de 7 días (y sus archivos).
 Schedule::command('exportaciones:limpiar')->dailyAt('03:00')->timezone('America/La_Paz')->withoutOverlapping();

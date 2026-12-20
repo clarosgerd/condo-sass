@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Tasks;
 
 use App\Models\User;
+use App\Modules\Tasks\Console\NotifyDueTasksCommand;
 use App\Modules\Tasks\Listeners\CreateDefaultCatalogs;
 use App\Modules\Tasks\Listings\TaskList;
 use App\Modules\Tasks\Models\Location;
@@ -30,7 +31,7 @@ use Illuminate\Support\ServiceProvider;
 /**
  * Módulo Tasks: tareas y solicitudes (14-tareas-backlog.md). R1: categorías y ubicaciones. R2: tareas
  * con número, lista y exportación. R3: tablero. S1: adjuntos. S2: comentarios e historial. S3:
- * archivar, restaurar y borrar. T1 y T2: solicitudes de los residentes.
+ * archivar, restaurar y borrar. T1 y T2: solicitudes de los residentes. T3: avisos.
  */
 final class TasksServiceProvider extends ServiceProvider
 {
@@ -49,6 +50,10 @@ final class TasksServiceProvider extends ServiceProvider
 
         if (! $this->app->routesAreCached()) {
             Route::middleware('web')->group(__DIR__.'/Http/routes.php');
+        }
+
+        if ($this->app->runningInConsole()) {
+            $this->commands([NotifyDueTasksCommand::class]);
         }
 
         $navigation = $this->app->make(Navigation::class);

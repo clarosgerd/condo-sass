@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Tasks\Actions;
 
 use App\Modules\Tasks\Models\ResidentRequest;
+use App\Modules\Tasks\Support\TaskNotices;
 use Carbon\CarbonImmutable;
 use Illuminate\Validation\ValidationException;
 
@@ -13,6 +14,8 @@ use Illuminate\Validation\ValidationException;
  */
 final class ArchiveRequest
 {
+    public function __construct(private readonly TaskNotices $notices) {}
+
     public function handle(ResidentRequest $request, string $reason, ?int $userId): void
     {
         if ($request->task_id !== null) {
@@ -23,5 +26,6 @@ final class ArchiveRequest
         $request->forceFill([
             'archived_at' => $now, 'archive_reason' => trim($reason), 'resolved_by' => $userId, 'resolved_at' => $now,
         ])->save();
+        $this->notices->requestAnswered($request, $userId);
     }
 }

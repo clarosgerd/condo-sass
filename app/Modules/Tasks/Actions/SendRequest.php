@@ -7,6 +7,7 @@ namespace App\Modules\Tasks\Actions;
 use App\Modules\Tasks\Models\Location;
 use App\Modules\Tasks\Models\ResidentRequest;
 use App\Modules\Tasks\Models\TaskCategory;
+use App\Modules\Tasks\Support\TaskNotices;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -15,6 +16,8 @@ use Illuminate\Validation\ValidationException;
  */
 final class SendRequest
 {
+    public function __construct(private readonly TaskNotices $notices) {}
+
     /**
      * @param  array{title: string, description: string|null, category_id: int, location_id: int|null}  $data
      */
@@ -31,6 +34,7 @@ final class SendRequest
 
         $request = new ResidentRequest($data);
         $request->forceFill(['user_id' => $userId])->save();
+        $this->notices->requestSent($request);
 
         return $request;
     }

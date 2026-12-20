@@ -78,7 +78,7 @@ Modelo de referencia: `Tenancy` (administradoras).
   Archivar (S3) es aparte del estado: una archivada no se edita, y solo una archivada se borra.
   El historial de la tarea (S2) sale de la auditoría (`Support\TaskHistory`), no tiene tabla propia.
   Las solicitudes (T1, `ResidentRequest`) no se auditan a propósito: quién las envió lo ve solo la
-  administración. Tampoco se muestra al directorio ni a quien tiene la tarea.
+  administración. Tampoco se muestra al directorio ni a quien tiene la tarea, ni lo dicen los avisos (`Support\TaskNotices`).
 - **Mensajes para WhatsApp:** `message_templates`, los mensajes comunes de cada condominio (arranca con
   `Community\Support\DefaultMessageTemplates`). Lo que va entre corchetes se completa en la pantalla;
   `MessageData` pone lo que el sistema ya sabe, nunca datos de una persona. No usa la API de WhatsApp:
