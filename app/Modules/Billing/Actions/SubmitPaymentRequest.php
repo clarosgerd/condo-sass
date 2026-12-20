@@ -38,7 +38,7 @@ final class SubmitPaymentRequest
         }
 
         if (! in_array($data['method'], PaymentMethod::remote(), true)) {
-            throw ValidationException::withMessages(['method' => __('Avisá un pago por transferencia o depósito.')]);
+            throw ValidationException::withMessages(['method' => __('Avisá un pago por transferencia, depósito o QR.')]);
         }
 
         if (! $this->units->includes($userId, $data['unit_id'])) {
