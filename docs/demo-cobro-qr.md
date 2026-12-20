@@ -44,7 +44,7 @@ En **Pagos por QR → Conciliación por día** se compara «Recibido» con el ex
 2. Hay que verificar el correo: en staging llega a Mailpit.
 3. En **Plan y pagos** queda **En revisión**, con el primer mes cobrado. Se paga por QR, o se avisa una transferencia con el comprobante.
 4. Con `superadmin@demo.test`: en **Facturación** se aprueba el comprobante.
-5. En **Solicitudes** aparece con lo que pagó. **Dar el alta** la activa y le manda un correo al responsable.
+5. En **Solicitudes** aparece con lo que pagó. **Dar el alta** la activa y le manda un correo al responsable con los **Primeros pasos**: desde ahí crea su condominio y sigue sola ([guía](guia-administradora.md)).
 6. O se escribe un motivo y se toca **Rechazar**: los cobros se anulan, al responsable le llega el motivo y, si pagó, se le avisa que se le devuelve. Las que no pagan en 7 días vencen solas y quedan en la pestaña **Rechazadas**.
 
 ## Otros casos para mostrar

@@ -38,10 +38,10 @@ final class SubscriptionNotices
             __('Ya está el alta de :organization', ['organization' => $organization->name]),
             [
                 __('Revisamos tu registro y tu pago. La administradora ya está activa.'),
-                __('Entrá a tu panel para ver tu plan y tus pagos.'),
+                __('Te dejamos los primeros pasos: crear tu condominio, cargar las viviendas, armar la cobranza e invitar a tu equipo y a los residentes.'),
             ],
-            __('Entrar'),
-            route('organization.show', $organization->id),
+            __('Ver los primeros pasos'),
+            route('organization.guide', $organization->id),
         ));
     }
 
