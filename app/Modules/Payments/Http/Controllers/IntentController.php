@@ -30,6 +30,7 @@ final class IntentController extends Controller
     {
         return Inertia::render('condominium/payments/intent', [
             'intent' => fn (): array => $presenter->present($intent),
+            'urls' => ['cancel' => self::url($intent, 'cancel'), 'simulate' => self::url($intent, 'simulate')],
             'scenarios' => Gate::allows('simulate', $intent)
                 ? array_map(fn (Scenario $scenario): array => ['value' => $scenario->value, 'label' => $scenario->label()], Scenario::cases())
                 : [],
@@ -48,7 +49,7 @@ final class IntentController extends Controller
 
         // Se pagó justo antes: lo muestra en vez de decir que se canceló.
         return $status->isSettled()
-            ? to_route('condominium.payments.show', $intent->id)
+            ? redirect(self::url($intent, 'show'))
             : redirect($purposes->describe($intent)['back_url']);
     }
 
@@ -62,6 +63,12 @@ final class IntentController extends Controller
             // «El banco no responde», con la cola en modo sync: el cobro sigue pendiente, como en la cola.
         }
 
-        return to_route('condominium.payments.show', $intent->id);
+        return redirect(self::url($intent, 'show'));
+    }
+
+    /** X2: los cobros de la plataforma tienen sus propias rutas, sin condominio activo. */
+    private static function url(PaymentIntent $intent, string $action): string
+    {
+        return route(($intent->is_platform ? 'organization' : 'condominium').'.payments.'.$action, $intent->id);
     }
 }

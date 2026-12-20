@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Modules\Tenancy\Authorization\CondominiumRole;
 use App\Modules\Tenancy\Exceptions\CannotDeleteAccount;
 use App\Modules\Tenancy\Models\Membership;
+use App\Modules\Tenancy\Models\OrganizationManager;
 use App\Modules\Tenancy\Models\UnitResident;
 use App\Modules\Tenancy\Support\RoleAudit;
 use App\Shared\Tenancy\TenantContext;
@@ -42,6 +43,9 @@ final class DeleteAccount
             foreach ($memberships as $membership) {
                 $this->tenant->run($membership->condominium_id, fn () => $this->leave($user, $membership));
             }
+
+            // X1: uno por uno, para la auditoría.
+            OrganizationManager::query()->where('user_id', $user->id)->get()->each(fn (OrganizationManager $manager) => $manager->delete());
 
             $user->tokens()->delete();
             DB::table('passkeys')->where('user_id', $user->id)->delete();

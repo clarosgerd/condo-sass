@@ -25,6 +25,7 @@ use Illuminate\Support\Carbon;
  * @property string|null $reference
  * @property string|null $notes
  * @property int|null $recorded_by
+ * @property int|null $payment_intent_id
  * @property Carbon|null $voided_at
  * @property int|null $voided_by
  * @property string|null $void_reason
@@ -35,7 +36,7 @@ final class SubscriptionPayment extends Model
 {
     use Audited;
 
-    protected $fillable = ['organization_id', 'amount', 'currency', 'paid_on', 'method', 'reference', 'notes', 'recorded_by', 'voided_at', 'voided_by', 'void_reason'];
+    protected $fillable = ['organization_id', 'amount', 'currency', 'paid_on', 'method', 'reference', 'notes', 'recorded_by', 'payment_intent_id', 'voided_at', 'voided_by', 'void_reason'];
 
     /**
      * @return array<string, string>

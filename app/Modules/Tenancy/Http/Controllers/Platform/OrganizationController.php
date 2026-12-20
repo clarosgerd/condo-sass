@@ -12,6 +12,7 @@ use App\Modules\Tenancy\Actions\UpdateOrganization;
 use App\Modules\Tenancy\Http\Requests\OrganizationRequest;
 use App\Modules\Tenancy\Models\Condominium;
 use App\Modules\Tenancy\Models\Organization;
+use App\Modules\Tenancy\Models\OrganizationManager;
 use App\Modules\Tenancy\Models\Plan;
 use App\Modules\Tenancy\Support\OrganizationUsage;
 use App\Shared\Http\Listing;
@@ -87,6 +88,9 @@ final class OrganizationController extends Controller
             'organization' => $this->present($organization),
             'plans' => $this->planOptions($organization->plan_id),
             'usage' => self::usage($organization, OrganizationUsage::billableUnits($organization->id)),
+            // X1.
+            'managers' => $organization->managers()->with('user:id,name,email')->orderBy('id')->get()
+                ->map(fn (OrganizationManager $manager) => ['id' => $manager->id, 'name' => $manager->user->name, 'email' => $manager->user->email]),
             'condominiums' => $organization->condominiums()->orderBy('name')->get()
                 ->map(fn (Condominium $condominium) => [
                     'id' => $condominium->id,

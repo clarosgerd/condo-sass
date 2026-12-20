@@ -23,6 +23,8 @@ export type PaymentIntent = {
     expires_at: string;
     paid_at: string | null;
     simulated: boolean;
+    /** X2: el pago de un plan a la plataforma, no a un condominio. */
+    platform: boolean;
     receipt_url: string | null;
     back_url: string;
 };

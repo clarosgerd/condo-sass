@@ -8,15 +8,15 @@ use App\Modules\Payments\Models\PaymentIntent;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
- * W2: los cobros del condominio activo para un fin, para el listado del módulo que los pidió.
+ * W2: los cobros del condominio activo o, con `platform`, los de la plataforma, para un fin, para el listado del módulo que los pidió.
  */
 final class QueryIntents
 {
     /**
      * @return Builder<PaymentIntent>
      */
-    public function handle(string $purpose): Builder
+    public function handle(string $purpose, bool $platform = false): Builder
     {
-        return PaymentIntent::query()->where('purpose', $purpose);
+        return ($platform ? PaymentIntent::platform() : PaymentIntent::query())->where('purpose', $purpose);
     }
 }
