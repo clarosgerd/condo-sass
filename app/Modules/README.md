@@ -71,6 +71,10 @@ Modelo de referencia: `Tenancy` (administradoras).
   correo a la audiencia (en cola); un publicado solo cambia título y texto. Lo ve quien está hoy en
   la audiencia (`Community\Support\Audience`); `community.manage` (administración) ve todos y
   quién los leyó. Abrirlo lo marca leído (`announcement_reads`, una fila por persona).
+- **Tareas (R1, R2):** módulo `Tasks`. `Actions\SaveTask` da el número con `Sequences::next('tasks')`.
+  `tasks.view` ve todas, `tasks.manage` las administra y `tasks.work` (mantenimiento) trabaja en las que
+  tiene asignadas: las pasa a «En proceso» o «En revisión»; finalizar es de la administración. Las
+  categorías y ubicaciones se desactivan, no se borran (arranque en `Support\DefaultCatalogs`).
 - **Mensajes para WhatsApp:** `message_templates`, los mensajes comunes de cada condominio (arranca con
   `Community\Support\DefaultMessageTemplates`). Lo que va entre corchetes se completa en la pantalla;
   `MessageData` pone lo que el sistema ya sabe, nunca datos de una persona. No usa la API de WhatsApp:
