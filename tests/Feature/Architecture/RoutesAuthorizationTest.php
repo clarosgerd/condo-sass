@@ -27,6 +27,8 @@ const PUBLIC_MODULE_ROUTES = [
     'condominium.community.signed.document',
     'condominium.tasks.signed.attachment',
     'visits.invitation',
+    // V3: la autorización son las credenciales de la cuenta de cobro.
+    'payments.webhook',
 ];
 
 it('toda ruta de un módulo lleva can:', function () {
