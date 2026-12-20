@@ -3,7 +3,7 @@
 Monolito modular (ver `02-arquitectura.md` de la documentación). Cada carpeta es un módulo con
 límites claros: `Tenancy`, `Billing` (cobranza, desde la fase 1A), `Community` (comunicados y
 documentos), `Exports` (exportaciones a Excel y PDF), `Access` (portería, desde la fase 2A-1) y
-más adelante `Payments`, `Facilities` y `Tasks`. Lo común a todos va en `app/Shared/`.
+`Tasks` (tareas y solicitudes) y `Payments` (cobro por QR); más adelante, `Facilities`. Lo común a todos va en `app/Shared/`.
 
 ## Estructura de un módulo
 
@@ -196,6 +196,13 @@ Modelo de referencia: `Tenancy` (administradoras).
 - **Cierre de la fase 2A-2 (Q3):** `tests/Feature/InvitationJourneyTest.php` hace el recorrido de punta a
   punta. La guía para mostrarlo está en `docs/demo-invitaciones.md` y la de residentes, en
   `docs/guia-residentes.md`.
+- **Cobro por QR (V1–V3):** módulo `Payments`. Cobra un monto y emite `PaymentConfirmed`; quien lo pidió lo
+  reconoce por `purpose` y registra su pago ahí mismo, dentro de la transacción (nunca en la cola). Un
+  cobro es de un condominio o de la plataforma (`HasPaymentOwner`) y la base exige que su cuenta sea del
+  mismo dueño: sin cuenta propia no hay QR, nunca se usa la de otro. Solo `SettleIntent` marca un pago, y
+  siempre después de preguntarle al proveedor; el aviso nada más dispara la consulta. Otro monto, un pago
+  tardío o uno que no se puede aplicar (`CannotApplyPayment`) quedan en revisión. `cobros:consultar` corre
+  cada 5 minutos. El simulador (`PAYMENTS_SIMULATOR`) no funciona en producción: todo pasa por `Support\Providers`.
 - **Fechas:** `timestampsTz()` y `timestampTz()` (timestamptz). La app corre en UTC y se muestra
   en la zona del condominio.
 - **Dinero:** enteros en unidad menor (centavos) con su moneda.
