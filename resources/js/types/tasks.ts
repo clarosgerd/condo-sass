@@ -25,6 +25,7 @@ export type TaskDetail = TaskRow & {
     notes: string | null;
     category_kind: string | null;
     creator: string | null;
+    is_public: boolean;
     completed_at: string | null;
     archived_at: string | null;
 };
@@ -73,6 +74,7 @@ export type TaskFormData = {
     assignee_id: number | null;
     due_date: string | null;
     notes: string | null;
+    is_public: boolean;
 };
 
 /** R1: una categoría o una ubicación. kind solo en las categorías. */
@@ -82,4 +84,53 @@ export type CatalogItem = {
     is_active: boolean;
     kind?: string;
     kind_label?: string;
+};
+
+/** S1: cuántos archivos, de qué tipo y de qué tamaño. */
+export type FileLimits = { files: number; mimes: string; max_kb: number };
+
+/** T1: una solicitud, para quien la envió. */
+export type ResidentRequest = {
+    id: number;
+    title: string;
+    description: string | null;
+    category: string | null;
+    location: string | null;
+    created_at: string | null;
+    status_label: string;
+    archive_reason: string | null;
+};
+
+/** T1: lo que un residente ve de una tarea pública. */
+export type PublicTask = {
+    id: number;
+    title: string;
+    category_id: string;
+    category: string | null;
+    location: string | null;
+    status: TaskStatus;
+    status_label: string;
+    created_at: string | null;
+};
+
+/** T2: una solicitud en la bandeja. user, solo para la administración. */
+export type InboxRequest = {
+    id: number;
+    title: string;
+    category: string | null;
+    location: string | null;
+    user: string | null;
+    created_at: string | null;
+    status_label: string;
+    task: { id: number; number: string; title: string } | null;
+};
+
+/** T2: una solicitud unida a la tarea que se está viendo. */
+export type LinkedRequest = {
+    id: number;
+    title: string;
+    description: string | null;
+    user: string | null;
+    created_at: string | null;
+    attachments: TaskAttachment[];
 };

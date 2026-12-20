@@ -3,18 +3,34 @@ import Heading from '@/components/heading';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { board, create, index } from '@/routes/condominium/tasks';
+import { index as requests } from '@/routes/condominium/tasks/requests';
 
-/** Título y pestañas de Tareas: el tablero (R3) y la lista (R2). */
+/** Título y pestañas de Tareas: el tablero (R3), la lista (R2) y las solicitudes (T2). */
 export function TasksHeader({
     active,
+    pending,
     can,
 }: {
-    active: 'board' | 'list';
+    active: 'board' | 'list' | 'requests';
+    /** Solicitudes sin responder. */
+    pending: number;
     can: { view_all: boolean; create: boolean };
 }) {
     const tabs = [
         { key: 'board', label: 'Tablero', href: board() },
         { key: 'list', label: 'Lista', href: index() },
+        ...(can.view_all
+            ? [
+                  {
+                      key: 'requests',
+                      label:
+                          pending > 0
+                              ? `Solicitudes (${pending})`
+                              : 'Solicitudes',
+                      href: requests(),
+                  },
+              ]
+            : []),
     ];
 
     return (

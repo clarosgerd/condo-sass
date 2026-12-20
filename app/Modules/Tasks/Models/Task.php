@@ -17,7 +17,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * R2 (TAR-02, TAR-03): una tarea del condominio, con su número correlativo. La ven la administración,
- * el directorio y quien la tiene asignada.
+ * el directorio y quien la tiene asignada. Si es pública (TAR-10), los residentes ven el título, la
+ * categoría, la ubicación y el estado.
  *
  * @property int $id
  * @property int $condominium_id
@@ -32,6 +33,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property int|null $created_by
  * @property CarbonImmutable|null $due_date
  * @property string|null $notes
+ * @property bool $is_public
  * @property CarbonImmutable|null $completed_at
  * @property CarbonImmutable|null $archived_at
  * @property CarbonImmutable|null $created_at
@@ -42,6 +44,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property-read User|null $creator
  * @property-read Collection<int, TaskAttachment> $attachments
  * @property-read Collection<int, TaskComment> $comments
+ * @property-read Collection<int, ResidentRequest> $requests
  */
 final class Task extends Model
 {
@@ -50,10 +53,10 @@ final class Task extends Model
     /** Con cuántos días de anticipación una tarea se marca como próxima a vencer. */
     public const int DUE_SOON_DAYS = 3;
 
-    protected $fillable = ['title', 'description', 'status', 'priority', 'category_id', 'location_id', 'assignee_id', 'due_date', 'notes', 'archived_at'];
+    protected $fillable = ['title', 'description', 'status', 'priority', 'category_id', 'location_id', 'assignee_id', 'due_date', 'notes', 'is_public', 'archived_at'];
 
     /** @var array<string, mixed> */
-    protected $attributes = ['status' => 'new', 'priority' => 'medium'];
+    protected $attributes = ['status' => 'new', 'priority' => 'medium', 'is_public' => false];
 
     /**
      * @return array<string, string>
@@ -64,6 +67,7 @@ final class Task extends Model
             'status' => TaskStatus::class,
             'priority' => TaskPriority::class,
             'due_date' => 'immutable_date',
+            'is_public' => 'boolean',
             'completed_at' => 'immutable_datetime',
             'archived_at' => 'immutable_datetime',
             'created_at' => 'immutable_datetime',
@@ -145,6 +149,16 @@ final class Task extends Model
     public function comments(): HasMany
     {
         return $this->hasMany(TaskComment::class)->orderBy('id');
+    }
+
+    /**
+     * T2: las solicitudes que se atienden con esta tarea.
+     *
+     * @return HasMany<ResidentRequest, $this>
+     */
+    public function requests(): HasMany
+    {
+        return $this->hasMany(ResidentRequest::class)->orderBy('id');
     }
 
     public function auditType(): string

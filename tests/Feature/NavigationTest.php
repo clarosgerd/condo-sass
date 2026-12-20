@@ -59,8 +59,8 @@ dataset('roles', [
         'community' => ['/condominio/comunicados', '/condominio/documentos'],
     ]],
     'mantenimiento' => [CondominiumRole::Maintenance, ['general' => ['/dashboard'], 'tasks' => ['/condominio/tareas/tablero']]],
-    'guardia' => [CondominiumRole::Guard, ['general' => ['/dashboard'], 'access' => ['/condominio/porteria'], 'community' => ['/condominio/comunicados', '/condominio/documentos']]],
-    'propietario' => [CondominiumRole::Owner, ['general' => ['/dashboard'], 'community' => ['/condominio/comunicados', '/condominio/documentos']]],
+    'guardia' => [CondominiumRole::Guard, ['general' => ['/dashboard'], 'access' => ['/condominio/porteria'], 'tasks' => ['/condominio/solicitudes'], 'community' => ['/condominio/comunicados', '/condominio/documentos']]],
+    'propietario' => [CondominiumRole::Owner, ['general' => ['/dashboard'], 'tasks' => ['/condominio/solicitudes'], 'community' => ['/condominio/comunicados', '/condominio/documentos']]],
 ]);
 
 it('muestra el menú según el rol, y cada ítem se puede abrir', function (CondominiumRole $role, array $expected) {
@@ -89,6 +89,7 @@ it('un residente con vivienda ve "Mis pagos" y "Mis visitas", y se abren', funct
         'general' => ['/dashboard'],
         'billing' => ['/condominio/cobranza/mis-pagos'],
         'access' => ['/condominio/mis-visitas', '/condominio/mis-visitas-frecuentes'],
+        'tasks' => ['/condominio/solicitudes'],
         'community' => ['/condominio/comunicados', '/condominio/documentos'],
     ]);
     $this->actingAs($user)->get('/condominio/cobranza/mis-pagos')->assertOk();

@@ -6,22 +6,21 @@ namespace App\Modules\Tasks\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
-use App\Modules\Tasks\Actions\AddAttachment;
 use App\Modules\Tasks\Actions\ArchiveTask;
 use App\Modules\Tasks\Actions\ChangeTaskStatus;
+use App\Modules\Tasks\Actions\ConvertRequest;
 use App\Modules\Tasks\Actions\DeleteTask;
 use App\Modules\Tasks\Actions\SaveTask;
 use App\Modules\Tasks\Enums\TaskPriority;
 use App\Modules\Tasks\Enums\TaskStatus;
-use App\Modules\Tasks\Http\Requests\AttachmentRequest;
 use App\Modules\Tasks\Http\Requests\TaskRequest;
 use App\Modules\Tasks\Http\Requests\TaskStatusRequest;
 use App\Modules\Tasks\Listings\TaskList;
 use App\Modules\Tasks\Models\Location;
+use App\Modules\Tasks\Models\ResidentRequest;
 use App\Modules\Tasks\Models\Task;
-use App\Modules\Tasks\Models\TaskAttachment;
 use App\Modules\Tasks\Models\TaskCategory;
-use App\Modules\Tasks\Models\TaskComment;
+use App\Modules\Tasks\Support\Entries;
 use App\Modules\Tasks\Support\TaskBoard;
 use App\Modules\Tasks\Support\TaskHistory;
 use App\Modules\Tenancy\Actions\DescribeActiveCondominium;
@@ -54,6 +53,7 @@ final class TaskController extends Controller
             'priorities' => self::priorities(),
             'categories' => self::categories(),
             'assignees' => $viewAll ? $this->assignees(null) : [],
+            'pending' => $viewAll ? RequestInboxController::pending() : 0,
             'can' => ['view_all' => $viewAll, 'create' => Gate::allows('create', Task::class)],
         ]);
     }
@@ -79,25 +79,32 @@ final class TaskController extends Controller
             'priorities' => self::priorities(),
             'categories' => self::categories(),
             'assignees' => $viewAll ? $this->assignees(null) : [],
+            'pending' => $viewAll ? RequestInboxController::pending() : 0,
             'can' => ['view_all' => $viewAll, 'create' => Gate::allows('create', Task::class)],
         ]);
     }
 
-    public function create(): Response
+    /** Con ?solicitud=, convierte esa solicitud (T2). */
+    public function create(Request $request): Response
     {
-        return $this->form(null);
+        $from = $request->integer('solicitud');
+
+        return $this->form(null, $from === 0 ? null : ResidentRequest::query()->whereNull('task_id')->findOrFail($from));
     }
 
-    public function store(TaskRequest $request, SaveTask $save): RedirectResponse
+    public function store(TaskRequest $request, SaveTask $save, ConvertRequest $convert): RedirectResponse
     {
-        $task = $save->handle(null, $request->taskData(), $request->user()?->id);
+        $from = $request->integer('request_id');
+        $task = $from === 0
+            ? $save->handle(null, $request->taskData(), $request->user()?->id)
+            : $convert->handle(ResidentRequest::query()->findOrFail($from), $request->taskData(), $request->user()?->id);
 
         return $this->toTask($task, __('Tarea :number creada.', ['number' => $task->label()]));
     }
 
     public function show(Task $task, DescribeActiveCondominium $condominium): Response
     {
-        $task->load(['category', 'location', 'assignee:id,name', 'creator:id,name', 'attachments.user:id,name', 'comments.user:id,name']);
+        $task->load(['category', 'location', 'assignee:id,name', 'creator:id,name', 'attachments.user:id,name', 'comments.user:id,name', 'requests.user:id,name', 'requests.attachments']);
         $manages = Gate::allows('update', $task);
         $statuses = match (true) {
             ! Gate::allows('changeStatus', $task) => [],
@@ -110,31 +117,31 @@ final class TaskController extends Controller
                 ...self::present($task, CarbonImmutable::now($condominium->handle()['timezone'])->toDateString()),
                 'description' => $task->description,
                 'notes' => $task->notes,
+                'is_public' => $task->is_public,
                 'category_kind' => $task->category?->kind->label(),
                 'creator' => $task->creator?->name,
                 'completed_at' => $task->completed_at?->toIso8601String(),
                 'archived_at' => $task->archived_at?->toIso8601String(),
             ],
             'statuses' => array_map(fn (TaskStatus $status): array => ['value' => $status->value, 'label' => $status->label()], $statuses),
-            'attachments' => $task->attachments->map(fn (TaskAttachment $attachment): array => [
-                'id' => $attachment->id,
-                'file_name' => $attachment->file_name,
-                'file_size' => $attachment->file_size,
-                'is_image' => str_starts_with($attachment->mime_type, 'image/'),
-                ...self::entry($attachment, $task),
-            ])->values(),
-            'comments' => $task->comments->map(fn (TaskComment $comment): array => [
-                'id' => $comment->id,
-                'body' => $comment->body,
-                ...self::entry($comment, $task),
+            'attachments' => Entries::attachments($task),
+            'comments' => Entries::comments($task),
+            'requests' => $task->requests->map(fn (ResidentRequest $own): array => [
+                'id' => $own->id,
+                'title' => $own->title,
+                'description' => $own->description,
+                'user' => Gate::allows('resolve', $own) ? $own->user?->name : null,
+                'created_at' => $own->created_at?->toIso8601String(),
+                'attachments' => Entries::attachments($own->setRelation('task', $task)),
             ])->values(),
             'history' => TaskHistory::of($task),
-            'limits' => ['files' => AddAttachment::MAX, 'mimes' => AttachmentRequest::MIMES, 'max_kb' => AttachmentRequest::FILE_MAX_KB],
+            'limits' => Entries::limits(),
             'can' => [
                 'update' => $manages,
                 'manage_archived' => Gate::allows('manageArchived', $task),
                 'attach' => Gate::allows('attach', $task),
                 'comment' => Gate::allows('comment', $task),
+                'view_requests' => Gate::allows('viewAny', ResidentRequest::class),
             ],
         ]);
     }
@@ -183,22 +190,6 @@ final class TaskController extends Controller
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Tarea :number borrada.', ['number' => $task->label()])]);
 
         return to_route('condominium.tasks.index', ['status' => TaskList::ARCHIVED]);
-    }
-
-    /**
-     * Quién puso un adjunto o un comentario, cuándo, y si quien mira lo puede borrar.
-     *
-     * @return array{user: string|null, created_at: string|null, can_delete: bool}
-     */
-    private static function entry(TaskAttachment|TaskComment $entry, Task $task): array
-    {
-        $entry->setRelation('task', $task);
-
-        return [
-            'user' => $entry->user?->name,
-            'created_at' => $entry->created_at?->toIso8601String(),
-            'can_delete' => Gate::allows('delete', $entry),
-        ];
     }
 
     /**
@@ -255,7 +246,7 @@ final class TaskController extends Controller
         ];
     }
 
-    private function form(?Task $task): Response
+    private function form(?Task $task, ?ResidentRequest $from = null): Response
     {
         return Inertia::render('condominium/tasks/form', [
             'task' => $task === null ? null : [
@@ -269,14 +260,17 @@ final class TaskController extends Controller
                 'assignee_id' => $task->assignee_id,
                 'due_date' => $task->due_date?->toDateString(),
                 'notes' => $task->notes,
+                'is_public' => $task->is_public,
             ],
+            // T2: al convertir una solicitud, el formulario arranca con lo que escribió quien la envió.
+            'request' => $from === null ? null : $from->only(['id', 'title', 'description', 'category_id', 'location_id']),
             'priorities' => self::priorities(),
             // Los activos, y el que ya tiene aunque se haya desactivado.
             'categories' => TaskCategory::query()
-                ->where(fn ($query) => $query->where('is_active', true)->orWhere('id', $task?->category_id))
+                ->where(fn ($query) => $query->where('is_active', true)->orWhere('id', $task->category_id ?? $from?->category_id))
                 ->orderBy('name')->get()->map(fn (TaskCategory $category): array => self::option($category->id, $category->name))->values(),
             'locations' => Location::query()
-                ->where(fn ($query) => $query->where('is_active', true)->orWhere('id', $task?->location_id))
+                ->where(fn ($query) => $query->where('is_active', true)->orWhere('id', $task->location_id ?? $from?->location_id))
                 ->orderBy('name')->get()->map(fn (Location $location): array => self::option($location->id, $location->name))->values(),
             'assignees' => $this->assignees($task),
         ]);

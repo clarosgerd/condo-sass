@@ -35,13 +35,7 @@ final class TaskEntryController extends Controller
 
     public function showAttachment(Task $task, TaskAttachment $attachment): StreamedResponse
     {
-        $disk = Storage::disk(TaskFiles::DISK);
-        abort_unless($disk->exists($attachment->file_path), 404);
-        $headers = ['Content-Type' => $attachment->mime_type, 'X-Content-Type-Options' => 'nosniff', 'Cache-Control' => 'private, max-age=3600'];
-
-        return in_array($attachment->mime_type, TaskFiles::INLINE, true)
-            ? $disk->response($attachment->file_path, $attachment->file_name, $headers)
-            : $disk->download($attachment->file_path, $attachment->file_name, $headers);
+        return self::file($attachment);
     }
 
     public function destroyAttachment(Task $task, TaskAttachment $attachment, DeleteAttachment $delete): RedirectResponse
@@ -63,5 +57,17 @@ final class TaskEntryController extends Controller
         $delete->handle($comment);
 
         return to_route('condominium.tasks.show', $task);
+    }
+
+    /** El archivo: lo que el navegador muestra se abre ahí; lo demás se descarga. */
+    public static function file(TaskAttachment $attachment): StreamedResponse
+    {
+        $disk = Storage::disk(TaskFiles::DISK);
+        abort_unless($disk->exists($attachment->file_path), 404);
+        $headers = ['Content-Type' => $attachment->mime_type, 'X-Content-Type-Options' => 'nosniff', 'Cache-Control' => 'private, max-age=3600'];
+
+        return in_array($attachment->mime_type, TaskFiles::INLINE, true)
+            ? $disk->response($attachment->file_path, $attachment->file_name, $headers)
+            : $disk->download($attachment->file_path, $attachment->file_name, $headers);
     }
 }

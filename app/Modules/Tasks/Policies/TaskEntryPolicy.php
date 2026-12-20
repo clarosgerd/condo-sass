@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\Gate;
 
 /**
  * S1 y S2: un adjunto o un comentario lo borra la administración, o quien lo puso mientras todavía
- * pueda agregar otro.
+ * pueda agregar otro. Los de una solicitud, solo quien la envió.
  */
 final class TaskEntryPolicy extends TenantPolicy
 {
@@ -20,6 +20,10 @@ final class TaskEntryPolicy extends TenantPolicy
     {
         $task = $entry->task;
         $gate = Gate::forUser($user);
+
+        if ($entry instanceof TaskAttachment && $entry->request !== null) {
+            return $gate->allows('attach', $entry->request);
+        }
 
         return $task !== null && ($gate->allows('update', $task)
             || ($entry->user_id === $user->id && $gate->allows($entry instanceof TaskComment ? 'comment' : 'attach', $task)));

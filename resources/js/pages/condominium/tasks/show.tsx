@@ -5,6 +5,7 @@ import Heading from '@/components/heading';
 import { TaskAttachments } from '@/components/tasks/task-attachments';
 import { TaskDueDate, TaskStatusBadge } from '@/components/tasks/task-badges';
 import { TaskComments, TaskHistory } from '@/components/tasks/task-comments';
+import { LinkedRequests } from '@/components/tasks/linked-requests';
 import { Button } from '@/components/ui/button';
 import { useTenant } from '@/hooks/use-tenant';
 import { formatDateTime } from '@/lib/format';
@@ -16,7 +17,13 @@ import {
     restore,
     status,
 } from '@/routes/condominium/tasks';
+import {
+    show as showFile,
+    store as storeFile,
+} from '@/routes/condominium/tasks/attachments';
 import type {
+    FileLimits,
+    LinkedRequest,
     Option,
     TaskAttachment,
     TaskComment,
@@ -29,6 +36,7 @@ export default function TaskShow({
     statuses,
     attachments,
     comments,
+    requests,
     history,
     limits,
     can,
@@ -39,12 +47,14 @@ export default function TaskShow({
     attachments: TaskAttachment[];
     comments: TaskComment[];
     history: TaskHistoryEntry[];
-    limits: { files: number; mimes: string; max_kb: number };
+    requests: LinkedRequest[];
+    limits: FileLimits;
     can: {
         update: boolean;
         manage_archived: boolean;
         attach: boolean;
         comment: boolean;
+        view_requests: boolean;
     };
 }) {
     const { tenant } = useTenant();
@@ -186,6 +196,9 @@ export default function TaskShow({
                         {formatDateTime(task.created_at, tenant?.timezone)}
                         {task.creator && ` · ${task.creator}`}
                     </Item>
+                    <Item label="Visible para los residentes">
+                        {task.is_public ? 'Sí' : 'No'}
+                    </Item>
                     {task.completed_at && (
                         <Item label="Finalizada">
                             {formatDateTime(
@@ -204,10 +217,15 @@ export default function TaskShow({
                 )}
 
                 <TaskAttachments
-                    taskId={task.id}
                     attachments={attachments}
                     limits={limits}
-                    canAttach={can.attach}
+                    fileUrl={(id) => showFile([task.id, id]).url}
+                    storeUrl={can.attach ? storeFile(task.id).url : undefined}
+                />
+                <LinkedRequests
+                    requests={requests}
+                    limits={limits}
+                    canOpen={can.view_requests}
                 />
                 <TaskComments
                     taskId={task.id}

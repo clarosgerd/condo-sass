@@ -30,7 +30,7 @@ final class SaveTask
     ) {}
 
     /**
-     * @param  array{title: string, description: string|null, priority: TaskPriority, category_id: int, location_id: int|null, assignee_id: int|null, due_date: CarbonImmutable|null, notes: string|null}  $data
+     * @param  array{title: string, description: string|null, priority: TaskPriority, category_id: int, location_id: int|null, assignee_id: int|null, due_date: CarbonImmutable|null, notes: string|null, is_public?: bool}  $data
      */
     public function handle(?Task $task, array $data, ?int $userId = null): Task
     {

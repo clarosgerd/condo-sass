@@ -39,6 +39,9 @@ final class TaskRequest extends FormRequest
             'assignee_id' => ['nullable', 'integer'],
             'due_date' => ['nullable', 'date_format:Y-m-d'],
             'notes' => ['nullable', 'string', 'max:5000'],
+            'is_public' => ['boolean'],
+            // T2: la solicitud que se convierte; solo al crear.
+            'request_id' => ['nullable', 'integer'],
         ];
     }
 
@@ -60,7 +63,7 @@ final class TaskRequest extends FormRequest
     }
 
     /**
-     * @return array{title: string, description: string|null, priority: TaskPriority, category_id: int, location_id: int|null, assignee_id: int|null, due_date: CarbonImmutable|null, notes: string|null}
+     * @return array{title: string, description: string|null, priority: TaskPriority, category_id: int, location_id: int|null, assignee_id: int|null, due_date: CarbonImmutable|null, notes: string|null, is_public: bool}
      */
     public function taskData(): array
     {
@@ -73,6 +76,7 @@ final class TaskRequest extends FormRequest
             'assignee_id' => $this->integer('assignee_id') ?: null,
             'due_date' => $this->filled('due_date') ? CarbonImmutable::parse($this->string('due_date')->toString()) : null,
             'notes' => $this->input('notes'),
+            'is_public' => $this->boolean('is_public'),
         ];
     }
 }

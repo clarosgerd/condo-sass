@@ -34,4 +34,6 @@ enum Permission: string
     case TasksView = 'tasks.view';
     case TasksManage = 'tasks.manage';
     case TasksWork = 'tasks.work';
+    // T1: enviar solicitudes a la administración y ver en qué quedaron.
+    case TasksRequest = 'tasks.request';
 }
