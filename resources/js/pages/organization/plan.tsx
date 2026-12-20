@@ -1,13 +1,17 @@
-import { Head, Link, router, usePage } from '@inertiajs/react';
+import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
+import type { FormEvent } from 'react';
 import { useState } from 'react';
 import AlertError from '@/components/alert-error';
 import Heading from '@/components/heading';
 import { NativeSelect } from '@/components/tenancy/native-select';
 import { OrganizationStatusBadge } from '@/components/tenancy/organization-status-badge';
 import { Badge } from '@/components/ui/badge';
+import { Field } from '@/components/tenancy/field';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import { formatDate, formatMoney, formatNumber } from '@/lib/format';
 import { index, pay, show } from '@/routes/organization';
+import * as receiptRoutes from '@/routes/organization/receipts';
 import { show as intentShow } from '@/routes/organization/payments';
 import type { OrganizationStatus } from '@/types';
 
@@ -20,6 +24,24 @@ type Charge = {
     pending: string;
     due_date: string;
     status: 'paid' | 'partial' | 'pending' | 'overdue';
+};
+
+type Receipt = {
+    id: number;
+    paid_on: string;
+    amount: string;
+    reference: string | null;
+    receipt_name: string;
+    status: 'pending' | 'approved' | 'rejected';
+    status_label: string;
+    reject_reason: string | null;
+};
+
+type Bank = {
+    bank: string;
+    holder: string;
+    account: string;
+    tax_id: string | null;
 };
 
 type Payment = {
@@ -49,6 +71,10 @@ export default function OrganizationPlan({
     intents,
     charges,
     payments,
+    bank,
+    receipts,
+    receipt_max_kb,
+    today,
 }: {
     organization: {
         id: number;
@@ -70,6 +96,10 @@ export default function OrganizationPlan({
     intents: { id: number; amount: number; status_label: string }[];
     charges: Charge[];
     payments: Payment[];
+    bank: Bank | null;
+    receipts: Receipt[];
+    receipt_max_kb: number;
+    today: string;
 }) {
     const [busy, setBusy] = useState(false);
     const error = usePage().props.errors.payment;
@@ -112,6 +142,17 @@ export default function OrganizationPlan({
                             La administradora está suspendida y nadie puede
                             entrar a sus condominios. Cuando te pongas al día,
                             te la reactivamos.
+                        </p>
+                    </div>
+                )}
+
+                {organization.status === 'pending' && (
+                    <div className="space-y-2 rounded-lg border p-4 text-sm">
+                        <OrganizationStatusBadge status={organization.status} />
+                        <p>
+                            Recibimos tu registro. Pagá el primer mes por QR o
+                            por transferencia con el comprobante. Cuando lo
+                            revisemos te damos el alta y te llega un correo.
                         </p>
                     </div>
                 )}
@@ -200,6 +241,63 @@ export default function OrganizationPlan({
                             </li>
                         ))}
                     </ul>
+                )}
+
+                {account.balance_minor > 0 && (
+                    <ReceiptForm
+                        organizationId={organization.id}
+                        bank={bank}
+                        maxKb={receipt_max_kb}
+                        today={today}
+                    />
+                )}
+
+                {receipts.length > 0 && (
+                    <section className="space-y-3">
+                        <Heading
+                            variant="small"
+                            title="Transferencias avisadas"
+                        />
+                        <ul className="divide-y rounded-lg border text-sm">
+                            {receipts.map((receipt) => (
+                                <li
+                                    key={receipt.id}
+                                    className="flex items-start justify-between gap-4 px-4 py-2"
+                                >
+                                    <span className="min-w-0 break-words">
+                                        {formatDate(receipt.paid_on)} ·{' '}
+                                        {receipt.amount}
+                                        <a
+                                            href={
+                                                receiptRoutes.show({
+                                                    organization:
+                                                        organization.id,
+                                                    receipt: receipt.id,
+                                                }).url
+                                            }
+                                            className="block text-muted-foreground hover:underline"
+                                        >
+                                            {receipt.receipt_name}
+                                        </a>
+                                        {receipt.reject_reason && (
+                                            <span className="block text-destructive">
+                                                Motivo: {receipt.reject_reason}
+                                            </span>
+                                        )}
+                                    </span>
+                                    <Badge
+                                        variant={
+                                            receipt.status === 'rejected'
+                                                ? 'destructive'
+                                                : 'outline'
+                                        }
+                                    >
+                                        {receipt.status_label}
+                                    </Badge>
+                                </li>
+                            ))}
+                        </ul>
+                    </section>
                 )}
 
                 <section className="space-y-3">
@@ -309,6 +407,134 @@ export default function OrganizationPlan({
                 </section>
             </div>
         </>
+    );
+}
+
+/** X3: avisar una transferencia con el comprobante. */
+function ReceiptForm({
+    organizationId,
+    bank,
+    maxKb,
+    today,
+}: {
+    organizationId: number;
+    bank: Bank | null;
+    maxKb: number;
+    today: string;
+}) {
+    const form = useForm<{
+        amount: string;
+        paid_on: string;
+        reference: string;
+        receipt: File | null;
+    }>({ amount: '', paid_on: today, reference: '', receipt: null });
+
+    const submit = (event: FormEvent) => {
+        event.preventDefault();
+        form.post(receiptRoutes.store(organizationId).url, {
+            preserveScroll: true,
+            forceFormData: true,
+            onSuccess: () => form.reset(),
+        });
+    };
+
+    return (
+        <form
+            onSubmit={submit}
+            className="space-y-4 rounded-xl border p-4"
+            data-form="receipt"
+        >
+            <Heading
+                variant="small"
+                title="¿Pagaste por transferencia?"
+                description="Avisanos con el comprobante y lo registramos cuando lo revisemos."
+            />
+            {bank && (
+                <dl className="grid gap-x-4 gap-y-1 text-sm sm:grid-cols-[auto_1fr]">
+                    <dt className="text-muted-foreground">Banco</dt>
+                    <dd>{bank.bank}</dd>
+                    <dt className="text-muted-foreground">Titular</dt>
+                    <dd>{bank.holder}</dd>
+                    <dt className="text-muted-foreground">Cuenta</dt>
+                    <dd className="font-medium">{bank.account}</dd>
+                    {bank.tax_id && (
+                        <>
+                            <dt className="text-muted-foreground">NIT</dt>
+                            <dd>{bank.tax_id}</dd>
+                        </>
+                    )}
+                </dl>
+            )}
+            <div className="grid gap-4 sm:grid-cols-2">
+                <Field
+                    id="amount"
+                    label="Monto (Bs.)"
+                    error={form.errors.amount}
+                >
+                    <Input
+                        id="amount"
+                        inputMode="decimal"
+                        value={form.data.amount}
+                        onChange={(event) =>
+                            form.setData('amount', event.target.value)
+                        }
+                        required
+                    />
+                </Field>
+                <Field
+                    id="paid_on"
+                    label="Fecha de pago"
+                    error={form.errors.paid_on}
+                >
+                    <Input
+                        id="paid_on"
+                        type="date"
+                        max={today}
+                        value={form.data.paid_on}
+                        onChange={(event) =>
+                            form.setData('paid_on', event.target.value)
+                        }
+                        required
+                    />
+                </Field>
+                <Field
+                    id="reference"
+                    label="N.º de la transferencia"
+                    error={form.errors.reference}
+                >
+                    <Input
+                        id="reference"
+                        value={form.data.reference}
+                        maxLength={100}
+                        onChange={(event) =>
+                            form.setData('reference', event.target.value)
+                        }
+                    />
+                </Field>
+                <Field
+                    id="receipt"
+                    label="Comprobante"
+                    hint={`Foto o PDF, hasta ${Math.round(maxKb / 1024)} MB.`}
+                    error={form.errors.receipt}
+                >
+                    <Input
+                        id="receipt"
+                        type="file"
+                        accept="image/jpeg,image/png,image/webp,application/pdf"
+                        onChange={(event) =>
+                            form.setData(
+                                'receipt',
+                                event.target.files?.[0] ?? null,
+                            )
+                        }
+                        required
+                    />
+                </Field>
+            </div>
+            <Button type="submit" variant="outline" disabled={form.processing}>
+                Enviar el comprobante
+            </Button>
+        </form>
     );
 }
 

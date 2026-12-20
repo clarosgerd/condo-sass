@@ -13,12 +13,14 @@ use App\Modules\Tenancy\Actions\GenerateSubscriptionCharges;
 use App\Modules\Tenancy\Actions\RegisterSubscriptionPayment;
 use App\Modules\Tenancy\Actions\StartSubscriptionPayment;
 use App\Modules\Tenancy\Actions\VoidSubscriptionEntry;
+use App\Modules\Tenancy\Enums\ReceiptStatus;
 use App\Modules\Tenancy\Enums\SubscriptionPaymentMethod;
 use App\Modules\Tenancy\Http\Requests\SubscriptionChargeRequest;
 use App\Modules\Tenancy\Http\Requests\SubscriptionPaymentRequest;
 use App\Modules\Tenancy\Models\Organization;
 use App\Modules\Tenancy\Models\SubscriptionCharge;
 use App\Modules\Tenancy\Models\SubscriptionPayment;
+use App\Modules\Tenancy\Models\SubscriptionReceipt;
 use App\Modules\Tenancy\Support\OrganizationUsage;
 use App\Modules\Tenancy\Support\SubscriptionAccount;
 use App\Shared\Money\Money;
@@ -51,6 +53,9 @@ final class SubscriptionController extends Controller
         $reviews = $intents->handle(StartSubscriptionPayment::PURPOSE, platform: true)
             ->where('status', IntentStatus::Mismatch)->whereNull('resolution')->get()
             ->countBy(fn (PaymentIntent $intent): int => (int) $intent->subject['organization_id']);
+        // X3: y comprobantes de transferencias.
+        $receipts = SubscriptionReceipt::query()->where('status', ReceiptStatus::Pending)
+            ->groupBy('organization_id')->selectRaw('organization_id, count(*) as total')->pluck('total', 'organization_id');
 
         $rows = $organizations
             ->map(fn (Organization $organization) => [
@@ -61,7 +66,7 @@ final class SubscriptionController extends Controller
                 'monthly_price' => $organization->plan?->monthly_price !== null ? Money::format($organization->plan->monthly_price, SubscriptionAccount::CURRENCY) : null,
                 'units' => (int) $organization->getAttribute('units_count'),
                 'last_period' => isset($lastPeriods[$organization->id]) ? CarbonImmutable::parse((string) $lastPeriods[$organization->id])->format('m/Y') : null,
-                'reviews' => (int) $reviews->get($organization->id, 0),
+                'reviews' => (int) $reviews->get($organization->id, 0) + (int) ($receipts[$organization->id] ?? 0),
                 ...SubscriptionAccount::money($accounts[$organization->id]),
             ])
             ->filter(fn (array $row) => ! $owing || $row['balance_minor'] > 0)
@@ -157,6 +162,18 @@ final class SubscriptionController extends Controller
                     'resolution_note' => $intent->resolution_note,
                     'refunded_on' => $intent->refunded_on?->toDateString(),
                     'refund_reference' => $intent->refund_reference,
+                ]),
+            'receipts' => $organization->subscriptionReceipts()->with(['submitter:id,name'])->latest('id')->limit(30)->get()
+                ->map(fn (SubscriptionReceipt $receipt) => [
+                    'id' => $receipt->id,
+                    'paid_on' => $receipt->paid_on->toDateString(),
+                    'amount' => Money::format($receipt->amount, $receipt->currency),
+                    'reference' => $receipt->reference,
+                    'receipt_name' => $receipt->receipt_name,
+                    'submitter' => $receipt->submitter?->name,
+                    'status' => $receipt->status->value,
+                    'status_label' => $receipt->status->label(),
+                    'reject_reason' => $receipt->reject_reason,
                 ]),
             'methods' => array_map(fn (SubscriptionPaymentMethod $method) => ['value' => $method->value, 'label' => $method->label()], SubscriptionPaymentMethod::cases()),
             'defaults' => ['period' => $next->format('Y-m'), 'today' => $today->toDateString()],

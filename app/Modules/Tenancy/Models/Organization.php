@@ -7,6 +7,7 @@ namespace App\Modules\Tenancy\Models;
 use App\Modules\Tenancy\Database\Factories\OrganizationFactory;
 use App\Modules\Tenancy\Enums\OrganizationStatus;
 use App\Shared\Audit\Audited;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -24,6 +25,9 @@ use Illuminate\Support\Carbon;
  * @property-read Plan|null $plan
  * @property OrganizationStatus $status
  * @property string|null $contact_email
+ * @property string|null $phone
+ * @property string|null $tax_id
+ * @property CarbonImmutable|null $requested_at
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
@@ -33,7 +37,7 @@ class Organization extends Model
     use Audited, HasFactory;
 
     /** El estado no es asignable en masa: cambia solo con SuspendOrganization / ActivateOrganization. */
-    protected $fillable = ['name', 'country', 'plan_id', 'contact_email'];
+    protected $fillable = ['name', 'country', 'plan_id', 'contact_email', 'phone', 'tax_id'];
 
     /** @var array<string, mixed> */
     protected $attributes = ['status' => 'active', 'country' => 'BO'];
@@ -43,7 +47,7 @@ class Organization extends Model
      */
     protected function casts(): array
     {
-        return ['status' => OrganizationStatus::class];
+        return ['status' => OrganizationStatus::class, 'requested_at' => 'immutable_datetime'];
     }
 
     /**
@@ -64,6 +68,26 @@ class Organization extends Model
     public function subscriptionPayments(): HasMany
     {
         return $this->hasMany(SubscriptionPayment::class);
+    }
+
+    /**
+     * X3: los comprobantes de transferencias que avisó.
+     *
+     * @return HasMany<SubscriptionReceipt, $this>
+     */
+    public function subscriptionReceipts(): HasMany
+    {
+        return $this->hasMany(SubscriptionReceipt::class);
+    }
+
+    /**
+     * Para las rutas `{organization}/comprobantes/{receipt}`.
+     *
+     * @return HasMany<SubscriptionReceipt, $this>
+     */
+    public function receipts(): HasMany
+    {
+        return $this->subscriptionReceipts();
     }
 
     /**

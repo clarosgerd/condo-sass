@@ -180,8 +180,8 @@ export default function SubscriptionsIndex({
                                             {row.reviews > 0 && (
                                                 <span className="block text-xs text-destructive">
                                                     {row.reviews === 1
-                                                        ? '1 pago por QR por revisar'
-                                                        : `${row.reviews} pagos por QR por revisar`}
+                                                        ? '1 pago por revisar'
+                                                        : `${row.reviews} pagos por revisar`}
                                                 </span>
                                             )}
                                         </td>

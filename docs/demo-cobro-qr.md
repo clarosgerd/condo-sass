@@ -38,6 +38,13 @@ En **Pagos por QR → Conciliación por día** se compara «Recibido» con el ex
 2. **Pagar con QR** genera un QR por todo el saldo. Se paga igual que antes, desde el simulador.
 3. Con `superadmin@demo.test`: **Plataforma → Facturación → Gestora Andina**. El pago ya está registrado. Si en el simulador se eligió **Se paga otro monto**, acá se aplica o se devuelve.
 
+## 5. Una administradora nueva
+
+1. Sin sesión, en la portada: **Registrá tu administradora**. Se completa el nombre, el teléfono, el plan y los datos de quien responde.
+2. Hay que verificar el correo: en staging llega a Mailpit.
+3. En **Plan y pagos** queda **En revisión**, con el primer mes cobrado. Se paga por QR, o se avisa una transferencia con el comprobante.
+4. Con `superadmin@demo.test`: en **Facturación** se aprueba el comprobante y en **Administradoras** se da el alta.
+
 ## Otros casos para mostrar
 
 | En el simulador                        | Qué pasa                                                         |
