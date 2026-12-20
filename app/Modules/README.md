@@ -226,6 +226,12 @@ Modelo de referencia: `Tenancy` (administradoras).
   mes (vence a los 7 días). Hasta el alta (`ActivateOrganization`) nadie entra a sus condominios. El primer mes
   se paga por QR (X2) o por transferencia con comprobante (`subscription_receipts`), que el superadmin aprueba
   o rechaza en Facturación. La cuenta para transferir sale de `config/platform.php`.
+- **Solicitudes de registro (X4):** `/plataforma/solicitudes`, para el superadmin. El alta (`ActivateOrganization`)
+  le avisa por correo al responsable. `RejectOrganization` deja la administradora en `rejected` con un motivo,
+  anula sus cobros y rechaza los comprobantes sin revisar; lo pagado queda a favor, para devolverlo. Una
+  rechazada no se activa ni recibe comprobantes. `plataforma:vencer-solicitudes` (diario, 07:00 La Paz)
+  rechaza las que pasaron el vencimiento del primer mes sin pago, comprobante ni QR abierto; sin
+  `rejected_by`, la rechazó el sistema.
 - **Fechas:** `timestampsTz()` y `timestampTz()` (timestamptz). La app corre en UTC y se muestra
   en la zona del condominio.
 - **Dinero:** enteros en unidad menor (centavos) con su moneda.

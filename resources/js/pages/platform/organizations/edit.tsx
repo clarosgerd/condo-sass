@@ -18,6 +18,7 @@ import {
     suspend,
 } from '@/routes/platform/organizations';
 import { destroy, store } from '@/routes/platform/organizations/managers';
+import { index as signups } from '@/routes/platform/signups';
 import { formatNumber } from '@/lib/format';
 import type { Organization, PlanOption, PlanUsage } from '@/types';
 
@@ -46,6 +47,8 @@ export default function OrganizationsEdit({
     const suspended = organization.status === 'suspended';
     // X3: se registró sola y espera el alta.
     const pending = organization.status === 'pending';
+    // X4: una solicitud rechazada no se activa.
+    const rejected = organization.status === 'rejected';
 
     const toggleStatus = () => {
         if (
@@ -176,37 +179,60 @@ export default function OrganizationsEdit({
                     managers={managers}
                 />
 
-                <section className="space-y-4 rounded-lg border p-4">
-                    <Heading
-                        variant="small"
-                        title={
-                            pending
+                {rejected ? (
+                    <section className="space-y-2 rounded-lg border p-4 text-sm">
+                        <Heading
+                            variant="small"
+                            title="Solicitud rechazada"
+                            description="Una solicitud rechazada no se activa: si vuelve, se registra de nuevo."
+                        />
+                        <p>Motivo: {organization.reject_reason}</p>
+                    </section>
+                ) : (
+                    <section className="space-y-4 rounded-lg border p-4">
+                        <Heading
+                            variant="small"
+                            title={
+                                pending
+                                    ? 'Dar el alta'
+                                    : suspended
+                                      ? 'Reactivar'
+                                      : 'Suspender'
+                            }
+                            description={
+                                pending
+                                    ? 'Se registró sola. Revisá su pago en Facturación antes de darle el alta: le llega un correo.'
+                                    : suspended
+                                      ? 'Sus usuarios vuelven a entrar a sus condominios.'
+                                      : 'Sus usuarios dejan de entrar a sus condominios. Los datos se conservan.'
+                            }
+                        />
+                        <Button
+                            variant={
+                                suspended || pending ? 'default' : 'destructive'
+                            }
+                            onClick={toggleStatus}
+                        >
+                            {pending
                                 ? 'Dar el alta'
                                 : suspended
-                                  ? 'Reactivar'
-                                  : 'Suspender'
-                        }
-                        description={
-                            pending
-                                ? 'Se registró sola. Revisá su pago en Facturación antes de darle el alta.'
-                                : suspended
-                                  ? 'Sus usuarios vuelven a entrar a sus condominios.'
-                                  : 'Sus usuarios dejan de entrar a sus condominios. Los datos se conservan.'
-                        }
-                    />
-                    <Button
-                        variant={
-                            suspended || pending ? 'default' : 'destructive'
-                        }
-                        onClick={toggleStatus}
-                    >
-                        {pending
-                            ? 'Dar el alta'
-                            : suspended
-                              ? 'Reactivar administradora'
-                              : 'Suspender administradora'}
-                    </Button>
-                </section>
+                                  ? 'Reactivar administradora'
+                                  : 'Suspender administradora'}
+                        </Button>
+                        {pending && (
+                            <p className="text-sm text-muted-foreground">
+                                Para rechazarla, andá a{' '}
+                                <Link
+                                    href={signups()}
+                                    className="underline underline-offset-4"
+                                >
+                                    Solicitudes
+                                </Link>
+                                .
+                            </p>
+                        )}
+                    </section>
+                )}
             </div>
         </>
     );

@@ -10,6 +10,7 @@ use App\Modules\Payments\Support\PaymentPurposes;
 use App\Modules\Tenancy\Actions\StartSubscriptionPayment;
 use App\Modules\Tenancy\Authorization\TenantAuthorization;
 use App\Modules\Tenancy\Console\CondominiumSummaryCommand;
+use App\Modules\Tenancy\Console\ExpireSignupRequestsCommand;
 use App\Modules\Tenancy\Http\Middleware\ResolveApiCondominium;
 use App\Modules\Tenancy\Http\Middleware\ResolveCondominium;
 use App\Modules\Tenancy\Listeners\NotifySubscriptionPaymentInReview;
@@ -86,7 +87,7 @@ final class TenancyServiceProvider extends ServiceProvider
         }
 
         if ($this->app->runningInConsole()) {
-            $this->commands([CondominiumSummaryCommand::class]);
+            $this->commands([CondominiumSummaryCommand::class, ExpireSignupRequestsCommand::class]);
         }
 
         $this->registerNavigation();
@@ -119,6 +120,7 @@ final class TenancyServiceProvider extends ServiceProvider
 
         $navigation->section('organization', __('Administradora'), order: 80);
         $navigation->add(new NavigationItem('organization', __('Plan y pagos'), 'organization.index', 'credit-card', order: 10));
+        $navigation->add(new NavigationItem('platform', __('Solicitudes'), 'platform.signups.index', 'inbox', order: 5));
         $navigation->add(new NavigationItem('platform', __('Administradoras'), 'platform.organizations.index', 'building', order: 10));
         $navigation->add(new NavigationItem('platform', __('Planes'), 'platform.plans.index', 'layers', order: 20));
         $navigation->add(new NavigationItem('platform', __('Facturación'), 'platform.subscriptions.index', 'receipt', order: 30));

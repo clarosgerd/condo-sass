@@ -10,6 +10,10 @@ export function OrganizationStatusBadge({
         return <Badge variant="outline">En revisión</Badge>;
     }
 
+    if (status === 'rejected') {
+        return <Badge variant="destructive">Rechazada</Badge>;
+    }
+
     return status === 'active' ? (
         <Badge variant="secondary">Activa</Badge>
     ) : (

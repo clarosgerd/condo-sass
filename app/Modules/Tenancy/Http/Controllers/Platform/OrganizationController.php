@@ -131,7 +131,7 @@ final class OrganizationController extends Controller
     }
 
     /**
-     * @return array{id: int, name: string, country: string, plan_id: int|null, plan: string|null, contact_email: string|null, phone: string|null, tax_id: string|null, status: string}
+     * @return array{id: int, name: string, country: string, plan_id: int|null, plan: string|null, contact_email: string|null, phone: string|null, tax_id: string|null, status: string, reject_reason: string|null}
      */
     private function present(Organization $organization): array
     {
@@ -145,6 +145,7 @@ final class OrganizationController extends Controller
             'phone' => $organization->phone,
             'tax_id' => $organization->tax_id,
             'status' => $organization->status->value,
+            'reject_reason' => $organization->reject_reason,
         ];
     }
 

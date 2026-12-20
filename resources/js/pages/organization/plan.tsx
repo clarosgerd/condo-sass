@@ -80,6 +80,7 @@ export default function OrganizationPlan({
         id: number;
         name: string;
         status: OrganizationStatus;
+        reject_reason: string | null;
         plan: string | null;
         monthly_price: string | null;
         units: number;
@@ -154,6 +155,22 @@ export default function OrganizationPlan({
                             por transferencia con el comprobante. Cuando lo
                             revisemos te damos el alta y te llega un correo.
                         </p>
+                    </div>
+                )}
+
+                {organization.status === 'rejected' && (
+                    <div className="space-y-2 rounded-lg border p-4 text-sm">
+                        <OrganizationStatusBadge status={organization.status} />
+                        <p>
+                            Tu solicitud no fue aprobada. Motivo:{' '}
+                            {organization.reject_reason}
+                        </p>
+                        {account.balance_minor < 0 && (
+                            <p>
+                                Te devolvemos {account.balance.replace('-', '')}{' '}
+                                por transferencia.
+                            </p>
+                        )}
                     </div>
                 )}
 
