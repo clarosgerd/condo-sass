@@ -153,14 +153,14 @@ final class TaskController extends Controller
 
     public function update(TaskRequest $request, Task $task, SaveTask $save): RedirectResponse
     {
-        $save->handle($task, $request->taskData());
+        $save->handle($task, $request->taskData(), $request->user()?->id);
 
         return $this->toTask($task, __('Tarea guardada.'));
     }
 
     public function status(TaskStatusRequest $request, Task $task, ChangeTaskStatus $change): RedirectResponse
     {
-        $change->handle($task, $request->status());
+        $change->handle($task, $request->status(), $request->user()?->id);
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Tarea :number: :status.', ['number' => $task->label(), 'status' => $task->status->label()])]);
 

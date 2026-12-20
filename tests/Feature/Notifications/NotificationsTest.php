@@ -345,7 +345,7 @@ it('la pantalla de ajustes muestra y guarda las preferencias', function () {
             ->has('types', count(NotificationType::cases()))
             ->where('types.0.type', 'charges')
             ->where('types.0.mail', true)
-            ->where('types.6.has_push', false)
+            ->where('types.7.has_push', false)
             ->where('push_enabled', false)
             ->where('has_devices', false));
 

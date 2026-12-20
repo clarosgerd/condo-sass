@@ -8,6 +8,7 @@ use App\Modules\Tasks\Enums\TaskPriority;
 use App\Modules\Tasks\Models\Location;
 use App\Modules\Tasks\Models\Task;
 use App\Modules\Tasks\Models\TaskCategory;
+use App\Modules\Tasks\Support\TaskNotices;
 use App\Modules\Tenancy\Actions\ListMembersWithPermission;
 use App\Modules\Tenancy\Authorization\Permission;
 use App\Shared\Tenancy\Sequences;
@@ -20,13 +21,15 @@ use Illuminate\Validation\ValidationException;
  * ChangeTaskStatus.
  *
  * La categoría, la ubicación y el responsable tienen que ser del condominio y estar activos. Al
- * editar se aceptan los que ya tenía, aunque después se hayan desactivado.
+ * editar se aceptan los que ya tenía, aunque después se hayan desactivado. A quien se le asigna, se le
+ * avisa (T3).
  */
 final class SaveTask
 {
     public function __construct(
         private readonly Sequences $sequences,
         private readonly ListMembersWithPermission $members,
+        private readonly TaskNotices $notices,
     ) {}
 
     /**
@@ -46,12 +49,17 @@ final class SaveTask
         if ($task !== null) {
             $task->fill($values)->save();
 
+            if ($task->wasChanged('assignee_id')) {
+                $this->notices->assigned($task, $userId);
+            }
+
             return $task;
         }
 
         return DB::transaction(function () use ($values, $userId): Task {
             $task = new Task($values);
             $task->forceFill(['number' => $this->sequences->next('tasks'), 'created_by' => $userId])->save();
+            $this->notices->assigned($task, $userId);
 
             return $task;
         });

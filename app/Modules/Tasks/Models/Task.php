@@ -36,6 +36,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property bool $is_public
  * @property CarbonImmutable|null $completed_at
  * @property CarbonImmutable|null $archived_at
+ * @property CarbonImmutable|null $due_notified_for
  * @property CarbonImmutable|null $created_at
  * @property CarbonImmutable|null $updated_at
  * @property-read TaskCategory|null $category
@@ -70,6 +71,7 @@ final class Task extends Model
             'is_public' => 'boolean',
             'completed_at' => 'immutable_datetime',
             'archived_at' => 'immutable_datetime',
+            'due_notified_for' => 'immutable_date',
             'created_at' => 'immutable_datetime',
             'updated_at' => 'immutable_datetime',
         ];
