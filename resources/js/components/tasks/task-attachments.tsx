@@ -3,20 +3,21 @@ import { FileText } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { formatFileSize } from '@/lib/format';
-import { destroy, show, store } from '@/routes/condominium/tasks/attachments';
-import type { TaskAttachment } from '@/types';
+import { acceptOf, filesProblem, uploadFiles } from '@/lib/uploads';
+import type { FileLimits, TaskAttachment } from '@/types';
 
-/** S1 (TAR-04): los archivos de la tarea. Se suben de a uno, aunque se elijan varios juntos. */
+/** S1 (TAR-04): los archivos de una tarea o de una solicitud. Sin storeUrl, solo se miran. */
 export function TaskAttachments({
-    taskId,
     attachments,
     limits,
-    canAttach,
+    fileUrl,
+    storeUrl,
 }: {
-    taskId: number;
     attachments: TaskAttachment[];
-    limits: { files: number; mimes: string; max_kb: number };
-    canAttach: boolean;
+    limits: FileLimits;
+    /** Sirve para ver el archivo y para borrarlo. */
+    fileUrl: (id: number) => string;
+    storeUrl?: string;
 }) {
     const input = useRef<HTMLInputElement>(null);
     const [uploading, setUploading] = useState(false);
@@ -24,60 +25,17 @@ export function TaskAttachments({
     const maxMb = Math.round(limits.max_kb / 1024);
     const free = limits.files - attachments.length;
 
-    const upload = ([file, ...rest]: File[]) => {
-        if (!file) {
-            setUploading(false);
+    const choose = (url: string, files: File[]) => {
+        const problem = filesProblem(files, limits, free);
+        setError(problem);
 
-            return;
+        if (problem === null && files.length > 0) {
+            setUploading(true);
+            uploadFiles(url, files, setError, () => setUploading(false));
         }
-
-        let saved = false;
-
-        router.post(
-            store(taskId).url,
-            { file },
-            {
-                forceFormData: true,
-                preserveScroll: true,
-                onSuccess: () => {
-                    saved = true;
-                },
-                onError: (errors) =>
-                    setError(`${file.name}: ${Object.values(errors)[0]}`),
-                onFinish: () => (saved ? upload(rest) : setUploading(false)),
-            },
-        );
     };
 
-    const choose = (files: File[]) => {
-        if (files.length === 0) {
-            return;
-        }
-
-        const heavy = files.find((file) => file.size > limits.max_kb * 1024);
-
-        if (heavy) {
-            setError(`${heavy.name} pesa más de ${maxMb} MB.`);
-
-            return;
-        }
-
-        if (files.length > free) {
-            setError(
-                free === 1
-                    ? 'Queda lugar para un solo archivo.'
-                    : `Queda lugar para ${free} archivos.`,
-            );
-
-            return;
-        }
-
-        setError(null);
-        setUploading(true);
-        upload(files);
-    };
-
-    if (attachments.length === 0 && !canAttach) {
+    if (attachments.length === 0 && !storeUrl) {
         return null;
     }
 
@@ -86,14 +44,15 @@ export function TaskAttachments({
             <h2 className="font-medium">
                 Archivos{' '}
                 <span className="font-normal text-muted-foreground tabular-nums">
-                    {attachments.length} de {limits.files}
+                    {attachments.length}
+                    {storeUrl && ` de ${limits.files}`}
                 </span>
             </h2>
 
             {attachments.length > 0 && (
                 <ul className="grid gap-3 sm:grid-cols-2">
                     {attachments.map((attachment) => {
-                        const url = show([taskId, attachment.id]).url;
+                        const url = fileUrl(attachment.id);
 
                         return (
                             <li
@@ -145,13 +104,9 @@ export function TaskAttachments({
                                                     `¿Borrar ${attachment.file_name}?`,
                                                 )
                                             ) {
-                                                router.delete(
-                                                    destroy([
-                                                        taskId,
-                                                        attachment.id,
-                                                    ]).url,
-                                                    { preserveScroll: true },
-                                                );
+                                                router.delete(url, {
+                                                    preserveScroll: true,
+                                                });
                                             }
                                         }}
                                     >
@@ -164,20 +119,17 @@ export function TaskAttachments({
                 </ul>
             )}
 
-            {canAttach && free > 0 && (
+            {storeUrl && free > 0 && (
                 <div className="space-y-2">
                     <input
                         ref={input}
                         type="file"
                         multiple
                         className="hidden"
-                        aria-label="Archivos de la tarea"
-                        accept={limits.mimes
-                            .split(',')
-                            .map((type) => `.${type}`)
-                            .join(',')}
+                        aria-label="Archivos"
+                        accept={acceptOf(limits.mimes)}
                         onChange={(event) => {
-                            choose([...(event.target.files ?? [])]);
+                            choose(storeUrl, [...(event.target.files ?? [])]);
                             event.target.value = '';
                         }}
                     />

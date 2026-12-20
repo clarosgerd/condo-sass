@@ -73,6 +73,7 @@ final class TaskHistory
                 'category_id' => __('Categoría: :value.', ['value' => $name ?? '—']),
                 'location_id' => $text === null ? __('Quitó la ubicación.') : __('Ubicación: :value.', ['value' => $name ?? '—']),
                 'due_date' => $text === null ? __('Quitó la fecha límite.') : __('Fecha límite: :value.', ['value' => CarbonImmutable::parse(substr($text, 0, 10))->format('d/m/Y')]),
+                'is_public' => $value ? __('La hizo visible para los residentes.') : __('La hizo privada.'),
                 'title' => __('Cambió el título.'),
                 'description' => __('Cambió la descripción.'),
                 'notes' => __('Cambió las observaciones.'),

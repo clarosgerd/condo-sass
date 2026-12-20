@@ -3,9 +3,12 @@
 declare(strict_types=1);
 
 use App\Modules\Tasks\Http\Controllers\CatalogController;
+use App\Modules\Tasks\Http\Controllers\RequestController;
+use App\Modules\Tasks\Http\Controllers\RequestInboxController;
 use App\Modules\Tasks\Http\Controllers\TaskController;
 use App\Modules\Tasks\Http\Controllers\TaskEntryController;
 use App\Modules\Tasks\Models\Location;
+use App\Modules\Tasks\Models\ResidentRequest;
 use App\Modules\Tasks\Models\Task;
 use App\Modules\Tasks\Models\TaskCategory;
 use Illuminate\Support\Facades\Route;
@@ -26,6 +29,16 @@ Route::middleware(['auth', 'verified', 'condominium'])->prefix('condominio/tarea
         ->name('locations.store')->can('create', Location::class);
     Route::put('ubicaciones/{location}', [CatalogController::class, 'updateLocation'])
         ->name('locations.update')->can('update', 'location')->whereNumber('location');
+
+    // T2: la bandeja de solicitudes.
+    Route::get('solicitudes', [RequestInboxController::class, 'index'])
+        ->name('requests.index')->can('viewAny', ResidentRequest::class);
+    Route::get('solicitudes/{residentRequest}', [RequestInboxController::class, 'show'])
+        ->name('requests.show')->can('viewAny', ResidentRequest::class)->whereNumber('residentRequest');
+    Route::put('solicitudes/{residentRequest}/tarea', [RequestInboxController::class, 'link'])
+        ->name('requests.link')->can('resolve', 'residentRequest')->whereNumber('residentRequest');
+    Route::post('solicitudes/{residentRequest}/archivar', [RequestInboxController::class, 'archive'])
+        ->name('requests.archive')->can('resolve', 'residentRequest')->whereNumber('residentRequest');
 
     // R2: tareas.
     Route::get('/', [TaskController::class, 'index'])
@@ -67,3 +80,22 @@ Route::middleware(['auth', 'verified', 'condominium'])->prefix('condominio/tarea
             ->name('comments.destroy')->can('delete', 'comment');
     });
 });
+
+// T1: las solicitudes de cada residente y del guardia.
+Route::middleware(['auth', 'verified', 'condominium'])->prefix('condominio/solicitudes')->name('condominium.requests.')
+    ->whereNumber(['residentRequest', 'attachment'])->scopeBindings()->group(function () {
+        Route::get('/', [RequestController::class, 'index'])
+            ->name('index')->can('create', ResidentRequest::class);
+        Route::get('crear', [RequestController::class, 'create'])
+            ->name('create')->can('create', ResidentRequest::class);
+        Route::post('/', [RequestController::class, 'store'])
+            ->middleware('throttle:10,1')->name('store')->can('create', ResidentRequest::class);
+        Route::get('{residentRequest}', [RequestController::class, 'show'])
+            ->name('show')->can('viewOwn', 'residentRequest');
+        Route::post('{residentRequest}/adjuntos', [RequestController::class, 'storeAttachment'])
+            ->name('attachments.store')->can('attach', 'residentRequest');
+        Route::get('{residentRequest}/adjuntos/{attachment}', [RequestController::class, 'showAttachment'])
+            ->name('attachments.show')->can('view', 'residentRequest');
+        Route::delete('{residentRequest}/adjuntos/{attachment}', [RequestController::class, 'destroyAttachment'])
+            ->name('attachments.destroy')->can('delete', 'attachment');
+    });

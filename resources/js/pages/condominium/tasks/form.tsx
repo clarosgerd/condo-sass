@@ -4,32 +4,47 @@ import Heading from '@/components/heading';
 import { Field } from '@/components/tenancy/field';
 import { NativeSelect } from '@/components/tenancy/native-select';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import { index, show, store, update } from '@/routes/condominium/tasks';
 import type { Option, TaskFormData } from '@/types';
 
 export default function TaskForm({
     task,
+    request,
     priorities,
     categories,
     locations,
     assignees,
 }: {
     task: TaskFormData | null;
+    /** T2: la solicitud que se convierte en esta tarea. */
+    request: {
+        id: number;
+        title: string;
+        description: string | null;
+        category_id: number;
+        location_id: number | null;
+    } | null;
     priorities: Option[];
     categories: Option[];
     locations: Option[];
     assignees: Option[];
 }) {
+    const initial = task ?? request;
     const form = useForm({
-        title: task?.title ?? '',
-        description: task?.description ?? '',
-        category_id: String(task?.category_id ?? ''),
-        location_id: String(task?.location_id ?? ''),
+        title: initial?.title ?? '',
+        description: initial?.description ?? '',
+        category_id: String(initial?.category_id ?? ''),
+        location_id: String(initial?.location_id ?? ''),
         assignee_id: String(task?.assignee_id ?? ''),
         priority: task?.priority ?? 'medium',
         due_date: task?.due_date ?? '',
         notes: task?.notes ?? '',
+        // Lo que avisó un residente se responde a la vista de todos, salvo que se cambie.
+        is_public: task?.is_public ?? request !== null,
+        request_id: request?.id ?? null,
     });
     const title = task === null ? 'Nueva tarea' : `Editar tarea ${task.number}`;
 
@@ -98,7 +113,11 @@ export default function TaskForm({
             <form onSubmit={submit} className="max-w-3xl space-y-6 p-4">
                 <Heading
                     title={title}
-                    description="La ven la administración, el directorio y la persona responsable."
+                    description={
+                        request === null
+                            ? 'La ven la administración, el directorio y la persona responsable.'
+                            : 'Creada desde una solicitud. Quien la envió va a ver en qué está.'
+                    }
                 />
 
                 <Field id="title" label="Título" error={form.errors.title}>
@@ -158,6 +177,27 @@ export default function TaskForm({
                     'Observaciones',
                     'Datos para quien la resuelve: teléfono del técnico, repuestos, garantía.',
                 )}
+
+                <div className="flex items-start gap-3">
+                    <Checkbox
+                        id="is_public"
+                        checked={form.data.is_public}
+                        onCheckedChange={(checked) =>
+                            form.setData('is_public', checked === true)
+                        }
+                    />
+                    <div className="space-y-1">
+                        <Label htmlFor="is_public">
+                            Visible para los residentes
+                        </Label>
+                        <p className="text-xs text-muted-foreground">
+                            Ven el título, la categoría, la ubicación y en qué
+                            está. No ven quién avisó, los comentarios ni los
+                            archivos. No pongas nombres ni números de
+                            departamento en el título.
+                        </p>
+                    </div>
+                </div>
 
                 <div className="flex gap-2">
                     <Button type="submit" disabled={form.processing}>

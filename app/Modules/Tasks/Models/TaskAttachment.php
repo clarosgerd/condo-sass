@@ -12,11 +12,13 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * S1 (TAR-04): un archivo de la tarea, en el disco privado. user_id: quien lo subió.
+ * S1 (TAR-04): un archivo de una tarea o de una solicitud, en el disco privado. user_id: quien lo
+ * subió.
  *
  * @property int $id
  * @property int $condominium_id
- * @property int $task_id
+ * @property int|null $task_id
+ * @property int|null $request_id
  * @property int|null $user_id
  * @property string $file_path
  * @property string $file_name
@@ -24,11 +26,14 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property int $file_size
  * @property CarbonImmutable|null $created_at
  * @property-read Task|null $task
+ * @property-read ResidentRequest|null $request
  * @property-read User|null $user
  */
 final class TaskAttachment extends Model
 {
-    use Audited, BelongsToCondominium;
+    use Audited, BelongsToCondominium {
+        shouldLogEvent as private shouldAudit;
+    }
 
     protected $fillable = ['file_path', 'file_name', 'mime_type', 'file_size'];
 
@@ -52,11 +57,25 @@ final class TaskAttachment extends Model
     }
 
     /**
+     * @return BelongsTo<ResidentRequest, $this>
+     */
+    public function request(): BelongsTo
+    {
+        return $this->belongsTo(ResidentRequest::class, 'request_id');
+    }
+
+    /**
      * @return BelongsTo<User, $this>
      */
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    /** Los de una solicitud no se auditan: la auditoría diría quién la envió (ver ResidentRequest). */
+    protected function shouldLogEvent(string $eventName): bool
+    {
+        return $this->request_id === null && $this->shouldAudit($eventName);
     }
 
     public function auditType(): string

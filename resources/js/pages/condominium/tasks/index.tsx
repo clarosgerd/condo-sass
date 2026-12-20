@@ -15,6 +15,7 @@ export default function TasksIndex({
     priorities,
     categories,
     assignees,
+    pending,
     can,
 }: {
     tasks: Paginated<TaskRow>;
@@ -23,6 +24,7 @@ export default function TasksIndex({
     priorities: Option[];
     categories: Option[];
     assignees: Option[];
+    pending: number;
     can: { view_all: boolean; create: boolean };
 }) {
     const url = index().url;
@@ -97,7 +99,7 @@ export default function TasksIndex({
             <Head title="Tareas" />
 
             <div className="space-y-6 p-4">
-                <TasksHeader active="list" can={can} />
+                <TasksHeader active="list" pending={pending} can={can} />
 
                 <DataTable
                     exportType={can.view_all ? 'tasks.tasks' : undefined}

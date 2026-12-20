@@ -21,6 +21,7 @@ export default function TasksBoard({
     priorities,
     categories,
     assignees,
+    pending,
     can,
 }: {
     columns: TaskColumn[];
@@ -29,6 +30,7 @@ export default function TasksBoard({
     priorities: Option[];
     categories: Option[];
     assignees: Option[];
+    pending: number;
     can: { view_all: boolean; create: boolean };
 }) {
     const apply = useListing(board().url, filters);
@@ -38,7 +40,7 @@ export default function TasksBoard({
             <Head title="Tareas" />
 
             <div className="space-y-6 p-4">
-                <TasksHeader active="board" can={can} />
+                <TasksHeader active="board" pending={pending} can={can} />
 
                 <div className="flex flex-wrap gap-3">
                     <TaskFilters
