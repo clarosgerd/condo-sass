@@ -63,7 +63,7 @@ it('genera un QR y lo da por pagado una sola vez', function () {
     expect($intent->status)->toBe(IntentStatus::Pending)
         ->and($intent->reference)->toStartWith('CO-')
         ->and($intent->description)->toBe('Expensas de diciembre de 2026')
-        ->and($intent->qr_image)->toStartWith('data:image/svg+xml;base64,');
+        ->and($intent->qr_image)->toStartWith('data:image/png;base64,');
 
     ($this->simulate)($intent, Scenario::RepeatedNotice);
 

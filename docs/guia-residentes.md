@@ -1,6 +1,6 @@
 # Guía para residentes
 
-Cómo invitar a alguien y enterarte de que llegó, y cómo avisar a la administración de algo roto o de un problema de convivencia.
+Cómo invitar a alguien y enterarte de que llegó, y cómo avisar a la administración de algo roto o de un problema de convivencia, y cómo pagar las expensas con QR.
 
 ## Antes de empezar
 
@@ -79,6 +79,21 @@ En **Solicitudes** ves en qué está cada una:
 También te avisamos por correo cuando la aceptan, cuando se resuelve o si la cierran.
 
 Más abajo, en **Lo que se está atendiendo**, están los trabajos del condominio que la administración decidió mostrar.
+
+## Pagar las expensas con QR
+
+Si tu condominio tiene el pago automático:
+
+1. En el menú, abrí **Cobranza → Mis pagos** y tocá **Pagar con QR** en tu unidad.
+2. Elegí qué pagar. Primero se cubre lo más antiguo: si marcás un mes, entran también los anteriores.
+3. Tocá **Generar QR** y escanealo con la app de tu banco. Si estás en el mismo teléfono, descargalo y abrilo desde la app.
+4. Confirmá el pago. La pantalla se actualiza sola y aparece tu recibo. No hace falta subir el comprobante.
+
+El QR vale 24 horas y sirve para un solo pago. Si generás otro, el anterior deja de servir.
+
+Si dice **En revisión**, el dinero llegó y la administración tiene que revisarlo. **No pagues de nuevo.**
+
+Si no ves el botón, tu condominio cobra de otra forma: en la misma pantalla están los datos para pagar y avisar.
 
 ## Quién ve qué
 

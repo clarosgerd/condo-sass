@@ -203,6 +203,12 @@ Modelo de referencia: `Tenancy` (administradoras).
   siempre después de preguntarle al proveedor; el aviso nada más dispara la consulta. Otro monto, un pago
   tardío o uno que no se puede aplicar (`CannotApplyPayment`) quedan en revisión. `cobros:consultar` corre
   cada 5 minutos. El simulador (`PAYMENTS_SIMULATOR`) no funciona en producción: todo pasa por `Support\Providers`.
+- **Pagar expensas por QR (W1):** `Billing\Actions\StartQrPayment`. Como un abono cubre siempre lo más
+  antiguo, se elige hasta qué cargo pagar (`Support\PayableCharges`) y entran los anteriores. Un QR
+  nuevo cancela el que la misma persona tenía para esa unidad. `Listeners\RegisterQrPayment` registra el
+  abono (`payments.payment_intent_id`, único). La pantalla del QR es de Payments: cada módulo describe su
+  cobro en `PaymentPurposes`. Con cuenta de cobro activa no se muestra el QR propio (bloque U). Los botones
+  del simulador los ve quien generó el QR.
 - **Fechas:** `timestampsTz()` y `timestampTz()` (timestamptz). La app corre en UTC y se muestra
   en la zona del condominio.
 - **Dinero:** enteros en unidad menor (centavos) con su moneda.

@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Modules\Billing\Http\Controllers\Api\ChargeController;
 use App\Modules\Billing\Http\Controllers\Api\PaymentController;
 use App\Modules\Billing\Http\Controllers\Api\PaymentRequestController;
+use App\Modules\Billing\Http\Controllers\Api\QrPaymentController;
 use App\Modules\Billing\Http\Controllers\Api\UnitStatementController;
 use App\Modules\Billing\Models\PaymentRequest;
 use App\Modules\Billing\Policies\ResidentAccessPolicy;
@@ -19,6 +20,11 @@ Route::get('units/{unit}/statement', [UnitStatementController::class, 'show'])
     ->name('units.statement')->can(ResidentAccessPolicy::OWN_UNIT, 'unit')->whereNumber('unit');
 Route::get('units/{unit}/statement/pdf', [UnitStatementController::class, 'pdf'])
     ->name('units.statement.pdf')->can(ResidentAccessPolicy::OWN_UNIT, 'unit')->whereNumber('unit');
+// W1: pagar por QR.
+Route::get('units/{unit}/qr', [QrPaymentController::class, 'show'])
+    ->name('units.qr')->can(ResidentAccessPolicy::OWN_UNIT, 'unit')->whereNumber('unit');
+Route::post('units/{unit}/qr', [QrPaymentController::class, 'store'])
+    ->middleware('throttle:10,1')->name('units.qr.store')->can(ResidentAccessPolicy::OWN_UNIT, 'unit')->whereNumber('unit');
 
 Route::get('charges', [ChargeController::class, 'index'])
     ->name('charges.index')->can(ResidentAccessPolicy::RESIDENT);
