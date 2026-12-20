@@ -18,6 +18,7 @@ import { Input } from '@/components/ui/input';
 import { useClipboard } from '@/hooks/use-clipboard';
 import { useTenant } from '@/hooks/use-tenant';
 import { formatDateTime, formatNumber } from '@/lib/format';
+import { whatsappUrl } from '@/lib/whatsapp';
 
 export type InvitationDetailProps = {
     invitation: Invitation;
@@ -152,7 +153,7 @@ function SharePanel({
             <div className="grid gap-2 sm:grid-cols-2">
                 <Button asChild>
                     <a
-                        href={`https://wa.me/?text=${encodeURIComponent(message)}`}
+                        href={whatsappUrl(message)}
                         target="_blank"
                         rel="noreferrer"
                     >

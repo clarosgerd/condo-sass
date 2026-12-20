@@ -32,6 +32,14 @@ export type AnnouncementReader = {
     read_at: string | null;
 };
 
+/** Un mensaje común para WhatsApp. Lo que va entre corchetes se completa al usarlo. */
+export type MessageTemplate = {
+    id: number;
+    topic: string;
+    title: string;
+    body: string;
+};
+
 /** I3: un documento. roles, roles_label y uploader solo para la administración. */
 export type CommunityDocument = {
     id: number;

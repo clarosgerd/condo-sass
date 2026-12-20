@@ -67,6 +67,10 @@ Modelo de referencia: `Tenancy` (administradoras).
   correo a la audiencia (en cola); un publicado solo cambia título y texto. Lo ve quien está hoy en
   la audiencia (`Community\Support\Audience`); `community.manage` (administración) ve todos y
   quién los leyó. Abrirlo lo marca leído (`announcement_reads`, una fila por persona).
+- **Mensajes para WhatsApp:** `message_templates`, los mensajes comunes de cada condominio (arranca con
+  `Community\Support\DefaultMessageTemplates`). Lo que va entre corchetes se completa en la pantalla;
+  `MessageData` pone lo que el sistema ya sabe, nunca datos de una persona. No usa la API de WhatsApp:
+  `lib/whatsapp.ts` arma el enlace y la persona elige el chat y envía. No usar `wa.me`: rompe los emojis.
 - **Documentos (I3):** cada uno lo ven los roles elegidos (`documents.roles`, nunca administración,
   que ve todos, ni mantenimiento). El archivo va al disco privado con `Community\Support\DocumentFiles`
   y se baja solo por la ruta con permiso; reemplazarlo o borrar el documento borra el archivo.

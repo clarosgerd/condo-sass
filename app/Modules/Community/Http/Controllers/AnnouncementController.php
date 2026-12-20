@@ -99,6 +99,7 @@ final class AnnouncementController extends Controller
             'announcement' => [...self::present($announcement), 'body' => $announcement->body, 'author' => $announcement->author?->name],
             'readers' => $manage && $announcement->isPublished() ? self::readers($announcement) : null,
             'audience_preview' => $manage && ! $announcement->isPublished() ? Audience::recipients($announcement)->count() : null,
+            'share_url' => route('condominium.community.announcements.show', $announcement),
             'can' => [
                 'update' => $manage,
                 'publish' => $user !== null && Gate::allows('publish', $announcement),

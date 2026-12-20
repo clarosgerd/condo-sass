@@ -33,6 +33,22 @@ export function formatDate(
     }).format(date);
 }
 
+/** "2026-12-16" → "miércoles 16 de diciembre". Es un día, sin zona horaria. */
+export function formatLongDay(value: string): string {
+    if (value === '') {
+        return '';
+    }
+
+    return new Intl.DateTimeFormat(LOCALE, {
+        weekday: 'long',
+        day: 'numeric',
+        month: 'long',
+        timeZone: 'UTC',
+    })
+        .format(new Date(`${value}T00:00:00Z`))
+        .replace(',', '');
+}
+
 /** Fecha y hora (24 h) en la zona indicada: 15/12/2026 23:00. */
 export function formatDateTime(
     value: string | Date | null | undefined,
