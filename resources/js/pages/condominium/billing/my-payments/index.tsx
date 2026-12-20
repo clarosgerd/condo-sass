@@ -19,6 +19,7 @@ import {
 } from '@/routes/condominium/billing/my-payments';
 import type {
     BankAccount,
+    CollectionQr,
     MyPaymentRequestRow,
     MyPaymentRow,
     MyUnit,
@@ -30,6 +31,7 @@ type NumberOption = { value: number; label: string };
 
 export default function MyPayments({
     bank_account,
+    qr,
     my_units,
     payments,
     units,
@@ -39,6 +41,7 @@ export default function MyPayments({
     requests,
 }: {
     bank_account: BankAccount | null;
+    qr: CollectionQr | null;
     my_units: MyUnit[];
     payments: MyPaymentRow[];
     units: NumberOption[];
@@ -60,7 +63,7 @@ export default function MyPayments({
         receipt: File | null;
     }>({
         unit_id: units.length === 1 ? String(units[0].value) : '',
-        method: methods[0]?.value ?? 'transfer',
+        method: qr ? 'qr' : (methods[0]?.value ?? 'transfer'),
         amount: '',
         paid_on: today,
         reference: '',
@@ -84,7 +87,7 @@ export default function MyPayments({
             <div className="max-w-4xl space-y-8 p-4">
                 <Heading
                     title="Mis pagos"
-                    description="Transferí o depositá a la cuenta del condominio y avisá acá con el comprobante. La administración lo revisa y te llega un correo con el recibo o con el motivo si hay un problema."
+                    description="Pagá a la cuenta del condominio y avisá acá con el comprobante. La administración lo revisa y te llega un correo con el recibo o con el motivo si hay un problema."
                 />
 
                 {my_units.length > 0 && (
@@ -170,6 +173,43 @@ export default function MyPayments({
                                 </li>
                             ))}
                         </ul>
+                    </section>
+                )}
+
+                {qr && (
+                    <section className="flex flex-col items-center gap-4 rounded-lg border p-4 text-sm sm:flex-row sm:items-start">
+                        <img
+                            src={qr.url}
+                            alt="QR para pagar al condominio"
+                            className="w-full max-w-60 rounded-lg border bg-white p-2"
+                        />
+                        <div className="space-y-3">
+                            <h2 className="font-medium">Pagar con QR</h2>
+                            <ol className="list-decimal space-y-1 pl-5">
+                                <li>
+                                    Escaneá el QR con la app de tu banco, o
+                                    descargalo y abrilo desde ahí.
+                                </li>
+                                <li>
+                                    Revisá el titular y el monto antes de
+                                    confirmar.
+                                </li>
+                                <li>
+                                    Subí el comprobante más abajo, en “Avisar un
+                                    pago”.
+                                </li>
+                            </ol>
+                            {qr.expires_on && (
+                                <p className="text-muted-foreground">
+                                    Vale hasta el {formatDate(qr.expires_on)}.
+                                </p>
+                            )}
+                            <Button asChild variant="outline" size="sm">
+                                <a href={qr.url} download>
+                                    Descargar QR
+                                </a>
+                            </Button>
+                        </div>
                     </section>
                 )}
 

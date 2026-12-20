@@ -6,6 +6,7 @@ namespace App\Modules\Billing;
 
 use App\Models\User;
 use App\Modules\Billing\Console\ApplyLateFeesCommand;
+use App\Modules\Billing\Console\NotifyExpiringQrCommand;
 use App\Modules\Billing\Listeners\BlockUnitDeletionWithMovements;
 use App\Modules\Billing\Listeners\CreateSystemAccounts;
 use App\Modules\Billing\Listings\AccountList;
@@ -69,7 +70,7 @@ final class BillingServiceProvider extends ServiceProvider
         Gate::define(ResidentAccessPolicy::OWN_UNIT, [ResidentAccessPolicy::class, 'ownUnit']);
 
         if ($this->app->runningInConsole()) {
-            $this->commands([ApplyLateFeesCommand::class]);
+            $this->commands([ApplyLateFeesCommand::class, NotifyExpiringQrCommand::class]);
         }
 
         $this->registerExports();

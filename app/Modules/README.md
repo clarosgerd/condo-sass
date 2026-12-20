@@ -54,6 +54,10 @@ Modelo de referencia: `Tenancy` (administradoras).
 - **Comprobantes:** se guardan con `Billing\Support\ReceiptFiles` en el disco `local` (privado) y
   se bajan por una ruta con permiso, nunca por URL pública. Al aprobar una solicitud de pago (G3)
   el abono recibe su propia copia.
+- **QR propio (bloque U):** la imagen que el condominio generó en su banco va en `bank_accounts.qr_path`,
+  en el disco privado. `Billing\Support\CollectionQr` decide si los residentes la ven: vencida, no. El
+  residente paga, sube el comprobante y la administración aprueba (G3); nada se acredita solo.
+  `cobranza:avisar-qr` avisa 7 días antes de que venza.
 - **Residentes:** para saber qué unidades tiene hoy un usuario en el condominio activo, otros
   módulos usan `Tenancy\Actions\ListResidentUnits` (residencia vigente y unidad que recibe cargos).
   Para escribirle a quien paga una unidad, `Tenancy\Actions\ListBillingContacts` (unidad → usuario).

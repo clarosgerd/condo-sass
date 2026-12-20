@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace App\Modules\Billing\Http\Controllers;
 
 use App\Http\Controllers\Controller;
+use App\Modules\Billing\Models\BankAccount;
 use App\Modules\Billing\Models\Payment;
+use App\Modules\Billing\Support\CollectionQr;
 use App\Modules\Billing\Support\PaymentReceipt;
 use App\Shared\Tenancy\TenantContext;
 use Illuminate\Support\Facades\URL;
@@ -37,6 +39,19 @@ final class SignedDocumentController extends Controller
         return self::sign('condominium.billing.signed.statement', [
             'condominium' => app(TenantContext::class)->idOrFail(), 'unit' => $unitId, 'from' => $from, 'to' => $to,
         ]);
+    }
+
+    /**
+     * @return array{url: string, expires_at: string}
+     */
+    public static function qrUrl(BankAccount $account): array
+    {
+        return self::sign('condominium.billing.signed.qr', ['condominium' => $account->condominium_id]);
+    }
+
+    public function qr(int $condominium, TenantContext $tenant, CollectionQr $qr): Response
+    {
+        return $tenant->run($condominium, fn (): Response => CollectionQr::stream($qr->usable()));
     }
 
     public function receipt(int $condominium, int $payment, TenantContext $tenant): Response

@@ -391,7 +391,7 @@ it('no muestra solicitudes ni la cuenta de otro condominio', function () {
     $outsider->get('/condominio/cobranza/abonos/cuenta-bancaria')->assertInertia(fn (Assert $page) => $page->where('account', null));
 });
 
-it('la base exige un estado coherente y solo transferencia o depósito', function (array $values, string $check) {
+it('la base exige un estado coherente y que no sea efectivo', function (array $values, string $check) {
     ($this->submit)();
     $request = ($this->request)();
 

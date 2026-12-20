@@ -42,6 +42,8 @@ Route::middleware('signed')->prefix('cobranza/documentos')->name('condominium.bi
         ->name('receipt')->whereNumber(['condominium', 'payment']);
     Route::get('estado-de-cuenta/{condominium}/{unit}', [SignedDocumentController::class, 'statement'])
         ->name('statement')->whereNumber(['condominium', 'unit']);
+    Route::get('qr/{condominium}', [SignedDocumentController::class, 'qr'])
+        ->name('qr')->whereNumber('condominium');
 });
 
 Route::middleware(['auth', 'verified', 'condominium'])->prefix('condominio/cobranza')->name('condominium.billing.')->group(function () {
@@ -150,6 +152,13 @@ Route::middleware(['auth', 'verified', 'condominium'])->prefix('condominio/cobra
         ->name('bank-account.edit')->can('update', BankAccount::class);
     Route::put('abonos/cuenta-bancaria', [BankAccountController::class, 'update'])
         ->name('bank-account.update')->can('update', BankAccount::class);
+    // Bloque U: el QR propio del condominio.
+    Route::get('abonos/cuenta-bancaria/qr', [BankAccountController::class, 'qr'])
+        ->name('bank-account.qr')->can('update', BankAccount::class);
+    Route::post('abonos/cuenta-bancaria/qr', [BankAccountController::class, 'saveQr'])
+        ->name('bank-account.qr.store')->can('update', BankAccount::class);
+    Route::delete('abonos/cuenta-bancaria/qr', [BankAccountController::class, 'removeQr'])
+        ->name('bank-account.qr.destroy')->can('update', BankAccount::class);
 
     // G4: reintegros, desde el abono que tiene el saldo a favor.
     Route::get('abonos/reintegros', [RefundController::class, 'index'])
@@ -162,6 +171,8 @@ Route::middleware(['auth', 'verified', 'condominium'])->prefix('condominio/cobra
         ->name('my-payments.index')->can('submit', PaymentRequest::class);
     Route::post('mis-pagos', [MyPaymentsController::class, 'store'])
         ->name('my-payments.store')->can('submit', PaymentRequest::class);
+    Route::get('mis-pagos/qr', [MyPaymentsController::class, 'qr'])
+        ->name('my-payments.qr')->can('submit', PaymentRequest::class);
     // I1: portal del residente: estado de cuenta de sus unidades y recibos de sus abonos.
     Route::get('mis-pagos/estado-de-cuenta/{unit}', [AccountStatementController::class, 'mine'])
         ->name('my-payments.statement')->can(ResidentAccessPolicy::OWN_UNIT, 'unit')->whereNumber('unit');
