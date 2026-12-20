@@ -4,7 +4,7 @@ import Heading from '@/components/heading';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { useTenant } from '@/hooks/use-tenant';
-import { formatDateTime, formatMoney } from '@/lib/format';
+import { formatDate, formatDateTime, formatMoney } from '@/lib/format';
 import { cancel, simulate } from '@/routes/condominium/payments';
 import type { Option, PaymentIntent } from '@/types';
 
@@ -19,6 +19,7 @@ export default function IntentShow({
     const { tenant } = useTenant();
     const [busy, setBusy] = useState(false);
     const waiting = intent.status === 'created' || intent.status === 'pending';
+    const received = formatMoney(intent.paid_amount ?? 0, intent.currency);
     const { start, stop } = usePoll(
         5000,
         { only: ['intent'] },
@@ -134,15 +135,34 @@ export default function IntentShow({
                             . Ya está registrado.
                         </p>
                     )}
-                    {intent.status === 'mismatch' && (
+                    {intent.status === 'mismatch' &&
+                        intent.resolution === null && (
+                            <p>
+                                Recibimos {received}, pero la administración
+                                tiene que revisarlo. Motivo:{' '}
+                                {intent.review_label}. No pagues de nuevo.
+                            </p>
+                        )}
+                    {intent.resolution === 'applied' && (
                         <p>
-                            Recibimos{' '}
-                            {formatMoney(
-                                intent.paid_amount ?? 0,
-                                intent.currency,
-                            )}
-                            , pero la administración tiene que revisarlo.
-                            Motivo: {intent.review_label}. No pagues de nuevo.
+                            La administración revisó tu pago de {received} y ya
+                            está registrado.
+                        </p>
+                    )}
+                    {intent.resolution === 'refund' && (
+                        <p>
+                            La administración te va a devolver {received}.
+                            Motivo: {intent.resolution_note}
+                        </p>
+                    )}
+                    {intent.resolution === 'refunded' && (
+                        <p>
+                            La administración te devolvió {received}
+                            {intent.refunded_on &&
+                                ` el ${formatDate(intent.refunded_on)}`}
+                            {intent.refund_reference &&
+                                ` (ref. ${intent.refund_reference})`}
+                            .
                         </p>
                     )}
                     {intent.status === 'expired' && (

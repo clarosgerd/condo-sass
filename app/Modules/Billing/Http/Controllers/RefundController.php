@@ -39,6 +39,7 @@ final class RefundController extends Controller
             ]),
             'filters' => $list->filters(),
             'pending_requests' => PaymentRequestController::pendingCount(),
+            'qr_review' => QrReviewController::reviewCount(),
             'can' => ['manage_bank' => Gate::allows('update', BankAccount::class)],
         ]);
     }

@@ -4,6 +4,7 @@ namespace Database\Seeders;
 
 use App\Modules\Access\Database\Seeders\AccessDemoSeeder;
 use App\Modules\Billing\Database\Seeders\BillingDemoSeeder;
+use App\Modules\Billing\Database\Seeders\QrPaymentsDemoSeeder;
 use App\Modules\Community\Database\Seeders\CommunityDemoSeeder;
 use App\Modules\Payments\Database\Seeders\PaymentsDemoSeeder;
 use App\Modules\Tasks\Database\Seeders\TasksDemoSeeder;
@@ -26,6 +27,7 @@ class DatabaseSeeder extends Seeder
             AccessDemoSeeder::class,
             TasksDemoSeeder::class,
             PaymentsDemoSeeder::class,
+            QrPaymentsDemoSeeder::class,
         ]);
     }
 }

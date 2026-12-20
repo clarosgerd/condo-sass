@@ -31,6 +31,11 @@ final class IntentResource extends JsonResource
             'title' => $data['title'],
             'status' => ['value' => $data['status'], 'label' => $data['status_label']],
             'review_reason' => $data['review_label'],
+            /** Si fue a revisión, qué decidió la administración: applied, refund (por devolver), refunded o null. */
+            'resolution' => $data['resolution'],
+            'resolution_note' => $data['resolution_note'],
+            'refunded_on' => $data['refunded_on'],
+            'refund_reference' => $data['refund_reference'],
             'amount' => $data['amount'],
             'paid_amount' => $data['paid_amount'],
             'currency' => $data['currency'],

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Payments\Actions;
 
 use App\Modules\Payments\Enums\IntentStatus;
+use App\Modules\Payments\Enums\Resolution;
 use App\Modules\Payments\Models\PaymentIntent;
 use App\Modules\Payments\Support\PaymentPurposes;
 use Illuminate\Database\Eloquent\Builder;
@@ -25,7 +26,9 @@ final class ListOwnIntents
             ->where('created_by', $userId)
             ->where('purpose', $purpose)
             ->where(fn (Builder $query) => $query
-                ->where('status', IntentStatus::Mismatch)
+                // Hasta que se aplica o se devuelve.
+                ->where(fn (Builder $query) => $query->where('status', IntentStatus::Mismatch)
+                    ->where(fn (Builder $query) => $query->whereNull('resolution')->orWhere('resolution', Resolution::Refund)))
                 ->orWhere(fn (Builder $query) => $query->where('status', IntentStatus::Pending)->where('expires_at', '>', now())))
             ->orderByDesc('id')
             ->get()
@@ -34,7 +37,7 @@ final class ListOwnIntents
                 'title' => $this->purposes->describe($intent)['title'],
                 'amount' => $intent->amount,
                 'status' => $intent->status->value,
-                'status_label' => $intent->status->label(),
+                'status_label' => $intent->displayLabel(),
                 'expires_at' => $intent->expires_at->toIso8601String(),
             ])->all());
     }

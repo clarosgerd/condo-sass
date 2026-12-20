@@ -10,6 +10,7 @@ use App\Modules\Billing\Console\ApplyLateFeesCommand;
 use App\Modules\Billing\Console\NotifyExpiringQrCommand;
 use App\Modules\Billing\Listeners\BlockUnitDeletionWithMovements;
 use App\Modules\Billing\Listeners\CreateSystemAccounts;
+use App\Modules\Billing\Listeners\NotifyQrPaymentInReview;
 use App\Modules\Billing\Listeners\RegisterQrPayment;
 use App\Modules\Billing\Listings\AccountList;
 use App\Modules\Billing\Listings\ChargeBatchList;
@@ -18,6 +19,8 @@ use App\Modules\Billing\Listings\ChargeSummaryList;
 use App\Modules\Billing\Listings\DebtList;
 use App\Modules\Billing\Listings\PaymentList;
 use App\Modules\Billing\Listings\PaymentRequestList;
+use App\Modules\Billing\Listings\QrDailyReport;
+use App\Modules\Billing\Listings\QrPaymentList;
 use App\Modules\Billing\Listings\RefundList;
 use App\Modules\Billing\Models\Account;
 use App\Modules\Billing\Models\BankAccount;
@@ -39,6 +42,8 @@ use App\Modules\Billing\Policies\PaymentRequestPolicy;
 use App\Modules\Billing\Policies\RefundPolicy;
 use App\Modules\Billing\Policies\ResidentAccessPolicy;
 use App\Modules\Payments\Events\PaymentConfirmed;
+use App\Modules\Payments\Events\PaymentNeedsReview;
+use App\Modules\Payments\Models\PaymentIntent;
 use App\Modules\Payments\Support\PaymentPurposes;
 use App\Modules\Tenancy\Actions\DescribeUnits;
 use App\Modules\Tenancy\Events\CondominiumCreated;
@@ -85,6 +90,7 @@ final class BillingServiceProvider extends ServiceProvider
 
         // W1: el pago de expensas por QR.
         Event::listen(PaymentConfirmed::class, RegisterQrPayment::class);
+        Event::listen(PaymentNeedsReview::class, NotifyQrPaymentInReview::class);
         $this->app->make(PaymentPurposes::class)->register(StartQrPayment::PURPOSE, function (int $intentId, array $subject): array {
             $unitId = (int) $subject['unit_id'];
             $payment = Payment::query()->where('payment_intent_id', $intentId)->first();
@@ -130,6 +136,8 @@ final class BillingServiceProvider extends ServiceProvider
             'billing.payment-requests' => [PaymentRequest::class, PaymentRequestList::class],
             'billing.refunds' => [Refund::class, RefundList::class],
             'billing.payments' => [Payment::class, PaymentList::class],
+            'billing.qr-payments' => [PaymentIntent::class, QrPaymentList::class],
+            'billing.qr-daily' => [PaymentIntent::class, QrDailyReport::class],
         ];
 
         foreach ($lists as $type => [$model, $list]) {

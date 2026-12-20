@@ -38,7 +38,7 @@ enum NotificationType: string
         return match ($this) {
             self::Charges => __('Cuando se generan cargos para tus unidades.'),
             self::Payments => __('Cuando la administración registra un abono de tus unidades.'),
-            self::PaymentRequests => __('La respuesta a los pagos que avisás y, si cobrás, las solicitudes nuevas y el vencimiento del QR.'),
+            self::PaymentRequests => __('La respuesta a los pagos que avisás y, si cobrás, las solicitudes nuevas, los pagos por QR en revisión y el vencimiento del QR.'),
             self::LateFees => __('Cuando un cargo vence sin pagarse y genera una multa.'),
             self::Announcements => __('Los comunicados de la administración.'),
             self::Visits => __('Cuando portería registra el ingreso de tu visita.'),
