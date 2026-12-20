@@ -31,6 +31,9 @@ use Illuminate\Support\Carbon;
  * @property CarbonImmutable|null $rejected_at
  * @property int|null $rejected_by
  * @property string|null $reject_reason
+ * @property int|null $next_plan_id
+ * @property-read Plan|null $nextPlan
+ * @property CarbonImmutable|null $next_plan_from
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
@@ -50,7 +53,25 @@ class Organization extends Model
      */
     protected function casts(): array
     {
-        return ['status' => OrganizationStatus::class, 'requested_at' => 'immutable_datetime', 'rejected_at' => 'immutable_datetime'];
+        return ['status' => OrganizationStatus::class, 'requested_at' => 'immutable_datetime', 'rejected_at' => 'immutable_datetime', 'next_plan_from' => 'immutable_date'];
+    }
+
+    /**
+     * X6: el plan al que pasa desde `next_plan_from`.
+     *
+     * @return BelongsTo<Plan, $this>
+     */
+    public function nextPlan(): BelongsTo
+    {
+        return $this->belongsTo(Plan::class, 'next_plan_id');
+    }
+
+    /**
+     * X6: el plan que rige en un mes: el programado, si ya empezó.
+     */
+    public function planFor(CarbonImmutable $period): ?Plan
+    {
+        return $this->next_plan_from !== null && $this->next_plan_from->lte($period) ? $this->nextPlan : $this->plan;
     }
 
     /**

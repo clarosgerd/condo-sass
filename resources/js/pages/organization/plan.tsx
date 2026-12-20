@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { formatDate, formatMoney, formatNumber } from '@/lib/format';
 import { guide, index, pay, show } from '@/routes/organization';
+import * as planChangeRoutes from '@/routes/organization/plan-change';
 import * as receiptRoutes from '@/routes/organization/receipts';
 import { show as intentShow } from '@/routes/organization/payments';
 import type { OrganizationStatus } from '@/types';
@@ -62,6 +63,22 @@ const STATUS: Record<
     overdue: { label: 'Vencido', variant: 'destructive' },
 };
 
+type PlanChange = {
+    from: string;
+    next: {
+        name: string;
+        monthly_price: string | null;
+        from: string | null;
+    } | null;
+    plans: {
+        id: number;
+        name: string;
+        max_units: number | null;
+        monthly_price: string;
+        current: boolean;
+    }[];
+};
+
 /** X1 y X2: el plan de la administradora, lo que debe y el pago por QR. */
 export default function OrganizationPlan({
     organization,
@@ -75,6 +92,7 @@ export default function OrganizationPlan({
     receipts,
     receipt_max_kb,
     today,
+    plan_change,
 }: {
     organization: {
         id: number;
@@ -87,6 +105,7 @@ export default function OrganizationPlan({
         max_units: number | null;
     };
     organizations: { value: number; label: string }[];
+    plan_change: PlanChange;
     account: {
         balance: string;
         balance_minor: number;
@@ -246,6 +265,13 @@ export default function OrganizationPlan({
                         )}
                     </div>
                 </div>
+
+                {organization.status === 'active' && (
+                    <ChangePlan
+                        organizationId={organization.id}
+                        change={plan_change}
+                    />
+                )}
 
                 {intents.length > 0 && (
                     <ul className="divide-y rounded-lg border text-sm">
@@ -436,6 +462,99 @@ export default function OrganizationPlan({
 }
 
 /** X3: avisar una transferencia con el comprobante. */
+/** X6: otro plan desde el mes siguiente, o cancelar el pedido. */
+function ChangePlan({
+    organizationId,
+    change,
+}: {
+    organizationId: number;
+    change: PlanChange;
+}) {
+    const options = change.plans.filter((plan) => !plan.current);
+    const form = useForm({ plan_id: options[0]?.id ?? 0 });
+
+    if (change.next) {
+        return (
+            <section
+                className="space-y-3 rounded-lg border p-4 text-sm"
+                data-plan-change
+            >
+                <Heading variant="small" title="Cambio de plan" />
+                <p>
+                    Desde el {formatDate(change.next.from ?? change.from)} pasás
+                    a <strong>{change.next.name}</strong>
+                    {change.next.monthly_price &&
+                        `, ${change.next.monthly_price} por mes`}
+                    . Hasta entonces seguís con el tuyo.
+                </p>
+                <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => {
+                        if (confirm('¿Cancelar el cambio de plan?')) {
+                            router.delete(
+                                planChangeRoutes.destroy(organizationId).url,
+                                { preserveScroll: true },
+                            );
+                        }
+                    }}
+                >
+                    Cancelar el cambio
+                </Button>
+            </section>
+        );
+    }
+
+    if (options.length === 0) {
+        return null;
+    }
+
+    return (
+        <section
+            className="space-y-3 rounded-lg border p-4 text-sm"
+            data-plan-change
+        >
+            <Heading
+                variant="small"
+                title="Cambiar de plan"
+                description={`Rige desde el ${formatDate(change.from)}: este mes ya está cobrado con tu plan.`}
+            />
+            <form
+                onSubmit={(event: FormEvent) => {
+                    event.preventDefault();
+                    form.post(planChangeRoutes.store(organizationId).url, {
+                        preserveScroll: true,
+                    });
+                }}
+                className="flex flex-wrap items-end gap-3"
+            >
+                <Field id="plan_id" label="Plan" error={form.errors.plan_id}>
+                    <NativeSelect
+                        id="plan_id"
+                        value={form.data.plan_id}
+                        onChange={(event) =>
+                            form.setData('plan_id', Number(event.target.value))
+                        }
+                        className="sm:w-72"
+                    >
+                        {options.map((plan) => (
+                            <option key={plan.id} value={plan.id}>
+                                {plan.name} · {plan.monthly_price} por mes
+                                {plan.max_units === null
+                                    ? ''
+                                    : ` · hasta ${formatNumber(plan.max_units)} viviendas`}
+                            </option>
+                        ))}
+                    </NativeSelect>
+                </Field>
+                <Button type="submit" disabled={form.processing}>
+                    Cambiar desde el {formatDate(change.from)}
+                </Button>
+            </form>
+        </section>
+    );
+}
+
 function ReceiptForm({
     organizationId,
     bank,

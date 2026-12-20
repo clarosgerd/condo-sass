@@ -10,7 +10,10 @@ use Illuminate\Support\Facades\DB;
 
 it('convierte el plan de texto libre en planes y vuelve atrás', function () {
     $migration = require base_path('app/Modules/Tenancy/Database/Migrations/2026_12_16_100016_create_plans_table.php');
+    // X6 apunta a `plans`: se deshace antes, como en un rollback de verdad.
+    $nextPlan = require base_path('app/Modules/Tenancy/Database/Migrations/2026_12_20_100058_add_next_plan_to_organizations.php');
 
+    $nextPlan->down();
     $migration->down();
 
     $now = now();
@@ -32,4 +35,5 @@ it('convierte el plan de texto libre en planes y vuelve atrás', function () {
     expect(DB::table('organizations')->where('name', 'Andina')->value('plan'))->toBe('hasta 50');
 
     $migration->up();
+    $nextPlan->up();
 });

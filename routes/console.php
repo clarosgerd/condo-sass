@@ -23,6 +23,9 @@ Schedule::command('tareas:avisar-vencimientos')->dailyAt('07:30')->timezone('Ame
 // V3: cobros por QR. El aviso del proveedor puede no llegar: se consulta igual.
 Schedule::command('cobros:consultar')->everyFiveMinutes()->withoutOverlapping(10);
 
+// X6: los cambios de plan pedidos rigen el 1.º del mes.
+Schedule::command('plataforma:aplicar-cambios-de-plan')->dailyAt('00:10')->timezone('America/La_Paz')->withoutOverlapping();
+
 // X4: rechaza las solicitudes de registro que no pagaron el primer mes en 7 días.
 Schedule::command('plataforma:vencer-solicitudes')->dailyAt('07:00')->timezone('America/La_Paz')->withoutOverlapping();
 

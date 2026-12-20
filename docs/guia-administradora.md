@@ -47,3 +47,5 @@ Las personas que cargaste en la importación no reciben nada hasta que las invit
 ## Tu plan
 
 En **Plan y pagos** ves tu plan, lo que debés y tus pagos. El plan tiene un tope de viviendas: si lo pasás, te avisamos, pero el sistema sigue funcionando.
+
+Para cambiar de plan, elegí el nuevo en **Cambiar de plan**. Rige desde el 1.º del mes siguiente, porque este mes ya está cobrado. Hasta entonces podés cancelar el cambio. No se puede bajar a un plan con menos viviendas de las que ya cargaste.

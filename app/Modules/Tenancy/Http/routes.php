@@ -12,6 +12,7 @@ use App\Modules\Tenancy\Http\Controllers\OrganizationAccountController;
 use App\Modules\Tenancy\Http\Controllers\OrganizationCondominiumController;
 use App\Modules\Tenancy\Http\Controllers\OrganizationGuideController;
 use App\Modules\Tenancy\Http\Controllers\OrganizationSignupController;
+use App\Modules\Tenancy\Http\Controllers\PlanChangeController;
 use App\Modules\Tenancy\Http\Controllers\Platform\CondominiumController;
 use App\Modules\Tenancy\Http\Controllers\Platform\OrganizationController;
 use App\Modules\Tenancy\Http\Controllers\Platform\OrganizationManagerController;
@@ -149,6 +150,11 @@ Route::middleware(['auth', 'verified', 'condominium:optional'])->prefix('mi-admi
         ->name('receipts.store')->can('manage', 'organization')->whereNumber('organization');
     Route::get('{organization}/comprobantes/{receipt}', [SubscriptionReceiptController::class, 'download'])
         ->name('receipts.show')->can('manage', 'organization')->whereNumber('organization')->scopeBindings();
+    // X6: cambiar de plan desde el mes siguiente.
+    Route::post('{organization}/cambio-de-plan', [PlanChangeController::class, 'store'])
+        ->name('plan-change.store')->can('manage', 'organization')->whereNumber('organization');
+    Route::delete('{organization}/cambio-de-plan', [PlanChangeController::class, 'destroy'])
+        ->name('plan-change.destroy')->can('manage', 'organization')->whereNumber('organization');
     // X5: primeros pasos y condominios propios.
     Route::get('primeros-pasos', [OrganizationGuideController::class, 'index'])
         ->name('guide.index')->can('manageAny', Organization::class);

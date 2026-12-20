@@ -15,7 +15,10 @@ use Carbon\CarbonImmutable;
  */
 final class GenerateSubscriptionCharges
 {
-    public function __construct(private readonly CreateSubscriptionCharge $create) {}
+    public function __construct(
+        private readonly CreateSubscriptionCharge $create,
+        private readonly ApplyPlanChanges $applyPlanChanges,
+    ) {}
 
     /**
      * @return array{created: int, existing: int, without_price: list<string>}
@@ -23,10 +26,16 @@ final class GenerateSubscriptionCharges
     public function handle(CarbonImmutable $period, ?int $createdBy = null, bool $dryRun = false): array
     {
         $period = $period->startOfMonth();
+
+        // X6: un cambio de plan que rige desde este mes se cobra con el plan nuevo.
+        if (! $dryRun) {
+            $this->applyPlanChanges->handle($period);
+        }
+
         $billed = SubscriptionCharge::query()->current()->whereDate('period', $period)->pluck('organization_id')->all();
         $result = ['created' => 0, 'existing' => 0, 'without_price' => []];
 
-        $organizations = Organization::query()->with('plan')
+        $organizations = Organization::query()->with(['plan', 'nextPlan'])
             ->where('status', OrganizationStatus::Active)->orderBy('name')->get();
 
         foreach ($organizations as $organization) {
@@ -36,7 +45,7 @@ final class GenerateSubscriptionCharges
                 continue;
             }
 
-            $price = $organization->plan?->monthly_price;
+            $price = $organization->planFor($period)?->monthly_price;
 
             if ($price === null || $price === 0) {
                 $result['without_price'][] = $organization->name;
