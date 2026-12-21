@@ -47,11 +47,11 @@ enum CondominiumRole: string
     {
         return match ($this) {
             self::Admin => Permission::cases(),
-            self::Board => [Permission::UnitsView, Permission::ResidentsView, Permission::AuditView, Permission::BillingView, Permission::AccessView, Permission::TasksView],
+            self::Board => [Permission::UnitsView, Permission::ResidentsView, Permission::AuditView, Permission::BillingView, Permission::AccessView, Permission::TasksView, Permission::ReservationsView],
             self::Accountant => [Permission::UnitsView, Permission::ResidentsView, Permission::BillingView, Permission::BillingManage],
             self::Guard => [Permission::AccessRegister, Permission::TasksRequest],
             self::Maintenance => [Permission::TasksWork],
-            self::Owner, self::Tenant => [Permission::TasksRequest],
+            self::Owner, self::Tenant => [Permission::TasksRequest, Permission::ReservationsRequest],
         };
     }
 }

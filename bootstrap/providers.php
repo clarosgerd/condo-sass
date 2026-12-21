@@ -5,6 +5,7 @@ use App\Modules\Billing\BillingServiceProvider;
 use App\Modules\Community\CommunityServiceProvider;
 use App\Modules\Exports\ExportsServiceProvider;
 use App\Modules\Payments\PaymentsServiceProvider;
+use App\Modules\Reservations\ReservationsServiceProvider;
 use App\Modules\Tasks\TasksServiceProvider;
 use App\Modules\Tenancy\TenancyServiceProvider;
 use App\Providers\AppServiceProvider;
@@ -20,4 +21,5 @@ return [
     AccessServiceProvider::class,
     TasksServiceProvider::class,
     PaymentsServiceProvider::class,
+    ReservationsServiceProvider::class,
 ];

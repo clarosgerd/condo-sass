@@ -1,6 +1,7 @@
 import type { LucideIcon } from 'lucide-react';
 import {
     BookOpen,
+    CalendarDays,
     Building2,
     Calculator,
     Circle,
@@ -37,6 +38,7 @@ import {
  */
 const icons: Record<string, LucideIcon> = {
     'book-open': BookOpen,
+    'calendar-days': CalendarDays,
     building: Building2,
     calculator: Calculator,
     'credit-card': CreditCard,

@@ -1,0 +1,34 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Reservations;
+
+use App\Modules\Reservations\Models\Amenity;
+use App\Modules\Reservations\Policies\AmenityPolicy;
+use App\Shared\Navigation\Navigation;
+use App\Shared\Navigation\NavigationItem;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Route;
+use Illuminate\Support\ServiceProvider;
+
+/**
+ * Módulo Reservations: áreas comunes y sus reservas (18-reservas-backlog.md). RS1: áreas y reglas.
+ */
+final class ReservationsServiceProvider extends ServiceProvider
+{
+    public function boot(): void
+    {
+        $this->loadMigrationsFrom(__DIR__.'/Database/Migrations');
+
+        Gate::policy(Amenity::class, AmenityPolicy::class);
+
+        if (! $this->app->routesAreCached()) {
+            Route::middleware('web')->group(__DIR__.'/Http/routes.php');
+        }
+
+        $navigation = $this->app->make(Navigation::class);
+        $navigation->section('reservations', __('Reservas'), order: 28);
+        $navigation->add(new NavigationItem('reservations', __('Áreas comunes'), 'condominium.reservations.amenities.index', 'calendar-days', order: 90));
+    }
+}

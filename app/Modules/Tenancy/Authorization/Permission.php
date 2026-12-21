@@ -36,4 +36,9 @@ enum Permission: string
     case TasksWork = 'tasks.work';
     // T1: enviar solicitudes a la administración y ver en qué quedaron.
     case TasksRequest = 'tasks.request';
+
+    // RS1 (Reservas): administrar áreas y reservas, mirarlas, y pedir para la vivienda propia.
+    case ReservationsView = 'reservations.view';
+    case ReservationsManage = 'reservations.manage';
+    case ReservationsRequest = 'reservations.request';
 }
