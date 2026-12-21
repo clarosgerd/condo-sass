@@ -295,6 +295,12 @@ Modelo de referencia: `Tenancy` (administradoras).
   ni el límite mensual. `CreateReservation` bloquea la fila del área mientras cuenta. `AmenityBlock`
   impide reservar encima; al crearlo sobre reservas ya hechas avisa cuántas toca y no las anula. Al
   frente van día y horas ya en la hora del condominio (`PresentReservation`).
+- **Calendario y lista (RS3):** `/condominio/reservas/calendario?area=&vista=day|week|month&fecha=`.
+  `BuildReservationCalendar` arma la grilla (semana de lunes a domingo; el mes completa semanas) y corta
+  cada reserva o bloqueo por día en la hora del condominio ("24:00" = medianoche); el frente solo
+  dibuja. Las horas visibles salen del horario del área y se amplían si una reserva cae afuera; los
+  bloqueos se recortan. `/condominio/reservas` es la lista con `Listing`: estado (por defecto, próximas),
+  área, vivienda, días desde y hasta, y búsqueda en la nota.
 - **Fechas:** `timestampsTz()` y `timestampTz()` (timestamptz). La app corre en UTC y se muestra
   en la zona del condominio.
 - **Dinero:** enteros en unidad menor (centavos) con su moneda.

@@ -53,3 +53,34 @@ export type AmenityOption = {
     min_minutes: number;
     max_minutes: number;
 };
+
+/** RS3: un tramo de reserva o bloqueo dentro de un día, en la hora del condominio ("24:00" = medianoche). */
+export type CalendarItem = {
+    kind: 'reservation' | 'block';
+    id: number;
+    date: string;
+    start: string;
+    end: string;
+    label: string;
+    status: Reservation['status'] | null;
+    detail: string | null;
+};
+
+export type ReservationCalendar = {
+    view: 'day' | 'week' | 'month';
+    date: string;
+    today: string;
+    prev: string;
+    next: string;
+    days: { date: string; in_range: boolean }[];
+    hours: { from: number; to: number };
+    items: CalendarItem[];
+};
+
+export type CalendarAmenity = {
+    id: number;
+    name: string;
+    is_active: boolean;
+    schedule: string;
+    photo_url: string | null;
+};

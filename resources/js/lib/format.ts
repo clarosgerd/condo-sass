@@ -188,3 +188,23 @@ export function localDayAndTime(
         time: `${part('hour')}:${part('minute')}`,
     };
 }
+
+/** RS3: "2026-12-01" → "diciembre de 2026". Es un día, sin zona horaria. */
+export function formatMonthYear(value: string): string {
+    return new Intl.DateTimeFormat(LOCALE, {
+        month: 'long',
+        year: 'numeric',
+        timeZone: 'UTC',
+    }).format(new Date(`${value}T00:00:00Z`));
+}
+
+/** RS3: "2026-12-21" → "lun 21". Es un día, sin zona horaria. */
+export function formatShortDay(value: string): string {
+    return new Intl.DateTimeFormat(LOCALE, {
+        weekday: 'short',
+        day: 'numeric',
+        timeZone: 'UTC',
+    })
+        .format(new Date(`${value}T00:00:00Z`))
+        .replace(/[.,]/g, '');
+}

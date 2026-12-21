@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Modules\Reservations\Http\Controllers\AmenityBlockController;
 use App\Modules\Reservations\Http\Controllers\AmenityController;
+use App\Modules\Reservations\Http\Controllers\CalendarController;
 use App\Modules\Reservations\Http\Controllers\ReservationController;
 use App\Modules\Reservations\Models\Amenity;
 use App\Modules\Reservations\Models\Reservation;
@@ -39,6 +40,9 @@ Route::middleware(['auth', 'verified', 'condominium'])->prefix('condominio/reser
     // RS2: reservas. La administración reserva para una vivienda y cancela.
     Route::get('/', [ReservationController::class, 'index'])
         ->name('index')->can('viewAny', Reservation::class);
+    // RS3: calendario de un área (día, semana, mes).
+    Route::get('calendario', [CalendarController::class, 'show'])
+        ->name('calendar')->can('viewAny', Reservation::class);
     Route::get('nueva', [ReservationController::class, 'create'])
         ->name('create')->can('create', Reservation::class);
     Route::post('/', [ReservationController::class, 'store'])

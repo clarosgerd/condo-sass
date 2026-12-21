@@ -16,7 +16,7 @@ use Illuminate\Support\ServiceProvider;
 
 /**
  * Módulo Reservations: áreas comunes y sus reservas (18-reservas-backlog.md). RS1: áreas y reglas. RS2: reservas de la
- * administración y bloqueos.
+ * administración y bloqueos. RS3: calendario y lista con filtros.
  */
 final class ReservationsServiceProvider extends ServiceProvider
 {
@@ -33,7 +33,7 @@ final class ReservationsServiceProvider extends ServiceProvider
 
         $navigation = $this->app->make(Navigation::class);
         $navigation->section('reservations', __('Reservas'), order: 28);
-        $navigation->add(new NavigationItem('reservations', __('Reservas'), 'condominium.reservations.index', 'calendar-check', order: 10));
+        $navigation->add(new NavigationItem('reservations', __('Reservas'), 'condominium.reservations.calendar', 'calendar-check', order: 10));
         $navigation->add(new NavigationItem('reservations', __('Áreas comunes'), 'condominium.reservations.amenities.index', 'calendar-days', order: 90));
     }
 }

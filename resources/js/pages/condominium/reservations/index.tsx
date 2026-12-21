@@ -1,38 +1,203 @@
-import { Head, Link } from '@inertiajs/react';
-import Heading from '@/components/heading';
-import { ReservationList } from '@/components/reservations/reservation-list';
-import { Button } from '@/components/ui/button';
-import { create, index } from '@/routes/condominium/reservations';
-import type { Reservation } from '@/types';
+import { Head } from '@inertiajs/react';
+import type { Column, ListingFilters } from '@/components/data-table';
+import { DataTable, useListing } from '@/components/data-table';
+import { CancelReservationDialog } from '@/components/reservations/cancel-reservation-dialog';
+import { ReservationsHeader } from '@/components/reservations/reservations-header';
+import { NativeSelect } from '@/components/tenancy/native-select';
+import { Badge } from '@/components/ui/badge';
+import { Input } from '@/components/ui/input';
+import { formatDate } from '@/lib/format';
+import { calendar, index } from '@/routes/condominium/reservations';
+import type { Option, Paginated, Reservation } from '@/types';
+
+type Filters = ListingFilters & {
+    status: string;
+    area: number | null;
+    unit: number | null;
+    from: string | null;
+    to: string | null;
+};
+
+const STATUS_VARIANT: Record<
+    Reservation['status'],
+    'default' | 'secondary' | 'outline' | 'destructive'
+> = {
+    pending: 'outline',
+    approved: 'default',
+    rejected: 'destructive',
+    cancelled: 'secondary',
+};
 
 export default function Reservations({
     reservations,
+    filters,
+    amenities,
+    units,
+    statuses,
     can,
 }: {
-    reservations: Reservation[];
+    reservations: Paginated<Reservation>;
+    filters: Filters;
+    amenities: Option[];
+    units: Option[];
+    statuses: Option[];
     can: { manage: boolean };
 }) {
+    const url = index().url;
+    const apply = useListing(url, filters);
+    const filtered =
+        filters.status !== 'upcoming' ||
+        filters.area !== null ||
+        filters.unit !== null ||
+        filters.from !== null ||
+        filters.to !== null;
+
+    const columns: Column<Reservation>[] = [
+        {
+            key: 'starts_at',
+            label: 'Cuándo',
+            sortable: true,
+            className: 'whitespace-nowrap',
+            render: (row) => (
+                <div>
+                    <div className="font-medium">{formatDate(row.date)}</div>
+                    <div className="text-muted-foreground">
+                        {row.start} a {row.end}
+                    </div>
+                </div>
+            ),
+        },
+        { key: 'amenity', label: 'Área', render: (row) => row.amenity },
+        { key: 'unit', label: 'Vivienda', render: (row) => row.unit },
+        {
+            key: 'note',
+            label: 'Nota',
+            render: (row) => (
+                <div className="max-w-64 text-muted-foreground">
+                    {row.note ?? '—'}
+                    {row.decision_note && (
+                        <div className="text-xs">
+                            Motivo: {row.decision_note}
+                        </div>
+                    )}
+                </div>
+            ),
+        },
+        {
+            key: 'status',
+            label: 'Estado',
+            render: (row) => (
+                <Badge variant={STATUS_VARIANT[row.status]}>
+                    {row.status_label}
+                </Badge>
+            ),
+        },
+        ...(can.manage
+            ? [
+                  {
+                      key: 'actions',
+                      label: '',
+                      align: 'right' as const,
+                      render: (row: Reservation) =>
+                          (row.status === 'pending' ||
+                              row.status === 'approved') &&
+                          new Date(row.ends_at) > new Date() ? (
+                              <CancelReservationDialog reservation={row} />
+                          ) : null,
+                  },
+              ]
+            : []),
+    ];
+
     return (
         <>
             <Head title="Reservas" />
 
-            <div className="max-w-4xl space-y-6 p-4">
-                <div className="flex flex-wrap items-start justify-between gap-4">
-                    <Heading
-                        title="Reservas"
-                        description="Las próximas, pendientes y aprobadas. Una cancelada deja el horario libre."
-                    />
-                    {can.manage && (
-                        <Button asChild>
-                            <Link href={create()}>Nueva reserva</Link>
-                        </Button>
-                    )}
-                </div>
+            <div className="max-w-6xl space-y-6 p-4">
+                <ReservationsHeader current="list" canManage={can.manage} />
 
-                <ReservationList
-                    reservations={reservations}
-                    canCancel={can.manage}
-                    empty="No hay reservas próximas."
+                <DataTable
+                    url={url}
+                    rows={reservations}
+                    columns={columns}
+                    filters={filters}
+                    rowKey={(row) => row.id}
+                    searchPlaceholder="Buscar en la nota"
+                    emptyMessage="No hay reservas próximas."
+                    filteredMessage="Ninguna reserva coincide con el filtro."
+                    filtered={filtered}
+                    toolbar={
+                        <div className="flex flex-wrap gap-2">
+                            <NativeSelect
+                                aria-label="Estado"
+                                value={filters.status}
+                                onChange={(event) =>
+                                    apply({ status: event.target.value })
+                                }
+                                className="w-36"
+                            >
+                                {statuses.map((status) => (
+                                    <option
+                                        key={status.value}
+                                        value={status.value}
+                                    >
+                                        {status.label}
+                                    </option>
+                                ))}
+                            </NativeSelect>
+                            <NativeSelect
+                                aria-label="Área"
+                                value={filters.area ?? ''}
+                                onChange={(event) =>
+                                    apply({ area: event.target.value })
+                                }
+                                className="w-44"
+                            >
+                                <option value="">Todas las áreas</option>
+                                {amenities.map((amenity) => (
+                                    <option
+                                        key={amenity.value}
+                                        value={amenity.value}
+                                    >
+                                        {amenity.label}
+                                    </option>
+                                ))}
+                            </NativeSelect>
+                            <NativeSelect
+                                aria-label="Vivienda"
+                                value={filters.unit ?? ''}
+                                onChange={(event) =>
+                                    apply({ unit: event.target.value })
+                                }
+                                className="w-36"
+                            >
+                                <option value="">Cualquier vivienda</option>
+                                {units.map((unit) => (
+                                    <option key={unit.value} value={unit.value}>
+                                        {unit.label}
+                                    </option>
+                                ))}
+                            </NativeSelect>
+                            <Input
+                                type="date"
+                                aria-label="Desde el día"
+                                value={filters.from ?? ''}
+                                onChange={(event) =>
+                                    apply({ from: event.target.value })
+                                }
+                                className="w-40"
+                            />
+                            <Input
+                                type="date"
+                                aria-label="Hasta el día"
+                                value={filters.to ?? ''}
+                                onChange={(event) =>
+                                    apply({ to: event.target.value })
+                                }
+                                className="w-40"
+                            />
+                        </div>
+                    }
                 />
             </div>
         </>
@@ -40,5 +205,8 @@ export default function Reservations({
 }
 
 Reservations.layout = {
-    breadcrumbs: [{ title: 'Reservas', href: index() }],
+    breadcrumbs: [
+        { title: 'Reservas', href: calendar() },
+        { title: 'Lista', href: index() },
+    ],
 };

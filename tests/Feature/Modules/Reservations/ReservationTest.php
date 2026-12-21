@@ -73,11 +73,11 @@ it('la administración reserva aprobada, sin solapes, y al cancelar libera el ho
 
     ($this->as)(CondominiumRole::Admin)->get(route('condominium.reservations.index'))
         ->assertInertia(fn (Assert $page) => $page->component('condominium/reservations/index')
-            ->has('reservations', 2)
-            ->where('reservations.0.unit', 'A-101')
-            ->where('reservations.0.date', '2026-12-22')
-            ->where('reservations.0.start', '14:00')
-            ->where('reservations.0.end', '18:00'));
+            ->has('reservations.data', 2)
+            ->where('reservations.data.0.unit', 'A-101')
+            ->where('reservations.data.0.date', '2026-12-22')
+            ->where('reservations.data.0.start', '14:00')
+            ->where('reservations.data.0.end', '18:00'));
 
     ($this->as)(CondominiumRole::Admin)->post(route('condominium.reservations.cancel', $first), ['reason' => 'Lo pidió el propietario'])
         ->assertSessionHasNoErrors();
@@ -177,7 +177,7 @@ it('el directorio mira, los residentes y otros roles no entran, y nada cruza con
     $reservation = ($this->in)(fn () => Reservation::query()->sole());
 
     ($this->as)(CondominiumRole::Board)->get(route('condominium.reservations.index'))->assertOk()
-        ->assertInertia(fn (Assert $page) => $page->where('can.manage', false)->has('reservations', 1));
+        ->assertInertia(fn (Assert $page) => $page->where('can.manage', false)->has('reservations.data', 1));
     ($this->as)(CondominiumRole::Board)->get(route('condominium.reservations.create'))->assertForbidden();
     ($this->as)(CondominiumRole::Board)->post(route('condominium.reservations.cancel', $reservation))->assertForbidden();
     ($this->as)(CondominiumRole::Board)->get(route('condominium.reservations.blocks.index', $this->salon))->assertForbidden();
