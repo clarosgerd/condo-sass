@@ -281,6 +281,13 @@ Modelo de referencia: `Tenancy` (administradoras).
   plan con menos viviendas de las que tiene. Lo aplican `plataforma:aplicar-cambios-de-plan` (diario, 00:10 La
   Paz) y la generación de cobros de ese mes, que cobra con `Organization::planFor()`. Si el superadmin cambia
   el plan en la ficha, rige ya y descarta el pedido.
+- **Áreas comunes (RS1):** módulo `Reservations`. `Amenity` lleva sus reglas en la misma fila: días ISO,
+  horario en la hora del condominio (los dos null es todo el día, sin cruzar la medianoche), duración
+  mínima y máxima en minutos, anticipación mínima en horas y máxima en días, límite por vivienda por mes y
+  si requiere aprobación; la base vuelve a exigir cada regla. La foto va al disco privado
+  (`AmenityPhotos`) y se sirve con `can:view`, que incluye a propietarios e inquilinos. Permisos
+  `reservations.manage` (administración), `reservations.view` (directorio) y `reservations.request`
+  (residentes). Backlog en `18-reservas-backlog.md`.
 - **Fechas:** `timestampsTz()` y `timestampTz()` (timestamptz). La app corre en UTC y se muestra
   en la zona del condominio.
 - **Dinero:** enteros en unidad menor (centavos) con su moneda.

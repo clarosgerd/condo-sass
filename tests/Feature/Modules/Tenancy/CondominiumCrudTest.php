@@ -169,7 +169,7 @@ it('el inicio funciona con y sin condominio y comparte el condominio activo', fu
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->where('tenant.name', 'Jardines')
-            ->where('tenant.permissions', ['tasks.request'])
+            ->where('tenant.permissions', ['reservations.request', 'tasks.request'])
             ->where('auth.isSuperadmin', false));
 
     expect(app(TenantContext::class)->has())->toBeFalse();
