@@ -196,6 +196,13 @@ Modelo de referencia: `Tenancy` (administradoras).
 - **Cierre de la fase 2A-2 (Q3):** `tests/Feature/InvitationJourneyTest.php` hace el recorrido de punta a
   punta. La guía para mostrarlo está en `docs/demo-invitaciones.md` y la de residentes, en
   `docs/guia-residentes.md`.
+- **Portería sin conexión (Z1):** backlog en `17-fase-2b-backlog.md`. `SyncVisits` recibe el lote de
+  lo registrado sin red, por `POST /api/v1/sync/visits` y por `condominio/porteria/sincronizar` (misma
+  Action, JSON). Cada ítem tiene su resultado (`created`, `duplicate`, `rejected`; salidas `exited`) y
+  uno malo no frena a los demás. Vale la hora del teléfono (`device_entered_at`, `device_exited_at`):
+  ni futura ni de hace más de 72 horas. Una invitación que ya no deja entrar se guarda como visita
+  común con una nota, y el aviso al residente sale solo si el ingreso fue hace menos de 30 minutos.
+  Las reglas de un ingreso viven en `Support/VisitInput`, compartidas con `VisitRequest`.
 - **Cobro por QR (V1–V3):** módulo `Payments`. Cobra un monto y emite `PaymentConfirmed`; quien lo pidió lo
   reconoce por `purpose` y registra su pago ahí mismo, dentro de la transacción (nunca en la cola). Un
   cobro es de un condominio o de la plataforma (`HasPaymentOwner`) y la base exige que su cuenta sea del

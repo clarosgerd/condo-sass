@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Modules\Access\Http\Controllers\AccessPointController;
 use App\Modules\Access\Http\Controllers\AdministrationAuthorizedVisitorController;
 use App\Modules\Access\Http\Controllers\AdministrationInvitationController;
+use App\Modules\Access\Http\Controllers\Api\VisitSyncController;
 use App\Modules\Access\Http\Controllers\AuthorizedVisitorController;
 use App\Modules\Access\Http\Controllers\GateController;
 use App\Modules\Access\Http\Controllers\PublicInvitationController;
@@ -59,6 +60,9 @@ Route::middleware(['auth', 'verified', 'condominium'])->prefix('condominio/porte
         ->name('gate')->can('register', Visit::class);
     Route::post('ingresos', [GateController::class, 'store'])
         ->name('visits.store')->can('register', Visit::class);
+    // Z1: lo registrado sin conexión, en un lote (responde JSON, lo llama la cola de la portería).
+    Route::post('sincronizar', [VisitSyncController::class, 'store'])
+        ->middleware('throttle:30,1')->name('sync')->can('register', Visit::class);
     // K3: salida de una o varias visitas ("Registrar salidas").
     Route::post('salidas', [GateController::class, 'exits'])
         ->name('visits.exits')->can('register', Visit::class);
