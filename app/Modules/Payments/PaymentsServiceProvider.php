@@ -5,9 +5,13 @@ declare(strict_types=1);
 namespace App\Modules\Payments;
 
 use App\Modules\Payments\Console\CheckIntentsCommand;
+use App\Modules\Payments\Models\PaymentAccount;
 use App\Modules\Payments\Models\PaymentIntent;
+use App\Modules\Payments\Policies\PaymentAccountPolicy;
 use App\Modules\Payments\Policies\PaymentIntentPolicy;
 use App\Modules\Payments\Support\PaymentPurposes;
+use App\Shared\Navigation\Navigation;
+use App\Shared\Navigation\NavigationItem;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
@@ -29,6 +33,7 @@ final class PaymentsServiceProvider extends ServiceProvider
         $this->loadMigrationsFrom(__DIR__.'/Database/Migrations');
 
         Gate::policy(PaymentIntent::class, PaymentIntentPolicy::class);
+        Gate::policy(PaymentAccount::class, PaymentAccountPolicy::class);
 
         // X2: un cobro de la plataforma, que la consulta común nunca trae.
         Route::bind('platformIntent', fn (string $id): PaymentIntent => PaymentIntent::platform()->findOrFail((int) $id));
@@ -44,5 +49,8 @@ final class PaymentsServiceProvider extends ServiceProvider
         if ($this->app->runningInConsole()) {
             $this->commands([CheckIntentsCommand::class]);
         }
+
+        // Y2: la cuenta SIP de la plataforma, para cobrar los planes.
+        $this->app->make(Navigation::class)->add(new NavigationItem('platform', __('Cobro por QR'), 'platform.payment-account.edit', 'credit-card', order: 40));
     }
 }

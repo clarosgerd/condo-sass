@@ -133,7 +133,11 @@ final class SipProvider implements PaymentProvider
         }
 
         $token = trim($token);
-        Cache::put(self::tokenKey($account), Crypt::encryptString($token), self::tokenTtl($token));
+
+        // Y2: al probar credenciales que todavía no se guardaron, el token no se guarda.
+        if ($account->exists) {
+            Cache::put(self::tokenKey($account), Crypt::encryptString($token), self::tokenTtl($token));
+        }
 
         return $token;
     }

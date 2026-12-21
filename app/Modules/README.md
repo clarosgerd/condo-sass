@@ -209,6 +209,10 @@ Modelo de referencia: `Tenancy` (administradoras).
   si el cobro vence antes, se inhabilita al cerrarlo. Un estado `ERROR` o desconocido no confirma nada y se
   vuelve a consultar. Logs y excepciones llevan endpoint, estado HTTP y código, nunca credenciales ni el cuerpo.
   Las pruebas usan respuestas grabadas (`tests/Fixtures/sip`).
+- **Credenciales SIP (Y2):** `/condominio/cobro-qr` (con `billing.manage`) y `/plataforma/cobro-qr` (superadmin).
+  `ConnectSipAccount` pide un token antes de guardar: si SIP las rechaza, la cuenta anterior sigue. Se cargan
+  enteras y no vuelven a la pantalla. `TestPaymentAccount` prueba la activa y `DisablePaymentAccount` la
+  desactiva sin borrarla. Ninguna de las tres genera cobros.
 - **Pagar expensas por QR (W1):** `Billing\Actions\StartQrPayment`. Como un abono cubre siempre lo más
   antiguo, se elige hasta qué cargo pagar (`Support\PayableCharges`) y entran los anteriores. Un QR
   nuevo cancela el que la misma persona tenía para esa unidad. `Listeners\RegisterQrPayment` registra el
