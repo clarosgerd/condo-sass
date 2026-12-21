@@ -2,8 +2,11 @@
 
 declare(strict_types=1);
 
+use App\Modules\Reservations\Http\Controllers\AmenityBlockController;
 use App\Modules\Reservations\Http\Controllers\AmenityController;
+use App\Modules\Reservations\Http\Controllers\ReservationController;
 use App\Modules\Reservations\Models\Amenity;
+use App\Modules\Reservations\Models\Reservation;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -24,4 +27,22 @@ Route::middleware(['auth', 'verified', 'condominium'])->prefix('condominio/reser
         ->name('amenities.update')->can('update', 'amenity')->whereNumber('amenity');
     Route::get('areas/{amenity}/foto', [AmenityController::class, 'photo'])
         ->name('amenities.photo')->can('view', 'amenity')->whereNumber('amenity');
+
+    // RS2: bloqueos de un área (mantenimiento, feriados).
+    Route::get('areas/{amenity}/bloqueos', [AmenityBlockController::class, 'index'])
+        ->name('blocks.index')->can('update', 'amenity')->whereNumber('amenity');
+    Route::post('areas/{amenity}/bloqueos', [AmenityBlockController::class, 'store'])
+        ->name('blocks.store')->can('update', 'amenity')->whereNumber('amenity');
+    Route::delete('areas/{amenity}/bloqueos/{block}', [AmenityBlockController::class, 'destroy'])
+        ->name('blocks.destroy')->can('update', 'amenity')->whereNumber(['amenity', 'block'])->scopeBindings();
+
+    // RS2: reservas. La administración reserva para una vivienda y cancela.
+    Route::get('/', [ReservationController::class, 'index'])
+        ->name('index')->can('viewAny', Reservation::class);
+    Route::get('nueva', [ReservationController::class, 'create'])
+        ->name('create')->can('create', Reservation::class);
+    Route::post('/', [ReservationController::class, 'store'])
+        ->name('store')->can('create', Reservation::class);
+    Route::post('{reservation}/cancelar', [ReservationController::class, 'cancel'])
+        ->name('cancel')->can('cancel', 'reservation')->whereNumber('reservation');
 });

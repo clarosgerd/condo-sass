@@ -4,30 +4,52 @@ declare(strict_types=1);
 
 namespace App\Modules\Reservations\Database\Seeders;
 
+use App\Modules\Reservations\Actions\CreateAmenityBlock;
+use App\Modules\Reservations\Actions\CreateReservation;
 use App\Modules\Reservations\Actions\SaveAmenity;
 use App\Modules\Reservations\Models\Amenity;
+use App\Modules\Reservations\Models\AmenityBlock;
+use App\Modules\Reservations\Models\Reservation;
+use App\Modules\Tenancy\Actions\DescribeActiveCondominium;
+use App\Modules\Tenancy\Actions\ListActiveUnits;
 use App\Modules\Tenancy\Actions\RunForEachCondominium;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Seeder;
 use RuntimeException;
 
 /**
- * RS1: áreas de ejemplo en cada condominio, sin foto. Se puede correr de nuevo: si el área ya está, no
- * la toca.
+ * RS1 y RS2: áreas de ejemplo en cada condominio, sin foto, con algunas reservas de la semana que viene y
+ * un bloqueo. Se puede correr de nuevo: si el área ya está, no la toca; reservas y bloqueo se cargan
+ * solo si el condominio no tiene ninguna.
  */
 final class ReservationsDemoSeeder extends Seeder
 {
-    public function run(RunForEachCondominium $forEach, SaveAmenity $save): void
+    public function run(RunForEachCondominium $forEach, SaveAmenity $save, CreateReservation $reserve, CreateAmenityBlock $block, ListActiveUnits $units, DescribeActiveCondominium $condominium): void
     {
         if (app()->isProduction()) {
             throw new RuntimeException('Los datos de ejemplo no se cargan en producción.');
         }
 
-        $forEach->handle(function () use ($save): void {
+        $forEach->handle(function () use ($save, $reserve, $block, $units, $condominium): void {
             foreach ($this->amenities() as $data) {
                 if (! Amenity::query()->where('name', $data['name'])->exists()) {
                     $save->handle(null, $data);
                 }
             }
+
+            $unitIds = array_column($units->handle(), 'id');
+
+            if (count($unitIds) < 2 || Reservation::query()->exists() || AmenityBlock::query()->exists()) {
+                return;
+            }
+
+            // El sábado que viene, en la hora del condominio: dos reservas y el salón bloqueado el domingo.
+            $saturday = CarbonImmutable::now($condominium->handle()['timezone'])->next(CarbonImmutable::SATURDAY);
+            $salon = Amenity::query()->where('name', 'Salón de eventos')->sole();
+            $grill = Amenity::query()->where('name', 'Parrillero')->sole();
+            $reserve->handle($salon, $unitIds[0], $saturday->setTime(18, 0), $saturday->setTime(23, 0), __('Cumpleaños'), null, true);
+            $reserve->handle($grill, $unitIds[1], $saturday->setTime(12, 0), $saturday->setTime(16, 0), null, null, true);
+            $block->handle($salon, $saturday->addDay()->startOfDay(), $saturday->addDays(2)->startOfDay(), __('Mantenimiento del piso'), null);
         });
     }
 

@@ -4,11 +4,13 @@ import Heading from '@/components/heading';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { durationLabel } from '@/lib/reservations';
+import { create as reserve } from '@/routes/condominium/reservations';
 import {
     create,
     edit,
     index,
 } from '@/routes/condominium/reservations/amenities';
+import { index as blocks } from '@/routes/condominium/reservations/blocks';
 import type { Amenity } from '@/types';
 
 export default function Amenities({
@@ -93,19 +95,50 @@ export default function Amenities({
                                         </div>
                                     </dl>
                                     {can.manage && (
-                                        <Button
-                                            variant="outline"
-                                            size="sm"
-                                            className="self-start"
-                                            asChild
-                                        >
-                                            <Link
-                                                href={edit(amenity.id)}
-                                                aria-label={`Editar ${amenity.name}`}
+                                        <div className="flex flex-wrap gap-2">
+                                            <Button
+                                                variant="outline"
+                                                size="sm"
+                                                asChild
                                             >
-                                                Editar
-                                            </Link>
-                                        </Button>
+                                                <Link
+                                                    href={edit(amenity.id)}
+                                                    aria-label={`Editar ${amenity.name}`}
+                                                >
+                                                    Editar
+                                                </Link>
+                                            </Button>
+                                            <Button
+                                                variant="outline"
+                                                size="sm"
+                                                asChild
+                                            >
+                                                <Link
+                                                    href={blocks(amenity.id)}
+                                                    aria-label={`Bloqueos de ${amenity.name}`}
+                                                >
+                                                    Bloqueos
+                                                </Link>
+                                            </Button>
+                                            {amenity.is_active && (
+                                                <Button
+                                                    variant="ghost"
+                                                    size="sm"
+                                                    asChild
+                                                >
+                                                    <Link
+                                                        href={reserve({
+                                                            query: {
+                                                                area: amenity.id,
+                                                            },
+                                                        })}
+                                                        aria-label={`Reservar ${amenity.name}`}
+                                                    >
+                                                        Reservar
+                                                    </Link>
+                                                </Button>
+                                            )}
+                                        </div>
                                     )}
                                 </div>
                             </li>

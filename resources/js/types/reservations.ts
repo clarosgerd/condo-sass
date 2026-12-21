@@ -16,3 +16,40 @@ export type Amenity = {
     requires_approval: boolean;
     schedule: string;
 };
+
+/** RS2: una reserva. date/start/end ya vienen en la hora del condominio. */
+export type Reservation = {
+    id: number;
+    amenity_id: number;
+    amenity: string;
+    unit_id: number;
+    unit: string;
+    date: string;
+    start: string;
+    end: string;
+    starts_at: string;
+    ends_at: string;
+    status: 'pending' | 'approved' | 'rejected' | 'cancelled';
+    status_label: string;
+    note: string | null;
+    requester: string | null;
+    decision_note: string | null;
+};
+
+/** RS2: un bloqueo. Sin start/end es de días enteros, de from a to inclusive. */
+export type AmenityBlock = {
+    id: number;
+    from: string;
+    to: string;
+    start: string | null;
+    end: string | null;
+    reason: string;
+};
+
+export type AmenityOption = {
+    id: number;
+    name: string;
+    schedule: string;
+    min_minutes: number;
+    max_minutes: number;
+};

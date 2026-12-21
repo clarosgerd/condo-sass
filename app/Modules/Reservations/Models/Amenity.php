@@ -7,6 +7,7 @@ namespace App\Modules\Reservations\Models;
 use App\Shared\Audit\Audited;
 use App\Shared\Tenancy\BelongsToCondominium;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
 
 /**
@@ -62,6 +63,12 @@ final class Amenity extends Model
             'requires_approval' => 'boolean',
             'days' => 'array',
         ];
+    }
+
+    /** @return HasMany<AmenityBlock, $this> */
+    public function blocks(): HasMany
+    {
+        return $this->hasMany(AmenityBlock::class);
     }
 
     public function opensAt(): ?string
