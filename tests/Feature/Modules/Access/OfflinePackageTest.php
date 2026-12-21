@@ -19,6 +19,7 @@ use App\Modules\Tenancy\Models\UnitResident;
 use App\Shared\Tenancy\TenantContext;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Str;
+use Inertia\Testing\AssertableInertia as Assert;
 
 /*
  * Z2 (ACC-14, ACC-15): el paquete que portería guarda para trabajar sin conexión.
@@ -111,4 +112,12 @@ it('es solo para quien registra y solo del condominio activo', function () {
     $token = $this->guard->createToken('Android')->plainTextToken;
     $this->withToken($token)->getJson('/api/v1/guard/offline', ['X-Condominium-Id' => (string) $this->a->id])
         ->assertOk()->assertJsonPath('data.access_points.0.id', $this->point->id);
+});
+
+it('la portería trae el client_uuid de quienes están adentro, para la salida sin conexión (Z3)', function () {
+    $inside = ($this->visit)(['name' => 'Carlos']);
+
+    $this->actingAs($this->guard)->withSession([ResolveCondominium::SESSION_KEY => $this->a->id])
+        ->get('/condominio/porteria')->assertOk()
+        ->assertInertia(fn (Assert $page) => $page->where('inside.0.client_uuid', $inside->client_uuid));
 });

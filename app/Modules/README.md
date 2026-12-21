@@ -208,6 +208,14 @@ Modelo de referencia: `Tenancy` (administradoras).
   restringidos, frecuentes vigentes con días y horario (también las pausadas), invitaciones del día
   con `token_hash` (nunca el token) y hasta 500 visitas adentro con su `client_uuid`. `expires_at` es
   el fin del día del condominio. `ListGateInvitations` es la misma lista de `guard/invitations/today`.
+- **Portería sin red en la web (Z3):** `resources/js/lib/offline-gate.ts` (cola en IndexedDB, UUID v7
+  con `getRandomValues` porque `randomUUID` no existe fuera de HTTPS) y `hooks/use-offline-gate.ts`.
+  Sin señal, o si un envío falla por red, el ingreso y la salida van a la cola y se mandan solos a
+  `porteria/sincronizar` al volver; lo rechazado queda a la vista hasta "Entendido". El service
+  worker (`public/sw.js`, v3) guarda una copia de `/condominio/porteria` y de los assets que nombra
+  (mensaje `cache-gate`, cada 5 minutos con señal) y la sirve sin red. Cerrar sesión borra la cola y
+  la copia, y avisa si quedaba algo sin enviar. Necesita HTTPS (o localhost): staging por IP no tiene
+  service worker.
 - **Cobro por QR (V1–V3):** módulo `Payments`. Cobra un monto y emite `PaymentConfirmed`; quien lo pidió lo
   reconoce por `purpose` y registra su pago ahí mismo, dentro de la transacción (nunca en la cola). Un
   cobro es de un condominio o de la plataforma (`HasPaymentOwner`) y la base exige que su cuenta sea del

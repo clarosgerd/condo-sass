@@ -58,6 +58,15 @@
                 color: #ffffff;
                 cursor: pointer;
             }
+            a {
+                display: block;
+                margin-top: 16px;
+                color: #006d69;
+                font-weight: 600;
+            }
+            [hidden] {
+                display: none;
+            }
             @media (prefers-color-scheme: dark) {
                 body {
                     background: #0a0a0a;
@@ -80,10 +89,23 @@
             <button type="button" onclick="location.reload()">
                 Reintentar
             </button>
+            <a href="/condominio/porteria" id="gate" hidden>
+                Abrir portería sin conexión
+            </a>
         </main>
         <script>
             // Vuelve sola cuando regresa la red.
             window.addEventListener('online', () => location.reload());
+            // Z3: si este teléfono guardó la portería, se puede seguir registrando sin red.
+            if ('caches' in window) {
+                caches
+                    .open('condo-gate')
+                    .then((cache) => cache.match('/condominio/porteria'))
+                    .then((page) => {
+                        document.getElementById('gate').hidden = !page;
+                    })
+                    .catch(() => undefined);
+            }
         </script>
     </body>
 </html>

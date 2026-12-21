@@ -8,6 +8,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { UserInfo } from '@/components/user-info';
 import { useMobileNavigation } from '@/hooks/use-mobile-navigation';
+import { clearOfflineGate, pendingCount } from '@/lib/offline-gate';
 import { logout } from '@/routes';
 import { edit } from '@/routes/profile';
 import type { User } from '@/types';
@@ -19,9 +20,24 @@ type Props = {
 export function UserMenuContent({ user }: Props) {
     const cleanup = useMobileNavigation();
 
-    const handleLogout = () => {
+    // Z3: cerrar sesión borra lo que portería guardó en el teléfono. Si quedó algo sin enviar,
+    // se avisa antes, porque se perdería.
+    const handleLogout = async () => {
+        const waiting = await pendingCount().catch(() => 0);
+
+        if (
+            waiting > 0 &&
+            !window.confirm(
+                `Hay ${waiting === 1 ? '1 registro' : `${waiting} registros`} de portería sin enviar. Si cerrás sesión se pierden. ¿Cerrar igual?`,
+            )
+        ) {
+            return;
+        }
+
+        await clearOfflineGate();
         cleanup();
         router.flushAll();
+        router.visit(logout());
     };
 
     return (
@@ -51,7 +67,11 @@ export function UserMenuContent({ user }: Props) {
                     className="block w-full cursor-pointer"
                     href={logout()}
                     as="button"
-                    onClick={handleLogout}
+                    onClick={(event) => {
+                        // La visita la hace handleLogout, después de borrar.
+                        event.preventDefault();
+                        void handleLogout();
+                    }}
                     data-test="logout-button"
                 >
                     <LogOut className="mr-2" />
