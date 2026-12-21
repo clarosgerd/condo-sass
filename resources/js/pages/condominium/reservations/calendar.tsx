@@ -32,7 +32,11 @@ function itemText(item: CalendarItem): string {
         return `Bloqueado: ${item.label}`;
     }
 
-    return item.status === 'pending' ? `${item.label} (pendiente)` : item.label;
+    return item.status === 'pending'
+        ? `${item.label} (pendiente)`
+        : item.status === 'awaiting_payment'
+          ? `${item.label} (esperando pago)`
+          : item.label;
 }
 
 function itemClass(item: CalendarItem): string {
@@ -40,7 +44,7 @@ function itemClass(item: CalendarItem): string {
         return 'border-muted-foreground/30 bg-[repeating-linear-gradient(135deg,var(--color-muted)_0_6px,transparent_6px_12px)] text-muted-foreground';
     }
 
-    return item.status === 'pending'
+    return item.status === 'pending' || item.status === 'awaiting_payment'
         ? 'border-dashed border-amber-500 bg-amber-50 text-amber-900 dark:bg-amber-950 dark:text-amber-100'
         : 'border-primary/40 bg-primary/10 text-foreground';
 }

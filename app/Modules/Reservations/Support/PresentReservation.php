@@ -37,6 +37,12 @@ final class PresentReservation
             'max_advance_days' => $amenity->max_advance_days,
             'monthly_limit' => $amenity->monthly_limit,
             'requires_approval' => $amenity->requires_approval,
+            // RP1: montos en centavos.
+            'price' => $amenity->price,
+            'booking_amount' => $amenity->booking_amount,
+            'deposit' => $amenity->deposit,
+            'balance_due_days' => $amenity->balance_due_days,
+            'refund_notice_days' => $amenity->refund_notice_days,
             'schedule' => $amenity->scheduleLabel(),
         ];
     }
@@ -66,6 +72,12 @@ final class PresentReservation
             'note' => $reservation->note,
             'requester' => $reservation->requester?->name,
             'decision_note' => $reservation->decision_note,
+            // RP1: montos en centavos, los de cuando se pidió.
+            'price' => $reservation->price,
+            'booking_amount' => $reservation->booking_amount,
+            'deposit' => $reservation->deposit,
+            'amount_to_confirm' => $reservation->amountToConfirm(),
+            'payment_confirmed_at' => $reservation->payment_confirmed_at?->toIso8601String(),
         ];
     }
 

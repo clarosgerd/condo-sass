@@ -4,8 +4,8 @@ import Heading from '@/components/heading';
 import { CancelReservationDialog } from '@/components/reservations/cancel-reservation-dialog';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { formatDate, formatLongDay } from '@/lib/format';
-import { rulesOf } from '@/lib/reservations';
+import { formatDate, formatLongDay, formatMoney } from '@/lib/format';
+import { costOf, rulesOf } from '@/lib/reservations';
 import { cancel, create, index } from '@/routes/condominium/my-reservations';
 import type { Amenity, MyReservation } from '@/types';
 
@@ -14,6 +14,7 @@ const STATUS_VARIANT: Record<
     'default' | 'secondary' | 'outline' | 'destructive'
 > = {
     pending: 'outline',
+    awaiting_payment: 'outline',
     approved: 'default',
     rejected: 'destructive',
     cancelled: 'secondary',
@@ -86,6 +87,20 @@ export default function MyReservations({
                                             {reservation.end} ·{' '}
                                             {reservation.unit}
                                         </div>
+                                        {reservation.status ===
+                                            'awaiting_payment' && (
+                                            <div
+                                                data-to-pay
+                                                className="text-sm font-medium"
+                                            >
+                                                Para confirmarla falta pagar{' '}
+                                                {formatMoney(
+                                                    reservation.amount_to_confirm,
+                                                )}
+                                                . La administración la confirma
+                                                cuando recibe el pago.
+                                            </div>
+                                        )}
                                         {reservation.note && (
                                             <div className="text-sm text-muted-foreground">
                                                 {reservation.note}
@@ -147,7 +162,10 @@ export default function MyReservations({
                                             {amenity.schedule}
                                         </p>
                                         <ul className="list-disc space-y-0.5 pl-5 text-sm text-muted-foreground">
-                                            {rulesOf(amenity).map((rule) => (
+                                            {[
+                                                ...rulesOf(amenity),
+                                                ...costOf(amenity),
+                                            ].map((rule) => (
                                                 <li key={rule}>{rule}</li>
                                             ))}
                                         </ul>

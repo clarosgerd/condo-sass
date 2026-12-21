@@ -22,7 +22,7 @@ final class SaveAmenity
     /**
      * $extension es la de la foto ya validada (jpg, png, webp).
      *
-     * @param  array{name: string, description: string|null, is_active: bool, days: list<int>, opens_at: string|null, closes_at: string|null, min_minutes: int, max_minutes: int, min_notice_hours: int, max_advance_days: int, monthly_limit: int|null, requires_approval: bool}  $data
+     * @param  array{name: string, description: string|null, is_active: bool, days: list<int>, opens_at: string|null, closes_at: string|null, min_minutes: int, max_minutes: int, min_notice_hours: int, max_advance_days: int, monthly_limit: int|null, requires_approval: bool, price: int, booking_amount: int, deposit: int, balance_due_days: int, refund_notice_days: int}  $data
      */
     public function handle(?Amenity $amenity, array $data, ?SplFileInfo $photo = null, string $extension = 'jpg', bool $removePhoto = false): Amenity
     {

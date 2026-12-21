@@ -15,6 +15,7 @@ use App\Modules\Reservations\Support\BusySlots;
 use App\Modules\Reservations\Support\PresentReservation;
 use App\Modules\Tenancy\Actions\DescribeActiveCondominium;
 use App\Modules\Tenancy\Actions\ListResidentUnits;
+use App\Shared\Money\Money;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -81,9 +82,11 @@ final class MyReservationController extends Controller
         [$start, $end] = $request->range();
         $reservation = $create->handle($request->amenity(), $request->integer('unit_id'), $start, $end, $request->input('note'), $request->user()?->id, false);
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => $reservation->status === ReservationStatus::Pending
-            ? __('Pedido enviado. El horario queda tomado y te avisamos cuando la administración responda.')
-            : __('Reserva confirmada.')]);
+        Inertia::flash('toast', ['type' => 'success', 'message' => match ($reservation->status) {
+            ReservationStatus::Pending => __('Pedido enviado. El horario queda tomado y te avisamos cuando la administración responda.'),
+            ReservationStatus::AwaitingPayment => __('Reserva hecha. Para confirmarla falta pagar :amount.', ['amount' => Money::format($reservation->amountToConfirm())]),
+            default => __('Reserva confirmada.'),
+        }]);
 
         return to_route('condominium.my-reservations.index');
     }

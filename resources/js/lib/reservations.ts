@@ -1,3 +1,6 @@
+import { formatMoney } from '@/lib/format';
+import type { AmenityPrices } from '@/types';
+
 /** RS1: textos comunes de las reservas. */
 
 export const WEEK_DAYS: { value: number; label: string }[] = [
@@ -23,14 +26,16 @@ export function durationLabel(minutes: number): string {
 }
 
 /** RS4: las reglas de un área en frases cortas, para el residente antes de pedir. */
-export function rulesOf(amenity: {
-    min_minutes: number;
-    max_minutes: number;
-    min_notice_hours: number;
-    max_advance_days: number;
-    monthly_limit: number | null;
-    requires_approval: boolean;
-}): string[] {
+export function rulesOf(
+    amenity: {
+        min_minutes: number;
+        max_minutes: number;
+        min_notice_hours: number;
+        max_advance_days: number;
+        monthly_limit: number | null;
+        requires_approval: boolean;
+    } & AmenityPrices,
+): string[] {
     const rules = [
         amenity.min_minutes === amenity.max_minutes
             ? `Turnos de ${durationLabel(amenity.min_minutes)}`
@@ -51,11 +56,50 @@ export function rulesOf(amenity: {
         );
     }
 
+    const paid = amenity.price > 0 || amenity.deposit > 0;
     rules.push(
         amenity.requires_approval
             ? 'La administración aprueba cada pedido'
-            : 'Se confirma al reservar',
+            : paid
+              ? 'Se confirma cuando la administración recibe el pago'
+              : 'Se confirma al reservar',
     );
 
     return rules;
+}
+
+/**
+ * RP1: lo que cuesta un área, en frases cortas. Vacío si es gratis. La garantía se paga con el saldo;
+ * si el uso es gratis, al reservar.
+ */
+export function costOf(amenity: AmenityPrices): string[] {
+    const lines: string[] = [];
+    const due =
+        amenity.balance_due_days > 0
+            ? `${amenity.balance_due_days} ${amenity.balance_due_days === 1 ? 'día' : 'días'} antes del uso`
+            : 'antes del uso';
+
+    if (amenity.price > 0) {
+        lines.push(
+            amenity.booking_amount >= amenity.price
+                ? `Uso ${formatMoney(amenity.price)}, se paga al reservar`
+                : `Uso ${formatMoney(amenity.price)}: ${formatMoney(amenity.booking_amount)} al reservar y el saldo ${due}`,
+        );
+    }
+
+    if (amenity.deposit > 0) {
+        lines.push(
+            `Garantía ${formatMoney(amenity.deposit)}, ${amenity.price > 0 ? `se paga ${due}` : 'se paga al reservar'} y se devuelve si el área queda bien`,
+        );
+    }
+
+    if (amenity.price > 0) {
+        lines.push(
+            amenity.refund_notice_days > 0
+                ? `Si cancelás con ${amenity.refund_notice_days} ${amenity.refund_notice_days === 1 ? 'día' : 'días'} de anticipación, se devuelve la reserva`
+                : 'Si cancelás antes del uso, se devuelve la reserva',
+        );
+    }
+
+    return lines;
 }

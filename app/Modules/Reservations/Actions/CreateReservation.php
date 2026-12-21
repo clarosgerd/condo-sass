@@ -18,7 +18,8 @@ use Illuminate\Validation\ValidationException;
 /**
  * RS2 (RES-03): reserva un área para una vivienda. La de la administración queda aprobada; la de un
  * residente (RS4) queda pendiente si el área requiere aprobación, y entonces se le avisa a la
- * administración.
+ * administración. RP1: en un área que se cobra, lo que se aprobaría queda esperando pago, con los montos
+ * del área copiados en la reserva.
  *
  * Bloquea la fila del área mientras cuenta y guarda, así dos pedidos a la vez no pasan juntos el límite
  * mensual. Si igual se pisan con otra reserva, la restricción de la base lo rechaza y se responde con el
@@ -52,18 +53,28 @@ final class CreateReservation
                 }
 
                 $approved = $byAdministration || ! $locked->requires_approval;
+                $status = match (true) {
+                    ! $approved => ReservationStatus::Pending,
+                    $locked->charges() => ReservationStatus::AwaitingPayment,
+                    default => ReservationStatus::Approved,
+                };
 
                 return Reservation::query()->create([
                     'amenity_id' => $locked->id,
                     'unit_id' => $unitId,
                     'starts_at' => $start->utc(),
                     'ends_at' => $end->utc(),
-                    'status' => $approved ? ReservationStatus::Approved : ReservationStatus::Pending,
+                    'status' => $status,
                     'note' => $note,
                     'requested_by' => $requestedBy,
                     'decided_by' => $byAdministration ? $requestedBy : null,
                     'decided_at' => $approved ? now() : null,
                     'by_administration' => $byAdministration,
+                    'price' => $locked->price,
+                    'booking_amount' => $locked->booking_amount,
+                    'deposit' => $locked->deposit,
+                    'balance_due_days' => $locked->balance_due_days,
+                    'refund_notice_days' => $locked->refund_notice_days,
                 ])->setRelation('amenity', $locked);
             });
         } catch (QueryException $exception) {
@@ -74,9 +85,11 @@ final class CreateReservation
             throw $exception;
         }
 
-        if ($reservation->status === ReservationStatus::Pending) {
-            $this->notices->requested($reservation);
-        }
+        match ($reservation->status) {
+            ReservationStatus::Pending => $this->notices->requested($reservation),
+            ReservationStatus::AwaitingPayment => $this->notices->awaitingPayment($reservation),
+            default => null,
+        };
 
         return $reservation;
     }

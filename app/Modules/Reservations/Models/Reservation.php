@@ -29,6 +29,13 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $decided_at
  * @property string|null $decision_note
  * @property bool $by_administration
+ * @property int $price
+ * @property int $booking_amount
+ * @property int $deposit
+ * @property int $balance_due_days
+ * @property int $refund_notice_days
+ * @property int|null $payment_confirmed_by
+ * @property Carbon|null $payment_confirmed_at
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  * @property-read Amenity $amenity
@@ -40,7 +47,8 @@ final class Reservation extends Model
 
     protected $fillable = [
         'amenity_id', 'unit_id', 'starts_at', 'ends_at', 'status', 'note', 'requested_by', 'decided_by',
-        'decided_at', 'decision_note', 'by_administration',
+        'decided_at', 'decision_note', 'by_administration', 'price', 'booking_amount', 'deposit',
+        'balance_due_days', 'refund_notice_days', 'payment_confirmed_by', 'payment_confirmed_at',
     ];
 
     /**
@@ -53,6 +61,12 @@ final class Reservation extends Model
             'ends_at' => 'datetime',
             'decided_at' => 'datetime',
             'by_administration' => 'boolean',
+            'price' => 'integer',
+            'booking_amount' => 'integer',
+            'deposit' => 'integer',
+            'balance_due_days' => 'integer',
+            'refund_notice_days' => 'integer',
+            'payment_confirmed_at' => 'datetime',
             'status' => ReservationStatus::class,
         ];
     }
@@ -69,6 +83,24 @@ final class Reservation extends Model
         return $this->belongsTo(User::class, 'requested_by');
     }
 
+    /** RP1: tiene algo para pagar (uso o garantía). */
+    public function charges(): bool
+    {
+        return $this->price > 0 || $this->deposit > 0;
+    }
+
+    /** RP1: lo que se paga para confirmarla: la reserva del precio, o la garantía si el uso es gratis. */
+    public function amountToConfirm(): int
+    {
+        return $this->price > 0 ? $this->booking_amount : $this->deposit;
+    }
+
+    /** RP1: las que esperan el pago y todavía no terminaron. */
+    public static function awaitingPayment(): int
+    {
+        return self::query()->where('status', ReservationStatus::AwaitingPayment)->where('ends_at', '>', now())->count();
+    }
+
     /** RS4: los pedidos que esperan respuesta de la administración y todavía no empezaron. */
     public static function awaitingDecision(): int
     {
@@ -76,7 +108,7 @@ final class Reservation extends Model
     }
 
     /**
-     * Las que ocupan el horario (pendientes y aprobadas).
+     * Las que ocupan el horario (pendientes, esperando pago y aprobadas).
      *
      * @param  Builder<self>  $query
      */

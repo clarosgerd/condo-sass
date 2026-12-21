@@ -312,6 +312,13 @@ Modelo de referencia: `Tenancy` (administradoras).
 - **API (RS5):** `GET /api/v1/amenities` (foto por URL firmada de 10 minutos, `SignedPhotoController`),
   `GET /amenities/{id}/availability?date=` (`BusySlots`: lo ocupado sin datos ajenos), `GET /reservations?scope=`,
   `POST /reservations` y `DELETE /reservations/{id}`. Mismos permisos y reglas que "Mis reservas".
+- **Reservas pagas (RP1, RES-08):** el área tiene `price`, `booking_amount` (la parte que confirma),
+  `deposit`, `balance_due_days` y `refund_notice_days`, en centavos y días; la reserva los copia al
+  crearse. En un área que se cobra (`charges()`), lo que quedaría aprobado queda `awaiting_payment`,
+  que ocupa el horario y no vence; la administración lo pasa a aprobado con `ConfirmReservationPayment`
+  (`payment_confirmed_by/at`). Si el uso es gratis y hay garantía, confirma la garantía
+  (`amountToConfirm()`). Avisos: reserva esperando pago a la administración, aprobada con lo que falta y
+  pago confirmado a quien la pidió.
 - **Fechas:** `timestampsTz()` y `timestampTz()` (timestamptz). La app corre en UTC y se muestra
   en la zona del condominio.
 - **Dinero:** enteros en unidad menor (centavos) con su moneda.

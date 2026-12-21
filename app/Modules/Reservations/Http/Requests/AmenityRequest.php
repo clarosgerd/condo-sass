@@ -6,14 +6,17 @@ namespace App\Modules\Reservations\Http\Requests;
 
 use App\Modules\Reservations\Models\Amenity;
 use App\Modules\Reservations\Support\AmenityPhotos;
+use App\Shared\Money\Money;
 use Closure;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Validation\Validator;
 
 /**
  * RS1: el formulario del área. Las reglas que dependen unas de otras (horario, duraciones) se validan
- * acá con mensajes claros; la base las vuelve a exigir.
+ * acá con mensajes claros; la base las vuelve a exigir. RP1: los montos se tipean en bolivianos ("150",
+ * "150,50") y se guardan en centavos; vacío es 0.
  */
 final class AmenityRequest extends FormRequest
 {
@@ -21,6 +24,18 @@ final class AmenityRequest extends FormRequest
     {
         $blank = fn (string $key): ?string => trim((string) $this->string($key)) === '' ? null : trim((string) $this->string($key));
         $days = $this->input('days');
+        $money = function (string $key): mixed {
+            $value = $this->input($key) ?? '';
+
+            if (! is_string($value)) {
+                return $value;
+            }
+
+            $value = trim(str_replace(',', '.', $value));
+
+            return $value === '' ? '0' : $value;
+        };
+        $count = fn (string $key): mixed => $this->input($key) === null || $this->input($key) === '' ? 0 : $this->input($key);
 
         $this->merge([
             'name' => preg_replace('/\s+/u', ' ', trim((string) $this->string('name'))),
@@ -32,6 +47,11 @@ final class AmenityRequest extends FormRequest
             'closes_at' => $blank('closes_at'),
             'monthly_limit' => $blank('monthly_limit'),
             'remove_photo' => $this->boolean('remove_photo'),
+            'price' => $money('price'),
+            'booking_amount' => $money('booking_amount'),
+            'deposit' => $money('deposit'),
+            'balance_due_days' => $count('balance_due_days'),
+            'refund_notice_days' => $count('refund_notice_days'),
             'days' => is_array($days) ? array_values(array_unique(array_map('intval', $days))) : $days,
         ]);
     }
@@ -66,7 +86,36 @@ final class AmenityRequest extends FormRequest
             'monthly_limit' => ['nullable', 'integer', 'min:1', 'max:100'],
             'photo' => ['nullable', 'image', 'mimes:'.AmenityPhotos::MIMES, 'max:'.AmenityPhotos::MAX_KB],
             'remove_photo' => ['boolean'],
+            'price' => ['required', 'regex:'.Money::INPUT_PATTERN],
+            'booking_amount' => ['required', 'regex:'.Money::INPUT_PATTERN],
+            'deposit' => ['required', 'regex:'.Money::INPUT_PATTERN],
+            'balance_due_days' => ['required', 'integer', 'min:0', 'max:365'],
+            'refund_notice_days' => ['required', 'integer', 'min:0', 'max:365'],
         ];
+    }
+
+    /**
+     * RP1: la reserva es una parte del precio: si el uso se cobra, hay que pagar algo para reservar, y no
+     * más que el precio.
+     *
+     * @return list<callable(Validator): void>
+     */
+    public function after(): array
+    {
+        return [function (Validator $validator): void {
+            if ($validator->errors()->hasAny(['price', 'booking_amount'])) {
+                return;
+            }
+
+            $price = Money::toMinor((string) $this->input('price'));
+            $booking = Money::toMinor((string) $this->input('booking_amount'));
+
+            if ($price > 0 && $booking === 0) {
+                $validator->errors()->add('booking_amount', __('Poné cuánto se paga para reservar: puede ser todo el precio.'));
+            } elseif ($booking > $price) {
+                $validator->errors()->add('booking_amount', __('La reserva no puede ser más que el precio de uso.'));
+            }
+        }];
     }
 
     /**
@@ -86,6 +135,11 @@ final class AmenityRequest extends FormRequest
             'max_advance_days' => __('anticipación máxima'),
             'monthly_limit' => __('límite por vivienda'),
             'photo' => __('foto'),
+            'price' => __('precio de uso'),
+            'booking_amount' => __('reserva'),
+            'deposit' => __('garantía'),
+            'balance_due_days' => __('días antes para el saldo'),
+            'refund_notice_days' => __('días para devolver la reserva'),
         ];
     }
 
@@ -102,11 +156,14 @@ final class AmenityRequest extends FormRequest
             'photo.image' => __('La foto tiene que ser una imagen JPG, PNG o WebP.'),
             'photo.mimes' => __('La foto tiene que ser una imagen JPG, PNG o WebP.'),
             'photo.max' => __('La foto pesa más de :max KB.'),
+            'price.regex' => __('Escribí el monto en bolivianos, con hasta dos decimales.'),
+            'booking_amount.regex' => __('Escribí el monto en bolivianos, con hasta dos decimales.'),
+            'deposit.regex' => __('Escribí el monto en bolivianos, con hasta dos decimales.'),
         ];
     }
 
     /**
-     * @return array{name: string, description: string|null, is_active: bool, days: list<int>, opens_at: string|null, closes_at: string|null, min_minutes: int, max_minutes: int, min_notice_hours: int, max_advance_days: int, monthly_limit: int|null, requires_approval: bool}
+     * @return array{name: string, description: string|null, is_active: bool, days: list<int>, opens_at: string|null, closes_at: string|null, min_minutes: int, max_minutes: int, min_notice_hours: int, max_advance_days: int, monthly_limit: int|null, requires_approval: bool, price: int, booking_amount: int, deposit: int, balance_due_days: int, refund_notice_days: int}
      */
     public function amenityData(): array
     {
@@ -128,6 +185,11 @@ final class AmenityRequest extends FormRequest
             'max_advance_days' => $this->integer('max_advance_days'),
             'monthly_limit' => $this->filled('monthly_limit') ? $this->integer('monthly_limit') : null,
             'requires_approval' => $this->boolean('requires_approval'),
+            'price' => Money::toMinor((string) $this->input('price')),
+            'booking_amount' => Money::toMinor((string) $this->input('booking_amount')),
+            'deposit' => Money::toMinor((string) $this->input('deposit')),
+            'balance_due_days' => $this->integer('balance_due_days'),
+            'refund_notice_days' => $this->integer('refund_notice_days'),
         ];
     }
 

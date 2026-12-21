@@ -2,12 +2,13 @@ import { Head } from '@inertiajs/react';
 import type { Column, ListingFilters } from '@/components/data-table';
 import { DataTable, useListing } from '@/components/data-table';
 import { CancelReservationDialog } from '@/components/reservations/cancel-reservation-dialog';
+import { ConfirmPayment } from '@/components/reservations/confirm-payment';
 import { DecideReservation } from '@/components/reservations/decide-reservation';
 import { ReservationsHeader } from '@/components/reservations/reservations-header';
 import { NativeSelect } from '@/components/tenancy/native-select';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
-import { formatDate } from '@/lib/format';
+import { formatDate, formatMoney } from '@/lib/format';
 import { calendar, index } from '@/routes/condominium/reservations';
 import type { Option, Paginated, Reservation } from '@/types';
 
@@ -24,6 +25,7 @@ const STATUS_VARIANT: Record<
     'default' | 'secondary' | 'outline' | 'destructive'
 > = {
     pending: 'outline',
+    awaiting_payment: 'outline',
     approved: 'default',
     rejected: 'destructive',
     cancelled: 'secondary',
@@ -36,6 +38,7 @@ export default function Reservations({
     units,
     statuses,
     pending,
+    awaiting_payment,
     can,
 }: {
     reservations: Paginated<Reservation>;
@@ -44,6 +47,7 @@ export default function Reservations({
     units: Option[];
     statuses: Option[];
     pending: number;
+    awaiting_payment: number;
     can: { manage: boolean };
 }) {
     const url = index().url;
@@ -103,9 +107,16 @@ export default function Reservations({
             key: 'status',
             label: 'Estado',
             render: (row) => (
-                <Badge variant={STATUS_VARIANT[row.status]}>
-                    {row.status_label}
-                </Badge>
+                <div className="space-y-1">
+                    <Badge variant={STATUS_VARIANT[row.status]}>
+                        {row.status_label}
+                    </Badge>
+                    {row.status === 'awaiting_payment' && (
+                        <div className="text-xs whitespace-nowrap text-muted-foreground">
+                            Falta {formatMoney(row.amount_to_confirm)}
+                        </div>
+                    )}
+                </div>
             ),
         },
         ...(can.manage
@@ -118,6 +129,12 @@ export default function Reservations({
                           row.status === 'pending' &&
                           new Date(row.ends_at) > new Date() ? (
                               <DecideReservation reservation={row} />
+                          ) : row.status === 'awaiting_payment' &&
+                            new Date(row.ends_at) > new Date() ? (
+                              <div className="flex justify-end gap-1">
+                                  <ConfirmPayment reservation={row} />
+                                  <CancelReservationDialog reservation={row} />
+                              </div>
                           ) : row.status === 'approved' &&
                             new Date(row.ends_at) > new Date() ? (
                               <CancelReservationDialog reservation={row} />
@@ -137,6 +154,11 @@ export default function Reservations({
                     canManage={can.manage}
                     pending={
                         can.manage && filters.status !== 'pending' ? pending : 0
+                    }
+                    awaitingPayment={
+                        can.manage && filters.status !== 'awaiting_payment'
+                            ? awaiting_payment
+                            : 0
                     }
                 />
 

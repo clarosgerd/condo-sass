@@ -46,9 +46,10 @@ Las personas que cargaste en la importación no reciben nada hasta que las invit
 
 ## Áreas comunes y reservas
 
-1. En **Reservas → Áreas comunes**, cargá cada área con sus días y horario, la duración, la anticipación, el límite por vivienda y si aprobás cada pedido.
+1. En **Reservas → Áreas comunes**, cargá cada área con sus días y horario, la duración, la anticipación, el límite por vivienda, si aprobás cada pedido y su costo (precio de uso, lo que se paga al reservar y la garantía).
 2. Para feriados o mantenimiento, usá **Bloqueos**: nadie puede reservar encima.
 3. Los pedidos de los residentes llegan por correo y se responden en **Reservas → Lista**, con **Aprobar** o **Rechazar**.
+4. En un área que se cobra, la reserva queda **Esperando pago**. Cuando recibas lo que se paga al reservar, tocá **Confirmar pago** y queda aprobada. No vence sola: si no pagan, cancelala.
 
 La demo completa está en [demo de reservas](demo-reservas.md).
 

@@ -39,6 +39,12 @@ final class ReservationResource extends JsonResource
             'status' => ['value' => $this->status->value, 'label' => $this->status->label()],
             'note' => $this->note,
             'decision_note' => $this->decision_note,
+            /** Montos en centavos, los del área cuando se pidió. */
+            'price' => $this->price,
+            'booking_amount' => $this->booking_amount,
+            'deposit' => $this->deposit,
+            /** Lo que falta pagar para confirmarla cuando está `awaiting_payment`, en centavos. */
+            'amount_to_confirm' => $this->amountToConfirm(),
             'can_cancel' => $this->status->holds() && $this->ends_at->isFuture() && Gate::allows('cancelOwn', $this->resource),
         ];
     }
