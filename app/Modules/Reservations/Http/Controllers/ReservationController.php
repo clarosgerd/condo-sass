@@ -7,6 +7,7 @@ namespace App\Modules\Reservations\Http\Controllers;
 use App\Http\Controllers\Controller;
 use App\Modules\Reservations\Actions\CancelReservation;
 use App\Modules\Reservations\Actions\CreateReservation;
+use App\Modules\Reservations\Actions\DecideReservation;
 use App\Modules\Reservations\Enums\ReservationStatus;
 use App\Modules\Reservations\Http\Requests\ReservationRequest;
 use App\Modules\Reservations\Models\Amenity;
@@ -24,7 +25,8 @@ use Inertia\Response;
 
 /**
  * RS2 (RES-03): la administración reserva y cancela. RS3 (RES-02): la lista con filtros por estado,
- * área, vivienda y fechas (días en la hora del condominio).
+ * área, vivienda y fechas (días en la hora del condominio). RS4 (RES-05): aprueba o rechaza los pedidos
+ * de los residentes.
  */
 final class ReservationController extends Controller
 {
@@ -73,6 +75,7 @@ final class ReservationController extends Controller
                 ...array_map(fn (ReservationStatus $status): array => ['value' => $status->value, 'label' => $status->label()], ReservationStatus::cases()),
                 ['value' => 'all', 'label' => __('Todas')],
             ],
+            'pending' => Reservation::awaitingDecision(),
             'can' => ['manage' => $request->user()?->can('create', Reservation::class) ?? false],
         ]);
     }
@@ -123,6 +126,27 @@ final class ReservationController extends Controller
         $cancel->handle($reservation, $request->user()?->id, $reason === '' ? null : $reason);
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Reserva cancelada. El horario quedó libre.')]);
+
+        return back();
+    }
+
+    public function approve(Request $request, Reservation $reservation, DecideReservation $decide): RedirectResponse
+    {
+        $data = $request->validate(['note' => ['nullable', 'string', 'max:500']], [], ['note' => __('nota')]);
+        $note = trim((string) ($data['note'] ?? ''));
+        $decide->handle($reservation, true, $request->user()?->id, $note === '' ? null : $note);
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('Pedido aprobado. Le avisamos al residente.')]);
+
+        return back();
+    }
+
+    public function reject(Request $request, Reservation $reservation, DecideReservation $decide): RedirectResponse
+    {
+        $data = $request->validate(['note' => ['required', 'string', 'max:500']], [], ['note' => __('motivo')]);
+        $decide->handle($reservation, false, $request->user()?->id, trim((string) $data['note']));
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('Pedido rechazado. El horario quedó libre y le avisamos al residente.')]);
 
         return back();
     }

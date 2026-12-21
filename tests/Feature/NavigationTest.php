@@ -92,9 +92,11 @@ it('un residente con vivienda ve "Mis pagos" y "Mis visitas", y se abren', funct
         'billing' => ['/condominio/cobranza/mis-pagos'],
         'access' => ['/condominio/mis-visitas', '/condominio/mis-visitas-frecuentes'],
         'tasks' => ['/condominio/solicitudes'],
+        'reservations' => ['/condominio/mis-reservas'],
         'community' => ['/condominio/comunicados', '/condominio/documentos'],
     ]);
     $this->actingAs($user)->get('/condominio/cobranza/mis-pagos')->assertOk();
+    $this->actingAs($user)->get('/condominio/mis-reservas')->assertOk();
     $this->actingAs($user)->get('/condominio/mis-visitas')->assertOk();
     $this->actingAs($user)->get('/condominio/mis-visitas-frecuentes')->assertOk();
 });

@@ -34,6 +34,7 @@ final class CalendarController extends Controller
             ])->values(),
             'amenity_id' => $selected?->id,
             'calendar' => $selected === null ? null : $calendar->handle($selected, $view, is_string($date) ? $date : null),
+            'pending' => Reservation::awaitingDecision(),
             'can' => ['manage' => $request->user()?->can('create', Reservation::class) ?? false],
         ]);
     }

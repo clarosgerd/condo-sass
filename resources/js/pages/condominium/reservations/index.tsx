@@ -2,6 +2,7 @@ import { Head } from '@inertiajs/react';
 import type { Column, ListingFilters } from '@/components/data-table';
 import { DataTable, useListing } from '@/components/data-table';
 import { CancelReservationDialog } from '@/components/reservations/cancel-reservation-dialog';
+import { DecideReservation } from '@/components/reservations/decide-reservation';
 import { ReservationsHeader } from '@/components/reservations/reservations-header';
 import { NativeSelect } from '@/components/tenancy/native-select';
 import { Badge } from '@/components/ui/badge';
@@ -34,6 +35,7 @@ export default function Reservations({
     amenities,
     units,
     statuses,
+    pending,
     can,
 }: {
     reservations: Paginated<Reservation>;
@@ -41,6 +43,7 @@ export default function Reservations({
     amenities: Option[];
     units: Option[];
     statuses: Option[];
+    pending: number;
     can: { manage: boolean };
 }) {
     const url = index().url;
@@ -68,7 +71,20 @@ export default function Reservations({
             ),
         },
         { key: 'amenity', label: 'Área', render: (row) => row.amenity },
-        { key: 'unit', label: 'Vivienda', render: (row) => row.unit },
+        {
+            key: 'unit',
+            label: 'Vivienda',
+            render: (row) => (
+                <div>
+                    <div>{row.unit}</div>
+                    {row.requester && (
+                        <div className="text-xs text-muted-foreground">
+                            {row.requester}
+                        </div>
+                    )}
+                </div>
+            ),
+        },
         {
             key: 'note',
             label: 'Nota',
@@ -99,9 +115,11 @@ export default function Reservations({
                       label: '',
                       align: 'right' as const,
                       render: (row: Reservation) =>
-                          (row.status === 'pending' ||
-                              row.status === 'approved') &&
+                          row.status === 'pending' &&
                           new Date(row.ends_at) > new Date() ? (
+                              <DecideReservation reservation={row} />
+                          ) : row.status === 'approved' &&
+                            new Date(row.ends_at) > new Date() ? (
                               <CancelReservationDialog reservation={row} />
                           ) : null,
                   },
@@ -114,7 +132,13 @@ export default function Reservations({
             <Head title="Reservas" />
 
             <div className="max-w-6xl space-y-6 p-4">
-                <ReservationsHeader current="list" canManage={can.manage} />
+                <ReservationsHeader
+                    current="list"
+                    canManage={can.manage}
+                    pending={
+                        can.manage && filters.status !== 'pending' ? pending : 0
+                    }
+                />
 
                 <DataTable
                     url={url}

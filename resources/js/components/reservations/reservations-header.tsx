@@ -9,10 +9,12 @@ export function ReservationsHeader({
     current,
     canManage,
     newQuery,
+    pending = 0,
 }: {
     current: 'calendar' | 'list';
     canManage: boolean;
     newQuery?: Record<string, string | number>;
+    pending?: number;
 }) {
     const tab = (key: 'calendar' | 'list', label: string, href: string) => (
         <Link
@@ -44,6 +46,20 @@ export function ReservationsHeader({
                     </Button>
                 )}
             </div>
+            {pending > 0 && (
+                <Link
+                    href={index({ query: { status: 'pending' } })}
+                    data-pending-requests
+                    className="flex items-center justify-between gap-3 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-100"
+                >
+                    <span>
+                        {pending === 1
+                            ? '1 pedido de reserva espera tu respuesta.'
+                            : `${pending} pedidos de reserva esperan tu respuesta.`}
+                    </span>
+                    <span className="font-medium underline">Ver</span>
+                </Link>
+            )}
             <nav
                 aria-label="Vistas de reservas"
                 className="inline-flex gap-1 rounded-lg bg-muted p-1"

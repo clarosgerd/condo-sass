@@ -49,11 +49,13 @@ export default function ReservationCalendarPage({
     amenities,
     amenity_id,
     calendar,
+    pending,
     can,
 }: {
     amenities: CalendarAmenity[];
     amenity_id: number | null;
     calendar: ReservationCalendar | null;
+    pending: number;
     can: { manage: boolean };
 }) {
     const amenity = amenities.find((item) => item.id === amenity_id);
@@ -97,6 +99,7 @@ export default function ReservationCalendarPage({
                 <ReservationsHeader
                     current="calendar"
                     canManage={can.manage && amenity.is_active}
+                    pending={can.manage ? pending : 0}
                     newQuery={{
                         area: amenity.id,
                         ...(calendar.view === 'day'

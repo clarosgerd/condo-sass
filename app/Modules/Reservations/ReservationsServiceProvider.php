@@ -34,6 +34,7 @@ final class ReservationsServiceProvider extends ServiceProvider
         $navigation = $this->app->make(Navigation::class);
         $navigation->section('reservations', __('Reservas'), order: 28);
         $navigation->add(new NavigationItem('reservations', __('Reservas'), 'condominium.reservations.calendar', 'calendar-check', order: 10));
+        $navigation->add(new NavigationItem('reservations', __('Mis reservas'), 'condominium.my-reservations.index', 'calendar-plus', order: 20));
         $navigation->add(new NavigationItem('reservations', __('Áreas comunes'), 'condominium.reservations.amenities.index', 'calendar-days', order: 90));
     }
 }

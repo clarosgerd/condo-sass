@@ -301,6 +301,14 @@ Modelo de referencia: `Tenancy` (administradoras).
   dibuja. Las horas visibles salen del horario del área y se amplían si una reserva cae afuera; los
   bloqueos se recortan. `/condominio/reservas` es la lista con `Listing`: estado (por defecto, próximas),
   área, vivienda, días desde y hasta, y búsqueda en la nota.
+- **Pedidos de residentes (RS4):** `/condominio/mis-reservas` (`can:request`: permiso
+  `reservations.request` y vivienda vigente según `ListResidentUnits`). El residente pide para una vivienda
+  suya con todas las reglas; si el área requiere aprobación queda `pending` y ocupa el horario. Ve lo
+  ocupado del día sin vivienda ni nota, y cancela lo que pidió (`cancelOwn`). La administración aprueba
+  (no si el horario ya empezó) o rechaza con motivo (`DecideReservation`). `by_administration` dice quién
+  la hizo. Avisos (`ReservationNotices`, tipo `reservations`, correo y push): pedido nuevo a la
+  administración; aprobada, rechazada o cancelada por la administración a quien la pidió; cancelada por
+  el residente a la administración. Lo que reservó la administración no avisa.
 - **Fechas:** `timestampsTz()` y `timestampTz()` (timestamptz). La app corre en UTC y se muestra
   en la zona del condominio.
 - **Dinero:** enteros en unidad menor (centavos) con su moneda.
