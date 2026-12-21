@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Modules\Access\Http\Controllers\Api\GuardInvitationController;
+use App\Modules\Access\Http\Controllers\Api\GuardOfflineController;
 use App\Modules\Access\Http\Controllers\Api\GuardRestrictedController;
 use App\Modules\Access\Http\Controllers\Api\GuardSetupController;
 use App\Modules\Access\Http\Controllers\Api\GuardVisitController;
@@ -35,6 +36,9 @@ Route::prefix('guard')->name('guard.')->group(function () {
         ->middleware('throttle:60,1')->name('scan')->can('register', Visit::class);
     Route::get('invitations/today', [GuardInvitationController::class, 'today'])
         ->name('invitations.today')->can('register', Visit::class);
+    // Z2: todo lo anterior junto, para trabajar sin conexión.
+    Route::get('offline', [GuardOfflineController::class, 'show'])
+        ->name('offline')->can('register', Visit::class);
 });
 
 // Z1: el lote de lo registrado sin conexión (04-api-movil §6).

@@ -203,6 +203,11 @@ Modelo de referencia: `Tenancy` (administradoras).
   ni futura ni de hace más de 72 horas. Una invitación que ya no deja entrar se guarda como visita
   común con una nota, y el aviso al residente sale solo si el ingreso fue hace menos de 30 minutos.
   Las reglas de un ingreso viven en `Support/VisitInput`, compartidas con `VisitRequest`.
+- **Paquete sin conexión (Z2):** `BuildOfflinePackage`, en `GET /api/v1/guard/offline` y
+  `condominio/porteria/paquete` (`Cache-Control: no-store`). Trae puntos, viviendas, tipos,
+  restringidos, frecuentes vigentes con días y horario (también las pausadas), invitaciones del día
+  con `token_hash` (nunca el token) y hasta 500 visitas adentro con su `client_uuid`. `expires_at` es
+  el fin del día del condominio. `ListGateInvitations` es la misma lista de `guard/invitations/today`.
 - **Cobro por QR (V1–V3):** módulo `Payments`. Cobra un monto y emite `PaymentConfirmed`; quien lo pidió lo
   reconoce por `purpose` y registra su pago ahí mismo, dentro de la transacción (nunca en la cola). Un
   cobro es de un condominio o de la plataforma (`HasPaymentOwner`) y la base exige que su cuenta sea del

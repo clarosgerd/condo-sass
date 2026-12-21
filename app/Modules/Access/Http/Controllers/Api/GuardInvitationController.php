@@ -6,12 +6,8 @@ namespace App\Modules\Access\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Modules\Access\Actions\FindVisitInvitation;
+use App\Modules\Access\Actions\ListGateInvitations;
 use App\Modules\Access\Http\Resources\GuardInvitationResource;
-use App\Modules\Access\Models\VisitInvitation;
-use App\Modules\Tenancy\Actions\DescribeActiveCondominium;
-use App\Modules\Tenancy\Actions\ListActiveUnits;
-use App\Modules\Tenancy\Actions\ListResidentUnits;
-use Carbon\CarbonImmutable;
 use Dedoc\Scramble\Attributes\Group;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
@@ -39,25 +35,8 @@ final class GuardInvitationController extends Controller
      * Las invitaciones que sirven hoy, completas y sin paginar, para reconocerlas sin conexión. El
      * servidor vuelve a verificar todo al registrar.
      */
-    public function today(DescribeActiveCondominium $condominium, ListResidentUnits $residentUnits, ListActiveUnits $activeUnits): AnonymousResourceCollection
+    public function today(ListGateInvitations $invitations): AnonymousResourceCollection
     {
-        $endOfDay = CarbonImmutable::now($condominium->handle()['timezone'])->endOfDay()->utc();
-        $invitations = VisitInvitation::query()->with('host:id,name')->open()
-            ->where('valid_from', '<=', $endOfDay)
-            ->orderBy('valid_from')->orderBy('id')->get();
-
-        // Las de quien ya no reside en su unidad no abren, igual que al buscarlas. Las de la
-        // administración (O3) valen mientras la unidad siga activa.
-        $active = array_column($activeUnits->handle(), 'id');
-        $units = $invitations->where('by_administration', false)->pluck('host_id')->unique()
-            ->mapWithKeys(fn (int $hostId) => [$hostId => array_column($residentUnits->handle($hostId), 'id')]);
-
-        return GuardInvitationResource::collection($invitations
-            ->filter(fn (VisitInvitation $invitation) => in_array(
-                $invitation->unit_id,
-                $invitation->by_administration ? $active : $units[$invitation->host_id],
-                true,
-            ))
-            ->values());
+        return GuardInvitationResource::collection($invitations->handle());
     }
 }
