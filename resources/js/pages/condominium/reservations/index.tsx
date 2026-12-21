@@ -111,6 +111,11 @@ export default function Reservations({
                     <Badge variant={STATUS_VARIANT[row.status]}>
                         {row.status_label}
                     </Badge>
+                    {row.no_charge && (
+                        <div className="text-xs text-muted-foreground">
+                            Sin cobro
+                        </div>
+                    )}
                     {row.status === 'awaiting_payment' && (
                         <div className="text-xs whitespace-nowrap text-muted-foreground">
                             Falta {formatMoney(row.amount_to_confirm)}

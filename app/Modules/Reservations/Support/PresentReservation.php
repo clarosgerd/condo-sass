@@ -78,6 +78,7 @@ final class PresentReservation
             'deposit' => $reservation->deposit,
             'amount_to_confirm' => $reservation->amountToConfirm(),
             'payment_confirmed_at' => $reservation->payment_confirmed_at?->toIso8601String(),
+            'no_charge' => $reservation->no_charge,
         ];
     }
 

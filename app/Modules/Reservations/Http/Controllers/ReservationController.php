@@ -93,6 +93,7 @@ final class ReservationController extends Controller
                     'schedule' => $amenity->scheduleLabel(),
                     'min_minutes' => $amenity->min_minutes,
                     'max_minutes' => $amenity->max_minutes,
+                    'charges' => $amenity->charges(),
                 ])->values(),
             'units' => $units->handle(),
             'today' => now($this->condominium->handle()['timezone'])->toDateString(),
@@ -104,11 +105,13 @@ final class ReservationController extends Controller
     public function store(ReservationRequest $request, CreateReservation $create): RedirectResponse
     {
         [$start, $end] = $request->range();
-        $reservation = $create->handle($request->amenity(), $request->integer('unit_id'), $start, $end, $request->input('note'), $request->user()?->id, true);
+        $reservation = $create->handle($request->amenity(), $request->integer('unit_id'), $start, $end, $request->input('note'), $request->user()?->id, true, $request->boolean('no_charge'));
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => $reservation->status === ReservationStatus::AwaitingPayment
-            ? __('Reserva hecha. Queda esperando el pago de :amount.', ['amount' => Money::format($reservation->amountToConfirm())])
-            : __('Reserva hecha.')]);
+        Inertia::flash('toast', ['type' => 'success', 'message' => match (true) {
+            $reservation->status === ReservationStatus::AwaitingPayment => __('Reserva hecha. Queda esperando el pago de :amount.', ['amount' => Money::format($reservation->amountToConfirm())]),
+            $reservation->no_charge => __('Reserva hecha, sin cobro.'),
+            default => __('Reserva hecha.'),
+        }]);
 
         return to_route('condominium.reservations.index');
     }
