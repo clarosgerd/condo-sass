@@ -7,6 +7,7 @@ namespace App\Modules\Reservations\Database\Seeders;
 use App\Modules\Reservations\Actions\CreateAmenityBlock;
 use App\Modules\Reservations\Actions\CreateReservation;
 use App\Modules\Reservations\Actions\SaveAmenity;
+use App\Modules\Reservations\Enums\ReservationStatus;
 use App\Modules\Reservations\Models\Amenity;
 use App\Modules\Reservations\Models\AmenityBlock;
 use App\Modules\Reservations\Models\Reservation;
@@ -19,7 +20,7 @@ use RuntimeException;
 
 /**
  * RS1 y RS2: áreas de ejemplo en cada condominio, sin foto, con algunas reservas de la semana que viene y
- * un bloqueo. Se puede correr de nuevo: si el área ya está, no la toca; reservas y bloqueo se cargan
+ * un bloqueo. RS4: un pedido de residente para el salón, que espera aprobación. Se puede correr de nuevo: si el área ya está, no la toca; reservas y bloqueo se cargan
  * solo si el condominio no tiene ninguna.
  */
 final class ReservationsDemoSeeder extends Seeder
@@ -50,6 +51,17 @@ final class ReservationsDemoSeeder extends Seeder
             $reserve->handle($salon, $unitIds[0], $saturday->setTime(18, 0), $saturday->setTime(23, 0), __('Cumpleaños'), null, true);
             $reserve->handle($grill, $unitIds[1], $saturday->setTime(12, 0), $saturday->setTime(16, 0), null, null, true);
             $block->handle($salon, $saturday->addDay()->startOfDay(), $saturday->addDays(2)->startOfDay(), __('Mantenimiento del piso'), null);
+
+            // Directo, sin CreateReservation: la demo no manda avisos a la administración.
+            Reservation::query()->create([
+                'amenity_id' => $salon->id,
+                'unit_id' => $unitIds[1],
+                'starts_at' => $saturday->addWeek()->setTime(19, 0)->utc(),
+                'ends_at' => $saturday->addWeek()->setTime(23, 0)->utc(),
+                'status' => ReservationStatus::Pending,
+                'note' => __('Aniversario, 25 invitados'),
+                'by_administration' => false,
+            ]);
         });
     }
 

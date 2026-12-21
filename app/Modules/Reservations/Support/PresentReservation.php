@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Reservations\Support;
 
+use App\Modules\Reservations\Models\Amenity;
 use App\Modules\Reservations\Models\AmenityBlock;
 use App\Modules\Reservations\Models\Reservation;
 
@@ -13,6 +14,33 @@ use App\Modules\Reservations\Models\Reservation;
  */
 final class PresentReservation
 {
+    /**
+     * RS1: un área con sus reglas. RS4: también para los residentes, que ven la foto y las reglas antes
+     * de pedir.
+     *
+     * @return array<string, mixed>
+     */
+    public static function amenity(Amenity $amenity): array
+    {
+        return [
+            'id' => $amenity->id,
+            'name' => $amenity->name,
+            'description' => $amenity->description,
+            'photo_url' => $amenity->photo_path === null ? null : route('condominium.reservations.amenities.photo', [$amenity, 'v' => $amenity->updated_at?->getTimestamp()]),
+            'is_active' => $amenity->is_active,
+            'days' => $amenity->days,
+            'opens_at' => $amenity->opensAt(),
+            'closes_at' => $amenity->closesAt(),
+            'min_minutes' => $amenity->min_minutes,
+            'max_minutes' => $amenity->max_minutes,
+            'min_notice_hours' => $amenity->min_notice_hours,
+            'max_advance_days' => $amenity->max_advance_days,
+            'monthly_limit' => $amenity->monthly_limit,
+            'requires_approval' => $amenity->requires_approval,
+            'schedule' => $amenity->scheduleLabel(),
+        ];
+    }
+
     /**
      * @param  array<int, array{code: string}>  $units
      * @return array<string, mixed>

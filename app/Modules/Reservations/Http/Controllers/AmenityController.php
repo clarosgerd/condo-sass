@@ -9,6 +9,7 @@ use App\Modules\Reservations\Actions\SaveAmenity;
 use App\Modules\Reservations\Http\Requests\AmenityRequest;
 use App\Modules\Reservations\Models\Amenity;
 use App\Modules\Reservations\Support\AmenityPhotos;
+use App\Modules\Reservations\Support\PresentReservation;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -24,7 +25,7 @@ final class AmenityController extends Controller
     {
         return Inertia::render('condominium/reservations/amenities', [
             'amenities' => Amenity::query()->orderByDesc('is_active')->orderBy('name')->get()
-                ->map(fn (Amenity $amenity): array => $this->present($amenity))->values(),
+                ->map(fn (Amenity $amenity): array => PresentReservation::amenity($amenity))->values(),
             'can' => ['manage' => $request->user()?->can('create', Amenity::class) ?? false],
         ]);
     }
@@ -61,34 +62,10 @@ final class AmenityController extends Controller
     private function form(?Amenity $amenity): Response
     {
         return Inertia::render('condominium/reservations/amenity-form', [
-            'amenity' => $amenity === null ? null : $this->present($amenity),
+            'amenity' => $amenity === null ? null : PresentReservation::amenity($amenity),
             'mimes' => AmenityPhotos::MIMES,
             'max_kb' => AmenityPhotos::MAX_KB,
         ]);
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
-    private function present(Amenity $amenity): array
-    {
-        return [
-            'id' => $amenity->id,
-            'name' => $amenity->name,
-            'description' => $amenity->description,
-            'photo_url' => $amenity->photo_path === null ? null : route('condominium.reservations.amenities.photo', [$amenity, 'v' => $amenity->updated_at?->getTimestamp()]),
-            'is_active' => $amenity->is_active,
-            'days' => $amenity->days,
-            'opens_at' => $amenity->opensAt(),
-            'closes_at' => $amenity->closesAt(),
-            'min_minutes' => $amenity->min_minutes,
-            'max_minutes' => $amenity->max_minutes,
-            'min_notice_hours' => $amenity->min_notice_hours,
-            'max_advance_days' => $amenity->max_advance_days,
-            'monthly_limit' => $amenity->monthly_limit,
-            'requires_approval' => $amenity->requires_approval,
-            'schedule' => $amenity->scheduleLabel(),
-        ];
     }
 
     private function back(string $message): RedirectResponse

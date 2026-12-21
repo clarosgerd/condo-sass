@@ -7,6 +7,7 @@ namespace App\Modules\Reservations\Http\Requests;
 use App\Modules\Reservations\Models\Amenity;
 use App\Modules\Tenancy\Actions\DescribeActiveCondominium;
 use App\Modules\Tenancy\Actions\ListActiveUnits;
+use App\Modules\Tenancy\Actions\ListResidentUnits;
 use Carbon\CarbonImmutable;
 use Closure;
 use Illuminate\Contracts\Validation\ValidationRule;
@@ -16,6 +17,7 @@ use Illuminate\Validation\Rule;
 /**
  * RS2: la administración reserva un área para una vivienda. Día y horas en la hora del condominio;
  * "hasta 00:00" es la medianoche del final del día. Las reglas del área las revisa CreateReservation.
+ * RS4: desde "Mis reservas", el residente solo elige entre sus viviendas vigentes.
  */
 final class ReservationRequest extends FormRequest
 {
@@ -30,7 +32,9 @@ final class ReservationRequest extends FormRequest
      */
     public function rules(): array
     {
-        $units = array_map(fn (array $unit): int => $unit['id'], app(ListActiveUnits::class)->handle());
+        $units = array_map(fn (array $unit): int => $unit['id'], $this->byResident()
+            ? app(ListResidentUnits::class)->handle((int) $this->user()?->id)
+            : app(ListActiveUnits::class)->handle());
 
         return [
             'amenity_id' => ['required', 'integer', Rule::exists('amenities', 'id')->where('condominium_id', app(DescribeActiveCondominium::class)->handle()['id'])],
@@ -55,7 +59,12 @@ final class ReservationRequest extends FormRequest
      */
     public function messages(): array
     {
-        return ['unit_id.in' => __('Elegí una vivienda activa del condominio.')];
+        return ['unit_id.in' => $this->byResident() ? __('Elegí una de tus viviendas.') : __('Elegí una vivienda activa del condominio.')];
+    }
+
+    public function byResident(): bool
+    {
+        return $this->routeIs('condominium.my-reservations.*');
     }
 
     public function amenity(): Amenity

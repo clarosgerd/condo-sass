@@ -21,3 +21,41 @@ export function durationLabel(minutes: number): string {
 
     return rest === 0 ? `${hours} h` : `${hours} h ${rest} min`;
 }
+
+/** RS4: las reglas de un área en frases cortas, para el residente antes de pedir. */
+export function rulesOf(amenity: {
+    min_minutes: number;
+    max_minutes: number;
+    min_notice_hours: number;
+    max_advance_days: number;
+    monthly_limit: number | null;
+    requires_approval: boolean;
+}): string[] {
+    const rules = [
+        amenity.min_minutes === amenity.max_minutes
+            ? `Turnos de ${durationLabel(amenity.min_minutes)}`
+            : `De ${durationLabel(amenity.min_minutes)} a ${durationLabel(amenity.max_minutes)}`,
+    ];
+
+    if (amenity.min_notice_hours > 0) {
+        rules.push(`Con ${amenity.min_notice_hours} h de anticipación`);
+    }
+
+    rules.push(`Hasta ${amenity.max_advance_days} días antes`);
+
+    if (amenity.monthly_limit !== null) {
+        rules.push(
+            amenity.monthly_limit === 1
+                ? '1 reserva por mes por vivienda'
+                : `${amenity.monthly_limit} reservas por mes por vivienda`,
+        );
+    }
+
+    rules.push(
+        amenity.requires_approval
+            ? 'La administración aprueba cada pedido'
+            : 'Se confirma al reservar',
+    );
+
+    return rules;
+}

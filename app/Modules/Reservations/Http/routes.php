@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Modules\Reservations\Http\Controllers\AmenityBlockController;
 use App\Modules\Reservations\Http\Controllers\AmenityController;
 use App\Modules\Reservations\Http\Controllers\CalendarController;
+use App\Modules\Reservations\Http\Controllers\MyReservationController;
 use App\Modules\Reservations\Http\Controllers\ReservationController;
 use App\Modules\Reservations\Models\Amenity;
 use App\Modules\Reservations\Models\Reservation;
@@ -49,4 +50,21 @@ Route::middleware(['auth', 'verified', 'condominium'])->prefix('condominio/reser
         ->name('store')->can('create', Reservation::class);
     Route::post('{reservation}/cancelar', [ReservationController::class, 'cancel'])
         ->name('cancel')->can('cancel', 'reservation')->whereNumber('reservation');
+    // RS4: la administración responde los pedidos de los residentes.
+    Route::post('{reservation}/aprobar', [ReservationController::class, 'approve'])
+        ->name('approve')->can('decide', 'reservation')->whereNumber('reservation');
+    Route::post('{reservation}/rechazar', [ReservationController::class, 'reject'])
+        ->name('reject')->can('decide', 'reservation')->whereNumber('reservation');
+});
+
+// RS4: "Mis reservas" del residente, para sus viviendas vigentes.
+Route::middleware(['auth', 'verified', 'condominium'])->prefix('condominio/mis-reservas')->name('condominium.my-reservations.')->group(function () {
+    Route::get('/', [MyReservationController::class, 'index'])
+        ->name('index')->can('request', Reservation::class);
+    Route::get('nueva', [MyReservationController::class, 'create'])
+        ->name('create')->can('request', Reservation::class);
+    Route::post('/', [MyReservationController::class, 'store'])
+        ->middleware('throttle:10,1')->name('store')->can('request', Reservation::class);
+    Route::post('{reservation}/cancelar', [MyReservationController::class, 'cancel'])
+        ->name('cancel')->can('cancelOwn', 'reservation')->whereNumber('reservation');
 });

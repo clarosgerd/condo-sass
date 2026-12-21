@@ -17,18 +17,23 @@ import { formatLongDay } from '@/lib/format';
 import { cancel } from '@/routes/condominium/reservations';
 import type { Reservation } from '@/types';
 
-/** RS2: cancelar una reserva, con un motivo opcional. Libera el horario. */
+/**
+ * RS2: cancelar una reserva, con un motivo opcional. Libera el horario. RS4: el residente la usa con
+ * la ruta de "Mis reservas".
+ */
 export function CancelReservationDialog({
     reservation,
+    url,
 }: {
     reservation: Reservation;
+    url?: string;
 }) {
     const [open, setOpen] = useState(false);
     const form = useForm({ reason: '' });
 
     const submit = (event: FormEvent) => {
         event.preventDefault();
-        form.post(cancel(reservation.id).url, {
+        form.post(url ?? cancel(reservation.id).url, {
             preserveScroll: true,
             onSuccess: () => setOpen(false),
         });

@@ -28,6 +28,7 @@ use Illuminate\Support\Carbon;
  * @property int|null $decided_by
  * @property Carbon|null $decided_at
  * @property string|null $decision_note
+ * @property bool $by_administration
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  * @property-read Amenity $amenity
@@ -39,7 +40,7 @@ final class Reservation extends Model
 
     protected $fillable = [
         'amenity_id', 'unit_id', 'starts_at', 'ends_at', 'status', 'note', 'requested_by', 'decided_by',
-        'decided_at', 'decision_note',
+        'decided_at', 'decision_note', 'by_administration',
     ];
 
     /**
@@ -51,6 +52,7 @@ final class Reservation extends Model
             'starts_at' => 'datetime',
             'ends_at' => 'datetime',
             'decided_at' => 'datetime',
+            'by_administration' => 'boolean',
             'status' => ReservationStatus::class,
         ];
     }
@@ -65,6 +67,12 @@ final class Reservation extends Model
     public function requester(): BelongsTo
     {
         return $this->belongsTo(User::class, 'requested_by');
+    }
+
+    /** RS4: los pedidos que esperan respuesta de la administración y todavía no empezaron. */
+    public static function awaitingDecision(): int
+    {
+        return self::query()->where('status', ReservationStatus::Pending)->where('starts_at', '>', now())->count();
     }
 
     /**

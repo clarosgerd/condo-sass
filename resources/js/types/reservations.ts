@@ -84,3 +84,13 @@ export type CalendarAmenity = {
     schedule: string;
     photo_url: string | null;
 };
+
+/** RS4: una reserva de las viviendas del residente, con si la puede cancelar él. */
+export type MyReservation = Reservation & { can_cancel: boolean };
+
+/** RS4: un horario ocupado del día, sin vivienda ni nota ("24:00" = medianoche). */
+export type BusySlot = {
+    start: string;
+    end: string;
+    kind: 'reservation' | 'block';
+};

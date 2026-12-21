@@ -7,6 +7,7 @@ namespace App\Modules\Reservations\Actions;
 use App\Modules\Reservations\Enums\ReservationStatus;
 use App\Modules\Reservations\Models\Amenity;
 use App\Modules\Reservations\Models\Reservation;
+use App\Modules\Reservations\Support\ReservationNotices;
 use App\Modules\Reservations\Support\ReservationRules;
 use App\Modules\Tenancy\Actions\DescribeActiveCondominium;
 use Carbon\CarbonImmutable;
@@ -16,7 +17,8 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * RS2 (RES-03): reserva un área para una vivienda. La de la administración queda aprobada; la de un
- * residente (RS4) queda pendiente si el área requiere aprobación.
+ * residente (RS4) queda pendiente si el área requiere aprobación, y entonces se le avisa a la
+ * administración.
  *
  * Bloquea la fila del área mientras cuenta y guarda, así dos pedidos a la vez no pasan juntos el límite
  * mensual. Si igual se pisan con otra reserva, la restricción de la base lo rechaza y se responde con el
@@ -24,7 +26,10 @@ use Illuminate\Validation\ValidationException;
  */
 final class CreateReservation
 {
-    public function __construct(private readonly DescribeActiveCondominium $condominium) {}
+    public function __construct(
+        private readonly DescribeActiveCondominium $condominium,
+        private readonly ReservationNotices $notices,
+    ) {}
 
     public function handle(
         Amenity $amenity,
@@ -38,7 +43,7 @@ final class CreateReservation
         $timezone = $this->condominium->handle()['timezone'];
 
         try {
-            return DB::transaction(function () use ($amenity, $unitId, $start, $end, $note, $requestedBy, $byAdministration, $timezone): Reservation {
+            $reservation = DB::transaction(function () use ($amenity, $unitId, $start, $end, $note, $requestedBy, $byAdministration, $timezone): Reservation {
                 $locked = Amenity::query()->whereKey($amenity->id)->lockForUpdate()->firstOrFail();
                 $violations = ReservationRules::violations($locked, $start, $end, $unitId, $timezone, $byAdministration);
 
@@ -58,6 +63,7 @@ final class CreateReservation
                     'requested_by' => $requestedBy,
                     'decided_by' => $byAdministration ? $requestedBy : null,
                     'decided_at' => $approved ? now() : null,
+                    'by_administration' => $byAdministration,
                 ])->setRelation('amenity', $locked);
             });
         } catch (QueryException $exception) {
@@ -67,5 +73,11 @@ final class CreateReservation
 
             throw $exception;
         }
+
+        if ($reservation->status === ReservationStatus::Pending) {
+            $this->notices->requested($reservation);
+        }
+
+        return $reservation;
     }
 }
