@@ -10,11 +10,13 @@ export function ReservationsHeader({
     canManage,
     newQuery,
     pending = 0,
+    awaitingPayment = 0,
 }: {
     current: 'calendar' | 'list';
     canManage: boolean;
     newQuery?: Record<string, string | number>;
     pending?: number;
+    awaitingPayment?: number;
 }) {
     const tab = (key: 'calendar' | 'list', label: string, href: string) => (
         <Link
@@ -36,7 +38,7 @@ export function ReservationsHeader({
             <div className="flex flex-wrap items-start justify-between gap-4">
                 <Heading
                     title="Reservas"
-                    description="Pendientes y aprobadas ocupan el horario. Una cancelada lo deja libre."
+                    description="Pendientes, esperando pago y aprobadas ocupan el horario. Una cancelada lo deja libre."
                 />
                 {canManage && (
                     <Button asChild>
@@ -56,6 +58,20 @@ export function ReservationsHeader({
                         {pending === 1
                             ? '1 pedido de reserva espera tu respuesta.'
                             : `${pending} pedidos de reserva esperan tu respuesta.`}
+                    </span>
+                    <span className="font-medium underline">Ver</span>
+                </Link>
+            )}
+            {awaitingPayment > 0 && (
+                <Link
+                    href={index({ query: { status: 'awaiting_payment' } })}
+                    data-awaiting-payment
+                    className="flex items-center justify-between gap-3 rounded-lg border px-4 py-3 text-sm"
+                >
+                    <span>
+                        {awaitingPayment === 1
+                            ? '1 reserva espera que confirmes el pago.'
+                            : `${awaitingPayment} reservas esperan que confirmes el pago.`}
                     </span>
                     <span className="font-medium underline">Ver</span>
                 </Link>

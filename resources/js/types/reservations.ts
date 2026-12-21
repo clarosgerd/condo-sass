@@ -15,6 +15,15 @@ export type Amenity = {
     monthly_limit: number | null;
     requires_approval: boolean;
     schedule: string;
+} & AmenityPrices;
+
+/** RP1: lo que cuesta un área, en centavos. */
+export type AmenityPrices = {
+    price: number;
+    booking_amount: number;
+    deposit: number;
+    balance_due_days: number;
+    refund_notice_days: number;
 };
 
 /** RS2: una reserva. date/start/end ya vienen en la hora del condominio. */
@@ -29,11 +38,22 @@ export type Reservation = {
     end: string;
     starts_at: string;
     ends_at: string;
-    status: 'pending' | 'approved' | 'rejected' | 'cancelled';
+    status:
+        | 'pending'
+        | 'awaiting_payment'
+        | 'approved'
+        | 'rejected'
+        | 'cancelled';
     status_label: string;
     note: string | null;
     requester: string | null;
     decision_note: string | null;
+    /** RP1: montos en centavos, los de cuando se pidió. */
+    price: number;
+    booking_amount: number;
+    deposit: number;
+    amount_to_confirm: number;
+    payment_confirmed_at: string | null;
 };
 
 /** RS2: un bloqueo. Sin start/end es de días enteros, de from a to inclusive. */

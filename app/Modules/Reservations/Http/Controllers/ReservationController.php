@@ -6,6 +6,7 @@ namespace App\Modules\Reservations\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Modules\Reservations\Actions\CancelReservation;
+use App\Modules\Reservations\Actions\ConfirmReservationPayment;
 use App\Modules\Reservations\Actions\CreateReservation;
 use App\Modules\Reservations\Actions\DecideReservation;
 use App\Modules\Reservations\Enums\ReservationStatus;
@@ -17,6 +18,7 @@ use App\Modules\Tenancy\Actions\DescribeActiveCondominium;
 use App\Modules\Tenancy\Actions\DescribeUnits;
 use App\Modules\Tenancy\Actions\ListActiveUnits;
 use App\Shared\Http\Listing;
+use App\Shared\Money\Money;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -26,12 +28,12 @@ use Inertia\Response;
 /**
  * RS2 (RES-03): la administración reserva y cancela. RS3 (RES-02): la lista con filtros por estado,
  * área, vivienda y fechas (días en la hora del condominio). RS4 (RES-05): aprueba o rechaza los pedidos
- * de los residentes.
+ * de los residentes. RP1: confirma el pago de las que lo esperan.
  */
 final class ReservationController extends Controller
 {
     /** @var list<string> */
-    private const array STATUSES = ['upcoming', 'pending', 'approved', 'rejected', 'cancelled'];
+    private const array STATUSES = ['upcoming', 'pending', 'awaiting_payment', 'approved', 'rejected', 'cancelled'];
 
     public function __construct(private readonly DescribeActiveCondominium $condominium) {}
 
@@ -76,6 +78,7 @@ final class ReservationController extends Controller
                 ['value' => 'all', 'label' => __('Todas')],
             ],
             'pending' => Reservation::awaitingDecision(),
+            'awaiting_payment' => Reservation::awaitingPayment(),
             'can' => ['manage' => $request->user()?->can('create', Reservation::class) ?? false],
         ]);
     }
@@ -101,9 +104,11 @@ final class ReservationController extends Controller
     public function store(ReservationRequest $request, CreateReservation $create): RedirectResponse
     {
         [$start, $end] = $request->range();
-        $create->handle($request->amenity(), $request->integer('unit_id'), $start, $end, $request->input('note'), $request->user()?->id, true);
+        $reservation = $create->handle($request->amenity(), $request->integer('unit_id'), $start, $end, $request->input('note'), $request->user()?->id, true);
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => __('Reserva hecha.')]);
+        Inertia::flash('toast', ['type' => 'success', 'message' => $reservation->status === ReservationStatus::AwaitingPayment
+            ? __('Reserva hecha. Queda esperando el pago de :amount.', ['amount' => Money::format($reservation->amountToConfirm())])
+            : __('Reserva hecha.')]);
 
         return to_route('condominium.reservations.index');
     }
@@ -137,6 +142,15 @@ final class ReservationController extends Controller
         $decide->handle($reservation, true, $request->user()?->id, $note === '' ? null : $note);
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Pedido aprobado. Le avisamos al residente.')]);
+
+        return back();
+    }
+
+    public function confirmPayment(Request $request, Reservation $reservation, ConfirmReservationPayment $confirm): RedirectResponse
+    {
+        $confirm->handle($reservation, $request->user()?->id);
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('Pago confirmado. La reserva quedó aprobada.')]);
 
         return back();
     }

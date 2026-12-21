@@ -12,13 +12,14 @@ use App\Modules\Tenancy\Actions\DescribeActiveCondominium;
 use App\Modules\Tenancy\Actions\DescribeUnits;
 use App\Modules\Tenancy\Actions\ListMembersWithPermission;
 use App\Modules\Tenancy\Authorization\Permission;
+use App\Shared\Money\Money;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Notification;
 
 /**
  * @internal RS4 (RES-04, RES-05): a quién se le avisa y con qué palabras. Nadie recibe aviso de lo que
  * hizo él mismo, ni quien ya dejó el condominio. A la administración se le dice la vivienda, no quién
- * pidió.
+ * pidió. RP1: avisos de las reservas que esperan pago.
  */
 final class ReservationNotices
 {
@@ -38,15 +39,49 @@ final class ReservationNotices
         ], __('Ver los pedidos'), route('condominium.reservations.index', ['status' => ReservationStatus::Pending->value]));
     }
 
-    /** A quien la pidió: la aprobaron o la rechazaron. */
+    /** A quien la pidió: la aprobaron (RP1: quizá falta pagar) o la rechazaron. */
     public function decided(Reservation $reservation, ?int $actorId): void
     {
-        $approved = $reservation->status === ReservationStatus::Approved;
+        $approved = $reservation->status !== ReservationStatus::Rejected;
 
         $this->send($this->requester($reservation), $actorId, $approved ? __('aprobaron tu reserva') : __('no aprobaron tu reserva'), [
             __('La administración :verb :when.', ['verb' => $approved ? __('aprobó') : __('rechazó'), 'when' => $this->when($reservation)]),
+            $reservation->status === ReservationStatus::AwaitingPayment ? $this->toPay($reservation) : null,
             $reservation->decision_note === null ? null : __('Motivo: :reason', ['reason' => $reservation->decision_note]),
         ], __('Ver mis reservas'), route('condominium.my-reservations.index'));
+    }
+
+    /** RP1, a la administración: un residente reservó un área que se cobra y falta el pago. */
+    public function awaitingPayment(Reservation $reservation): void
+    {
+        if ($reservation->by_administration) {
+            return;
+        }
+
+        $this->send($this->managers(), $reservation->requested_by, __('reserva esperando pago'), [
+            __(':unit reservó :when.', ['unit' => $this->unit($reservation), 'when' => $this->when($reservation)]),
+            __('Para confirmarla falta el pago de :amount.', ['amount' => Money::format($reservation->amountToConfirm())]),
+            __('El horario queda tomado hasta que confirmes el pago o la canceles.'),
+        ], __('Ver las que esperan pago'), route('condominium.reservations.index', ['status' => ReservationStatus::AwaitingPayment->value]));
+    }
+
+    /** RP1, a quien la pidió: la administración recibió el pago y la reserva quedó confirmada. */
+    public function paymentConfirmed(Reservation $reservation, ?int $actorId): void
+    {
+        if ($reservation->by_administration) {
+            return;
+        }
+
+        $this->send($this->requester($reservation), $actorId, __('confirmaron tu reserva'), [
+            __('La administración recibió el pago de :when.', ['when' => $this->when($reservation)]),
+            __('La reserva está confirmada.'),
+        ], __('Ver mis reservas'), route('condominium.my-reservations.index'));
+    }
+
+    /** RP1: "Para confirmarla falta pagar Bs. 200,00. Te avisamos cuando la administración lo reciba." */
+    private function toPay(Reservation $reservation): string
+    {
+        return __('Para confirmarla falta pagar :amount. Te avisamos cuando la administración lo reciba.', ['amount' => Money::format($reservation->amountToConfirm())]);
     }
 
     /**

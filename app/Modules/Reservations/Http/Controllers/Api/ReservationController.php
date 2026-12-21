@@ -91,7 +91,8 @@ final class ReservationController extends Controller
      * Pedir una reserva para una vivienda mía.
      *
      * Queda `approved` si el área no requiere aprobación; si la requiere, `pending` y ocupa el horario
-     * hasta que la administración responde. Las reglas del área se responden como 422 en `starts_at`.
+     * hasta que la administración responde. En un área que se cobra, lo que quedaría aprobado queda
+     * `awaiting_payment` hasta que la administración confirma el pago de `amount_to_confirm`. Las reglas del área se responden como 422 en `starts_at`.
      */
     public function store(ReservationRequest $request, CreateReservation $create): JsonResponse
     {

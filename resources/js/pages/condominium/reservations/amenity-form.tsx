@@ -30,7 +30,17 @@ type AmenityFormData = {
     monthly_limit: string;
     photo: File | null;
     remove_photo: boolean;
+    price: string;
+    booking_amount: string;
+    deposit: string;
+    balance_due_days: string;
+    refund_notice_days: string;
 };
+
+/** RP1: 15000 centavos → "150.00" para el campo; 0 queda vacío. */
+function moneyInput(minor: number | undefined): string {
+    return minor === undefined || minor === 0 ? '' : (minor / 100).toFixed(2);
+}
 
 export default function AmenityForm({
     amenity,
@@ -57,6 +67,11 @@ export default function AmenityForm({
         monthly_limit: amenity?.monthly_limit?.toString() ?? '',
         photo: null,
         remove_photo: false,
+        price: moneyInput(amenity?.price),
+        booking_amount: moneyInput(amenity?.booking_amount),
+        deposit: moneyInput(amenity?.deposit),
+        balance_due_days: String(amenity?.balance_due_days ?? 0),
+        refund_notice_days: String(amenity?.refund_notice_days ?? 0),
     });
 
     const submit = (event: FormEvent) => {
@@ -88,7 +103,9 @@ export default function AmenityForm({
             | 'max_minutes'
             | 'min_notice_hours'
             | 'max_advance_days'
-            | 'monthly_limit',
+            | 'monthly_limit'
+            | 'balance_due_days'
+            | 'refund_notice_days',
         label: string,
         hint: string,
         min: number,
@@ -104,6 +121,23 @@ export default function AmenityForm({
                 value={form.data[key]}
                 onChange={(event) => form.setData(key, event.target.value)}
                 required={key !== 'monthly_limit'}
+            />
+        </Field>
+    );
+
+    const money = (
+        key: 'price' | 'booking_amount' | 'deposit',
+        label: string,
+        hint: string,
+    ) => (
+        <Field id={key} label={label} hint={hint} error={form.errors[key]}>
+            <Input
+                id={key}
+                inputMode="decimal"
+                value={form.data[key]}
+                onChange={(event) => form.setData(key, event.target.value)}
+                placeholder="0"
+                maxLength={12}
             />
         </Field>
     );
@@ -335,6 +369,52 @@ export default function AmenityForm({
                             100,
                         )}
                     </div>
+                </fieldset>
+
+                <fieldset className="space-y-4" data-amenity-prices>
+                    <legend className="font-medium">Costo</legend>
+                    <p className="text-sm text-muted-foreground">
+                        En bolivianos. Vacío es gratis. Si se cobra, la reserva
+                        queda esperando pago hasta que confirmes que llegó lo
+                        que se paga al reservar.
+                    </p>
+                    <div className="grid gap-4 sm:grid-cols-3">
+                        {money(
+                            'price',
+                            'Precio de uso',
+                            'Lo que cuesta usarla.',
+                        )}
+                        {money(
+                            'booking_amount',
+                            'Al reservar',
+                            'La parte del precio que confirma la reserva. Puede ser todo.',
+                        )}
+                        {money(
+                            'deposit',
+                            'Garantía',
+                            'Se devuelve si el área queda bien.',
+                        )}
+                    </div>
+                    <div className="grid gap-4 sm:grid-cols-2">
+                        {number(
+                            'balance_due_days',
+                            'Saldo y garantía (días antes)',
+                            'Cuántos días antes del uso se pagan. 0 es el mismo día.',
+                            0,
+                            365,
+                        )}
+                        {number(
+                            'refund_notice_days',
+                            'Devolver la reserva (días antes)',
+                            'Si el residente cancela con esta anticipación, se le devuelve lo que pagó al reservar.',
+                            0,
+                            365,
+                        )}
+                    </div>
+                </fieldset>
+
+                <fieldset className="space-y-4">
+                    <legend className="font-medium">Aprobación y estado</legend>
                     {check(
                         'requires_approval',
                         'La administración aprueba cada pedido',

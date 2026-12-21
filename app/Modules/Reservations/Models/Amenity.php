@@ -29,6 +29,11 @@ use Illuminate\Support\Carbon;
  * @property int $max_advance_days
  * @property int|null $monthly_limit
  * @property bool $requires_approval
+ * @property int $price
+ * @property int $booking_amount
+ * @property int $deposit
+ * @property int $balance_due_days
+ * @property int $refund_notice_days
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
@@ -40,11 +45,15 @@ final class Amenity extends Model
 
     protected $fillable = [
         'name', 'description', 'photo_path', 'is_active', 'days', 'opens_at', 'closes_at', 'min_minutes',
-        'max_minutes', 'min_notice_hours', 'max_advance_days', 'monthly_limit', 'requires_approval',
+        'max_minutes', 'min_notice_hours', 'max_advance_days', 'monthly_limit', 'requires_approval', 'price',
+        'booking_amount', 'deposit', 'balance_due_days', 'refund_notice_days',
     ];
 
     /** @var array<string, mixed> */
-    protected $attributes = ['is_active' => true, 'requires_approval' => true, 'days' => '[1,2,3,4,5,6,7]'];
+    protected $attributes = [
+        'is_active' => true, 'requires_approval' => true, 'days' => '[1,2,3,4,5,6,7]', 'price' => 0,
+        'booking_amount' => 0, 'deposit' => 0, 'balance_due_days' => 0, 'refund_notice_days' => 0,
+    ];
 
     /**
      * La ruta de la foto no va a la auditoría: no dice nada y cambia con cada subida.
@@ -62,6 +71,11 @@ final class Amenity extends Model
             'is_active' => 'boolean',
             'requires_approval' => 'boolean',
             'days' => 'array',
+            'price' => 'integer',
+            'booking_amount' => 'integer',
+            'deposit' => 'integer',
+            'balance_due_days' => 'integer',
+            'refund_notice_days' => 'integer',
         ];
     }
 
@@ -69,6 +83,12 @@ final class Amenity extends Model
     public function blocks(): HasMany
     {
         return $this->hasMany(AmenityBlock::class);
+    }
+
+    /** RP1: se cobra el uso o se pide garantía; la reserva espera el pago antes de confirmarse. */
+    public function charges(): bool
+    {
+        return $this->price > 0 || $this->deposit > 0;
     }
 
     public function opensAt(): ?string

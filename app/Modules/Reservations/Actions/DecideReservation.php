@@ -12,7 +12,8 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * RS4 (RES-05): la administración aprueba o rechaza un pedido pendiente, y se le avisa a quien lo pidió.
- * Rechazarlo libera el horario. Un pedido cuyo horario ya empezó no se aprueba: solo se rechaza.
+ * Rechazarlo libera el horario. Un pedido cuyo horario ya empezó no se aprueba: solo se rechaza. RP1: si
+ * la reserva tiene algo para pagar, aprobarla la deja esperando pago.
  */
 final class DecideReservation
 {
@@ -32,7 +33,11 @@ final class DecideReservation
             }
 
             $locked->fill([
-                'status' => $approve ? ReservationStatus::Approved : ReservationStatus::Rejected,
+                'status' => match (true) {
+                    ! $approve => ReservationStatus::Rejected,
+                    $locked->charges() => ReservationStatus::AwaitingPayment,
+                    default => ReservationStatus::Approved,
+                },
                 'decided_by' => $decidedBy,
                 'decided_at' => now(),
                 'decision_note' => $note,

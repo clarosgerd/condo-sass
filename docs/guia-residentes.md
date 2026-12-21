@@ -84,11 +84,13 @@ Más abajo, en **Lo que se está atendiendo**, están los trabajos del condomini
 
 Para el salón, la parrilla o la cancha:
 
-1. En el menú, abrí **Reservas → Mis reservas**. Están las áreas con su foto, su horario y sus reglas.
+1. En el menú, abrí **Reservas → Mis reservas**. Están las áreas con su foto, su horario, sus reglas y lo que cuestan.
 2. Tocá **Reservar** en el área y elegí tu vivienda, el día y el horario. Abajo ves lo que ya está ocupado ese día.
 3. Tocá **Reservar** o **Enviar el pedido**.
 
 Si el área se confirma al reservar, ya está. Si la administración aprueba cada pedido, queda **Espera aprobación**: el horario es tuyo mientras responde y te avisamos cuando lo haga. Si lo rechaza, el aviso trae el motivo.
+
+Si el área se cobra, la reserva queda **Esperando pago** con el monto que falta. Cuando la administración recibe el pago, la confirma y te avisamos. La garantía se devuelve después del uso si el área queda bien.
 
 Para cancelar, tocá **Cancelar** en la reserva. El horario queda libre para otro vecino.
 

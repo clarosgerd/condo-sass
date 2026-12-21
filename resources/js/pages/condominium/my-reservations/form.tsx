@@ -6,7 +6,7 @@ import { NativeSelect } from '@/components/tenancy/native-select';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { formatLongDay } from '@/lib/format';
-import { rulesOf } from '@/lib/reservations';
+import { costOf, rulesOf } from '@/lib/reservations';
 import { create, index, store } from '@/routes/condominium/my-reservations';
 import type { Amenity, BusySlot } from '@/types';
 
@@ -139,6 +139,11 @@ export default function MyReservationForm({
                     >
                         <p className="text-foreground">{amenity.schedule}</p>
                         <p>{rulesOf(amenity).join(' · ')}</p>
+                        {costOf(amenity).length > 0 && (
+                            <p data-amenity-cost className="text-foreground">
+                                {costOf(amenity).join(' · ')}
+                            </p>
+                        )}
                     </div>
                 )}
 
