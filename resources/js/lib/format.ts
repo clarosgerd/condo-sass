@@ -157,3 +157,34 @@ export function formatFileSize(bytes: number): string {
 
     return `${Math.max(1, Math.round(bytes / 1024))} KB`;
 }
+
+const WEEKDAYS: Record<string, number> = {
+    Mon: 1,
+    Tue: 2,
+    Wed: 3,
+    Thu: 4,
+    Fri: 5,
+    Sat: 6,
+    Sun: 7,
+};
+
+/** Z4: día ISO (1 = lunes) y hora HH:MM de un instante en esa zona, para comparar horarios. */
+export function localDayAndTime(
+    at: Date,
+    timezone: string,
+): { day: number; time: string } {
+    const parts = new Intl.DateTimeFormat('en-US', {
+        timeZone: timezone,
+        weekday: 'short',
+        hour: '2-digit',
+        minute: '2-digit',
+        hourCycle: 'h23',
+    }).formatToParts(at);
+    const part = (type: string) =>
+        parts.find((item) => item.type === type)?.value ?? '';
+
+    return {
+        day: WEEKDAYS[part('weekday')] ?? 0,
+        time: `${part('hour')}:${part('minute')}`,
+    };
+}

@@ -32,9 +32,17 @@ import type { OfflineGate } from '@/hooks/use-offline-gate';
 import { useTenant } from '@/hooks/use-tenant';
 import { formatDateTime, formatNumber, formatTime } from '@/lib/format';
 import { queueEntry, queueExit, uuidv7 } from '@/lib/offline-gate';
-import type { QueuedEntry } from '@/lib/offline-gate';
+import type { OfflinePackage, QueuedEntry } from '@/lib/offline-gate';
+import {
+    findOfflineFrequent,
+    findOfflineInvitation,
+} from '@/lib/offline-lookup';
 import { cn } from '@/lib/utils';
-import { gate, sync } from '@/routes/condominium/access';
+import {
+    gate,
+    offline as offlinePackage,
+    sync,
+} from '@/routes/condominium/access';
 import { exits, store, suggestions } from '@/routes/condominium/access/visits';
 
 type Option = { value: number | string; label: string };
@@ -99,7 +107,11 @@ const SUGGEST_FROM = 3;
  * deje de tipear y descarta las respuestas viejas; si falla la red, simplemente no sugiere. P2: con
  * el CI completo vienen también las visitas frecuentes.
  */
-function useVisitorLookup(ci: string): Lookup {
+/** Z4: sin conexión no hay sugerencias, pero las visitas frecuentes salen del paquete del teléfono. */
+function useVisitorLookup(
+    ci: string,
+    offlineFrequent: (ci: string) => FrequentMatch[],
+): Lookup {
     const [found, setFound] = useState<{ query: string; result: Lookup }>({
         query: '',
         result: NOTHING_FOUND,
@@ -111,7 +123,18 @@ function useVisitorLookup(ci: string): Lookup {
         }
 
         const controller = new AbortController();
+        const offline = () =>
+            setFound({
+                query: ci,
+                result: { suggestions: [], frequent: offlineFrequent(ci) },
+            });
         const timer = window.setTimeout(() => {
+            if (!navigator.onLine) {
+                offline();
+
+                return;
+            }
+
             fetch(suggestions.url({ query: { ci } }), {
                 headers: { Accept: 'application/json' },
                 signal: controller.signal,
@@ -123,14 +146,21 @@ function useVisitorLookup(ci: string): Lookup {
                         result: body ?? NOTHING_FOUND,
                     }),
                 )
-                .catch(() => undefined);
+                .catch((error: unknown) => {
+                    if (
+                        !(error instanceof DOMException) ||
+                        error.name !== 'AbortError'
+                    ) {
+                        offline();
+                    }
+                });
         }, 250);
 
         return () => {
             window.clearTimeout(timer);
             controller.abort();
         };
-    }, [ci]);
+    }, [ci, offlineFrequent]);
 
     return ci.length >= SUGGEST_FROM && found.query === ci
         ? found.result
@@ -165,7 +195,19 @@ export default function Gate({
 }) {
     const { tenant, UnitLabel, timezone } = useTenant();
     const documentRef = useRef<HTMLInputElement>(null);
-    const offline = useOfflineGate(tenant?.id ?? null, sync().url);
+    const offline = useOfflineGate(
+        tenant?.id ?? null,
+        sync().url,
+        offlinePackage().url,
+    );
+    // Z4: sin conexión, los restringidos del paquete (más nuevos que la copia de la página).
+    const restrictedNow =
+        !offline.online && offline.pkg ? offline.pkg.restricted : restricted;
+    const pkg = offline.pkg;
+    const offlineFrequent = useCallback(
+        (ci: string) => findOfflineFrequent(ci, pkg),
+        [pkg],
+    );
 
     const rememberedPoint = () => {
         const saved = tenant ? localStorage.getItem(pointKey(tenant.id)) : null;
@@ -243,17 +285,17 @@ export default function Gate({
             return [];
         }
 
-        return restricted.filter(
+        return restrictedNow.filter(
             (restriction) =>
                 restriction.document === document &&
                 (restriction.unit_id === null ||
                     String(restriction.unit_id) === form.data.unit_id),
         );
-    }, [restricted, form.data.document, form.data.unit_id]);
+    }, [restrictedNow, form.data.document, form.data.unit_id]);
 
     // L2: sugerencias por CI. Se esconden cuando el guardia ya eligió una para este CI.
     const typedDocument = normalizeDocument(form.data.document);
-    const found = useVisitorLookup(typedDocument);
+    const found = useVisitorLookup(typedDocument, offlineFrequent);
     const [picked, setPicked] = useState<string | null>(null);
     // Con invitación la vivienda y el nombre ya vienen: una sugerencia los pisaría.
     const shownSuggestions =
@@ -391,7 +433,13 @@ export default function Gate({
     const shownInside = [
         ...waitingEntries
             .map((entry, index) =>
-                waitingVisit(entry, -(index + 1), types, restricted),
+                waitingVisit(
+                    entry,
+                    -(index + 1),
+                    types,
+                    restrictedNow,
+                    offline.pkg,
+                ),
             )
             .reverse(),
         ...inside,
@@ -433,7 +481,16 @@ export default function Gate({
                     data-form="visit"
                 >
                     {invitation === null ? (
-                        <InvitationScanner onFound={applyInvitation} />
+                        <InvitationScanner
+                            onFound={applyInvitation}
+                            offlineLookup={(presented) =>
+                                findOfflineInvitation(
+                                    presented,
+                                    offline.pkg,
+                                    offline.queued,
+                                )
+                            }
+                        />
                     ) : (
                         <div
                             data-invitation
@@ -1240,7 +1297,21 @@ function waitingVisit(
     id: number,
     types: Option[],
     restricted: Restriction[],
+    pkg: OfflinePackage | null,
 ): GateVisit {
+    const match =
+        entry.invitation === null && entry.document !== null
+            ? findOfflineFrequent(
+                  entry.document,
+                  pkg,
+                  new Date(entry.entered_at),
+              ).find(
+                  (frequent) =>
+                      frequent.unit_id === entry.unit_id &&
+                      frequent.status !== 'paused',
+              )
+            : undefined;
+
     return {
         id,
         client_uuid: entry.client_uuid,
@@ -1265,8 +1336,8 @@ function waitingVisit(
                     restriction.unit_id === entry.unit_id),
         ),
         invited: entry.invitation !== null,
-        frequent: false,
-        off_schedule: false,
+        frequent: match !== undefined,
+        off_schedule: match?.status === 'off_schedule',
     };
 }
 

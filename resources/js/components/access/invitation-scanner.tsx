@@ -30,10 +30,19 @@ export type PresentedInvitation = {
     valid_until: string;
 };
 
-type LookupResult = { invitation: PresentedInvitation } | { error: string };
+export type LookupResult =
+    | { invitation: PresentedInvitation }
+    | { error: string };
 
-/** Busca la invitación por lo que leyó la cámara o por el código escrito. */
-async function findInvitation(presented: string): Promise<LookupResult> {
+/**
+ * Busca la invitación por lo que leyó la cámara o por el código escrito. Sin conexión devuelve null y
+ * la busca quien sepa hacerlo sin red (Z4).
+ */
+async function findInvitation(presented: string): Promise<LookupResult | null> {
+    if (!navigator.onLine) {
+        return null;
+    }
+
     const token = document.cookie
         .split('; ')
         .find((cookie) => cookie.startsWith('XSRF-TOKEN='))
@@ -72,7 +81,7 @@ async function findInvitation(presented: string): Promise<LookupResult> {
                 'No pudimos buscar la invitación. Probá de nuevo.',
         };
     } catch {
-        return { error: 'Sin conexión. Registrá el ingreso a mano.' };
+        return null;
     }
 }
 
@@ -82,8 +91,11 @@ async function findInvitation(presented: string): Promise<LookupResult> {
  */
 export function InvitationScanner({
     onFound,
+    offlineLookup,
 }: {
     onFound: (invitation: PresentedInvitation) => void;
+    /** Z4: cómo buscarla sin conexión (con la lista del día del teléfono). */
+    offlineLookup?: (presented: string) => Promise<LookupResult>;
 }) {
     const [open, setOpen] = useState(false);
     const [code, setCode] = useState('');
@@ -102,7 +114,11 @@ export function InvitationScanner({
 
             busy.current = true;
             setSearching(true);
-            const result = await findInvitation(presented);
+            const result =
+                (await findInvitation(presented)) ??
+                (offlineLookup
+                    ? await offlineLookup(presented)
+                    : { error: 'Sin conexión. Registrá el ingreso a mano.' });
             busy.current = false;
             setSearching(false);
 
@@ -114,7 +130,7 @@ export function InvitationScanner({
                 setError(result.error);
             }
         },
-        [onFound],
+        [onFound, offlineLookup],
     );
 
     const submit = (event: FormEvent) => {

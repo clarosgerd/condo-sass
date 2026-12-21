@@ -5,6 +5,8 @@
  *   `condominio/porteria/sincronizar` (Z1) al volver la señal; el servidor es idempotente, así que
  *   reenviar después de un corte a mitad de camino no duplica.
  * - Lo que el servidor rechaza queda en `rejected` hasta que el guardia lo ve.
+ * - Z4: el paquete de Z2 (`porteria/paquete`) queda en `package`, uno por condominio, para reconocer
+ *   invitaciones, frecuentes y restringidos sin red.
  * - Solo se manda lo del condominio activo: la ruta usa el de la sesión.
  * - Al cerrar sesión se borra todo, cola incluida (`clearOfflineGate`), y la copia de la portería que
  *   guarda el service worker.
@@ -14,9 +16,10 @@
  */
 
 const DB_NAME = 'condo-porteria';
-const DB_VERSION = 1;
+const DB_VERSION = 2;
 const QUEUE = 'queue';
 const REJECTED = 'rejected';
+const PACKAGE = 'package';
 
 export const GATE_CHANGED = 'condo-gate-changed';
 
@@ -59,6 +62,48 @@ export type RejectedItem = {
     reasons: string[];
 };
 
+/** Z2: lo que baja `porteria/paquete`. Solo los campos que usa la portería. */
+export type OfflinePackage = {
+    condominium_id: number;
+    generated_at: string;
+    expires_at: string;
+    timezone: string;
+    units: { id: number; code: string; resident: string | null }[];
+    restricted: {
+        document: string;
+        name: string | null;
+        reason: string;
+        unit_id: number | null;
+    }[];
+    frequent: {
+        unit_id: number;
+        type_label: string;
+        name: string;
+        document: string;
+        plate: string | null;
+        days: number[];
+        starts_at: string | null;
+        ends_at: string | null;
+        schedule: string;
+        is_active: boolean;
+    }[];
+    invitations: {
+        code: string;
+        token_hash: string;
+        type: string;
+        name: string;
+        document: string | null;
+        plate: string | null;
+        unit_id: number;
+        host: string;
+        instructions: string | null;
+        valid_from: string;
+        valid_until: string;
+        max_uses: number;
+        uses: number;
+    }[];
+};
+
 export type SyncOutcome =
     | { ok: true; sent: number; rejected: number; warnings: string[] }
     | { ok: false; reason: 'network' | 'session' | 'server' };
@@ -94,8 +139,19 @@ function open(): Promise<IDBDatabase> {
     return new Promise((resolve, reject) => {
         const request = indexedDB.open(DB_NAME, DB_VERSION);
         request.onupgradeneeded = () => {
-            request.result.createObjectStore(QUEUE, { keyPath: 'key' });
-            request.result.createObjectStore(REJECTED, { keyPath: 'key' });
+            const db = request.result;
+
+            if (!db.objectStoreNames.contains(QUEUE)) {
+                db.createObjectStore(QUEUE, { keyPath: 'key' });
+            }
+
+            if (!db.objectStoreNames.contains(REJECTED)) {
+                db.createObjectStore(REJECTED, { keyPath: 'key' });
+            }
+
+            if (!db.objectStoreNames.contains(PACKAGE)) {
+                db.createObjectStore(PACKAGE, { keyPath: 'condominium_id' });
+            }
         };
         request.onsuccess = () => resolve(request.result);
         request.onerror = () => reject(request.error);
@@ -319,6 +375,65 @@ async function send(url: string, condominiumId: number): Promise<SyncOutcome> {
         rejected: failed.length,
         warnings,
     };
+}
+
+/** Baja el paquete y lo guarda. Sin red o sin permiso deja el que había. */
+export async function refreshPackage(
+    url: string,
+    condominiumId: number,
+): Promise<OfflinePackage | null> {
+    try {
+        const response = await fetch(url, {
+            credentials: 'same-origin',
+            headers: {
+                Accept: 'application/json',
+                'X-Requested-With': 'XMLHttpRequest',
+            },
+        });
+
+        if (!response.ok) {
+            return null;
+        }
+
+        const { data } = (await response.json()) as {
+            data: Omit<OfflinePackage, 'condominium_id' | 'timezone'> & {
+                condominium: { id: number; timezone: string };
+            };
+        };
+
+        // Si en otra pestaña cambiaron de condominio, el paquete no es de este.
+        if (data.condominium.id !== condominiumId) {
+            return null;
+        }
+
+        const saved: OfflinePackage = {
+            condominium_id: condominiumId,
+            generated_at: data.generated_at,
+            expires_at: data.expires_at,
+            timezone: data.condominium.timezone,
+            units: data.units,
+            restricted: data.restricted,
+            frequent: data.frequent,
+            invitations: data.invitations,
+        };
+        await run(PACKAGE, 'readwrite', (store) => {
+            store.put(saved);
+        });
+
+        return saved;
+    } catch {
+        return null;
+    }
+}
+
+export async function loadPackage(
+    condominiumId: number,
+): Promise<OfflinePackage | null> {
+    return (
+        ((await run<OfflinePackage>(PACKAGE, 'readonly', (store) =>
+            store.get(condominiumId),
+        )) as OfflinePackage | undefined) ?? null
+    );
 }
 
 /** Pide al service worker que guarde (o renueve) la copia de la portería para abrirla sin red. */

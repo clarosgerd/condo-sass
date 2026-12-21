@@ -15,11 +15,12 @@
  *
  * Al cambiar este archivo, subir VERSION: el navegador instala el nuevo y borra las cachés viejas.
  */
-const VERSION = 'v3';
+const VERSION = 'v4';
 const SHELL = `condo-shell-${VERSION}`;
 const ASSETS = 'condo-assets';
 const GATE_CACHE = 'condo-gate';
 const GATE = '/condominio/porteria';
+const GATE_ENTRY = 'resources/js/pages/condominium/access/gate.tsx';
 const OFFLINE = '/offline.html';
 const PRECACHE = [OFFLINE, '/icons/icon-192.png', '/favicon.svg'];
 const MAX_ASSETS = 120;
@@ -123,8 +124,11 @@ async function cacheGate() {
     ];
     const cache = await caches.open(ASSETS);
 
+    // Z4: lo que la portería carga después (el lector de QR), sacado del manifiesto de Vite.
+    assets.push(...(await gateChunks()));
+
     await Promise.all(
-        assets.map(async (asset) => {
+        [...new Set(assets)].map(async (asset) => {
             if (!(await cache.match(asset))) {
                 const file = await fetch(asset);
 
@@ -135,6 +139,39 @@ async function cacheGate() {
         }),
     );
     await (await caches.open(GATE_CACHE)).put(GATE, response);
+}
+
+/**
+ * Los archivos de la portería según el manifiesto: sus imports en profundidad y, de los imports
+ * dinámicos, solo los suyos (no los de app.tsx, que serían todas las páginas).
+ */
+async function gateChunks() {
+    try {
+        const manifest = await (await fetch('/build/manifest.json')).json();
+        const found = new Set();
+        const walk = (key, dynamic) => {
+            const chunk = manifest[key];
+
+            if (!chunk || found.has(chunk.file)) {
+                return;
+            }
+
+            found.add(chunk.file);
+            (chunk.css ?? []).forEach((file) => found.add(file));
+            (chunk.imports ?? []).forEach((child) => walk(child, false));
+
+            if (dynamic) {
+                (chunk.dynamicImports ?? []).forEach((child) =>
+                    walk(child, false),
+                );
+            }
+        };
+        walk(GATE_ENTRY, true);
+
+        return [...found].map((file) => `/build/${file}`);
+    } catch {
+        return [];
+    }
 }
 
 self.addEventListener('message', (event) => {

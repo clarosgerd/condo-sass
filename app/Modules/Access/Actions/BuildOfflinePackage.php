@@ -90,6 +90,7 @@ final class BuildOfflinePackage
                 || in_array($visitor->unit_id, $hostUnits[$visitor->host_id] ?? [], true))
             ->map(fn (AuthorizedVisitor $visitor) => [
                 'id' => $visitor->id, 'unit_id' => $visitor->unit_id, 'type' => $visitor->type->value,
+                'type_label' => $visitor->type->label(), 'schedule' => $visitor->scheduleLabel(),
                 'name' => $visitor->name, 'document' => $visitor->document, 'plate' => $visitor->plate,
                 // Días ISO (1 = lunes) y horario en la hora del condominio; sin horario, todo el día.
                 // Un turno que cruza la medianoche pertenece al día en que empieza.

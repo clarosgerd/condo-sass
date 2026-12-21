@@ -216,6 +216,12 @@ Modelo de referencia: `Tenancy` (administradoras).
   (mensaje `cache-gate`, cada 5 minutos con señal) y la sirve sin red. Cerrar sesión borra la cola y
   la copia, y avisa si quedaba algo sin enviar. Necesita HTTPS (o localhost): staging por IP no tiene
   service worker.
+- **QR y frecuentes sin red (Z4):** el paquete de Z2 se guarda en IndexedDB (`package`, uno por
+  condominio) y se renueva cada 5 minutos con señal. `lib/offline-lookup.ts` reconoce la invitación
+  por el SHA-256 del token (necesita `crypto.subtle`, o sea HTTPS) o por el código, con vigencia y
+  usos (cuenta los que esperan en la cola), y las frecuentes por CI con la misma regla de horario que
+  `AuthorizedVisitor::isExpectedAt`. Pasado `expires_at` no confía en la lista. El service worker
+  (v4) guarda también el lector de QR (`jsqr`), sacado de `build/manifest.json`.
 - **Cobro por QR (V1–V3):** módulo `Payments`. Cobra un monto y emite `PaymentConfirmed`; quien lo pidió lo
   reconoce por `purpose` y registra su pago ahí mismo, dentro de la transacción (nunca en la cola). Un
   cobro es de un condominio o de la plataforma (`HasPaymentOwner`) y la base exige que su cuenta sea del
