@@ -49,7 +49,7 @@ final class Visit extends Model
 
     protected $fillable = [
         'client_uuid', 'type', 'name', 'document', 'plate', 'unit_id', 'access_point_id',
-        'entered_at', 'exited_at', 'device_entered_at', 'notes', 'restricted_person_id', 'source', 'visit_invitation_id',
+        'entered_at', 'exited_at', 'device_entered_at', 'device_exited_at', 'notes', 'restricted_person_id', 'source', 'visit_invitation_id',
         'authorized_visitor_id', 'off_schedule', 'registered_by', 'exited_by',
     ];
 
@@ -66,6 +66,7 @@ final class Visit extends Model
             'entered_at' => 'datetime',
             'exited_at' => 'datetime',
             'device_entered_at' => 'datetime',
+            'device_exited_at' => 'datetime',
             'off_schedule' => 'boolean',
         ];
     }

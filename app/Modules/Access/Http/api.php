@@ -8,6 +8,7 @@ use App\Modules\Access\Http\Controllers\Api\GuardSetupController;
 use App\Modules\Access\Http\Controllers\Api\GuardVisitController;
 use App\Modules\Access\Http\Controllers\Api\InvitationController;
 use App\Modules\Access\Http\Controllers\Api\ResidentVisitController;
+use App\Modules\Access\Http\Controllers\Api\VisitSyncController;
 use App\Modules\Access\Models\Visit;
 use App\Modules\Access\Models\VisitInvitation;
 use Illuminate\Support\Facades\Route;
@@ -35,6 +36,10 @@ Route::prefix('guard')->name('guard.')->group(function () {
     Route::get('invitations/today', [GuardInvitationController::class, 'today'])
         ->name('invitations.today')->can('register', Visit::class);
 });
+
+// Z1: el lote de lo registrado sin conexión (04-api-movil §6).
+Route::post('sync/visits', [VisitSyncController::class, 'store'])
+    ->middleware('throttle:30,1')->name('sync.visits')->can('register', Visit::class);
 
 // Q2: las visitas que ve el residente.
 Route::get('visits', [ResidentVisitController::class, 'index'])

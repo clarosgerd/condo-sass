@@ -6,6 +6,7 @@ namespace App\Modules\Access\Actions;
 
 use App\Modules\Access\Models\RestrictedPerson;
 use App\Modules\Access\Models\Visit;
+use Carbon\CarbonInterface;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -23,6 +24,9 @@ use Illuminate\Validation\ValidationException;
  * P2 (ACC-11): sin invitación, si el CI es de una visita frecuente de esa unidad queda anotada, y si
  * vino fuera de su día u horario también. Nunca bloquea; una pausada entra como cualquier visita.
  *
+ * Z1 (ACC-14): con `$at`, la hora en que ocurrió según el teléfono (registro sin conexión): vale
+ * para la bitácora y queda también en device_entered_at.
+ *
  * Los datos llegan validados (vivienda y punto de acceso activos del condominio activo).
  */
 final class RegisterVisit
@@ -36,7 +40,7 @@ final class RegisterVisit
      * @param  array{client_uuid: string, type: string, name?: string|null, document?: string|null, plate?: string|null, unit_id?: int|null, access_point_id: int, notes?: string|null, invitation?: string|null}  $data
      * @return array{visit: Visit, created: bool}
      */
-    public function handle(array $data, ?int $registeredBy): array
+    public function handle(array $data, ?int $registeredBy, ?CarbonInterface $at = null): array
     {
         $existing = Visit::query()->where('client_uuid', $data['client_uuid'])->first();
 
@@ -46,14 +50,15 @@ final class RegisterVisit
 
         try {
             // Savepoint: si otro pedido con el mismo uuid ganó la carrera, la transacción de afuera sigue viva.
-            $visit = DB::transaction(function () use ($data, $registeredBy): Visit {
+            $visit = DB::transaction(function () use ($data, $registeredBy, $at): Visit {
                 $data = $this->applyInvitation($data);
 
                 return Visit::query()->create([
                     ...$data,
                     ...$this->frequent($data),
                     'restricted_person_id' => $this->restriction($data['document'] ?? null, $data['unit_id'] ?? null),
-                    'entered_at' => now(),
+                    'entered_at' => $at ?? now(),
+                    'device_entered_at' => $at,
                     'registered_by' => $registeredBy,
                 ]);
             });
