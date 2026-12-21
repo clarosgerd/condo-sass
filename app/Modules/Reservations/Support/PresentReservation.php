@@ -1,0 +1,63 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Reservations\Support;
+
+use App\Modules\Reservations\Models\AmenityBlock;
+use App\Modules\Reservations\Models\Reservation;
+
+/**
+ * RS2: cómo se mandan reservas y bloqueos al frente. Día y horas van ya en la hora del condominio, así
+ * el navegador no convierte zonas.
+ */
+final class PresentReservation
+{
+    /**
+     * @param  array<int, array{code: string}>  $units
+     * @return array<string, mixed>
+     */
+    public static function reservation(Reservation $reservation, string $timezone, array $units): array
+    {
+        $start = $reservation->starts_at->toImmutable()->setTimezone($timezone);
+        $end = $reservation->ends_at->toImmutable()->setTimezone($timezone);
+
+        return [
+            'id' => $reservation->id,
+            'amenity_id' => $reservation->amenity_id,
+            'amenity' => $reservation->amenity->name,
+            'unit_id' => $reservation->unit_id,
+            'unit' => $units[$reservation->unit_id]['code'] ?? '—',
+            'date' => $start->toDateString(),
+            'start' => $start->format('H:i'),
+            'end' => $end->format('H:i'),
+            'starts_at' => $reservation->starts_at->toIso8601String(),
+            'ends_at' => $reservation->ends_at->toIso8601String(),
+            'status' => $reservation->status->value,
+            'status_label' => $reservation->status->label(),
+            'note' => $reservation->note,
+            'requester' => $reservation->requester?->name,
+            'decision_note' => $reservation->decision_note,
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public static function block(AmenityBlock $block, string $timezone): array
+    {
+        $start = $block->starts_at->toImmutable()->setTimezone($timezone);
+        $end = $block->ends_at->toImmutable()->setTimezone($timezone);
+        $allDay = $start->format('H:i') === '00:00' && $end->format('H:i') === '00:00';
+
+        return [
+            'id' => $block->id,
+            'from' => $start->toDateString(),
+            // Un bloqueo de días enteros termina a las 00:00 del día siguiente: se muestra el último día.
+            'to' => ($allDay ? $end->subDay() : $end)->toDateString(),
+            'start' => $allDay ? null : $start->format('H:i'),
+            'end' => $allDay ? null : $end->format('H:i'),
+            'reason' => $block->reason,
+        ];
+    }
+}

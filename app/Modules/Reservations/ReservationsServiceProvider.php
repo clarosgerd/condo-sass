@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace App\Modules\Reservations;
 
 use App\Modules\Reservations\Models\Amenity;
+use App\Modules\Reservations\Models\Reservation;
 use App\Modules\Reservations\Policies\AmenityPolicy;
+use App\Modules\Reservations\Policies\ReservationPolicy;
 use App\Shared\Navigation\Navigation;
 use App\Shared\Navigation\NavigationItem;
 use Illuminate\Support\Facades\Gate;
@@ -13,7 +15,8 @@ use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 
 /**
- * Módulo Reservations: áreas comunes y sus reservas (18-reservas-backlog.md). RS1: áreas y reglas.
+ * Módulo Reservations: áreas comunes y sus reservas (18-reservas-backlog.md). RS1: áreas y reglas. RS2: reservas de la
+ * administración y bloqueos.
  */
 final class ReservationsServiceProvider extends ServiceProvider
 {
@@ -22,6 +25,7 @@ final class ReservationsServiceProvider extends ServiceProvider
         $this->loadMigrationsFrom(__DIR__.'/Database/Migrations');
 
         Gate::policy(Amenity::class, AmenityPolicy::class);
+        Gate::policy(Reservation::class, ReservationPolicy::class);
 
         if (! $this->app->routesAreCached()) {
             Route::middleware('web')->group(__DIR__.'/Http/routes.php');
@@ -29,6 +33,7 @@ final class ReservationsServiceProvider extends ServiceProvider
 
         $navigation = $this->app->make(Navigation::class);
         $navigation->section('reservations', __('Reservas'), order: 28);
+        $navigation->add(new NavigationItem('reservations', __('Reservas'), 'condominium.reservations.index', 'calendar-check', order: 10));
         $navigation->add(new NavigationItem('reservations', __('Áreas comunes'), 'condominium.reservations.amenities.index', 'calendar-days', order: 90));
     }
 }

@@ -288,6 +288,13 @@ Modelo de referencia: `Tenancy` (administradoras).
   (`AmenityPhotos`) y se sirve con `can:view`, que incluye a propietarios e inquilinos. Permisos
   `reservations.manage` (administración), `reservations.view` (directorio) y `reservations.request`
   (residentes). Backlog en `18-reservas-backlog.md`.
+- **Reservas y bloqueos (RS2):** `Reservation` en `[starts_at, ends_at)`; pendiente y aprobada ocupan el
+  horario y la base no deja dos que se pisen en la misma área (`reservations_no_overlap`, exclusión con
+  `btree_gist`); la violación (`23P01`) se responde como "Ese horario ya no está disponible". Las reglas del
+  área están en `Support\ReservationRules::violations()`: a la administración no le aplica la anticipación
+  ni el límite mensual. `CreateReservation` bloquea la fila del área mientras cuenta. `AmenityBlock`
+  impide reservar encima; al crearlo sobre reservas ya hechas avisa cuántas toca y no las anula. Al
+  frente van día y horas ya en la hora del condominio (`PresentReservation`).
 - **Fechas:** `timestampsTz()` y `timestampTz()` (timestamptz). La app corre en UTC y se muestra
   en la zona del condominio.
 - **Dinero:** enteros en unidad menor (centavos) con su moneda.
