@@ -80,6 +80,18 @@ También te avisamos por correo cuando la aceptan, cuando se resuelve o si la ci
 
 Más abajo, en **Lo que se está atendiendo**, están los trabajos del condominio que la administración decidió mostrar.
 
+## Reservar un área común
+
+Para el salón, la parrilla o la cancha:
+
+1. En el menú, abrí **Reservas → Mis reservas**. Están las áreas con su foto, su horario y sus reglas.
+2. Tocá **Reservar** en el área y elegí tu vivienda, el día y el horario. Abajo ves lo que ya está ocupado ese día.
+3. Tocá **Reservar** o **Enviar el pedido**.
+
+Si el área se confirma al reservar, ya está. Si la administración aprueba cada pedido, queda **Espera aprobación**: el horario es tuyo mientras responde y te avisamos cuando lo haga. Si lo rechaza, el aviso trae el motivo.
+
+Para cancelar, tocá **Cancelar** en la reserva. El horario queda libre para otro vecino.
+
 ## Pagar las expensas con QR
 
 Si tu condominio tiene el pago automático:
@@ -101,4 +113,5 @@ Si no ves el botón, tu condominio cobra de otra forma: en la misma pantalla est
 - **Tus invitaciones y tus visitas frecuentes** las ves solo vos. Quien vive con vos no las ve. La administración sí las ve, pero no puede usar el QR de tus invitaciones.
 - **Las visitas sin invitación** que portería anota para tu vivienda las ven todos los que viven ahí.
 - **Si alquilás**, el propietario no ve tus visitas.
+- **Tus reservas** las ven quienes viven con vos y la administración. Los demás vecinos solo ven que el horario está ocupado.
 - **El CI, la placa y las notas** de las visitas no aparecen en tu lista: son para portería y la administración.

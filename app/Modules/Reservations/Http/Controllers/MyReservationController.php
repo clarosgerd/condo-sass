@@ -5,13 +5,13 @@ declare(strict_types=1);
 namespace App\Modules\Reservations\Http\Controllers;
 
 use App\Http\Controllers\Controller;
-use App\Modules\Reservations\Actions\BuildReservationCalendar;
 use App\Modules\Reservations\Actions\CancelReservation;
 use App\Modules\Reservations\Actions\CreateReservation;
 use App\Modules\Reservations\Enums\ReservationStatus;
 use App\Modules\Reservations\Http\Requests\ReservationRequest;
 use App\Modules\Reservations\Models\Amenity;
 use App\Modules\Reservations\Models\Reservation;
+use App\Modules\Reservations\Support\BusySlots;
 use App\Modules\Reservations\Support\PresentReservation;
 use App\Modules\Tenancy\Actions\DescribeActiveCondominium;
 use App\Modules\Tenancy\Actions\ListResidentUnits;
@@ -56,7 +56,7 @@ final class MyReservationController extends Controller
         ]);
     }
 
-    public function create(Request $request, BuildReservationCalendar $calendar): Response
+    public function create(Request $request): Response
     {
         $timezone = $this->condominium->handle()['timezone'];
         $today = now($timezone)->toDateString();
@@ -72,10 +72,7 @@ final class MyReservationController extends Controller
             'date' => $date,
             'amenity_id' => $selected?->id,
             // Lo ocupado ese día en esa área, sin vivienda ni nota.
-            'busy' => $selected === null ? [] : array_values(array_map(
-                fn (array $item): array => ['start' => $item['start'], 'end' => $item['end'], 'kind' => $item['kind']],
-                array_filter($calendar->handle($selected, 'day', $date)['items'], fn (array $item): bool => $item['date'] === $date),
-            )),
+            'busy' => $selected === null ? [] : BusySlots::of($selected, $date),
         ]);
     }
 

@@ -7,6 +7,7 @@ use App\Modules\Reservations\Http\Controllers\AmenityController;
 use App\Modules\Reservations\Http\Controllers\CalendarController;
 use App\Modules\Reservations\Http\Controllers\MyReservationController;
 use App\Modules\Reservations\Http\Controllers\ReservationController;
+use App\Modules\Reservations\Http\Controllers\SignedPhotoController;
 use App\Modules\Reservations\Models\Amenity;
 use App\Modules\Reservations\Models\Reservation;
 use Illuminate\Support\Facades\Route;
@@ -56,6 +57,10 @@ Route::middleware(['auth', 'verified', 'condominium'])->prefix('condominio/reser
     Route::post('{reservation}/rechazar', [ReservationController::class, 'reject'])
         ->name('reject')->can('decide', 'reservation')->whereNumber('reservation');
 });
+
+// RS5: la foto de un área para la app, por URL firmada. Sin sesión: la firma (que da la API) es la autorización.
+Route::middleware('signed')->get('reservas/fotos/{condominium}/{amenity}', [SignedPhotoController::class, 'photo'])
+    ->name('condominium.reservations.signed.photo')->whereNumber(['condominium', 'amenity']);
 
 // RS4: "Mis reservas" del residente, para sus viviendas vigentes.
 Route::middleware(['auth', 'verified', 'condominium'])->prefix('condominio/mis-reservas')->name('condominium.my-reservations.')->group(function () {
