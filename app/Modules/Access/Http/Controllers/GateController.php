@@ -59,6 +59,8 @@ final class GateController extends Controller
         )));
         $present = fn (Visit $visit) => [
             'id' => $visit->id,
+            // Z3: la salida sin conexión se registra por el client_uuid del ingreso.
+            'client_uuid' => $visit->client_uuid,
             'name' => $visit->name,
             'document' => $visit->document,
             'plate' => $visit->plate,

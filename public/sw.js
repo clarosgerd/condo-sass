@@ -7,13 +7,19 @@
  * - /build/assets/: llevan hash en el nombre y no cambian, así que van de la caché si ya están.
  *   Se guardan las últimas MAX_ASSETS.
  * - Avisos (push web): los manda FCM; acá se muestran y, al tocarlos, se abre su página.
+ * - Portería (Z3): la página también va de la red, pero se guarda una copia para abrirla sin
+ *   conexión, junto con los archivos de /build/assets/ que nombra. La pide la propia portería
+ *   (mensaje `cache-gate`) y se borra al cerrar sesión (`clear-gate`). Una copia que el servidor
+ *   redirigió (al login, por ejemplo) no se guarda.
  * - Todo lo demás (API, visitas de Inertia, descargas, POST) pasa directo a la red.
  *
  * Al cambiar este archivo, subir VERSION: el navegador instala el nuevo y borra las cachés viejas.
  */
-const VERSION = 'v2';
+const VERSION = 'v3';
 const SHELL = `condo-shell-${VERSION}`;
 const ASSETS = 'condo-assets';
+const GATE_CACHE = 'condo-gate';
+const GATE = '/condominio/porteria';
 const OFFLINE = '/offline.html';
 const PRECACHE = [OFFLINE, '/icons/icon-192.png', '/favicon.svg'];
 const MAX_ASSETS = 120;
@@ -34,7 +40,12 @@ self.addEventListener('activate', (event) => {
             .then((keys) =>
                 Promise.all(
                     keys
-                        .filter((key) => key !== SHELL && key !== ASSETS)
+                        .filter(
+                            (key) =>
+                                key !== SHELL &&
+                                key !== ASSETS &&
+                                key !== GATE_CACHE,
+                        )
                         .map((key) => caches.delete(key)),
                 ),
             )
@@ -75,9 +86,70 @@ async function pageOrOffline(request) {
     try {
         return await fetch(request);
     } catch {
-        return (await caches.match(OFFLINE)) ?? Response.error();
+        const gate =
+            new URL(request.url).pathname === GATE
+                ? await (await caches.open(GATE_CACHE)).match(GATE)
+                : undefined;
+
+        return gate ?? (await caches.match(OFFLINE)) ?? Response.error();
     }
 }
+
+// Z3: la copia de la portería y lo que necesita para arrancar (JS, CSS y precargas con hash).
+async function cacheGate() {
+    const response = await fetch(GATE, {
+        credentials: 'same-origin',
+        headers: { Accept: 'text/html' },
+    });
+
+    if (
+        !response.ok ||
+        response.redirected ||
+        new URL(response.url).pathname !== GATE
+    ) {
+        return;
+    }
+
+    const html = await response.clone().text();
+    const assets = [
+        ...new Set(
+            // @vite escribe la URL completa: se toma solo la ruta.
+            [
+                ...html.matchAll(
+                    /["'](?:https?:\/\/[^/"']+)?(\/build\/assets\/[^"'?#]+)["']/g,
+                ),
+            ].map((match) => match[1]),
+        ),
+    ];
+    const cache = await caches.open(ASSETS);
+
+    await Promise.all(
+        assets.map(async (asset) => {
+            if (!(await cache.match(asset))) {
+                const file = await fetch(asset);
+
+                if (file.ok) {
+                    await cache.put(asset, file);
+                }
+            }
+        }),
+    );
+    await (await caches.open(GATE_CACHE)).put(GATE, response);
+}
+
+self.addEventListener('message', (event) => {
+    if (event.origin && event.origin !== self.location.origin) {
+        return;
+    }
+
+    if (event.data?.type === 'cache-gate') {
+        event.waitUntil(cacheGate().catch(() => undefined));
+    }
+
+    if (event.data?.type === 'clear-gate') {
+        event.waitUntil(caches.delete(GATE_CACHE));
+    }
+});
 
 self.addEventListener('fetch', (event) => {
     const { request } = event;
