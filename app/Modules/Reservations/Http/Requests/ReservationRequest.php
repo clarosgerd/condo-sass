@@ -64,7 +64,7 @@ final class ReservationRequest extends FormRequest
 
     public function byResident(): bool
     {
-        return $this->routeIs('condominium.my-reservations.*');
+        return $this->routeIs('condominium.my-reservations.*', 'api.v1.reservations.*');
     }
 
     public function amenity(): Amenity

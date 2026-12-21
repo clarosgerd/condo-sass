@@ -16,7 +16,8 @@ use Illuminate\Support\ServiceProvider;
 
 /**
  * Módulo Reservations: áreas comunes y sus reservas (18-reservas-backlog.md). RS1: áreas y reglas. RS2: reservas de la
- * administración y bloqueos. RS3: calendario y lista con filtros.
+ * administración y bloqueos. RS3: calendario y lista con filtros. RS4: pedidos de
+ * residentes y avisos. RS5: API v1.
  */
 final class ReservationsServiceProvider extends ServiceProvider
 {
@@ -29,6 +30,9 @@ final class ReservationsServiceProvider extends ServiceProvider
 
         if (! $this->app->routesAreCached()) {
             Route::middleware('web')->group(__DIR__.'/Http/routes.php');
+            Route::middleware(['api', 'auth:sanctum', 'throttle:api', 'condominium.api'])
+                ->prefix('api/v1')->name('api.v1.')
+                ->group(__DIR__.'/Http/api.php');
         }
 
         $navigation = $this->app->make(Navigation::class);

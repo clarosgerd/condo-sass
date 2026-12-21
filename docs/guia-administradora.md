@@ -44,6 +44,14 @@ Las personas que cargaste en la importación no reciben nada hasta que las invit
 - Los residentes ven sus cargos, pagan y avisan sus pagos desde el celular. Para ellos está la [guía para residentes](guia-residentes.md).
 - La guardia registra las visitas en **Portería**. Para ella está la [guía de portería](guia-porteria.md).
 
+## Áreas comunes y reservas
+
+1. En **Reservas → Áreas comunes**, cargá cada área con sus días y horario, la duración, la anticipación, el límite por vivienda y si aprobás cada pedido.
+2. Para feriados o mantenimiento, usá **Bloqueos**: nadie puede reservar encima.
+3. Los pedidos de los residentes llegan por correo y se responden en **Reservas → Lista**, con **Aprobar** o **Rechazar**.
+
+La demo completa está en [demo de reservas](demo-reservas.md).
+
 ## Tu plan
 
 En **Plan y pagos** ves tu plan, lo que debés y tus pagos. El plan tiene un tope de viviendas: si lo pasás, te avisamos, pero el sistema sigue funcionando.
