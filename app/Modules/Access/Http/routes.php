@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Modules\Access\Http\Controllers\AccessPointController;
 use App\Modules\Access\Http\Controllers\AdministrationAuthorizedVisitorController;
 use App\Modules\Access\Http\Controllers\AdministrationInvitationController;
+use App\Modules\Access\Http\Controllers\Api\GuardOfflineController;
 use App\Modules\Access\Http\Controllers\Api\VisitSyncController;
 use App\Modules\Access\Http\Controllers\AuthorizedVisitorController;
 use App\Modules\Access\Http\Controllers\GateController;
@@ -60,6 +61,9 @@ Route::middleware(['auth', 'verified', 'condominium'])->prefix('condominio/porte
         ->name('gate')->can('register', Visit::class);
     Route::post('ingresos', [GateController::class, 'store'])
         ->name('visits.store')->can('register', Visit::class);
+    // Z2: el paquete para trabajar sin conexión (JSON, lo guarda la portería en el teléfono).
+    Route::get('paquete', [GuardOfflineController::class, 'show'])
+        ->name('offline')->can('register', Visit::class);
     // Z1: lo registrado sin conexión, en un lote (responde JSON, lo llama la cola de la portería).
     Route::post('sincronizar', [VisitSyncController::class, 'store'])
         ->middleware('throttle:30,1')->name('sync')->can('register', Visit::class);
