@@ -203,6 +203,12 @@ Modelo de referencia: `Tenancy` (administradoras).
   siempre después de preguntarle al proveedor; el aviso nada más dispara la consulta. Otro monto, un pago
   tardío o uno que no se puede aplicar (`CannotApplyPayment`) quedan en revisión. `cobros:consultar` corre
   cada 5 minutos. El simulador (`PAYMENTS_SIMULATOR`) no funciona en producción: todo pasa por `Support\Providers`.
+- **SIP de MC4 (Y1):** `Payments\Providers\SipProvider`, con el cliente HTTP de Laravel. Se usa solo si están
+  `SIP_AUTH_URL` y `SIP_API_URL`; las credenciales son de cada cuenta (`SipProvider::CREDENTIALS`). El token va
+  cifrado en caché por cuenta hasta su `exp` y se renueva una vez ante un 401. El vencimiento de SIP es por día:
+  si el cobro vence antes, se inhabilita al cerrarlo. Un estado `ERROR` o desconocido no confirma nada y se
+  vuelve a consultar. Logs y excepciones llevan endpoint, estado HTTP y código, nunca credenciales ni el cuerpo.
+  Las pruebas usan respuestas grabadas (`tests/Fixtures/sip`).
 - **Pagar expensas por QR (W1):** `Billing\Actions\StartQrPayment`. Como un abono cubre siempre lo más
   antiguo, se elige hasta qué cargo pagar (`Support\PayableCharges`) y entran los anteriores. Un QR
   nuevo cancela el que la misma persona tenía para esa unidad. `Listeners\RegisterQrPayment` registra el

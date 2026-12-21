@@ -8,6 +8,7 @@ use App\Modules\Payments\Contracts\PaymentProvider;
 use App\Modules\Payments\Enums\ProviderKey;
 use App\Modules\Payments\Exceptions\ProviderDisabled;
 use App\Modules\Payments\Providers\SimulatedProvider;
+use App\Modules\Payments\Providers\SipProvider;
 use Illuminate\Contracts\Container\Container;
 use Illuminate\Contracts\Foundation\Application;
 
@@ -22,7 +23,7 @@ final class Providers
     public function allows(ProviderKey $key): bool
     {
         return match ($key) {
-            ProviderKey::Sip => false,
+            ProviderKey::Sip => SipProvider::configured(),
             ProviderKey::Simulated => config('payments.simulator') === true && ! $this->app->environment('production', 'prod'),
         };
     }
@@ -34,7 +35,7 @@ final class Providers
         }
 
         return match ($key) {
-            ProviderKey::Sip => throw new ProviderDisabled('SIP todavía no está disponible.'),
+            ProviderKey::Sip => $this->container->make(SipProvider::class),
             ProviderKey::Simulated => $this->container->make(SimulatedProvider::class),
         };
     }
