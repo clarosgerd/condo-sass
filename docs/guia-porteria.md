@@ -62,12 +62,30 @@ Tocá el **lápiz** de la visita, escribí la observación y guardá. Se puede c
 
 ## Si no hay internet
 
-Sin internet **no se guarda nada**. Sale el aviso **«Sin conexión»** y la visita no queda registrada.
+Seguí registrando igual. Arriba aparece el aviso amarillo **«Sin conexión»**.
 
-1. Anotá en un papel el CI, la hora y la vivienda.
-2. Cuando vuelva la conexión, registrá la visita y escribí la hora real en **Observaciones**.
+- **Ingresos y salidas:** se guardan en el teléfono con la hora de ese momento. En **Adentro ahora** se ven con la marca **Sin enviar**.
+- **Invitaciones:** el código de 8 caracteres sirve siempre. El QR también, si el sistema se abre con `https://`.
+- **Visitas frecuentes y personas restringidas:** se reconocen igual por el CI.
+- **Sugerencias de quienes vinieron antes:** no aparecen hasta que vuelva la conexión.
+
+Cuando vuelve la conexión, todo se envía solo. Si tenés señal y el aviso sigue, tocá **Enviar ahora**.
+
+Para que funcione, el teléfono tiene que haber abierto **Portería** con internet al menos una vez en el día. Así guarda la lista del día: invitaciones, visitas frecuentes y personas restringidas. Si abrís el sistema sin internet, en la pantalla **«Sin conexión»** tocá **Abrir portería sin conexión**.
+
+**Mientras quede algo sin enviar, no cierres la sesión.** Se perdería. El sistema te avisa antes.
+
+### Si algo no se pudo guardar
+
+Al enviarse, el sistema vuelve a revisar todo. Puede aparecer:
+
+- **Un cuadro amarillo** («Al enviar lo pendiente»): se guardó, pero con una observación. Por ejemplo, la invitación ya se había usado o la persona estaba restringida. Avisá a la administración si corresponde.
+- **Un cuadro rojo** («No se pudo guardar»): ese registro no quedó. Pasa, por ejemplo, si pasaron más de 72 horas o si la hora del teléfono está mal. Cargalo de nuevo a mano o avisá a la administración, y tocá **Entendido**.
+
+Si el aviso dice que tu sesión venció, volvé a entrar con tu cuenta. Lo pendiente sigue en el teléfono y se envía solo.
 
 ## Al cambiar de turno
 
-1. Mirá **Adentro ahora** con el guardia que entra.
-2. Cerrá tu sesión. El otro guardia entra con su cuenta.
+1. Revisá que no quede nada **Sin enviar**. Si queda, esperá a tener conexión o tocá **Enviar ahora**.
+2. Mirá **Adentro ahora** con el guardia que entra.
+3. Cerrá tu sesión. El otro guardia entra con su cuenta.

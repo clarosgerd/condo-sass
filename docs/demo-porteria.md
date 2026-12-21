@@ -55,4 +55,4 @@ La fase termina cuando portería trabaja **dos semanas sin el cuaderno de papel*
 
 Durante el piloto conviene anotar cuántas visitas hay por día y cuántas veces se cortó internet. Con eso se decide si el modo sin conexión (fase 2B) se adelanta.
 
-Las invitaciones con QR, las visitas frecuentes y los avisos se muestran en [otra guía](demo-invitaciones.md).
+Las invitaciones con QR, las visitas frecuentes y los avisos se muestran en [otra guía](demo-invitaciones.md). Portería sin internet, en [su propia guía](demo-sin-conexion.md).
