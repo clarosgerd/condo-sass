@@ -1,0 +1,5 @@
+{
+    "codigo": "0000",
+    "mensaje": "Consulta exitosa",
+    "objeto": { "alias": "__ALIAS__", "estadoActual": "PENDIENTE" }
+}

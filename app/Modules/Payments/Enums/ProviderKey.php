@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Payments\Enums;
 
 /**
- * V1: con quién se cobra. SIP está declarado, pero no se puede usar hasta el bloque Y.
+ * V1: con quién se cobra. Y1: SIP se usa cuando están configuradas sus direcciones.
  */
 enum ProviderKey: string
 {

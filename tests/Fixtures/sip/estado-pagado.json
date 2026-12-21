@@ -1,0 +1,16 @@
+{
+    "codigo": "0000",
+    "mensaje": "Consulta exitosa",
+    "objeto": {
+        "alias": "__ALIAS__",
+        "estadoActual": "PAGADO",
+        "fechaProcesamiento": "18/12/2026 21:14:05",
+        "numeroOrdenOriginante": "9184",
+        "monto": 350.0,
+        "idQr": "75631954",
+        "moneda": "BOB",
+        "cuentaCliente": "0000000001",
+        "nombreCliente": "PERSONA DE PRUEBA",
+        "documentoCliente": "0000000"
+    }
+}

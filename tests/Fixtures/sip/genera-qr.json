@@ -1,0 +1,12 @@
+{
+    "codigo": "0000",
+    "mensaje": "QR generado",
+    "objeto": {
+        "imagenQr": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
+        "idQr": "75631954",
+        "fechaVencimiento": "19/12/2026",
+        "bancoDestino": "BANCO DE PRUEBA",
+        "cuentaDestino": "0000000000",
+        "idTransaccion": 1029
+    }
+}
