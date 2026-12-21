@@ -7,6 +7,7 @@ namespace App\Modules\Reservations\Http\Controllers;
 use App\Http\Controllers\Controller;
 use App\Modules\Reservations\Actions\CancelReservation;
 use App\Modules\Reservations\Actions\CreateReservation;
+use App\Modules\Reservations\Enums\ReservationStatus;
 use App\Modules\Reservations\Http\Requests\ReservationRequest;
 use App\Modules\Reservations\Models\Amenity;
 use App\Modules\Reservations\Models\Reservation;
@@ -14,31 +15,64 @@ use App\Modules\Reservations\Support\PresentReservation;
 use App\Modules\Tenancy\Actions\DescribeActiveCondominium;
 use App\Modules\Tenancy\Actions\DescribeUnits;
 use App\Modules\Tenancy\Actions\ListActiveUnits;
+use App\Shared\Http\Listing;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * RS2 (RES-03): las próximas reservas, y la administración reserva y cancela. El calendario y los
- * filtros llegan en RS3.
+ * RS2 (RES-03): la administración reserva y cancela. RS3 (RES-02): la lista con filtros por estado,
+ * área, vivienda y fechas (días en la hora del condominio).
  */
 final class ReservationController extends Controller
 {
-    private const int LIMIT = 200;
+    /** @var list<string> */
+    private const array STATUSES = ['upcoming', 'pending', 'approved', 'rejected', 'cancelled'];
 
     public function __construct(private readonly DescribeActiveCondominium $condominium) {}
 
-    public function index(Request $request, DescribeUnits $units): Response
+    public function index(Request $request, DescribeUnits $units, ListActiveUnits $activeUnits): Response
     {
         $timezone = $this->condominium->handle()['timezone'];
-        $reservations = Reservation::query()->holding()->where('ends_at', '>', now())
-            ->with(['amenity:id,name', 'requester:id,name'])
-            ->orderBy('starts_at')->limit(self::LIMIT)->get();
-        $described = $units->handle(array_values(array_unique($reservations->map(fn (Reservation $reservation): int => $reservation->unit_id)->all())));
+        $listing = Listing::fromRequest($request, ['starts_at' => 'starts_at'], defaultSort: 'starts_at');
+        $status = in_array($request->query('status'), [...self::STATUSES, 'all'], true) ? (string) $request->query('status') : 'upcoming';
+        $amenityId = $request->integer('area') ?: null;
+        $unitId = $request->integer('unit') ?: null;
+        $from = $this->day($request->query('from'), $timezone);
+        $to = $this->day($request->query('to'), $timezone);
+
+        $query = Reservation::query()->with(['amenity:id,name', 'requester:id,name'])
+            ->when($status === 'upcoming', fn ($query) => $query->holding()->where('ends_at', '>', now()))
+            ->when(in_array($status, self::STATUSES, true) && $status !== 'upcoming', fn ($query) => $query->where('status', $status))
+            ->when($amenityId !== null, fn ($query) => $query->where('amenity_id', $amenityId))
+            ->when($unitId !== null, fn ($query) => $query->where('unit_id', $unitId))
+            ->when($from !== null, fn ($query) => $query->where('starts_at', '>=', $from?->utc()))
+            ->when($to !== null, fn ($query) => $query->where('starts_at', '<', $to?->addDay()->utc()));
+        $listing->search($query, ['note']);
+        $listing->sort($query)->orderBy('id');
+        $page = $listing->paginate($query);
+        $described = $units->handle(array_values(array_unique($page->getCollection()->map(fn (Reservation $reservation): int => $reservation->unit_id)->all())));
 
         return Inertia::render('condominium/reservations/index', [
-            'reservations' => $reservations->map(fn (Reservation $reservation): array => PresentReservation::reservation($reservation, $timezone, $described))->values(),
+            'reservations' => $page->through(fn (Reservation $reservation): array => PresentReservation::reservation($reservation, $timezone, $described)),
+            'filters' => [
+                ...$listing->filters(),
+                'status' => $status,
+                'area' => $amenityId,
+                'unit' => $unitId,
+                'from' => $from?->toDateString(),
+                'to' => $to?->toDateString(),
+            ],
+            'amenities' => Amenity::query()->orderBy('name')->get(['id', 'name'])
+                ->map(fn (Amenity $amenity): array => ['value' => $amenity->id, 'label' => $amenity->name])->values(),
+            'units' => array_map(fn (array $unit): array => ['value' => $unit['id'], 'label' => $unit['code']], $activeUnits->handle()),
+            'statuses' => [
+                ['value' => 'upcoming', 'label' => __('Próximas')],
+                ...array_map(fn (ReservationStatus $status): array => ['value' => $status->value, 'label' => $status->label()], ReservationStatus::cases()),
+                ['value' => 'all', 'label' => __('Todas')],
+            ],
             'can' => ['manage' => $request->user()?->can('create', Reservation::class) ?? false],
         ]);
     }
@@ -56,6 +90,7 @@ final class ReservationController extends Controller
                 ])->values(),
             'units' => $units->handle(),
             'today' => now($this->condominium->handle()['timezone'])->toDateString(),
+            'date' => $this->day($request->query('fecha'), $this->condominium->handle()['timezone'])?->toDateString(),
             'amenity_id' => $request->integer('area') ?: null,
         ]);
     }
@@ -68,6 +103,17 @@ final class ReservationController extends Controller
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Reserva hecha.')]);
 
         return to_route('condominium.reservations.index');
+    }
+
+    private function day(mixed $value, string $timezone): ?CarbonImmutable
+    {
+        if (! is_string($value) || preg_match('/^\d{4}-\d{2}-\d{2}$/', $value) !== 1) {
+            return null;
+        }
+
+        $day = CarbonImmutable::createFromFormat('!Y-m-d', $value, $timezone);
+
+        return $day === null || $day->toDateString() !== $value ? null : $day;
     }
 
     public function cancel(Request $request, Reservation $reservation, CancelReservation $cancel): RedirectResponse

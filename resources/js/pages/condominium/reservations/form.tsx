@@ -15,17 +15,19 @@ export default function ReservationForm({
     amenities,
     units,
     today,
+    date,
     amenity_id,
 }: {
     amenities: AmenityOption[];
     units: UnitOption[];
     today: string;
+    date: string | null;
     amenity_id: number | null;
 }) {
     const form = useForm({
         amenity_id: String(amenity_id ?? amenities[0]?.id ?? ''),
         unit_id: '',
-        date: today,
+        date: date ?? today,
         start: '',
         end: '',
         note: '',
