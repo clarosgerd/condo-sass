@@ -222,6 +222,10 @@ Modelo de referencia: `Tenancy` (administradoras).
   usos (cuenta los que esperan en la cola), y las frecuentes por CI con la misma regla de horario que
   `AuthorizedVisitor::isExpectedAt`. Pasado `expires_at` no confía en la lista. El service worker
   (v4) guarda también el lector de QR (`jsqr`), sacado de `build/manifest.json`.
+- **Cierre de la fase 2B (Z5):** `tests/Feature/OfflineGateJourneyTest.php` recorre un turno sin internet
+  del lado del servidor (paquete, lote, reenvío, bitácora, invitación usada en otro teléfono). Guía para
+  mostrarlo en `docs/demo-sin-conexion.md`; para los guardias, la sección "Si no hay internet" de
+  `docs/guia-porteria.md`. El lado del teléfono se probó en el navegador con la red cortada.
 - **Cobro por QR (V1–V3):** módulo `Payments`. Cobra un monto y emite `PaymentConfirmed`; quien lo pidió lo
   reconoce por `purpose` y registra su pago ahí mismo, dentro de la transacción (nunca en la cola). Un
   cobro es de un condominio o de la plataforma (`HasPaymentOwner`) y la base exige que su cuenta sea del
