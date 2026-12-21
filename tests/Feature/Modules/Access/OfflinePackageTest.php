@@ -90,6 +90,8 @@ it('trae lo necesario para registrar sin conexión, y nada que ya no sirva', fun
         ->assertJsonPath('data.frequent.*.name', ['Juana', 'Pausada', 'Jardinero'])
         ->assertJsonPath('data.frequent.0.days', [1, 3, 5])
         ->assertJsonPath('data.frequent.0.starts_at', '08:00')
+        ->assertJsonPath('data.frequent.0.type_label', 'Personal doméstico')
+        ->assertJsonPath('data.frequent.0.schedule', 'Lun, Mié, Vie · 08:00 a 17:00')
         ->assertJsonPath('data.frequent.1.is_active', false)
         ->assertJsonPath('data.frequent.2.starts_at', null)
         ->assertJsonPath('data.invitations.*.name', ['Lucía Fernández'])

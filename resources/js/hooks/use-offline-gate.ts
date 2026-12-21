@@ -4,11 +4,18 @@ import {
     dismissRejected,
     GATE_CHANGED,
     keepGateOffline,
+    loadPackage,
     pending,
+    refreshPackage,
     rejected,
     syncGate,
 } from '@/lib/offline-gate';
-import type { QueuedItem, RejectedItem, SyncOutcome } from '@/lib/offline-gate';
+import type {
+    OfflinePackage,
+    QueuedItem,
+    RejectedItem,
+    SyncOutcome,
+} from '@/lib/offline-gate';
 
 const RETRY_MS = 30_000;
 const REFRESH_COPY_MS = 5 * 60_000;
@@ -18,6 +25,8 @@ export type OfflineGate = {
     /** Un envío falló por red aunque el teléfono diga que tiene señal (wifi sin internet, servidor caído). */
     unreachable: () => void;
     queued: QueuedItem[];
+    /** Z4: el paquete del teléfono, para reconocer sin red. */
+    pkg: OfflinePackage | null;
     rejected: RejectedItem[];
     warnings: string[];
     problem: string | null;
@@ -38,6 +47,7 @@ export type OfflineGate = {
 export function useOfflineGate(
     condominiumId: number | null,
     syncUrl: string,
+    packageUrl: string,
 ): OfflineGate {
     const [signal, setSignal] = useState(() =>
         typeof navigator === 'undefined' ? true : navigator.onLine,
@@ -45,6 +55,7 @@ export function useOfflineGate(
     const [reachable, setReachable] = useState(true);
     const online = signal && reachable;
     const [queued, setQueued] = useState<QueuedItem[]>([]);
+    const [pkg, setPkg] = useState<OfflinePackage | null>(null);
     const [failed, setFailed] = useState<RejectedItem[]>([]);
     const [warnings, setWarnings] = useState<string[]>([]);
     const [problem, setProblem] = useState<string | null>(null);
@@ -55,12 +66,14 @@ export function useOfflineGate(
             return;
         }
 
-        const [items, rejectedItems] = await Promise.all([
+        const [items, rejectedItems, saved] = await Promise.all([
             pending(condominiumId),
             rejected(condominiumId),
+            loadPackage(condominiumId),
         ]);
         setQueued(items);
         setFailed(rejectedItems);
+        setPkg((current) => current ?? saved);
     }, [condominiumId]);
 
     const sync = useCallback(async () => {
@@ -154,16 +167,26 @@ export function useOfflineGate(
             return;
         }
 
-        keepGateOffline();
-        const timer = window.setInterval(keepGateOffline, REFRESH_COPY_MS);
+        const refresh = () => {
+            keepGateOffline();
+
+            if (condominiumId !== null && typeof indexedDB !== 'undefined') {
+                void refreshPackage(packageUrl, condominiumId).then(
+                    (fresh) => fresh && setPkg(fresh),
+                );
+            }
+        };
+        refresh();
+        const timer = window.setInterval(refresh, REFRESH_COPY_MS);
 
         return () => window.clearInterval(timer);
-    }, [online]);
+    }, [online, condominiumId, packageUrl]);
 
     return {
         online,
         unreachable: () => setReachable(false),
         queued,
+        pkg,
         rejected: failed,
         warnings,
         problem,
