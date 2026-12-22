@@ -20,30 +20,36 @@ use App\Modules\Billing\Listings\CollectionByAccountList;
 use App\Modules\Billing\Listings\CollectionByMethodList;
 use App\Modules\Billing\Listings\DebtAgingList;
 use App\Modules\Billing\Listings\DebtList;
+use App\Modules\Billing\Listings\ExpenseList;
 use App\Modules\Billing\Listings\PaymentList;
 use App\Modules\Billing\Listings\PaymentRequestList;
 use App\Modules\Billing\Listings\QrDailyReport;
 use App\Modules\Billing\Listings\QrPaymentList;
 use App\Modules\Billing\Listings\RefundList;
+use App\Modules\Billing\Listings\SupplierList;
 use App\Modules\Billing\Models\Account;
 use App\Modules\Billing\Models\BankAccount;
 use App\Modules\Billing\Models\BillingSettings;
 use App\Modules\Billing\Models\Charge;
 use App\Modules\Billing\Models\ChargeBatch;
+use App\Modules\Billing\Models\Expense;
 use App\Modules\Billing\Models\LateFeeRule;
 use App\Modules\Billing\Models\Payment;
 use App\Modules\Billing\Models\PaymentRequest;
 use App\Modules\Billing\Models\Refund;
+use App\Modules\Billing\Models\Supplier;
 use App\Modules\Billing\Policies\AccountPolicy;
 use App\Modules\Billing\Policies\BankAccountPolicy;
 use App\Modules\Billing\Policies\BillingSettingsPolicy;
 use App\Modules\Billing\Policies\ChargeBatchPolicy;
 use App\Modules\Billing\Policies\ChargePolicy;
+use App\Modules\Billing\Policies\ExpensePolicy;
 use App\Modules\Billing\Policies\LateFeeRulePolicy;
 use App\Modules\Billing\Policies\PaymentPolicy;
 use App\Modules\Billing\Policies\PaymentRequestPolicy;
 use App\Modules\Billing\Policies\RefundPolicy;
 use App\Modules\Billing\Policies\ResidentAccessPolicy;
+use App\Modules\Billing\Policies\SupplierPolicy;
 use App\Modules\Billing\Support\BillingIndicators;
 use App\Modules\Payments\Events\PaymentConfirmed;
 use App\Modules\Payments\Events\PaymentNeedsReview;
@@ -79,6 +85,8 @@ final class BillingServiceProvider extends ServiceProvider
         Gate::policy(PaymentRequest::class, PaymentRequestPolicy::class);
         Gate::policy(BankAccount::class, BankAccountPolicy::class);
         Gate::policy(Refund::class, RefundPolicy::class);
+        Gate::policy(Expense::class, ExpensePolicy::class);
+        Gate::policy(Supplier::class, SupplierPolicy::class);
         Gate::policy(BillingSettings::class, BillingSettingsPolicy::class);
         Gate::policy(LateFeeRule::class, LateFeeRulePolicy::class);
         Gate::define(ResidentAccessPolicy::RESIDENT, [ResidentAccessPolicy::class, 'resident']);
@@ -128,6 +136,8 @@ final class BillingServiceProvider extends ServiceProvider
         $navigation->add(new NavigationItem('billing', __('Tarifas'), 'condominium.billing.rates.index', 'calculator', order: 20));
         $navigation->add(new NavigationItem('billing', __('Cargos'), 'condominium.billing.charges.summary', 'receipt', order: 30));
         $navigation->add(new NavigationItem('billing', __('Abonos'), 'condominium.billing.debts.index', 'wallet', order: 40));
+        $navigation->add(new NavigationItem('billing', __('Egresos'), 'condominium.billing.expenses.index', 'banknote', order: 50));
+        $navigation->add(new NavigationItem('billing', __('Proveedores'), 'condominium.billing.suppliers.index', 'truck', order: 60));
         $navigation->add(new NavigationItem('billing', __('Mis pagos'), 'condominium.billing.my-payments.index', 'hand-coins', order: 90));
     }
 
@@ -145,6 +155,8 @@ final class BillingServiceProvider extends ServiceProvider
             'billing.charge-summary' => [Charge::class, ChargeSummaryList::class],
             'billing.debts' => [Payment::class, DebtList::class],
             'billing.debt-aging' => [Payment::class, DebtAgingList::class],
+            'billing.expenses' => [Expense::class, ExpenseList::class],
+            'billing.suppliers' => [Supplier::class, SupplierList::class],
             'billing.collection-accounts' => [Charge::class, CollectionByAccountList::class],
             'billing.collection-methods' => [Payment::class, CollectionByMethodList::class],
             'billing.payment-requests' => [PaymentRequest::class, PaymentRequestList::class],

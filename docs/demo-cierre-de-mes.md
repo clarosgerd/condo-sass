@@ -49,7 +49,9 @@ Si se corre dos veces el mismo día, no repite multas.
 2. **Cobranza → Indicadores:** cobranza del período y deuda total.
     - **Cobranza del mes:** emitido, cobrado y % de cada cuenta; abajo, lo que entró en el mes por medio de pago, menos los reintegros. Las garantías van aparte y no suman.
     - **Antigüedad por vivienda:** la deuda de cada vivienda por tramo (por vencer, 1–30, 31–60, 61–90 y más de 90 días), lo más viejo primero.
-3. **Exportaciones:** el estado de deudas (y los demás reportes) en Excel. El archivo se arma en segundo plano y llega un aviso cuando está listo.
+3. **Egresos:** los gastos del mes (luz, limpieza, portería y un arreglo); uno de diciembre está anulado por cargado dos veces. Para probar, registrá uno con su factura y anulalo con un motivo: queda a la vista y deja de sumar. El panel muestra los **gastos del mes**.
+4. **Proveedores:** los tres de la demo, con cuántos egresos tiene cada uno. Uno con egresos no se borra: se desactiva.
+5. **Exportaciones:** el estado de deudas (y los demás reportes) en Excel. El archivo se arma en segundo plano y llega un aviso cuando está listo.
 
 ## 6. Lo que ve el propietario
 

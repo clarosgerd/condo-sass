@@ -89,14 +89,14 @@ it('la administración ve la cobranza, lo de hoy y lo pendiente, cada uno con su
         ->missing('summary'));
 
     expect(($this->keys)($this->admin))->toBe([
-        'collected_month', 'collection_rate', 'overdue_amount',
+        'collected_month', 'collection_rate', 'overdue_amount', 'expenses_month',
         'visits_today', 'restricted_today', 'reservations_today',
         'tasks_overdue', 'requests_unanswered', 'reservation_requests', 'reservations_awaiting_payment', 'deposits_to_close',
     ]);
 });
 
 it('cada rol ve solo lo que puede abrir; el residente y el guardia no ven indicadores', function () {
-    expect(($this->keys)(($this->member)(CondominiumRole::Accountant)))->toBe(['collected_month', 'collection_rate', 'overdue_amount'])
+    expect(($this->keys)(($this->member)(CondominiumRole::Accountant)))->toBe(['collected_month', 'collection_rate', 'overdue_amount', 'expenses_month'])
         ->and(($this->keys)(($this->member)(CondominiumRole::Guard)))->toBe([])
         ->and(($this->keys)(($this->member)(CondominiumRole::Maintenance)))->toBe([]);
 
