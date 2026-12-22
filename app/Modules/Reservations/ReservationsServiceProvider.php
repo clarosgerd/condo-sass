@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Reservations;
 
 use App\Modules\Billing\Events\ChargePaid;
+use App\Modules\Reservations\Console\SendReservationRemindersCommand;
 use App\Modules\Reservations\Listeners\ConfirmPaidReservation;
 use App\Modules\Reservations\Models\Amenity;
 use App\Modules\Reservations\Models\Reservation;
@@ -20,7 +21,7 @@ use Illuminate\Support\ServiceProvider;
 /**
  * Módulo Reservations: áreas comunes y sus reservas (18-reservas-backlog.md). RS1: áreas y reglas. RS2: reservas de la
  * administración y bloqueos. RS3: calendario y lista con filtros. RS4: pedidos de
- * residentes y avisos. RS5: API v1.
+ * residentes y avisos. RS5: API v1. RES-08: reservas pagas (RP1–RP4). RES-09: recordatorios.
  */
 final class ReservationsServiceProvider extends ServiceProvider
 {
@@ -32,6 +33,10 @@ final class ReservationsServiceProvider extends ServiceProvider
         Gate::policy(Reservation::class, ReservationPolicy::class);
         // RP2: la reserva paga se confirma sola cuando se paga su cargo.
         Event::listen(ChargePaid::class, ConfirmPaidReservation::class);
+
+        if ($this->app->runningInConsole()) {
+            $this->commands([SendReservationRemindersCommand::class]);
+        }
 
         if (! $this->app->routesAreCached()) {
             Route::middleware('web')->group(__DIR__.'/Http/routes.php');

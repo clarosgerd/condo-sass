@@ -48,6 +48,8 @@ use Illuminate\Support\Carbon;
  * @property string|null $deposit_note
  * @property int|null $deposit_closed_by
  * @property Carbon|null $deposit_closed_at
+ * @property Carbon|null $reminded_at
+ * @property Carbon|null $payment_reminded_at
  * @property-read Charge|null $bookingCharge
  * @property-read Charge|null $balanceCharge
  * @property-read Charge|null $depositCharge
@@ -91,6 +93,8 @@ final class Reservation extends Model
             'kept_amount' => 'integer',
             'deposit_outcome' => DepositOutcome::class,
             'deposit_closed_at' => 'datetime',
+            'reminded_at' => 'datetime',
+            'payment_reminded_at' => 'datetime',
             'status' => ReservationStatus::class,
         ];
     }

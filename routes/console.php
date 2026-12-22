@@ -20,6 +20,8 @@ Schedule::command('cobranza:avisar-qr')->dailyAt('08:00')->timezone('America/La_
 // T3: avisa de las tareas que vencen mañana u hoy (una vez por fecha límite).
 Schedule::command('tareas:avisar-vencimientos')->dailyAt('07:30')->timezone('America/La_Paz')->withoutOverlapping();
 
+// RES-09: recuerda las reservas de mañana y el saldo o la garantía por vencer (una vez por reserva).
+Schedule::command('reservas:recordar')->dailyAt('08:00')->timezone('America/La_Paz')->withoutOverlapping();
 // V3: cobros por QR. El aviso del proveedor puede no llegar: se consulta igual.
 Schedule::command('cobros:consultar')->everyFiveMinutes()->withoutOverlapping(10);
 
