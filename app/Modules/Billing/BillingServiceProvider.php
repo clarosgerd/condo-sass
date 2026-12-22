@@ -33,6 +33,7 @@ use App\Modules\Billing\Models\BillingSettings;
 use App\Modules\Billing\Models\Charge;
 use App\Modules\Billing\Models\ChargeBatch;
 use App\Modules\Billing\Models\Expense;
+use App\Modules\Billing\Models\ExpenseTemplate;
 use App\Modules\Billing\Models\LateFeeRule;
 use App\Modules\Billing\Models\Payment;
 use App\Modules\Billing\Models\PaymentRequest;
@@ -44,6 +45,7 @@ use App\Modules\Billing\Policies\BillingSettingsPolicy;
 use App\Modules\Billing\Policies\ChargeBatchPolicy;
 use App\Modules\Billing\Policies\ChargePolicy;
 use App\Modules\Billing\Policies\ExpensePolicy;
+use App\Modules\Billing\Policies\ExpenseTemplatePolicy;
 use App\Modules\Billing\Policies\LateFeeRulePolicy;
 use App\Modules\Billing\Policies\PaymentPolicy;
 use App\Modules\Billing\Policies\PaymentRequestPolicy;
@@ -51,6 +53,7 @@ use App\Modules\Billing\Policies\RefundPolicy;
 use App\Modules\Billing\Policies\ResidentAccessPolicy;
 use App\Modules\Billing\Policies\SupplierPolicy;
 use App\Modules\Billing\Support\BillingIndicators;
+use App\Modules\Billing\Support\FixedExpenseIndicators;
 use App\Modules\Payments\Events\PaymentConfirmed;
 use App\Modules\Payments\Events\PaymentNeedsReview;
 use App\Modules\Payments\Models\PaymentIntent;
@@ -87,6 +90,7 @@ final class BillingServiceProvider extends ServiceProvider
         Gate::policy(Refund::class, RefundPolicy::class);
         Gate::policy(Expense::class, ExpensePolicy::class);
         Gate::policy(Supplier::class, SupplierPolicy::class);
+        Gate::policy(ExpenseTemplate::class, ExpenseTemplatePolicy::class);
         Gate::policy(BillingSettings::class, BillingSettingsPolicy::class);
         Gate::policy(LateFeeRule::class, LateFeeRulePolicy::class);
         Gate::define(ResidentAccessPolicy::RESIDENT, [ResidentAccessPolicy::class, 'resident']);
@@ -102,6 +106,12 @@ final class BillingServiceProvider extends ServiceProvider
         $this->app->make(Dashboard::class)->register(
             fn (User $user): bool => Gate::forUser($user)->allows('viewAny', Payment::class),
             fn (): array => $this->app->make(BillingIndicators::class)->handle(),
+        );
+
+        // EG2: los gastos fijos del mes que faltan cargar, para quien registra egresos.
+        $this->app->make(Dashboard::class)->register(
+            fn (User $user): bool => Gate::forUser($user)->allows('create', Expense::class),
+            fn (): array => $this->app->make(FixedExpenseIndicators::class)->handle(),
         );
 
         Event::listen(CondominiumCreated::class, CreateSystemAccounts::class);

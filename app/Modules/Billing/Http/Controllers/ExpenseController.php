@@ -7,14 +7,14 @@ namespace App\Modules\Billing\Http\Controllers;
 use App\Http\Controllers\Controller;
 use App\Modules\Billing\Actions\RegisterExpense;
 use App\Modules\Billing\Actions\VoidExpense;
-use App\Modules\Billing\Enums\AccountType;
-use App\Modules\Billing\Enums\ExpenseMethod;
 use App\Modules\Billing\Http\Requests\ExpenseRequest;
 use App\Modules\Billing\Http\Requests\VoidChargeRequest;
 use App\Modules\Billing\Listings\ExpenseList;
 use App\Modules\Billing\Models\Account;
 use App\Modules\Billing\Models\Expense;
+use App\Modules\Billing\Models\ExpenseTemplate;
 use App\Modules\Billing\Models\Supplier;
+use App\Modules\Billing\Support\ExpenseOptions;
 use App\Modules\Billing\Support\ReceiptFiles;
 use App\Modules\Tenancy\Actions\DescribeActiveCondominium;
 use Carbon\CarbonImmutable;
@@ -40,19 +40,23 @@ final class ExpenseController extends Controller
             'expenses' => $list->listing->paginate($list->query())->through(fn (Expense $expense) => $this->present($expense)),
             'totals' => $list->totals(),
             'filters' => $list->filters(),
-            'accounts' => $this->accountOptions(onlyActive: false),
-            'suppliers' => $this->supplierOptions(onlyActive: false),
-            'methods' => $this->methodOptions(),
-            'can' => ['create' => Gate::allows('create', Expense::class)],
+            'accounts' => ExpenseOptions::accounts(onlyActive: false),
+            'suppliers' => ExpenseOptions::suppliers(onlyActive: false),
+            'methods' => ExpenseOptions::methods(),
+            'can' => [
+                'create' => Gate::allows('create', Expense::class),
+                'import' => Gate::allows('import', Expense::class),
+                'fixed' => Gate::allows('viewAny', ExpenseTemplate::class),
+            ],
         ]);
     }
 
     public function create(DescribeActiveCondominium $condominium): Response
     {
         return Inertia::render('condominium/billing/expenses/create', [
-            'accounts' => $this->accountOptions(onlyActive: true),
-            'suppliers' => $this->supplierOptions(onlyActive: true),
-            'methods' => $this->methodOptions(),
+            'accounts' => ExpenseOptions::accounts(onlyActive: true),
+            'suppliers' => ExpenseOptions::suppliers(onlyActive: true),
+            'methods' => ExpenseOptions::methods(),
             'today' => CarbonImmutable::now($condominium->handle()['timezone'])->toDateString(),
             'receipt_max_kb' => ExpenseRequest::RECEIPT_MAX_KB,
             'can' => [
@@ -132,42 +136,5 @@ final class ExpenseController extends Controller
             'has_receipt' => $expense->receipt_path !== null,
             'void' => $expense->isVoid(),
         ];
-    }
-
-    /**
-     * Las cuentas de egreso (al registrar, solo las activas).
-     *
-     * @return list<array{value: int, label: string}>
-     */
-    private function accountOptions(bool $onlyActive): array
-    {
-        return array_values(Account::query()
-            ->where('type', AccountType::Expense)
-            ->when($onlyActive, fn ($query) => $query->where('is_active', true))
-            ->orderBy('code')
-            ->get(['id', 'code', 'name'])
-            ->map(fn (Account $account) => ['value' => $account->id, 'label' => $account->code.' · '.$account->name])
-            ->all());
-    }
-
-    /**
-     * @return list<array{value: int, label: string}>
-     */
-    private function supplierOptions(bool $onlyActive): array
-    {
-        return array_values(Supplier::query()
-            ->when($onlyActive, fn ($query) => $query->where('is_active', true))
-            ->orderBy('name')
-            ->get(['id', 'name'])
-            ->map(fn (Supplier $supplier) => ['value' => $supplier->id, 'label' => $supplier->name])
-            ->all());
-    }
-
-    /**
-     * @return list<array{value: string, label: string}>
-     */
-    private function methodOptions(): array
-    {
-        return array_map(fn (ExpenseMethod $method) => ['value' => $method->value, 'label' => $method->label()], ExpenseMethod::cases());
     }
 }

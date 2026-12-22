@@ -50,8 +50,9 @@ Si se corre dos veces el mismo día, no repite multas.
     - **Cobranza del mes:** emitido, cobrado y % de cada cuenta; abajo, lo que entró en el mes por medio de pago, menos los reintegros. Las garantías van aparte y no suman.
     - **Antigüedad por vivienda:** la deuda de cada vivienda por tramo (por vencer, 1–30, 31–60, 61–90 y más de 90 días), lo más viejo primero.
 3. **Egresos:** los gastos del mes (luz, limpieza, portería y un arreglo); uno de diciembre está anulado por cargado dos veces. Para probar, registrá uno con su factura y anulalo con un motivo: queda a la vista y deja de sumar. El panel muestra los **gastos del mes**.
-4. **Proveedores:** los tres de la demo, con cuántos egresos tiene cada uno. Uno con egresos no se borra: se desactiva.
-5. **Exportaciones:** el estado de deudas (y los demás reportes) en Excel. El archivo se arma en segundo plano y llega un aviso cuando está listo.
+4. **Egresos → Gastos fijos:** luz, limpieza y portería se repiten cada mes. En «Cargar» se elige el mes, se revisan el monto y la fecha de cada uno y se confirman: quedan como egresos. Un mes ya cargado no se vuelve a cargar. Si en el mes en curso faltan, el panel avisa **gastos fijos sin cargar**.
+5. **Proveedores:** los tres de la demo, con cuántos egresos tiene cada uno. Uno con egresos no se borra: se desactiva.
+6. **Exportaciones:** el estado de deudas (y los demás reportes) en Excel. El archivo se arma en segundo plano y llega un aviso cuando está listo.
 
 ## 6. Lo que ve el propietario
 
@@ -73,5 +74,7 @@ La demo no trae datos de un condominio real. Para el piloto, se cargan con las p
 2. **Cuentas:** en Cobranza → Cuentas → Importar.
 3. **Tarifas:** en Cobranza → Tarifas, una por cuenta.
 4. **Consumos de cada mes:** en Cargos → Consumos.
+5. **Egresos de meses anteriores:** en Egresos → Importar. La cuenta va por código y el proveedor por nombre: los proveedores se cargan antes.
+6. **Gastos fijos:** en Egresos → Gastos fijos, uno por gasto que se repite (sueldos, limpieza, servicios).
 
 Las importaciones aceptan Excel o CSV. Las filas con error no se cargan y quedan en un reporte para corregirlas.

@@ -16,6 +16,7 @@ use App\Modules\Billing\Models\BillingSettings;
 use App\Modules\Billing\Models\Charge;
 use App\Modules\Billing\Models\ChargeBatch;
 use App\Modules\Billing\Models\Expense;
+use App\Modules\Billing\Models\ExpenseTemplate;
 use App\Modules\Billing\Models\LateFee;
 use App\Modules\Billing\Models\LateFeeRule;
 use App\Modules\Billing\Models\LedgerEntry;
@@ -123,6 +124,8 @@ it('deja una demo completa', function () {
                 ->and(Expense::query()->count())->toBe(12)
                 ->and(Expense::query()->whereNotNull('voided_at')->count())->toBe(1)
                 ->and(Supplier::query()->count())->toBe(3)
+                ->and(ExpenseTemplate::query()->count())->toBe(3)
+                ->and(Expense::query()->whereNotNull('template_id')->count())->toBe(9)
                 ->and(Account::query()->where('is_system', true)->orderBy('code')->pluck('code')->all())->toBe(['EXPEN', 'GARAN', 'RESER']);
 
             // E3: EXPEN con dos versiones por alícuota; EXTRA fija con un ajuste.
@@ -245,6 +248,7 @@ it('deja una demo completa', function () {
         ->and(Account::query()->withoutGlobalScopes()->count())->toBe(20) // RP2: RESER y GARAN; EG1: cuatro de egreso, en los dos condominios
         ->and(Expense::query()->withoutGlobalScopes()->count())->toBe(24)
         ->and(Supplier::query()->withoutGlobalScopes()->count())->toBe(6)
+        ->and(ExpenseTemplate::query()->withoutGlobalScopes()->count())->toBe(6)
         ->and(AccountRate::query()->withoutGlobalScopes()->count())->toBe(6)
         ->and(ChargeBatch::query()->withoutGlobalScopes()->count())->toBe(14)
         ->and(LateFeeRule::query()->withoutGlobalScopes()->count())->toBe(2)

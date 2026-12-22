@@ -7,10 +7,13 @@ export function ImportErrors({
     errors,
     failed,
     reportUrl,
+    codeLabel = 'Código',
 }: {
     errors: ImportRowError[];
     failed: number;
     reportUrl: string | null;
+    /** EG2: encabezado de la columna que identifica la fila (en egresos, el detalle). */
+    codeLabel?: string;
 }) {
     return (
         <div className="space-y-3">
@@ -27,7 +30,9 @@ export function ImportErrors({
                     <thead className="bg-muted/50 text-left text-muted-foreground">
                         <tr>
                             <th className="px-4 py-2 font-medium">Fila</th>
-                            <th className="px-4 py-2 font-medium">Código</th>
+                            <th className="px-4 py-2 font-medium">
+                                {codeLabel}
+                            </th>
                             <th className="px-4 py-2 font-medium">Motivo</th>
                         </tr>
                     </thead>

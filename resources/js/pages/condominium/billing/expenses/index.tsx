@@ -1,5 +1,5 @@
 import { Head, Link } from '@inertiajs/react';
-import { Plus } from 'lucide-react';
+import { Plus, Repeat, Upload } from 'lucide-react';
 import type { Column, ListingFilters } from '@/components/data-table';
 import { DataTable, useListing } from '@/components/data-table';
 import Heading from '@/components/heading';
@@ -9,7 +9,13 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useTenant } from '@/hooks/use-tenant';
 import { formatDate, formatMoney } from '@/lib/format';
-import { create, index, show } from '@/routes/condominium/billing/expenses';
+import {
+    create,
+    importMethod as importExpenses,
+    index,
+    show,
+} from '@/routes/condominium/billing/expenses';
+import { index as fixedExpenses } from '@/routes/condominium/billing/fixed-expenses';
 import type { ExpenseRow, Paginated } from '@/types';
 
 type NumberOption = { value: number; label: string };
@@ -37,7 +43,7 @@ export default function ExpensesIndex({
     accounts: NumberOption[];
     suppliers: NumberOption[];
     methods: Option[];
-    can: { create: boolean };
+    can: { create: boolean; import: boolean; fixed: boolean };
 }) {
     const { tenant } = useTenant();
     const currency = tenant?.currency ?? 'BOB';
@@ -118,14 +124,32 @@ export default function ExpensesIndex({
                         title="Egresos"
                         description="Los gastos del condominio: servicios, mantenimiento, sueldos. No se editan: un error se corrige anulando y cargando de nuevo."
                     />
-                    {can.create && (
-                        <Button asChild>
-                            <Link href={create()}>
-                                <Plus />
-                                Registrar egreso
-                            </Link>
-                        </Button>
-                    )}
+                    <div className="flex flex-wrap gap-2">
+                        {can.fixed && (
+                            <Button variant="outline" asChild>
+                                <Link href={fixedExpenses()}>
+                                    <Repeat />
+                                    Gastos fijos
+                                </Link>
+                            </Button>
+                        )}
+                        {can.import && (
+                            <Button variant="outline" asChild>
+                                <Link href={importExpenses()}>
+                                    <Upload />
+                                    Importar
+                                </Link>
+                            </Button>
+                        )}
+                        {can.create && (
+                            <Button asChild>
+                                <Link href={create()}>
+                                    <Plus />
+                                    Registrar egreso
+                                </Link>
+                            </Button>
+                        )}
+                    </div>
                 </div>
 
                 <dl className="grid gap-4 text-sm sm:grid-cols-2 lg:grid-cols-4">

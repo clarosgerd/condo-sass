@@ -13,6 +13,7 @@ use App\Modules\Billing\Support\ReceiptFiles;
 use App\Shared\Tenancy\Sequences;
 use App\Shared\Tenancy\TenantContext;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use InvalidArgumentException;
@@ -23,6 +24,9 @@ use Throwable;
  * EG1 (EGR-01): registra un gasto del condominio. La cuenta tiene que ser de egreso y estar activa;
  * el proveedor, si va, activo. El número sale del correlativo del condominio dentro de la misma
  * transacción, así no se repite ni salta. El comprobante va al disco privado.
+ *
+ * EG2: un egreso de un gasto fijo lleva el gasto y el mes; uno de esos por mes (sin contar los
+ * anulados). El índice único de la base es la última palabra: si otra carga ganó, es un error.
  */
 final class RegisterExpense
 {
@@ -32,7 +36,7 @@ final class RegisterExpense
     ) {}
 
     /**
-     * @param  array{account_id: int, supplier_id?: int|null, spent_on: CarbonImmutable, description: string, amount: int, method: ExpenseMethod, reference?: string|null, invoice_number?: string|null, invoice_nit?: string|null, invoice_authorization?: string|null, receipt?: SplFileInfo|null, receipt_name?: string|null}  $data
+     * @param  array{account_id: int, supplier_id?: int|null, spent_on: CarbonImmutable, description: string, amount: int, method: ExpenseMethod, reference?: string|null, invoice_number?: string|null, invoice_nit?: string|null, invoice_authorization?: string|null, receipt?: SplFileInfo|null, receipt_name?: string|null, template_id?: int|null, period?: CarbonImmutable|null}  $data
      */
     public function handle(array $data, ?int $recordedBy = null): Expense
     {
@@ -61,6 +65,8 @@ final class RegisterExpense
                 'number' => $this->sequences->next('expenses'),
                 'account_id' => $account->id,
                 'supplier_id' => $supplierId,
+                'template_id' => $data['template_id'] ?? null,
+                'period' => isset($data['period']) ? $data['period']->startOfMonth()->toDateString() : null,
                 'spent_on' => $data['spent_on']->toDateString(),
                 'description' => $data['description'],
                 'amount' => $data['amount'],
@@ -76,6 +82,10 @@ final class RegisterExpense
         } catch (Throwable $e) {
             // Sin egreso no queda comprobante suelto.
             ReceiptFiles::delete($path);
+
+            if ($e instanceof UniqueConstraintViolationException && str_contains($e->getMessage(), 'expenses_template_period_unique')) {
+                throw ValidationException::withMessages(['template_id' => __('Ese gasto fijo ya está cargado en el mes.')]);
+            }
 
             throw $e;
         }

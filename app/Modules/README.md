@@ -97,6 +97,13 @@ Modelo de referencia: `Tenancy` (administradoras).
   (`Billing\Models\Supplier`). El número sale de `Sequences::next('expenses')`. No se edita ni se
   borra: `VoidExpense` lo anula con motivo y deja de sumar (los totales filtran `voided_at`). El
   comprobante va al disco privado con `ReceiptFiles`, como el de los abonos.
+- **Gastos fijos e importación de egresos (EG2):** `Billing\Models\ExpenseTemplate` propone un
+  egreso por mes (cuenta, proveedor, monto, día). Nada se registra solo: `FixedExpenses::proposals`
+  arma la carga del mes y `ConfirmFixedExpenses` registra los elegidos, todo o nada, con
+  `RegisterExpense` y `template_id` + `period`. Un índice único parcial (sin los anulados) impide
+  cargar dos veces el mismo gasto fijo en un mes. `ImportExpenses` carga egresos desde la
+  plantilla, fila por fila, y rechaza las iguales (fecha, cuenta, monto y detalle) a un egreso
+  activo o a otra fila del archivo.
 - **Avisos (J2):** una notificación a personas extiende `App\Notifications\UserNotification` y
   dice su `type()` (`App\Enums\NotificationType`): `via()` respeta lo que cada uno eligió por tipo
   y canal (`Notifications\Preferences`; sin fila, todo prendido). Con `HasPush` también va por

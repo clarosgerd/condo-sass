@@ -3,6 +3,7 @@ import type {
     AccountImportResult,
     ConsumptionImportResult,
 } from '@/types/billing';
+import type { ExpenseImportResult } from '@/types/expenses';
 import type { NavSection } from '@/types/navigation';
 import type { ImportResult } from '@/types/tenancy';
 import type { FlashToast } from '@/types/ui';
@@ -25,6 +26,8 @@ declare module '@inertiajs/core' {
             accountImportResult?: AccountImportResult;
             /** F4: resultado de la carga de consumos. */
             consumptionImportResult?: ConsumptionImportResult;
+            /** EG2: resultado de la carga de egresos. */
+            expenseImportResult?: ExpenseImportResult;
         };
         sharedPageProps: {
             name: string;
