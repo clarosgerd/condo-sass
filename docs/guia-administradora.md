@@ -53,6 +53,7 @@ Las personas que cargaste en la importación no reciben nada hasta que las invit
 5. Si se cancela una reserva con pagos, lo pagado queda a favor de la vivienda y te llega un aviso: devolvelo en efectivo o transferencia desde el abono, con **Registrar reintegro**. Hasta que lo hagas, ese saldo cubre sus próximos cargos. Si cancelás vos, se devuelve todo; si el residente cancela tarde una reserva ya confirmada, lo pagado de la reserva queda para el condominio.
 6. Una vivienda con deuda vencida no puede reservar por sí misma un área que se cobra. Vos sí podés reservar para ella.
 7. Para una asamblea u otro uso del condominio, al reservar marcá **Sin cobro**: queda aprobada sin precio ni garantía.
+8. Después del uso, revisá **Garantías por cerrar** y tocá **Cerrar garantía**. Si todo quedó bien, devolvela: queda a favor de la vivienda y la devolvés en efectivo o transferencia con **Registrar reintegro** desde su abono. Si se rompió algo o el área quedó sin limpiar, retenela entera y escribí el motivo: le avisamos al residente. Solo se retiene una garantía pagada entera.
 
 La demo completa está en [demo de reservas](demo-reservas.md).
 

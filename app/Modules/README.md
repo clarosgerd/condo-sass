@@ -335,6 +335,12 @@ Modelo de referencia: `Tenancy` (administradoras).
   cancela la administración se devuelve todo. La reserva guarda `refunded_amount` y `kept_amount`; el
   dinero se devuelve con un reintegro desde el abono (`RegisterRefund`). Mientras tanto, ese saldo a
   favor cubre los próximos cargos.
+- **Cierre de la garantía (RP4):** después del uso, `CloseReservationDeposit` la cierra entera: devuelta
+  (`ReleaseChargePayments`, queda a favor para el reintegro; si no estaba pagada, se anula el cargo) o
+  retenida (solo pagada entera y con motivo; el cargo queda pagado en `GARAN`). Guarda
+  `deposit_outcome` (`DepositOutcome`), `deposit_note`, `deposit_closed_by` y `deposit_closed_at`, y
+  avisa a quien la pidió. La lista de la administración filtra "Garantías por cerrar"
+  (`scopeDepositPending`). La API suma `charges` (cada cargo con lo pagado) y `deposit_outcome`.
 - **Fechas:** `timestampsTz()` y `timestampTz()` (timestamptz). La app corre en UTC y se muestra
   en la zona del condominio.
 - **Dinero:** enteros en unidad menor (centavos) con su moneda.

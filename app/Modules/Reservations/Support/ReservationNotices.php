@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Reservations\Support;
 
 use App\Models\User;
+use App\Modules\Reservations\Enums\DepositOutcome;
 use App\Modules\Reservations\Enums\ReservationStatus;
 use App\Modules\Reservations\Models\Reservation;
 use App\Modules\Reservations\Notifications\ReservationNotice;
@@ -75,6 +76,23 @@ final class ReservationNotices
         $this->send($this->requester($reservation), $actorId, __('confirmaron tu reserva'), [
             __('La administración recibió el pago de :when.', ['when' => $this->when($reservation)]),
             __('La reserva está confirmada.'),
+        ], __('Ver mis reservas'), route('condominium.my-reservations.index'));
+    }
+
+    /** RP4: la administración cerró la garantía: se la devuelve o la retuvo, con el motivo. */
+    public function depositClosed(Reservation $reservation, ?int $actorId, int $amount): void
+    {
+        if ($reservation->by_administration) {
+            return;
+        }
+
+        $kept = $reservation->deposit_outcome === DepositOutcome::Kept;
+        $this->send($this->requester($reservation), $actorId, $kept ? __('retuvieron la garantía de tu reserva') : __('te devuelven la garantía'), [
+            __('Reserva de :when.', ['when' => $this->when($reservation)]),
+            $kept
+                ? __('La administración retuvo la garantía de :amount.', ['amount' => Money::format($amount)])
+                : ($amount > 0 ? __('Te devolvemos la garantía de :amount.', ['amount' => Money::format($amount)]) : __('La garantía quedó cerrada; no había nada pagado.')),
+            $kept && $reservation->deposit_note !== null ? __('Motivo: :reason', ['reason' => $reservation->deposit_note]) : null,
         ], __('Ver mis reservas'), route('condominium.my-reservations.index'));
     }
 

@@ -2,6 +2,7 @@ import { Head, Link } from '@inertiajs/react';
 import type { Column, ListingFilters } from '@/components/data-table';
 import { DataTable, useListing } from '@/components/data-table';
 import { CancelReservationDialog } from '@/components/reservations/cancel-reservation-dialog';
+import { CloseDeposit } from '@/components/reservations/close-deposit';
 import { ConfirmPayment } from '@/components/reservations/confirm-payment';
 import { DecideReservation } from '@/components/reservations/decide-reservation';
 import { ReservationsHeader } from '@/components/reservations/reservations-header';
@@ -41,6 +42,7 @@ export default function Reservations({
     statuses,
     pending,
     awaiting_payment,
+    deposits_to_close,
     can,
 }: {
     reservations: Paginated<Reservation>;
@@ -50,6 +52,7 @@ export default function Reservations({
     statuses: Option[];
     pending: number;
     awaiting_payment: number;
+    deposits_to_close: number;
     can: { manage: boolean };
 }) {
     const url = index().url;
@@ -123,6 +126,12 @@ export default function Reservations({
                             Falta {formatMoney(row.amount_to_confirm)}
                         </div>
                     )}
+                    {row.deposit_outcome_label && (
+                        <div className="text-xs text-muted-foreground">
+                            Garantía {row.deposit_outcome_label.toLowerCase()}
+                            {row.deposit_note && `: ${row.deposit_note}`}
+                        </div>
+                    )}
                 </div>
             ),
         },
@@ -160,6 +169,8 @@ export default function Reservations({
                           ) : row.status === 'approved' &&
                             new Date(row.ends_at) > new Date() ? (
                               <CancelReservationDialog reservation={row} />
+                          ) : row.deposit_to_close ? (
+                              <CloseDeposit reservation={row} />
                           ) : null,
                   },
               ]
@@ -180,6 +191,11 @@ export default function Reservations({
                     awaitingPayment={
                         can.manage && filters.status !== 'awaiting_payment'
                             ? awaiting_payment
+                            : 0
+                    }
+                    depositsToClose={
+                        can.manage && filters.status !== 'deposit'
+                            ? deposits_to_close
                             : 0
                     }
                 />

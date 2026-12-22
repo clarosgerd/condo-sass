@@ -84,6 +84,11 @@ final class PresentReservation
             // RP3: al cancelar, lo que quedó a favor para devolver y lo que se quedó el condominio.
             'refunded_amount' => $reservation->refunded_amount,
             'kept_amount' => $reservation->kept_amount,
+            // RP4: la garantía, después del uso: por cerrar, devuelta o retenida (con motivo).
+            'deposit_to_close' => $reservation->depositToClose(),
+            'deposit_outcome' => $reservation->deposit_outcome?->value,
+            'deposit_outcome_label' => $reservation->deposit_outcome?->label(),
+            'deposit_note' => $reservation->deposit_note,
         ];
     }
 

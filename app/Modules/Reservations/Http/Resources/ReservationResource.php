@@ -57,6 +57,14 @@ final class ReservationResource extends JsonResource
             /** Ya cancelada: lo que quedó a favor para devolver y lo que se quedó el condominio, en centavos. */
             'refunded_amount' => $this->refunded_amount,
             'kept_amount' => $this->kept_amount,
+            /**
+             * RP4: los cargos de la reserva en la cuenta de la vivienda: `kind` es `booking` (lo que se
+             * paga al reservar), `balance` (el saldo) o `deposit` (la garantía). Montos en centavos.
+             */
+            'charges' => ReservationCharges::summary($this->resource),
+            /** RP4: después del uso, cómo se cerró la garantía: `returned`, `kept` o null si sigue abierta. */
+            'deposit_outcome' => $this->deposit_outcome === null ? null : ['value' => $this->deposit_outcome->value, 'label' => $this->deposit_outcome->label()],
+            'deposit_note' => $this->deposit_note,
         ];
     }
 }

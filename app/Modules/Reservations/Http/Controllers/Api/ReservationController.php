@@ -79,7 +79,7 @@ final class ReservationController extends Controller
     {
         $units = array_column($this->residentUnits->handle((int) $request->user()?->getAuthIdentifier()), 'id');
         $past = $request->query('scope') === 'past';
-        $query = Reservation::query()->with('amenity:id,name')->whereIn('unit_id', $units);
+        $query = Reservation::query()->with(['amenity:id,name', 'bookingCharge', 'balanceCharge', 'depositCharge'])->whereIn('unit_id', $units);
         $past
             ? $query->where(fn ($old) => $old->where('ends_at', '<=', now())->orWhereNotIn('status', ReservationStatus::holding()))->orderByDesc('starts_at')
             : $query->holding()->where('ends_at', '>', now())->orderBy('starts_at');

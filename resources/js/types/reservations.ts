@@ -63,6 +63,11 @@ export type Reservation = {
     kept_amount: number;
     /** RP3: si se cancela ahora, cuánto se devuelve y cuánto se pierde. */
     cancel_preview?: { refund: number; kept: number; late: boolean } | null;
+    /** RP4: después del uso, la garantía por cerrar, devuelta o retenida. */
+    deposit_to_close: boolean;
+    deposit_outcome: 'returned' | 'kept' | null;
+    deposit_outcome_label: string | null;
+    deposit_note: string | null;
 };
 
 /** RS2: un bloqueo. Sin start/end es de días enteros, de from a to inclusive. */

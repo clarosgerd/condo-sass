@@ -59,6 +59,9 @@ Route::middleware(['auth', 'verified', 'condominium'])->prefix('condominio/reser
     // RP1: la administración confirma que llegó el pago de la reserva.
     Route::post('{reservation}/confirmar-pago', [ReservationController::class, 'confirmPayment'])
         ->name('confirm-payment')->can('decide', 'reservation')->whereNumber('reservation');
+    // RP4: después del uso, la administración devuelve o retiene la garantía.
+    Route::post('{reservation}/garantia', [ReservationController::class, 'closeDeposit'])
+        ->name('close-deposit')->can('decide', 'reservation')->whereNumber('reservation');
 });
 
 // RS5: la foto de un área para la app, por URL firmada. Sin sesión: la firma (que da la API) es la autorización.

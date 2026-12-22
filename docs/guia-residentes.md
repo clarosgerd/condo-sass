@@ -94,6 +94,8 @@ Si el área se cobra, la reserva queda **Esperando pago** con el monto que falta
 
 Para cancelar, tocá **Cancelar** en la reserva. El horario queda libre para otro vecino. Si ya pagaste, antes de confirmar ves cuánto te devolvemos: el saldo y la garantía se devuelven siempre; lo pagado de la reserva solo si cancelás con la anticipación que pide el área. La administración te lo devuelve en efectivo o por transferencia.
 
+Después de usar un área con garantía, la administración revisa cómo quedó. Si está todo bien, te devuelve la garantía entera; si se rompió algo o quedó sin limpiar, la retiene entera y te avisa el motivo. Lo ves en **Mis reservas**, en las anteriores.
+
 ## Pagar las expensas con QR
 
 Si tu condominio tiene el pago automático:

@@ -232,6 +232,17 @@ export default function MyReservations({
                                                 {reservation.decision_note}
                                             </div>
                                         )}
+                                        {reservation.deposit_outcome && (
+                                            <div
+                                                className="text-muted-foreground"
+                                                data-deposit-outcome
+                                            >
+                                                {reservation.deposit_outcome ===
+                                                'returned'
+                                                    ? 'La administración te devuelve la garantía.'
+                                                    : `La administración retuvo la garantía${reservation.deposit_note ? `: ${reservation.deposit_note}` : '.'}`}
+                                            </div>
+                                        )}
                                         {reservation.refunded_amount > 0 && (
                                             <div className="text-muted-foreground">
                                                 Te devolvemos{' '}

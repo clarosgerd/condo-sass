@@ -6,6 +6,7 @@ namespace App\Modules\Reservations\Models;
 
 use App\Models\User;
 use App\Modules\Billing\Models\Charge;
+use App\Modules\Reservations\Enums\DepositOutcome;
 use App\Modules\Reservations\Enums\ReservationStatus;
 use App\Shared\Audit\Audited;
 use App\Shared\Tenancy\BelongsToCondominium;
@@ -43,6 +44,10 @@ use Illuminate\Support\Carbon;
  * @property int|null $deposit_charge_id
  * @property int $refunded_amount
  * @property int $kept_amount
+ * @property DepositOutcome|null $deposit_outcome
+ * @property string|null $deposit_note
+ * @property int|null $deposit_closed_by
+ * @property Carbon|null $deposit_closed_at
  * @property-read Charge|null $bookingCharge
  * @property-read Charge|null $balanceCharge
  * @property-read Charge|null $depositCharge
@@ -62,6 +67,7 @@ final class Reservation extends Model
         'amenity_id', 'unit_id', 'starts_at', 'ends_at', 'status', 'note', 'requested_by', 'decided_by',
         'decided_at', 'decision_note', 'by_administration', 'price', 'booking_amount', 'deposit',
         'balance_due_days', 'refund_notice_days', 'payment_confirmed_by', 'payment_confirmed_at', 'no_charge', 'refunded_amount', 'kept_amount',
+        'deposit_outcome', 'deposit_note', 'deposit_closed_by', 'deposit_closed_at',
     ];
 
     /**
@@ -83,6 +89,8 @@ final class Reservation extends Model
             'no_charge' => 'boolean',
             'refunded_amount' => 'integer',
             'kept_amount' => 'integer',
+            'deposit_outcome' => DepositOutcome::class,
+            'deposit_closed_at' => 'datetime',
             'status' => ReservationStatus::class,
         ];
     }
@@ -133,6 +141,30 @@ final class Reservation extends Model
     public static function awaitingPayment(): int
     {
         return self::query()->where('status', ReservationStatus::AwaitingPayment)->where('ends_at', '>', now())->count();
+    }
+
+    /** RP4: la garantía se cierra después del uso, en una reserva aprobada que la tiene. */
+    public function depositToClose(): bool
+    {
+        return $this->status === ReservationStatus::Approved && $this->deposit_charge_id !== null
+            && $this->deposit_outcome === null && ! $this->ends_at->isFuture();
+    }
+
+    /** RP4: cuántas garantías esperan que la administración las cierre. */
+    public static function depositsToClose(): int
+    {
+        return self::query()->depositPending()->count();
+    }
+
+    /**
+     * RP4: las que ya se usaron y tienen la garantía sin cerrar.
+     *
+     * @param  Builder<self>  $query
+     */
+    public function scopeDepositPending(Builder $query): void
+    {
+        $query->where('status', ReservationStatus::Approved)->whereNotNull('deposit_charge_id')
+            ->whereNull('deposit_outcome')->where('ends_at', '<=', now());
     }
 
     /** RS4: los pedidos que esperan respuesta de la administración y todavía no empezaron. */
