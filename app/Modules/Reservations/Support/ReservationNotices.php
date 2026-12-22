@@ -95,10 +95,15 @@ final class ReservationNotices
         }
 
         if ($actorId !== null && $actorId === $reservation->requested_by) {
+            $refund = $reservation->refunded_amount > 0;
             $this->send($this->managers(), $actorId, __('cancelaron una reserva'), [
                 __(':unit canceló :when.', ['unit' => $this->unit($reservation), 'when' => $this->when($reservation)]),
                 __('El horario quedó libre.'),
-            ], __('Ver las reservas'), route('condominium.reservations.index'));
+                $refund ? __('Quedaron :amount a favor de :unit para devolver: registrá el reintegro desde su abono.', ['amount' => Money::format($reservation->refunded_amount), 'unit' => $this->unit($reservation)]) : null,
+                $reservation->kept_amount > 0 ? __('Lo pagado de la reserva (:amount) queda para el condominio: canceló con menos de :days días de anticipación.', ['amount' => Money::format($reservation->kept_amount), 'days' => $reservation->refund_notice_days]) : null,
+            ], $refund ? __('Ver sus abonos') : __('Ver las reservas'), $refund
+                ? route('condominium.billing.payments.index', ['unit' => $reservation->unit_id])
+                : route('condominium.reservations.index'));
 
             return;
         }
@@ -106,6 +111,7 @@ final class ReservationNotices
         $this->send($this->requester($reservation), $actorId, __('cancelaron tu reserva'), [
             __('La administración canceló :when.', ['when' => $this->when($reservation)]),
             $reservation->decision_note === null ? null : __('Motivo: :reason', ['reason' => $reservation->decision_note]),
+            $reservation->refunded_amount > 0 ? __('Te devolvemos :amount.', ['amount' => Money::format($reservation->refunded_amount)]) : null,
         ], __('Ver mis reservas'), route('condominium.my-reservations.index'));
     }
 

@@ -58,6 +58,11 @@ export type Reservation = {
     no_charge: boolean;
     /** RP2: tiene cargos en la cuenta de la vivienda: se confirma sola al pagarse. */
     has_charges: boolean;
+    /** RP3: ya cancelada, lo que quedó a favor para devolver y lo que se quedó el condominio. */
+    refunded_amount: number;
+    kept_amount: number;
+    /** RP3: si se cancela ahora, cuánto se devuelve y cuánto se pierde. */
+    cancel_preview?: { refund: number; kept: number; late: boolean } | null;
 };
 
 /** RS2: un bloqueo. Sin start/end es de días enteros, de from a to inclusive. */

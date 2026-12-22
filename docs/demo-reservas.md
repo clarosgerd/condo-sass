@@ -54,7 +54,7 @@ A Ana le llega «pedido de reserva», con el departamento y el horario.
 
 ## 5. El cierre
 
-1. En **Mis reservas**, Patricia ve su reserva **Aprobada** y puede cancelarla. Si la cancela, le llega un aviso a la administración y se anulan los cargos que todavía no pagó; lo pagado queda (la devolución llega en el próximo bloque).
+1. En **Mis reservas**, Patricia ve su reserva **Aprobada** y puede cancelarla. Antes de cancelar ve cuánto le devuelven. Si la cancela, se anulan los cargos y lo pagado queda a favor de su vivienda; a la administración le llega un aviso para registrar el reintegro desde el abono. Si cancela con menos días de anticipación que los que pide el área, lo pagado de la reserva queda para el condominio.
 2. La administración también puede reservar para cualquier vivienda desde **Nueva reserva**. A ella no le aplican la anticipación, el límite mensual ni la deuda vencida. Para una asamblea, marcá **Sin cobro**.
 
 ## Para el piloto

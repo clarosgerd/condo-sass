@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Reservations\Models;
 
 use App\Models\User;
+use App\Modules\Billing\Models\Charge;
 use App\Modules\Reservations\Enums\ReservationStatus;
 use App\Shared\Audit\Audited;
 use App\Shared\Tenancy\BelongsToCondominium;
@@ -40,6 +41,11 @@ use Illuminate\Support\Carbon;
  * @property int|null $booking_charge_id
  * @property int|null $balance_charge_id
  * @property int|null $deposit_charge_id
+ * @property int $refunded_amount
+ * @property int $kept_amount
+ * @property-read Charge|null $bookingCharge
+ * @property-read Charge|null $balanceCharge
+ * @property-read Charge|null $depositCharge
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  * @property-read Amenity $amenity
@@ -49,10 +55,13 @@ final class Reservation extends Model
 {
     use Audited, BelongsToCondominium;
 
+    /** Los mismos valores que pone la base, para que una reserva recién creada los tenga. */
+    protected $attributes = ['refunded_amount' => 0, 'kept_amount' => 0];
+
     protected $fillable = [
         'amenity_id', 'unit_id', 'starts_at', 'ends_at', 'status', 'note', 'requested_by', 'decided_by',
         'decided_at', 'decision_note', 'by_administration', 'price', 'booking_amount', 'deposit',
-        'balance_due_days', 'refund_notice_days', 'payment_confirmed_by', 'payment_confirmed_at', 'no_charge',
+        'balance_due_days', 'refund_notice_days', 'payment_confirmed_by', 'payment_confirmed_at', 'no_charge', 'refunded_amount', 'kept_amount',
     ];
 
     /**
@@ -72,6 +81,8 @@ final class Reservation extends Model
             'refund_notice_days' => 'integer',
             'payment_confirmed_at' => 'datetime',
             'no_charge' => 'boolean',
+            'refunded_amount' => 'integer',
+            'kept_amount' => 'integer',
             'status' => ReservationStatus::class,
         ];
     }
@@ -86,6 +97,24 @@ final class Reservation extends Model
     public function requester(): BelongsTo
     {
         return $this->belongsTo(User::class, 'requested_by');
+    }
+
+    /** @return BelongsTo<Charge, $this> */
+    public function bookingCharge(): BelongsTo
+    {
+        return $this->belongsTo(Charge::class, 'booking_charge_id');
+    }
+
+    /** @return BelongsTo<Charge, $this> */
+    public function balanceCharge(): BelongsTo
+    {
+        return $this->belongsTo(Charge::class, 'balance_charge_id');
+    }
+
+    /** @return BelongsTo<Charge, $this> */
+    public function depositCharge(): BelongsTo
+    {
+        return $this->belongsTo(Charge::class, 'deposit_charge_id');
     }
 
     /** RP1: tiene algo para pagar (uso o garantía). */

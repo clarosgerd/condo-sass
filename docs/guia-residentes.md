@@ -92,7 +92,7 @@ Si el área se confirma al reservar, ya está. Si la administración aprueba cad
 
 Si el área se cobra, la reserva queda **Esperando pago** con el monto que falta, y los cargos aparecen en tu cuenta. Pagala en **Mis pagos**: cuando se registra el pago, la reserva se confirma sola y te avisamos. Con deuda vencida no se pueden reservar áreas que se cobran: primero ponete al día. La garantía se devuelve después del uso si el área queda bien.
 
-Para cancelar, tocá **Cancelar** en la reserva. El horario queda libre para otro vecino.
+Para cancelar, tocá **Cancelar** en la reserva. El horario queda libre para otro vecino. Si ya pagaste, antes de confirmar ves cuánto te devolvemos: el saldo y la garantía se devuelven siempre; lo pagado de la reserva solo si cancelás con la anticipación que pide el área. La administración te lo devuelve en efectivo o por transferencia.
 
 ## Pagar las expensas con QR
 

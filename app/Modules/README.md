@@ -327,6 +327,14 @@ Modelo de referencia: `Tenancy` (administradoras).
   y `ConfirmPaidReservation` aprueba la reserva cuyo `booking_charge_id` se pagó. Los abonos siguen
   cubriendo primero lo más viejo; por eso, con deuda vencida (`HasOverdueDebt`) el residente no
   reserva áreas que se cobran. Al cancelar se anulan los cargos sin pagar.
+- **Cancelar con pagos (RP3):** `ReservationCharges::outcome()` dice cuánto se devuelve y cuánto se
+  retiene; `settle()` lo aplica con `Billing\Actions\ReleaseChargePayments`, que anula un cargo pagado:
+  revierte su débito, borra sus `PaymentAllocation` y deja lo pagado a favor de la vivienda (EXPEN).
+  Si el residente cancela una reserva confirmada con menos de `refund_notice_days` de anticipación,
+  el cargo de la reserva queda pagado para el condominio; saldo y garantía se devuelven siempre, y si
+  cancela la administración se devuelve todo. La reserva guarda `refunded_amount` y `kept_amount`; el
+  dinero se devuelve con un reintegro desde el abono (`RegisterRefund`). Mientras tanto, ese saldo a
+  favor cubre los próximos cargos.
 - **Fechas:** `timestampsTz()` y `timestampTz()` (timestamptz). La app corre en UTC y se muestra
   en la zona del condominio.
 - **Dinero:** enteros en unidad menor (centavos) con su moneda.
