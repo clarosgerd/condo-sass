@@ -1,10 +1,15 @@
 import { Head, Link, router } from '@inertiajs/react';
+import { CalendarRange } from 'lucide-react';
 import Heading from '@/components/heading';
 import { NativeSelect } from '@/components/tenancy/native-select';
 import { Button } from '@/components/ui/button';
 import { useTenant } from '@/hooks/use-tenant';
 import { formatDate, formatMoney, formatPercent } from '@/lib/format';
 import { indicators } from '@/routes/condominium/billing';
+import {
+    aging as agingReport,
+    collection,
+} from '@/routes/condominium/billing/reports';
 import { summary } from '@/routes/condominium/billing/charges';
 import { index as debts } from '@/routes/condominium/billing/debts';
 import type { AgingBucket, DebtIndicators, PeriodIndicators } from '@/types';
@@ -121,10 +126,18 @@ export default function BillingIndicators({
             <Head title="Indicadores de cobranza" />
 
             <div className="space-y-8 p-4">
-                <Heading
-                    title="Indicadores de cobranza"
-                    description="Los mismos números del resumen de cargos y del estado de deudas, juntos."
-                />
+                <div className="flex flex-wrap items-start justify-between gap-4">
+                    <Heading
+                        title="Indicadores de cobranza"
+                        description="Los mismos números del resumen de cargos y del estado de deudas, juntos."
+                    />
+                    <Button variant="outline" asChild>
+                        <Link href={collection()}>
+                            <CalendarRange />
+                            Cobranza del mes
+                        </Link>
+                    </Button>
+                </div>
 
                 <div className="flex flex-wrap gap-2">
                     {select(
@@ -209,17 +222,32 @@ export default function BillingIndicators({
                             title={`Deuda al ${formatDate(today)}`}
                             description={`De todos los períodos. EN MORA: más de ${tolerance} ${tolerance === 1 ? 'mes' : 'meses'} con algo vencido.`}
                         />
-                        <Button variant="outline" size="sm" asChild>
-                            <Link
-                                href={debts({
-                                    query: {
-                                        account: filters.account ?? undefined,
-                                    },
-                                })}
-                            >
-                                Ver estado de deudas
-                            </Link>
-                        </Button>
+                        <div className="flex flex-wrap justify-end gap-2">
+                            <Button variant="outline" size="sm" asChild>
+                                <Link
+                                    href={agingReport({
+                                        query: {
+                                            account:
+                                                filters.account ?? undefined,
+                                        },
+                                    })}
+                                >
+                                    Antigüedad por vivienda
+                                </Link>
+                            </Button>
+                            <Button variant="outline" size="sm" asChild>
+                                <Link
+                                    href={debts({
+                                        query: {
+                                            account:
+                                                filters.account ?? undefined,
+                                        },
+                                    })}
+                                >
+                                    Ver estado de deudas
+                                </Link>
+                            </Button>
+                        </div>
                     </div>
                     <dl className="grid gap-4 sm:grid-cols-3">
                         <Stat

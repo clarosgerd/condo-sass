@@ -47,6 +47,8 @@ Si se corre dos veces el mismo día, no repite multas.
 
 1. **Cargos → Resumen:** lo cargado, lo cobrado y el saldo de cada cuenta en el mes.
 2. **Cobranza → Indicadores:** cobranza del período y deuda total.
+    - **Cobranza del mes:** emitido, cobrado y % de cada cuenta; abajo, lo que entró en el mes por medio de pago, menos los reintegros. Las garantías van aparte y no suman.
+    - **Antigüedad por vivienda:** la deuda de cada vivienda por tramo (por vencer, 1–30, 31–60, 61–90 y más de 90 días), lo más viejo primero.
 3. **Exportaciones:** el estado de deudas (y los demás reportes) en Excel. El archivo se arma en segundo plano y llega un aviso cuando está listo.
 
 ## 6. Lo que ve el propietario

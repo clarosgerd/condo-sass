@@ -19,6 +19,7 @@ use App\Modules\Billing\Http\Controllers\PaymentRequestController;
 use App\Modules\Billing\Http\Controllers\QrPaymentController;
 use App\Modules\Billing\Http\Controllers\QrReviewController;
 use App\Modules\Billing\Http\Controllers\RefundController;
+use App\Modules\Billing\Http\Controllers\ReportController;
 use App\Modules\Billing\Http\Controllers\SignedDocumentController;
 use App\Modules\Billing\Http\Controllers\UnitChargeController;
 use App\Modules\Billing\Models\Account;
@@ -115,6 +116,12 @@ Route::middleware(['auth', 'verified', 'condominium'])->prefix('condominio/cobra
     // H3: indicadores de cobranza (los del resumen de cargos y los del estado de deudas).
     Route::get('indicadores', IndicatorController::class)
         ->name('indicators')->can('viewAny', Charge::class)->can('viewAny', Payment::class);
+
+    // RE2: antigüedad de la deuda por vivienda (como el estado de deudas) y cobranza del mes (como los indicadores).
+    Route::get('reportes/antiguedad', [ReportController::class, 'aging'])
+        ->name('reports.aging')->can('viewAny', Payment::class);
+    Route::get('reportes/cobranza-del-mes', [ReportController::class, 'collection'])
+        ->name('reports.collection')->can('viewAny', Charge::class)->can('viewAny', Payment::class);
 
     // F3: todos los cargos, cargos individuales y anulación.
     Route::get('cargos/todos', [UnitChargeController::class, 'index'])
