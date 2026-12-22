@@ -60,7 +60,7 @@ final class BillingIndicators
                 route('condominium.billing.payments.index'), order: 10),
             new Indicator('collection_rate', 'money', __('Cobranza del mes'), $rate, 'percent',
                 $rate === null ? __('Todavía no hay cargos de este mes') : __(':paid de :issued', ['paid' => $money($issuedPaid), 'issued' => $money($issuedAmount)]),
-                route('condominium.billing.charges.summary', ['year' => $month->year, 'month' => $month->month]),
+                route('condominium.billing.reports.collection'),
                 $rate === null ? 'neutral' : ($rate >= 80 ? 'good' : 'warning'), order: 20),
             new Indicator('overdue_amount', 'money', __('Deuda vencida'), $overdueAmount, 'money',
                 trans_choice('{0} Ninguna vivienda debe|{1} 1 vivienda|[2,*] :count viviendas', $overdueUnits, ['count' => $overdueUnits]),

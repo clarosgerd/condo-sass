@@ -16,6 +16,9 @@ use App\Modules\Billing\Listings\AccountList;
 use App\Modules\Billing\Listings\ChargeBatchList;
 use App\Modules\Billing\Listings\ChargeList;
 use App\Modules\Billing\Listings\ChargeSummaryList;
+use App\Modules\Billing\Listings\CollectionByAccountList;
+use App\Modules\Billing\Listings\CollectionByMethodList;
+use App\Modules\Billing\Listings\DebtAgingList;
 use App\Modules\Billing\Listings\DebtList;
 use App\Modules\Billing\Listings\PaymentList;
 use App\Modules\Billing\Listings\PaymentRequestList;
@@ -141,6 +144,9 @@ final class BillingServiceProvider extends ServiceProvider
             'billing.charges' => [Charge::class, ChargeList::class],
             'billing.charge-summary' => [Charge::class, ChargeSummaryList::class],
             'billing.debts' => [Payment::class, DebtList::class],
+            'billing.debt-aging' => [Payment::class, DebtAgingList::class],
+            'billing.collection-accounts' => [Charge::class, CollectionByAccountList::class],
+            'billing.collection-methods' => [Payment::class, CollectionByMethodList::class],
             'billing.payment-requests' => [PaymentRequest::class, PaymentRequestList::class],
             'billing.refunds' => [Refund::class, RefundList::class],
             'billing.payments' => [Payment::class, PaymentList::class],
