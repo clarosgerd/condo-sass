@@ -96,6 +96,8 @@ Para cancelar, tocá **Cancelar** en la reserva. El horario queda libre para otr
 
 Después de usar un área con garantía, la administración revisa cómo quedó. Si está todo bien, te devuelve la garantía entera; si se rompió algo o quedó sin limpiar, la retiene entera y te avisa el motivo. Lo ves en **Mis reservas**, en las anteriores.
 
+El día antes de usar el área te llega un recordatorio, con lo que falta pagar si queda algo. Si el área cobra saldo o garantía, también te avisamos el día antes de que venzan. Los recordatorios son avisos de Reservas: los podés apagar en tus preferencias.
+
 ## Pagar las expensas con QR
 
 Si tu condominio tiene el pago automático:

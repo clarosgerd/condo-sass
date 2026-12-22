@@ -79,6 +79,37 @@ final class ReservationNotices
         ], __('Ver mis reservas'), route('condominium.my-reservations.index'));
     }
 
+    /**
+     * RES-09: el día antes del uso, a quien la pidió, con lo que falta pagar. Si todavía espera el pago,
+     * también a la administración.
+     */
+    public function reminder(Reservation $reservation, int $unpaid): void
+    {
+        $awaiting = $reservation->status === ReservationStatus::AwaitingPayment;
+        $this->send($this->requester($reservation), null, __('mañana tenés una reserva'), [
+            __('Te recordamos: :when.', ['when' => $this->when($reservation)]),
+            $unpaid > 0 ? ($awaiting
+                ? __('Todavía falta pagar :amount para confirmarla.', ['amount' => Money::format($unpaid)])
+                : __('Falta pagar :amount del saldo y la garantía.', ['amount' => Money::format($unpaid)])) : null,
+        ], __('Ver mis reservas'), route('condominium.my-reservations.index'));
+
+        if ($awaiting) {
+            $this->send($this->managers(), null, __('una reserva de mañana sigue esperando pago'), [
+                __(':unit tiene :when.', ['unit' => $this->unit($reservation), 'when' => $this->when($reservation)]),
+                __('No vence sola: si no pagan, podés cancelarla.'),
+            ], __('Ver las reservas'), route('condominium.reservations.index', ['status' => 'awaiting_payment']));
+        }
+    }
+
+    /** RES-09: el saldo o la garantía de la reserva vencen pronto y no están pagados. */
+    public function paymentDue(Reservation $reservation, int $unpaid, \DateTimeInterface $dueDate): void
+    {
+        $this->send($this->requester($reservation), null, __('vence el pago de tu reserva'), [
+            __('Reserva de :when.', ['when' => $this->when($reservation)]),
+            __('El :date vence el saldo y la garantía: faltan :amount.', ['date' => $dueDate->format('d/m/Y'), 'amount' => Money::format($unpaid)]),
+        ], __('Ir a Mis pagos'), route('condominium.billing.my-payments.index'));
+    }
+
     /** RP4: la administración cerró la garantía: se la devuelve o la retuvo, con el motivo. */
     public function depositClosed(Reservation $reservation, ?int $actorId, int $amount): void
     {

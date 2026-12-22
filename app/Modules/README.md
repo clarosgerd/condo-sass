@@ -341,6 +341,11 @@ Modelo de referencia: `Tenancy` (administradoras).
   `deposit_outcome` (`DepositOutcome`), `deposit_note`, `deposit_closed_by` y `deposit_closed_at`, y
   avisa a quien la pidió. La lista de la administración filtra "Garantías por cerrar"
   (`scopeDepositPending`). La API suma `charges` (cada cargo con lo pagado) y `deposit_outcome`.
+- **Recordatorios (RES-09):** `reservas:recordar`, cada día a las 08:00 de La Paz, corre
+  `SendReservationReminders` por condominio: el uso de mañana (aprobadas y esperando pago, con lo que
+  falta pagar; si espera pago, también a la administración) y el saldo o la garantía sin pagar que vencen
+  hoy o mañana. Una vez por reserva (`reminded_at`, `payment_reminded_at`); lo reservado por la
+  administración no avisa. Son avisos del tipo Reservas, que cada uno puede apagar.
 - **Fechas:** `timestampsTz()` y `timestampTz()` (timestamptz). La app corre en UTC y se muestra
   en la zona del condominio.
 - **Dinero:** enteros en unidad menor (centavos) con su moneda.

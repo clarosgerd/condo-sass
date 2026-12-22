@@ -57,6 +57,7 @@ A Ana le llega «pedido de reserva», con el departamento y el horario.
 1. En **Mis reservas**, Patricia ve su reserva **Aprobada** y puede cancelarla. Antes de cancelar ve cuánto le devuelven. Si la cancela, se anulan los cargos y lo pagado queda a favor de su vivienda; a la administración le llega un aviso para registrar el reintegro desde el abono. Si cancela con menos días de anticipación que los que pide el área, lo pagado de la reserva queda para el condominio.
 2. La administración también puede reservar para cualquier vivienda desde **Nueva reserva**. A ella no le aplican la anticipación, el límite mensual ni la deuda vencida. Para una asamblea, marcá **Sin cobro**.
 3. Después del uso, la reserva aparece en **Garantías por cerrar**. Con **Cerrar garantía**, la administración la devuelve entera (queda a favor de la vivienda para el reintegro) o la retiene entera, con el motivo. Al residente le llega el aviso. La demo no trae una reserva ya usada: para verlo, hace falta una reserva pagada cuyo horario ya pasó.
+4. Cada mañana a las 08:00, `reservas:recordar` manda los recordatorios: el uso de mañana y el saldo o la garantía por vencer. Para probarlo en la demo, correlo a mano el día antes de una reserva.
 
 ## Para el piloto
 
