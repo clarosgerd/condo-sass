@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Reservations;
 
+use App\Models\User;
 use App\Modules\Billing\Events\ChargePaid;
 use App\Modules\Reservations\Console\SendReservationRemindersCommand;
 use App\Modules\Reservations\Listeners\ConfirmPaidReservation;
@@ -11,6 +12,8 @@ use App\Modules\Reservations\Models\Amenity;
 use App\Modules\Reservations\Models\Reservation;
 use App\Modules\Reservations\Policies\AmenityPolicy;
 use App\Modules\Reservations\Policies\ReservationPolicy;
+use App\Modules\Reservations\Support\ReservationIndicators;
+use App\Shared\Dashboard\Dashboard;
 use App\Shared\Navigation\Navigation;
 use App\Shared\Navigation\NavigationItem;
 use Illuminate\Support\Facades\Event;
@@ -33,6 +36,11 @@ final class ReservationsServiceProvider extends ServiceProvider
         Gate::policy(Reservation::class, ReservationPolicy::class);
         // RP2: la reserva paga se confirma sola cuando se paga su cargo.
         Event::listen(ChargePaid::class, ConfirmPaidReservation::class);
+        // RE1: las reservas de hoy y lo pendiente en el panel, para quien ve la lista.
+        $this->app->make(Dashboard::class)->register(
+            fn (User $user): bool => Gate::forUser($user)->allows('viewAny', Reservation::class),
+            fn (): array => $this->app->make(ReservationIndicators::class)->handle(),
+        );
 
         if ($this->app->runningInConsole()) {
             $this->commands([SendReservationRemindersCommand::class]);

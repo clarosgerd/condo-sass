@@ -32,6 +32,9 @@ const PUBLIC_MODULE_ROUTES = [
     'visits.invitation',
     // V3: la autorización son las credenciales de la cuenta de cobro.
     'payments.webhook',
+    // RE1: el panel lo ve todo usuario con sesión; cada indicador verifica su habilidad en
+    // App\Shared\Dashboard y el resumen solo recorre los condominios del usuario.
+    'dashboard',
 ];
 
 it('toda ruta de un módulo lleva can:', function () {

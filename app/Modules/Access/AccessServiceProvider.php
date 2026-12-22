@@ -18,8 +18,10 @@ use App\Modules\Access\Policies\AuthorizedVisitorPolicy;
 use App\Modules\Access\Policies\RestrictedPersonPolicy;
 use App\Modules\Access\Policies\VisitInvitationPolicy;
 use App\Modules\Access\Policies\VisitPolicy;
+use App\Modules\Access\Support\AccessIndicators;
 use App\Modules\Tenancy\Events\CondominiumCreated;
 use App\Modules\Tenancy\Events\UnitDeleting;
+use App\Shared\Dashboard\Dashboard;
 use App\Shared\Export\ExportRegistry;
 use App\Shared\Navigation\Navigation;
 use App\Shared\Navigation\NavigationItem;
@@ -71,6 +73,12 @@ final class AccessServiceProvider extends ServiceProvider
         $navigation->add(new NavigationItem('access', __('Visitas frecuentes'), 'condominium.access.frequent.index', 'user-check', order: 50));
         $navigation->add(new NavigationItem('access', __('Restringidos'), 'condominium.access.restricted.index', 'shield-alert', order: 80));
         $navigation->add(new NavigationItem('access', __('Puntos de acceso'), 'condominium.access.points.index', 'map-pin', order: 90));
+
+        // RE1: la portería de hoy en el panel, para quien ve la bitácora.
+        $this->app->make(Dashboard::class)->register(
+            fn (User $user): bool => Gate::forUser($user)->allows('viewAny', Visit::class),
+            fn (): array => $this->app->make(AccessIndicators::class)->handle(),
+        );
 
         // M1: la bitácora se exporta con los mismos filtros y la misma habilidad que su pantalla.
         $this->app->make(ExportRegistry::class)->register(

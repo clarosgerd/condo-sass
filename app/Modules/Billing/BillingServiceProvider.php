@@ -41,6 +41,7 @@ use App\Modules\Billing\Policies\PaymentPolicy;
 use App\Modules\Billing\Policies\PaymentRequestPolicy;
 use App\Modules\Billing\Policies\RefundPolicy;
 use App\Modules\Billing\Policies\ResidentAccessPolicy;
+use App\Modules\Billing\Support\BillingIndicators;
 use App\Modules\Payments\Events\PaymentConfirmed;
 use App\Modules\Payments\Events\PaymentNeedsReview;
 use App\Modules\Payments\Models\PaymentIntent;
@@ -48,6 +49,7 @@ use App\Modules\Payments\Support\PaymentPurposes;
 use App\Modules\Tenancy\Actions\DescribeUnits;
 use App\Modules\Tenancy\Events\CondominiumCreated;
 use App\Modules\Tenancy\Events\UnitDeleting;
+use App\Shared\Dashboard\Dashboard;
 use App\Shared\Export\ExportRegistry;
 use App\Shared\Navigation\Navigation;
 use App\Shared\Navigation\NavigationItem;
@@ -84,6 +86,12 @@ final class BillingServiceProvider extends ServiceProvider
         }
 
         $this->registerExports();
+
+        // RE1: la cobranza en el panel, para quien ve los abonos.
+        $this->app->make(Dashboard::class)->register(
+            fn (User $user): bool => Gate::forUser($user)->allows('viewAny', Payment::class),
+            fn (): array => $this->app->make(BillingIndicators::class)->handle(),
+        );
 
         Event::listen(CondominiumCreated::class, CreateSystemAccounts::class);
         Event::listen(UnitDeleting::class, BlockUnitDeletionWithMovements::class);
