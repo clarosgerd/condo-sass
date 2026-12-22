@@ -12,6 +12,9 @@ use App\Modules\Billing\Http\Controllers\ChargeSummaryController;
 use App\Modules\Billing\Http\Controllers\ConsumptionImportController;
 use App\Modules\Billing\Http\Controllers\DebtStatusController;
 use App\Modules\Billing\Http\Controllers\ExpenseController;
+use App\Modules\Billing\Http\Controllers\ExpenseImportController;
+use App\Modules\Billing\Http\Controllers\ExpenseTemplateController;
+use App\Modules\Billing\Http\Controllers\FixedExpenseLoadController;
 use App\Modules\Billing\Http\Controllers\IndicatorController;
 use App\Modules\Billing\Http\Controllers\LateFeeRuleController;
 use App\Modules\Billing\Http\Controllers\MyPaymentsController;
@@ -30,6 +33,7 @@ use App\Modules\Billing\Models\BillingSettings;
 use App\Modules\Billing\Models\Charge;
 use App\Modules\Billing\Models\ChargeBatch;
 use App\Modules\Billing\Models\Expense;
+use App\Modules\Billing\Models\ExpenseTemplate;
 use App\Modules\Billing\Models\LateFeeRule;
 use App\Modules\Billing\Models\Payment;
 use App\Modules\Billing\Models\PaymentRequest;
@@ -128,6 +132,32 @@ Route::middleware(['auth', 'verified', 'condominium'])->prefix('condominio/cobra
         ->name('expenses.create')->can('create', Expense::class);
     Route::post('egresos', [ExpenseController::class, 'store'])
         ->name('expenses.store')->can('create', Expense::class);
+    // EG2: gastos fijos y carga por plantilla. Antes de {expense}, para que "fijos" o "importar" no
+    // se lean como egreso.
+    Route::get('egresos/fijos', [ExpenseTemplateController::class, 'index'])
+        ->name('fixed-expenses.index')->can('viewAny', ExpenseTemplate::class);
+    Route::get('egresos/fijos/nuevo', [ExpenseTemplateController::class, 'create'])
+        ->name('fixed-expenses.create')->can('create', ExpenseTemplate::class);
+    Route::post('egresos/fijos', [ExpenseTemplateController::class, 'store'])
+        ->name('fixed-expenses.store')->can('create', ExpenseTemplate::class);
+    Route::get('egresos/fijos/{template}/editar', [ExpenseTemplateController::class, 'edit'])
+        ->name('fixed-expenses.edit')->can('update', 'template')->whereNumber('template');
+    Route::put('egresos/fijos/{template}', [ExpenseTemplateController::class, 'update'])
+        ->name('fixed-expenses.update')->can('update', 'template')->whereNumber('template');
+    Route::delete('egresos/fijos/{template}', [ExpenseTemplateController::class, 'destroy'])
+        ->name('fixed-expenses.destroy')->can('delete', 'template')->whereNumber('template');
+    Route::get('egresos/fijos/cargar', [FixedExpenseLoadController::class, 'show'])
+        ->name('fixed-expenses.load')->can('create', Expense::class);
+    Route::post('egresos/fijos/cargar', [FixedExpenseLoadController::class, 'store'])
+        ->name('fixed-expenses.confirm')->can('create', Expense::class);
+    Route::get('egresos/importar', [ExpenseImportController::class, 'show'])
+        ->name('expenses.import')->can('import', Expense::class);
+    Route::get('egresos/importar/plantilla', [ExpenseImportController::class, 'template'])
+        ->name('expenses.import.template')->can('import', Expense::class);
+    Route::post('egresos/importar', [ExpenseImportController::class, 'store'])
+        ->name('expenses.import.store')->can('import', Expense::class);
+    Route::get('egresos/importar/errores/{report}', [ExpenseImportController::class, 'errors'])
+        ->name('expenses.import.errors')->can('import', Expense::class)->whereUuid('report');
     Route::get('egresos/{expense}', [ExpenseController::class, 'show'])
         ->name('expenses.show')->can('view', 'expense')->whereNumber('expense');
     Route::get('egresos/{expense}/comprobante', [ExpenseController::class, 'receipt'])

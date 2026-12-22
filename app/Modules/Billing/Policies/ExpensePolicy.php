@@ -30,6 +30,12 @@ final class ExpensePolicy extends TenantPolicy
         return $this->allows($user, Permission::BillingManage);
     }
 
+    /** EG2: carga de egresos por plantilla. */
+    public function import(User $user): bool
+    {
+        return $this->allows($user, Permission::BillingManage);
+    }
+
     public function void(User $user, Expense $expense): bool
     {
         return ! $expense->isVoid() && $this->allows($user, Permission::BillingManage, $expense);

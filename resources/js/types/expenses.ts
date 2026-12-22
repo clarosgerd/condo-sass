@@ -1,3 +1,5 @@
+import type { ImportRowError } from './tenancy';
+
 /** EG1: un egreso en el listado. */
 export type ExpenseRow = {
     id: number;
@@ -25,4 +27,41 @@ export type Supplier = {
     email: string | null;
     notes: string | null;
     is_active: boolean;
+};
+
+/** EG2 (EGR-04): un gasto fijo en el listado. */
+export type ExpenseTemplateRow = {
+    id: number;
+    description: string;
+    account: string;
+    supplier: string | null;
+    amount: number;
+    method_label: string;
+    day: number;
+    is_active: boolean;
+    expenses_count: number;
+};
+
+/** EG2: un gasto fijo propuesto en la carga del mes. `expense`: el ya cargado ese mes. */
+export type FixedExpenseProposal = {
+    template_id: number;
+    description: string;
+    account: string;
+    supplier: string | null;
+    method: string;
+    method_label: string;
+    amount: number;
+    spent_on: string;
+    expense: { id: number; number: string; amount: number } | null;
+};
+
+/** EG2 (EGR-05): resultado de la carga de egresos. */
+export type ExpenseImportResult = {
+    created: number;
+    amount: number;
+    rows_imported: number;
+    rows_failed: number;
+    /** Id del reporte de errores para bajar en Excel; null si no hubo errores. */
+    report: string | null;
+    errors: ImportRowError[];
 };

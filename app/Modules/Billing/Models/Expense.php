@@ -24,6 +24,8 @@ use Illuminate\Support\Carbon;
  * @property int $number correlativo del condominio
  * @property int $account_id
  * @property int|null $supplier_id
+ * @property int|null $template_id EG2: el gasto fijo del que salió
+ * @property CarbonImmutable|null $period EG2: el mes del gasto fijo (primer día)
  * @property CarbonImmutable $spent_on
  * @property string $description
  * @property int $amount centavos
@@ -42,6 +44,7 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $updated_at
  * @property-read Account $account
  * @property-read Supplier|null $supplier
+ * @property-read ExpenseTemplate|null $template
  * @property-read User|null $recorder
  * @property-read User|null $voider
  */
@@ -50,7 +53,7 @@ class Expense extends Model
     use Audited, BelongsToCondominium;
 
     protected $fillable = [
-        'number', 'account_id', 'supplier_id', 'spent_on', 'description', 'amount', 'method', 'reference',
+        'number', 'account_id', 'supplier_id', 'template_id', 'period', 'spent_on', 'description', 'amount', 'method', 'reference',
         'invoice_number', 'invoice_nit', 'invoice_authorization', 'receipt_path', 'receipt_name', 'recorded_by',
         'voided_at', 'voided_by', 'void_reason',
     ];
@@ -72,6 +75,7 @@ class Expense extends Model
             'amount' => 'integer',
             'method' => ExpenseMethod::class,
             'spent_on' => 'immutable_date',
+            'period' => 'immutable_date',
             'voided_at' => 'immutable_datetime',
         ];
     }
@@ -109,6 +113,14 @@ class Expense extends Model
     public function supplier(): BelongsTo
     {
         return $this->belongsTo(Supplier::class);
+    }
+
+    /**
+     * @return BelongsTo<ExpenseTemplate, $this>
+     */
+    public function template(): BelongsTo
+    {
+        return $this->belongsTo(ExpenseTemplate::class, 'template_id');
     }
 
     /**

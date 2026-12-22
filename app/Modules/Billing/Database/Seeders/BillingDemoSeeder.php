@@ -27,6 +27,7 @@ use App\Modules\Billing\Models\BankAccount;
 use App\Modules\Billing\Models\Charge;
 use App\Modules\Billing\Models\ChargeBatch;
 use App\Modules\Billing\Models\Expense;
+use App\Modules\Billing\Models\ExpenseTemplate;
 use App\Modules\Billing\Models\LateFeeRule;
 use App\Modules\Billing\Models\Payment;
 use App\Modules\Billing\Models\PaymentRequest;
@@ -195,16 +196,28 @@ final class BillingDemoSeeder extends Seeder
         }
 
         $account = fn (string $code): int => Account::query()->where('code', $code)->sole()->id;
-        $add = fn (string $code, ?string $supplier, string $on, string $description, int $amount, ExpenseMethod $method, ?string $invoice = null) => $register->handle([
+        $add = fn (string $code, ?string $supplier, string $on, string $description, int $amount, ExpenseMethod $method, ?string $invoice = null, ?ExpenseTemplate $template = null) => $register->handle([
             'account_id' => $account($code), 'supplier_id' => $supplier === null ? null : $suppliers[$supplier]->id,
             'spent_on' => CarbonImmutable::parse($on), 'description' => $description, 'amount' => $amount, 'method' => $method,
             'invoice_number' => $invoice, 'invoice_nit' => $supplier === null || $invoice === null ? null : $suppliers[$supplier]->nit,
+            'template_id' => $template?->id, 'period' => $template === null ? null : CarbonImmutable::parse($on)->startOfMonth(),
         ]);
 
+        // EG2: los tres gastos que se repiten son gastos fijos; sus egresos de cada mes salen de ahí.
+        $template = fn (string $code, string $supplier, string $description, int $amount, int $day): ExpenseTemplate => ExpenseTemplate::query()->firstOrCreate(['description' => $description], [
+            'account_id' => $account($code), 'supplier_id' => $suppliers[$supplier]->id, 'amount' => $amount,
+            'method' => ExpenseMethod::Transfer, 'day' => $day, 'is_active' => true,
+        ]);
+        $fixed = [
+            'SERV' => $template('SERV', 'Electricidad del Valle', 'Luz de áreas comunes', 38_500, 8),
+            'LIMP' => $template('LIMP', 'Limpiezas Illimani', 'Servicio de limpieza', 150_000, 5),
+            'SEGU' => $template('SEGU', 'Seguridad Andina', 'Servicio de portería', 320_000, 5),
+        ];
+
         foreach (['2026-10' => 'octubre', '2026-11' => 'noviembre', '2026-12' => 'diciembre'] as $month => $name) {
-            $add('SERV', 'Electricidad del Valle', $month.'-08', 'Luz de áreas comunes, '.$name, 38_500, ExpenseMethod::Transfer, 'F-'.substr($month, 5).'1');
-            $add('LIMP', 'Limpiezas Illimani', $month.'-05', 'Servicio de limpieza, '.$name, 150_000, ExpenseMethod::Transfer, 'F-'.substr($month, 5).'2');
-            $add('SEGU', 'Seguridad Andina', $month.'-05', 'Servicio de portería, '.$name, 320_000, ExpenseMethod::Transfer, 'F-'.substr($month, 5).'3');
+            $add('SERV', 'Electricidad del Valle', $month.'-08', 'Luz de áreas comunes, '.$name, 38_500, ExpenseMethod::Transfer, 'F-'.substr($month, 5).'1', $fixed['SERV']);
+            $add('LIMP', 'Limpiezas Illimani', $month.'-05', 'Servicio de limpieza, '.$name, 150_000, ExpenseMethod::Transfer, 'F-'.substr($month, 5).'2', $fixed['LIMP']);
+            $add('SEGU', 'Seguridad Andina', $month.'-05', 'Servicio de portería, '.$name, 320_000, ExpenseMethod::Transfer, 'F-'.substr($month, 5).'3', $fixed['SEGU']);
         }
 
         $add('MANT', null, '2026-11-17', 'Cambio de foco del pasillo del 2.º piso', 4_500, ExpenseMethod::Cash);
