@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Modules\Billing\Actions\ApplyLateFees;
 use App\Modules\Billing\Actions\GenerateCharges;
 use App\Modules\Billing\Actions\ImportConsumption;
+use App\Modules\Billing\Actions\RegisterExpense;
 use App\Modules\Billing\Actions\RegisterPayment;
 use App\Modules\Billing\Actions\RegisterRefund;
 use App\Modules\Billing\Actions\RejectPaymentRequest;
@@ -15,7 +16,9 @@ use App\Modules\Billing\Actions\SaveAccountRate;
 use App\Modules\Billing\Actions\SaveCollectionQr;
 use App\Modules\Billing\Actions\SaveLateFeeRule;
 use App\Modules\Billing\Actions\SubmitPaymentRequest;
+use App\Modules\Billing\Actions\VoidExpense;
 use App\Modules\Billing\Enums\AccountType;
+use App\Modules\Billing\Enums\ExpenseMethod;
 use App\Modules\Billing\Enums\LateFeeType;
 use App\Modules\Billing\Enums\PaymentMethod;
 use App\Modules\Billing\Enums\RateMethod;
@@ -23,10 +26,12 @@ use App\Modules\Billing\Models\Account;
 use App\Modules\Billing\Models\BankAccount;
 use App\Modules\Billing\Models\Charge;
 use App\Modules\Billing\Models\ChargeBatch;
+use App\Modules\Billing\Models\Expense;
 use App\Modules\Billing\Models\LateFeeRule;
 use App\Modules\Billing\Models\Payment;
 use App\Modules\Billing\Models\PaymentRequest;
 use App\Modules\Billing\Models\Refund;
+use App\Modules\Billing\Models\Supplier;
 use App\Modules\Tenancy\Actions\ListBillableUnits;
 use App\Modules\Tenancy\Actions\ListResidentUnits;
 use App\Modules\Tenancy\Actions\RunForEachCondominium;
@@ -68,6 +73,14 @@ final class BillingDemoSeeder extends Seeder
         'MORA' => 'Multas por mora',
     ];
 
+    /** @var array<string, string> EG1: las cuentas de egreso de la demo. */
+    private const array EXPENSE_ACCOUNTS = [
+        'SERV' => 'Servicios básicos',
+        'MANT' => 'Mantenimiento',
+        'LIMP' => 'Limpieza',
+        'SEGU' => 'Seguridad',
+    ];
+
     /** Precio del m³ de agua de la demo, en centavos. */
     private const int WATER_PRICE = 650;
 
@@ -90,12 +103,14 @@ final class BillingDemoSeeder extends Seeder
         ImportConsumption $consumption,
         SaveLateFeeRule $lateFeeRule,
         ApplyLateFees $lateFees,
+        RegisterExpense $expense,
+        VoidExpense $voidExpense,
     ): void {
         if (app()->isProduction()) {
             throw new RuntimeException('Los datos de ejemplo no se cargan en producción.');
         }
 
-        $forEach->handle(function () use ($saveRate, $units, $generate, $pay, $submit, $reject, $residentUnits, $refund, $consumption, $lateFeeRule, $lateFees): void {
+        $forEach->handle(function () use ($saveRate, $units, $generate, $pay, $submit, $reject, $residentUnits, $refund, $consumption, $lateFeeRule, $lateFees, $expense, $voidExpense): void {
             foreach (self::ACCOUNTS as $code => $name) {
                 Account::query()->firstOrCreate(['code' => $code], ['name' => $name, 'type' => AccountType::Income]);
             }
@@ -153,7 +168,49 @@ final class BillingDemoSeeder extends Seeder
                 ]);
                 $lateFees->handle(CarbonImmutable::parse(self::LATE_FEES_ON));
             }
+
+            foreach (self::EXPENSE_ACCOUNTS as $code => $name) {
+                Account::query()->firstOrCreate(['code' => $code], ['name' => $name, 'type' => AccountType::Expense]);
+            }
+
+            if (! Expense::query()->exists()) {
+                $this->seedExpenses($expense, $voidExpense);
+            }
         });
+    }
+
+    /**
+     * EG1: tres proveedores y los gastos de octubre a diciembre: luz y agua, limpieza y seguridad
+     * fijas, un arreglo y uno anulado por cargado dos veces.
+     */
+    private function seedExpenses(RegisterExpense $register, VoidExpense $void): void
+    {
+        $suppliers = [];
+        foreach ([
+            ['name' => 'Electricidad del Valle', 'nit' => '1000000017', 'phone' => '2222200'],
+            ['name' => 'Limpiezas Illimani', 'nit' => '4567890012', 'contact_name' => 'Rosa Choque', 'phone' => '71234567'],
+            ['name' => 'Seguridad Andina', 'nit' => '3456789011', 'contact_name' => 'Marco Rojas', 'phone' => '76543210'],
+        ] as $data) {
+            $suppliers[$data['name']] = Supplier::query()->firstOrCreate(['name' => $data['name']], $data);
+        }
+
+        $account = fn (string $code): int => Account::query()->where('code', $code)->sole()->id;
+        $add = fn (string $code, ?string $supplier, string $on, string $description, int $amount, ExpenseMethod $method, ?string $invoice = null) => $register->handle([
+            'account_id' => $account($code), 'supplier_id' => $supplier === null ? null : $suppliers[$supplier]->id,
+            'spent_on' => CarbonImmutable::parse($on), 'description' => $description, 'amount' => $amount, 'method' => $method,
+            'invoice_number' => $invoice, 'invoice_nit' => $supplier === null || $invoice === null ? null : $suppliers[$supplier]->nit,
+        ]);
+
+        foreach (['2026-10' => 'octubre', '2026-11' => 'noviembre', '2026-12' => 'diciembre'] as $month => $name) {
+            $add('SERV', 'Electricidad del Valle', $month.'-08', 'Luz de áreas comunes, '.$name, 38_500, ExpenseMethod::Transfer, 'F-'.substr($month, 5).'1');
+            $add('LIMP', 'Limpiezas Illimani', $month.'-05', 'Servicio de limpieza, '.$name, 150_000, ExpenseMethod::Transfer, 'F-'.substr($month, 5).'2');
+            $add('SEGU', 'Seguridad Andina', $month.'-05', 'Servicio de portería, '.$name, 320_000, ExpenseMethod::Transfer, 'F-'.substr($month, 5).'3');
+        }
+
+        $add('MANT', null, '2026-11-17', 'Cambio de foco del pasillo del 2.º piso', 4_500, ExpenseMethod::Cash);
+        $twice = $add('MANT', null, '2026-12-03', 'Repuesto de la bomba de agua', 52_000, ExpenseMethod::Cash);
+        $add('MANT', null, '2026-12-03', 'Repuesto de la bomba de agua', 52_000, ExpenseMethod::Cash);
+        $void->handle($twice, 'Cargado dos veces');
     }
 
     private function seedPayments(RegisterPayment $pay, ListBillableUnits $units): void

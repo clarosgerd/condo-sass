@@ -1,0 +1,139 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Billing\Models;
+
+use App\Models\User;
+use App\Modules\Billing\Enums\ExpenseMethod;
+use App\Shared\Audit\Audited;
+use App\Shared\Tenancy\BelongsToCondominium;
+use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Carbon;
+
+/**
+ * EG1 (EGR-01, BIL-17): un gasto del condominio, en una cuenta de egreso. No es de una vivienda, así
+ * que no pasa por el libro por vivienda. No se edita ni se borra: un error se corrige anulándolo
+ * con motivo (EGR-03) y cargándolo de nuevo.
+ *
+ * @property int $id
+ * @property int $condominium_id
+ * @property int $number correlativo del condominio
+ * @property int $account_id
+ * @property int|null $supplier_id
+ * @property CarbonImmutable $spent_on
+ * @property string $description
+ * @property int $amount centavos
+ * @property ExpenseMethod $method
+ * @property string|null $reference
+ * @property string|null $invoice_number
+ * @property string|null $invoice_nit
+ * @property string|null $invoice_authorization código de autorización o CUF
+ * @property string|null $receipt_path comprobante, en el disco privado
+ * @property string|null $receipt_name nombre original del comprobante
+ * @property int|null $recorded_by
+ * @property CarbonImmutable|null $voided_at
+ * @property int|null $voided_by
+ * @property string|null $void_reason
+ * @property Carbon|null $created_at
+ * @property Carbon|null $updated_at
+ * @property-read Account $account
+ * @property-read Supplier|null $supplier
+ * @property-read User|null $recorder
+ * @property-read User|null $voider
+ */
+class Expense extends Model
+{
+    use Audited, BelongsToCondominium;
+
+    protected $fillable = [
+        'number', 'account_id', 'supplier_id', 'spent_on', 'description', 'amount', 'method', 'reference',
+        'invoice_number', 'invoice_nit', 'invoice_authorization', 'receipt_path', 'receipt_name', 'recorded_by',
+        'voided_at', 'voided_by', 'void_reason',
+    ];
+
+    /**
+     * El comprobante no va a la auditoría: es una ruta interna.
+     *
+     * @var list<string>
+     */
+    protected array $auditExcept = ['receipt_path'];
+
+    /**
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'number' => 'integer',
+            'amount' => 'integer',
+            'method' => ExpenseMethod::class,
+            'spent_on' => 'immutable_date',
+            'voided_at' => 'immutable_datetime',
+        ];
+    }
+
+    /**
+     * @param  Builder<self>  $query
+     */
+    public function scopeActive(Builder $query): void
+    {
+        $query->whereNull('voided_at');
+    }
+
+    public function isVoid(): bool
+    {
+        return $this->voided_at !== null;
+    }
+
+    /** 12 → "E-0012". */
+    public function label(): string
+    {
+        return 'E-'.str_pad((string) $this->number, 4, '0', STR_PAD_LEFT);
+    }
+
+    /**
+     * @return BelongsTo<Account, $this>
+     */
+    public function account(): BelongsTo
+    {
+        return $this->belongsTo(Account::class);
+    }
+
+    /**
+     * @return BelongsTo<Supplier, $this>
+     */
+    public function supplier(): BelongsTo
+    {
+        return $this->belongsTo(Supplier::class);
+    }
+
+    /**
+     * @return BelongsTo<User, $this>
+     */
+    public function recorder(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'recorded_by');
+    }
+
+    /**
+     * @return BelongsTo<User, $this>
+     */
+    public function voider(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'voided_by');
+    }
+
+    public function auditType(): string
+    {
+        return __('Egreso');
+    }
+
+    public function auditLabel(): string
+    {
+        return $this->label().' · '.$this->description;
+    }
+}

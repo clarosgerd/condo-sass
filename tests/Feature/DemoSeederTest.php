@@ -8,12 +8,14 @@ use App\Modules\Access\Models\AuthorizedVisitor;
 use App\Modules\Access\Models\RestrictedPerson;
 use App\Modules\Access\Models\Visit;
 use App\Modules\Access\Models\VisitInvitation;
+use App\Modules\Billing\Enums\AccountType;
 use App\Modules\Billing\Models\Account;
 use App\Modules\Billing\Models\AccountRate;
 use App\Modules\Billing\Models\BankAccount;
 use App\Modules\Billing\Models\BillingSettings;
 use App\Modules\Billing\Models\Charge;
 use App\Modules\Billing\Models\ChargeBatch;
+use App\Modules\Billing\Models\Expense;
 use App\Modules\Billing\Models\LateFee;
 use App\Modules\Billing\Models\LateFeeRule;
 use App\Modules\Billing\Models\LedgerEntry;
@@ -21,6 +23,7 @@ use App\Modules\Billing\Models\Payment;
 use App\Modules\Billing\Models\PaymentAllocation;
 use App\Modules\Billing\Models\PaymentRequest;
 use App\Modules\Billing\Models\Refund;
+use App\Modules\Billing\Models\Supplier;
 use App\Modules\Billing\Support\ChargeSummary;
 use App\Modules\Billing\Support\DebtStatus;
 use App\Modules\Community\Models\Announcement;
@@ -111,10 +114,15 @@ it('deja una demo completa', function () {
     }
 
     // E1: cada condominio tiene EXPEN (de sistema), EXTRA, AGUA y MORA (la de las multas). RP2: las reservas
-    // pagas de la demo crean RESER y GARAN (de sistema; GARAN en custodia).
+    // pagas de la demo crean RESER y GARAN (de sistema; GARAN en custodia). EG1: cuatro cuentas de egreso
+    // con sus gastos de octubre a diciembre, uno anulado.
     foreach (Condominium::all() as $condominium) {
         $this->tenant->run($condominium->id, function () {
-            expect(Account::query()->orderBy('code')->pluck('code')->all())->toBe(['AGUA', 'EXPEN', 'EXTRA', 'GARAN', 'MORA', 'RESER'])
+            expect(Account::query()->orderBy('code')->pluck('code')->all())->toBe(['AGUA', 'EXPEN', 'EXTRA', 'GARAN', 'LIMP', 'MANT', 'MORA', 'RESER', 'SEGU', 'SERV'])
+                ->and(Account::query()->where('type', AccountType::Expense)->orderBy('code')->pluck('code')->all())->toBe(['LIMP', 'MANT', 'SEGU', 'SERV'])
+                ->and(Expense::query()->count())->toBe(12)
+                ->and(Expense::query()->whereNotNull('voided_at')->count())->toBe(1)
+                ->and(Supplier::query()->count())->toBe(3)
                 ->and(Account::query()->where('is_system', true)->orderBy('code')->pluck('code')->all())->toBe(['EXPEN', 'GARAN', 'RESER']);
 
             // E3: EXPEN con dos versiones por alícuota; EXTRA fija con un ajuste.
@@ -234,7 +242,9 @@ it('deja una demo completa', function () {
 
     expect(User::query()->count())->toBe($before)
         ->and(Organization::query()->count())->toBe(1)
-        ->and(Account::query()->withoutGlobalScopes()->count())->toBe(12) // RP2: RESER y GARAN en los dos condominios
+        ->and(Account::query()->withoutGlobalScopes()->count())->toBe(20) // RP2: RESER y GARAN; EG1: cuatro de egreso, en los dos condominios
+        ->and(Expense::query()->withoutGlobalScopes()->count())->toBe(24)
+        ->and(Supplier::query()->withoutGlobalScopes()->count())->toBe(6)
         ->and(AccountRate::query()->withoutGlobalScopes()->count())->toBe(6)
         ->and(ChargeBatch::query()->withoutGlobalScopes()->count())->toBe(14)
         ->and(LateFeeRule::query()->withoutGlobalScopes()->count())->toBe(2)

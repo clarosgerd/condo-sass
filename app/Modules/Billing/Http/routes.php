@@ -11,6 +11,7 @@ use App\Modules\Billing\Http\Controllers\ChargeController;
 use App\Modules\Billing\Http\Controllers\ChargeSummaryController;
 use App\Modules\Billing\Http\Controllers\ConsumptionImportController;
 use App\Modules\Billing\Http\Controllers\DebtStatusController;
+use App\Modules\Billing\Http\Controllers\ExpenseController;
 use App\Modules\Billing\Http\Controllers\IndicatorController;
 use App\Modules\Billing\Http\Controllers\LateFeeRuleController;
 use App\Modules\Billing\Http\Controllers\MyPaymentsController;
@@ -21,16 +22,19 @@ use App\Modules\Billing\Http\Controllers\QrReviewController;
 use App\Modules\Billing\Http\Controllers\RefundController;
 use App\Modules\Billing\Http\Controllers\ReportController;
 use App\Modules\Billing\Http\Controllers\SignedDocumentController;
+use App\Modules\Billing\Http\Controllers\SupplierController;
 use App\Modules\Billing\Http\Controllers\UnitChargeController;
 use App\Modules\Billing\Models\Account;
 use App\Modules\Billing\Models\BankAccount;
 use App\Modules\Billing\Models\BillingSettings;
 use App\Modules\Billing\Models\Charge;
 use App\Modules\Billing\Models\ChargeBatch;
+use App\Modules\Billing\Models\Expense;
 use App\Modules\Billing\Models\LateFeeRule;
 use App\Modules\Billing\Models\Payment;
 use App\Modules\Billing\Models\PaymentRequest;
 use App\Modules\Billing\Models\Refund;
+use App\Modules\Billing\Models\Supplier;
 use App\Modules\Billing\Policies\ResidentAccessPolicy;
 use App\Modules\Payments\Models\PaymentIntent;
 use Illuminate\Support\Facades\Route;
@@ -116,6 +120,33 @@ Route::middleware(['auth', 'verified', 'condominium'])->prefix('condominio/cobra
     // H3: indicadores de cobranza (los del resumen de cargos y los del estado de deudas).
     Route::get('indicadores', IndicatorController::class)
         ->name('indicators')->can('viewAny', Charge::class)->can('viewAny', Payment::class);
+
+    // EG1: egresos del condominio y su directorio de proveedores.
+    Route::get('egresos', [ExpenseController::class, 'index'])
+        ->name('expenses.index')->can('viewAny', Expense::class);
+    Route::get('egresos/nuevo', [ExpenseController::class, 'create'])
+        ->name('expenses.create')->can('create', Expense::class);
+    Route::post('egresos', [ExpenseController::class, 'store'])
+        ->name('expenses.store')->can('create', Expense::class);
+    Route::get('egresos/{expense}', [ExpenseController::class, 'show'])
+        ->name('expenses.show')->can('view', 'expense')->whereNumber('expense');
+    Route::get('egresos/{expense}/comprobante', [ExpenseController::class, 'receipt'])
+        ->name('expenses.receipt')->can('view', 'expense')->whereNumber('expense');
+    Route::post('egresos/{expense}/anular', [ExpenseController::class, 'void'])
+        ->name('expenses.void')->can('void', 'expense')->whereNumber('expense');
+
+    Route::get('proveedores', [SupplierController::class, 'index'])
+        ->name('suppliers.index')->can('viewAny', Supplier::class);
+    Route::get('proveedores/nuevo', [SupplierController::class, 'create'])
+        ->name('suppliers.create')->can('create', Supplier::class);
+    Route::post('proveedores', [SupplierController::class, 'store'])
+        ->name('suppliers.store')->can('create', Supplier::class);
+    Route::get('proveedores/{supplier}/editar', [SupplierController::class, 'edit'])
+        ->name('suppliers.edit')->can('update', 'supplier')->whereNumber('supplier');
+    Route::put('proveedores/{supplier}', [SupplierController::class, 'update'])
+        ->name('suppliers.update')->can('update', 'supplier')->whereNumber('supplier');
+    Route::delete('proveedores/{supplier}', [SupplierController::class, 'destroy'])
+        ->name('suppliers.destroy')->can('delete', 'supplier')->whereNumber('supplier');
 
     // RE2: antigüedad de la deuda por vivienda (como el estado de deudas) y cobranza del mes (como los indicadores).
     Route::get('reportes/antiguedad', [ReportController::class, 'aging'])

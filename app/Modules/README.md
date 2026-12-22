@@ -92,6 +92,11 @@ Modelo de referencia: `Tenancy` (administradoras).
   módulo lo registra en `ExportRegistry` con un tipo y la habilidad de su listado, y la tabla pasa
   `exportType` a `DataTable`. Hasta 1000 filas se baja en el momento; más, lo arma la cola
   (`exports`) y avisa por correo; se borran a los 7 días (`exportaciones:limpiar`). PDF hasta 5000.
+- **Egresos (EG1):** `Billing\Models\Expense`, un gasto del condominio (no de una vivienda: no pasa
+  por el libro por vivienda) en una cuenta de tipo egreso, con proveedor opcional
+  (`Billing\Models\Supplier`). El número sale de `Sequences::next('expenses')`. No se edita ni se
+  borra: `VoidExpense` lo anula con motivo y deja de sumar (los totales filtran `voided_at`). El
+  comprobante va al disco privado con `ReceiptFiles`, como el de los abonos.
 - **Avisos (J2):** una notificación a personas extiende `App\Notifications\UserNotification` y
   dice su `type()` (`App\Enums\NotificationType`): `via()` respeta lo que cada uno eligió por tipo
   y canal (`Notifications\Preferences`; sin fila, todo prendido). Con `HasPush` también va por

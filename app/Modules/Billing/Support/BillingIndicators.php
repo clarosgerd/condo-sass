@@ -7,6 +7,7 @@ namespace App\Modules\Billing\Support;
 use App\Modules\Billing\Enums\AccountType;
 use App\Modules\Billing\Enums\ChargeStatus;
 use App\Modules\Billing\Models\Charge;
+use App\Modules\Billing\Models\Expense;
 use App\Modules\Billing\Models\Payment;
 use App\Modules\Billing\Models\Refund;
 use App\Modules\Tenancy\Actions\DescribeActiveCondominium;
@@ -23,6 +24,7 @@ use Illuminate\Support\Facades\DB;
  *   Sin las garantías de reservas: son plata en custodia, no expensas.
  * - Deuda vencida: lo que falta pagar de los cargos ya vencidos (la misma regla que `HasOverdueDebt`),
  *   y cuántas viviendas la tienen.
+ * - Gastos del mes (EG1): los egresos con fecha del mes, sin los anulados.
  */
 final class BillingIndicators
 {
@@ -52,6 +54,10 @@ final class BillingIndicators
         $overdueAmount = (int) (clone $overdue)->sum(DB::raw('amount - paid_amount'));
         $overdueUnits = (clone $overdue)->distinct()->count('unit_id');
 
+        $expenses = Expense::query()->whereNull('voided_at')->whereBetween('spent_on', $range)
+            ->selectRaw('count(*)::int as count, coalesce(sum(amount), 0)::bigint as amount')->toBase()->first();
+        $expenseCount = (int) ($expenses->count ?? 0);
+
         $money = fn (int $amount): string => Money::format($amount, $place['currency']);
 
         return [
@@ -65,6 +71,10 @@ final class BillingIndicators
             new Indicator('overdue_amount', 'money', __('Deuda vencida'), $overdueAmount, 'money',
                 trans_choice('{0} Ninguna vivienda debe|{1} 1 vivienda|[2,*] :count viviendas', $overdueUnits, ['count' => $overdueUnits]),
                 route('condominium.billing.debts.index'), $overdueAmount > 0 ? 'danger' : 'good', order: 30),
+            // EG1: lo gastado en el mes (sin los anulados).
+            new Indicator('expenses_month', 'money', __('Gastos del mes'), (int) ($expenses->amount ?? 0), 'money',
+                trans_choice('{0} Sin egresos todavía|{1} 1 egreso|[2,*] :count egresos', $expenseCount, ['count' => $expenseCount]),
+                route('condominium.billing.expenses.index', ['from' => $range[0], 'to' => $range[1]]), order: 35),
         ];
     }
 }
