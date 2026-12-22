@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Modules\Access\Http\Controllers;
 
 use App\Http\Controllers\Controller;
+use App\Modules\Access\Actions\FindAuthorizedVisitors;
+use App\Modules\Access\Actions\FindVisitInvitation;
 use App\Modules\Access\Actions\RegisterExits;
 use App\Modules\Access\Actions\RegisterVisit;
 use App\Modules\Access\Actions\SuggestVisitors;
@@ -14,6 +16,7 @@ use App\Modules\Access\Http\Requests\VisitRequest;
 use App\Modules\Access\Models\AccessPoint;
 use App\Modules\Access\Models\RestrictedPerson;
 use App\Modules\Access\Models\Visit;
+use App\Modules\Access\Support\VisitNotices;
 use App\Modules\Tenancy\Actions\DescribeActiveCondominium;
 use App\Modules\Tenancy\Actions\DescribeUnits;
 use App\Modules\Tenancy\Actions\ListActiveUnits;
@@ -26,7 +29,7 @@ use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * K2, K3 y L2 (ACC-02, ACC-03, ACC-05, ACC-08): la pantalla de portería, pensada para el teléfono Android del
+ * K2, K3, L2 y O1 (ACC-02, ACC-03, ACC-05, ACC-08, ACC-10): la pantalla de portería, pensada para el teléfono Android del
  * guardia. Registra ingresos y salidas (una o varias) y muestra quién está adentro y quién salió
  * hoy. La autorización va en cada ruta (`can:`).
  */
@@ -56,6 +59,8 @@ final class GateController extends Controller
         )));
         $present = fn (Visit $visit) => [
             'id' => $visit->id,
+            // Z3: la salida sin conexión se registra por el client_uuid del ingreso.
+            'client_uuid' => $visit->client_uuid,
             'name' => $visit->name,
             'document' => $visit->document,
             'plate' => $visit->plate,
@@ -68,6 +73,9 @@ final class GateController extends Controller
             'exited_at' => $visit->exited_at?->toIso8601String(),
             'notes' => $visit->notes,
             'restricted' => $visit->restricted_person_id !== null,
+            'invited' => $visit->visit_invitation_id !== null,
+            'frequent' => $visit->authorized_visitor_id !== null,
+            'off_schedule' => $visit->off_schedule,
         ];
 
         return Inertia::render('condominium/access/gate', [
@@ -94,14 +102,20 @@ final class GateController extends Controller
         ]);
     }
 
-    public function store(VisitRequest $request, RegisterVisit $register): RedirectResponse
+    public function store(VisitRequest $request, RegisterVisit $register, VisitNotices $notices): RedirectResponse
     {
         $result = $register->handle($request->visitData(), $request->user()?->id);
+
+        if ($result['created']) {
+            $notices->entered($result['visit']);
+        }
+
         $who = $result['visit']->name ?? $result['visit']->document;
 
         Inertia::flash('toast', match (true) {
             ! $result['created'] => ['type' => 'info', 'message' => __('Ese ingreso ya estaba registrado.')],
             $result['visit']->restricted_person_id !== null => ['type' => 'warning', 'message' => __('Ingreso de :who registrado con alerta: persona restringida.', ['who' => $who])],
+            $result['visit']->off_schedule => ['type' => 'warning', 'message' => __('Ingreso de :who registrado fuera de su día u horario.', ['who' => $who])],
             default => ['type' => 'success', 'message' => __('Ingreso de :who registrado.', ['who' => $who])],
         });
 
@@ -120,14 +134,50 @@ final class GateController extends Controller
     }
 
     /**
-     * L2: JSON para el buscador del CI. El CI se normaliza como al guardar (mayúsculas, sin espacios).
+     * O1: JSON con la invitación que leyó la cámara o escribió el guardia. Si no deja entrar, 422 con
+     * el motivo. No gasta el uso: eso pasa al registrar.
      */
-    public function suggestions(Request $request, SuggestVisitors $suggest): JsonResponse
+    public function invitation(Request $request, FindVisitInvitation $find, DescribeUnits $describe): JsonResponse
+    {
+        $data = $request->validate(['invitation' => ['required', 'string', 'max:300']], ['invitation.required' => __('Escribí el código de la invitación.')]);
+        $invitation = $find->handle($data['invitation'])->load('host:id,name');
+
+        return response()->json(['invitation' => [
+            'code' => $invitation->formattedCode(),
+            'name' => $invitation->name,
+            'type' => $invitation->type->value,
+            'document' => $invitation->document,
+            'plate' => $invitation->plate,
+            'unit_id' => $invitation->unit_id,
+            'unit' => $describe->handle([$invitation->unit_id])[$invitation->unit_id]['code'] ?? null,
+            'host' => $invitation->hostLabel(),
+            'instructions' => $invitation->instructions,
+            'max_uses' => $invitation->max_uses,
+            'uses' => $invitation->uses,
+            'valid_until' => $invitation->valid_until->toIso8601String(),
+        ]]);
+    }
+
+    /**
+     * L2: JSON para el buscador del CI. P2: con el CI completo, `frequent` trae las visitas frecuentes
+     * que coinciden y si las esperan ahora. El CI se normaliza como al guardar (mayúsculas, sin espacios).
+     */
+    public function suggestions(Request $request, SuggestVisitors $suggest, FindAuthorizedVisitors $frequent): JsonResponse
     {
         $document = mb_strtoupper(preg_replace('/\s+/u', '', (string) $request->query('ci')) ?? '');
 
+        $searchable = mb_strlen($document) >= SuggestVisitors::MIN_LENGTH && mb_strlen($document) <= 20;
+
         return response()->json([
-            'suggestions' => mb_strlen($document) > 20 ? [] : $suggest->handle($document),
+            'suggestions' => $searchable ? $suggest->handle($document) : [],
+            'frequent' => array_map(fn (array $match) => [
+                'name' => $match['visitor']->name,
+                'plate' => $match['visitor']->plate,
+                'unit_id' => $match['visitor']->unit_id,
+                'type_label' => $match['visitor']->type->label(),
+                'schedule' => $match['visitor']->scheduleLabel(),
+                'status' => $match['status'],
+            ], $searchable ? $frequent->handle($document) : []),
         ]);
     }
 }

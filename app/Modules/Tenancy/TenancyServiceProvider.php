@@ -4,13 +4,22 @@ declare(strict_types=1);
 
 namespace App\Modules\Tenancy;
 
+use App\Modules\Payments\Events\PaymentConfirmed;
+use App\Modules\Payments\Events\PaymentNeedsReview;
+use App\Modules\Payments\Support\PaymentPurposes;
+use App\Modules\Tenancy\Actions\StartSubscriptionPayment;
 use App\Modules\Tenancy\Authorization\TenantAuthorization;
+use App\Modules\Tenancy\Console\ApplyPlanChangesCommand;
 use App\Modules\Tenancy\Console\CondominiumSummaryCommand;
+use App\Modules\Tenancy\Console\ExpireSignupRequestsCommand;
 use App\Modules\Tenancy\Http\Middleware\ResolveApiCondominium;
 use App\Modules\Tenancy\Http\Middleware\ResolveCondominium;
+use App\Modules\Tenancy\Listeners\NotifySubscriptionPaymentInReview;
+use App\Modules\Tenancy\Listeners\RegisterQrSubscriptionPayment;
 use App\Modules\Tenancy\Models\Condominium;
 use App\Modules\Tenancy\Models\Organization;
 use App\Modules\Tenancy\Models\Plan;
+use App\Modules\Tenancy\Models\SubscriptionPayment;
 use App\Modules\Tenancy\Models\Unit;
 use App\Modules\Tenancy\Models\UnitResident;
 use App\Modules\Tenancy\Models\UserInvitation;
@@ -24,6 +33,7 @@ use App\Shared\Navigation\Navigation;
 use App\Shared\Navigation\NavigationItem;
 use App\Shared\Tenancy\TenantContext;
 use Illuminate\Routing\Router;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
@@ -52,6 +62,16 @@ final class TenancyServiceProvider extends ServiceProvider
         Gate::policy(UnitResident::class, UnitResidentPolicy::class);
         Gate::policy(UserInvitation::class, UserInvitationPolicy::class);
 
+        // X2: el pago del plan por QR.
+        Event::listen(PaymentConfirmed::class, RegisterQrSubscriptionPayment::class);
+        Event::listen(PaymentNeedsReview::class, NotifySubscriptionPaymentInReview::class);
+        $this->app->make(PaymentPurposes::class)->register(StartSubscriptionPayment::PURPOSE, fn (int $intentId, array $subject): array => [
+            'title' => __('Plan de :organization', ['organization' => (string) Organization::query()->whereKey((int) $subject['organization_id'])->value('name')]),
+            'back_url' => route('organization.show', (int) $subject['organization_id'], absolute: false),
+            'payment_id' => SubscriptionPayment::query()->where('payment_intent_id', $intentId)->first()?->id,
+            'receipt_url' => null,
+        ]);
+
         // El enlace de la invitación trae el token; se busca por su hash en cualquier condominio.
         Route::bind('invitationToken', fn (string $token): UserInvitation => UserInvitation::findByToken($token) ?? abort(404));
 
@@ -68,7 +88,7 @@ final class TenancyServiceProvider extends ServiceProvider
         }
 
         if ($this->app->runningInConsole()) {
-            $this->commands([CondominiumSummaryCommand::class]);
+            $this->commands([ApplyPlanChangesCommand::class, CondominiumSummaryCommand::class, ExpireSignupRequestsCommand::class]);
         }
 
         $this->registerNavigation();
@@ -99,6 +119,10 @@ final class TenancyServiceProvider extends ServiceProvider
         $navigation->add(new NavigationItem('administration', __('Auditoría'), 'condominium.audit.index', 'history', order: 20));
         $navigation->add(new NavigationItem('administration', __('Ajustes del condominio'), 'condominium.settings.edit', 'settings', order: 30));
 
+        $navigation->section('organization', __('Administradora'), order: 80);
+        $navigation->add(new NavigationItem('organization', __('Primeros pasos'), 'organization.guide.index', 'list-checks', order: 5));
+        $navigation->add(new NavigationItem('organization', __('Plan y pagos'), 'organization.index', 'credit-card', order: 10));
+        $navigation->add(new NavigationItem('platform', __('Solicitudes'), 'platform.signups.index', 'inbox', order: 5));
         $navigation->add(new NavigationItem('platform', __('Administradoras'), 'platform.organizations.index', 'building', order: 10));
         $navigation->add(new NavigationItem('platform', __('Planes'), 'platform.plans.index', 'layers', order: 20));
         $navigation->add(new NavigationItem('platform', __('Facturación'), 'platform.subscriptions.index', 'receipt', order: 30));

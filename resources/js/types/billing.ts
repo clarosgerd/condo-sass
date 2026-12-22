@@ -328,6 +328,13 @@ export type BankAccount = {
     instructions: string | null;
 };
 
+/** Bloque U: el QR propio del condominio. expired solo para la administración. */
+export type CollectionQr = {
+    url: string;
+    expires_on: string | null;
+    expired?: boolean;
+};
+
 /** G4: un reintegro (devolución de saldo a favor). Montos en centavos. */
 export type RefundRow = {
     id: number;

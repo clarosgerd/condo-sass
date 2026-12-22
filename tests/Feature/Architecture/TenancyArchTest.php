@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use App\Modules\Payments\Models\PaymentAccount;
+use App\Modules\Payments\Models\PaymentIntent;
 use App\Modules\Tenancy\Models\Membership;
 use App\Shared\Tenancy\BelongsToCondominium;
 use Illuminate\Database\Eloquent\Model;
@@ -20,8 +22,9 @@ arch('Shared usa strict_types')
     ->toUseStrictTypes();
 
 it('todo modelo de módulo con condominium_id usa BelongsToCondominium', function () {
-    // Membership se consulta antes de fijar el condominio activo: excepción deliberada.
-    $exempt = [Membership::class];
+    // Membership se consulta antes de fijar el condominio activo: excepción deliberada. Los cobros pueden
+    // ser de la plataforma: usan HasPaymentOwner, que falla cerrado igual (PaymentsTest).
+    $exempt = [Membership::class, PaymentAccount::class, PaymentIntent::class];
 
     $classes = collect(glob(app_path('Modules/*/Models/*.php')) ?: [])
         ->map(fn (string $file) => 'App\\Modules\\'.basename(dirname($file, 2)).'\\Models\\'.basename($file, '.php'));

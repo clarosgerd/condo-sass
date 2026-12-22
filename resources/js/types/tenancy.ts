@@ -1,4 +1,8 @@
-export type OrganizationStatus = 'active' | 'suspended';
+export type OrganizationStatus =
+    | 'active'
+    | 'suspended'
+    | 'pending'
+    | 'rejected';
 
 export type Organization = {
     id: number;
@@ -7,7 +11,10 @@ export type Organization = {
     plan_id: number | null;
     plan: string | null;
     contact_email: string | null;
+    phone?: string | null;
+    tax_id?: string | null;
     status: OrganizationStatus;
+    reject_reason?: string | null;
 };
 
 /** D8: plan de la plataforma por cantidad de viviendas. */

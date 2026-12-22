@@ -16,6 +16,8 @@ use App\Modules\Billing\Http\Controllers\LateFeeRuleController;
 use App\Modules\Billing\Http\Controllers\MyPaymentsController;
 use App\Modules\Billing\Http\Controllers\PaymentController;
 use App\Modules\Billing\Http\Controllers\PaymentRequestController;
+use App\Modules\Billing\Http\Controllers\QrPaymentController;
+use App\Modules\Billing\Http\Controllers\QrReviewController;
 use App\Modules\Billing\Http\Controllers\RefundController;
 use App\Modules\Billing\Http\Controllers\SignedDocumentController;
 use App\Modules\Billing\Http\Controllers\UnitChargeController;
@@ -29,6 +31,7 @@ use App\Modules\Billing\Models\Payment;
 use App\Modules\Billing\Models\PaymentRequest;
 use App\Modules\Billing\Models\Refund;
 use App\Modules\Billing\Policies\ResidentAccessPolicy;
+use App\Modules\Payments\Models\PaymentIntent;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -42,6 +45,8 @@ Route::middleware('signed')->prefix('cobranza/documentos')->name('condominium.bi
         ->name('receipt')->whereNumber(['condominium', 'payment']);
     Route::get('estado-de-cuenta/{condominium}/{unit}', [SignedDocumentController::class, 'statement'])
         ->name('statement')->whereNumber(['condominium', 'unit']);
+    Route::get('qr/{condominium}', [SignedDocumentController::class, 'qr'])
+        ->name('qr')->whereNumber('condominium');
 });
 
 Route::middleware(['auth', 'verified', 'condominium'])->prefix('condominio/cobranza')->name('condominium.billing.')->group(function () {
@@ -150,6 +155,27 @@ Route::middleware(['auth', 'verified', 'condominium'])->prefix('condominio/cobra
         ->name('bank-account.edit')->can('update', BankAccount::class);
     Route::put('abonos/cuenta-bancaria', [BankAccountController::class, 'update'])
         ->name('bank-account.update')->can('update', BankAccount::class);
+    // Bloque U: el QR propio del condominio.
+    Route::get('abonos/cuenta-bancaria/qr', [BankAccountController::class, 'qr'])
+        ->name('bank-account.qr')->can('update', BankAccount::class);
+    Route::post('abonos/cuenta-bancaria/qr', [BankAccountController::class, 'saveQr'])
+        ->name('bank-account.qr.store')->can('update', BankAccount::class);
+    Route::delete('abonos/cuenta-bancaria/qr', [BankAccountController::class, 'removeQr'])
+        ->name('bank-account.qr.destroy')->can('update', BankAccount::class);
+
+    // W2: pagos por QR; resolver los que no se registraron solos. W3: conciliación por día.
+    Route::get('abonos/pagos-qr', [QrReviewController::class, 'index'])
+        ->name('qr-payments.index')->can('viewAny', PaymentIntent::class);
+    Route::get('abonos/pagos-qr/conciliacion', [QrReviewController::class, 'report'])
+        ->name('qr-payments.report')->can('viewAny', PaymentIntent::class);
+    Route::get('abonos/pagos-qr/{intent}', [QrReviewController::class, 'show'])
+        ->name('qr-payments.show')->can('view', 'intent')->whereNumber('intent');
+    Route::post('abonos/pagos-qr/{intent}/aplicar', [QrReviewController::class, 'apply'])
+        ->name('qr-payments.apply')->can('resolve', 'intent')->whereNumber('intent');
+    Route::post('abonos/pagos-qr/{intent}/devolver', [QrReviewController::class, 'refund'])
+        ->name('qr-payments.refund')->can('resolve', 'intent')->whereNumber('intent');
+    Route::post('abonos/pagos-qr/{intent}/devuelto', [QrReviewController::class, 'refunded'])
+        ->name('qr-payments.refunded')->can('resolve', 'intent')->whereNumber('intent');
 
     // G4: reintegros, desde el abono que tiene el saldo a favor.
     Route::get('abonos/reintegros', [RefundController::class, 'index'])
@@ -162,6 +188,13 @@ Route::middleware(['auth', 'verified', 'condominium'])->prefix('condominio/cobra
         ->name('my-payments.index')->can('submit', PaymentRequest::class);
     Route::post('mis-pagos', [MyPaymentsController::class, 'store'])
         ->name('my-payments.store')->can('submit', PaymentRequest::class);
+    Route::get('mis-pagos/qr', [MyPaymentsController::class, 'qr'])
+        ->name('my-payments.qr')->can('submit', PaymentRequest::class);
+    // W1: pagar una unidad por QR.
+    Route::get('mis-pagos/pagar/{unit}', [QrPaymentController::class, 'create'])
+        ->name('my-payments.pay')->can(ResidentAccessPolicy::OWN_UNIT, 'unit')->whereNumber('unit');
+    Route::post('mis-pagos/pagar/{unit}', [QrPaymentController::class, 'store'])
+        ->middleware('throttle:10,1')->name('my-payments.pay.store')->can(ResidentAccessPolicy::OWN_UNIT, 'unit')->whereNumber('unit');
     // I1: portal del residente: estado de cuenta de sus unidades y recibos de sus abonos.
     Route::get('mis-pagos/estado-de-cuenta/{unit}', [AccountStatementController::class, 'mine'])
         ->name('my-payments.statement')->can(ResidentAccessPolicy::OWN_UNIT, 'unit')->whereNumber('unit');

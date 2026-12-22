@@ -3,7 +3,7 @@
 Monolito modular (ver `02-arquitectura.md` de la documentación). Cada carpeta es un módulo con
 límites claros: `Tenancy`, `Billing` (cobranza, desde la fase 1A), `Community` (comunicados y
 documentos), `Exports` (exportaciones a Excel y PDF), `Access` (portería, desde la fase 2A-1) y
-más adelante `Payments`, `Facilities` y `Tasks`. Lo común a todos va en `app/Shared/`.
+`Tasks` (tareas y solicitudes) y `Payments` (cobro por QR); más adelante, `Facilities`. Lo común a todos va en `app/Shared/`.
 
 ## Estructura de un módulo
 
@@ -54,6 +54,10 @@ Modelo de referencia: `Tenancy` (administradoras).
 - **Comprobantes:** se guardan con `Billing\Support\ReceiptFiles` en el disco `local` (privado) y
   se bajan por una ruta con permiso, nunca por URL pública. Al aprobar una solicitud de pago (G3)
   el abono recibe su propia copia.
+- **QR propio (bloque U):** la imagen que el condominio generó en su banco va en `bank_accounts.qr_path`,
+  en el disco privado. `Billing\Support\CollectionQr` decide si los residentes la ven: vencida, no. El
+  residente paga, sube el comprobante y la administración aprueba (G3); nada se acredita solo.
+  `cobranza:avisar-qr` avisa 7 días antes de que venza.
 - **Residentes:** para saber qué unidades tiene hoy un usuario en el condominio activo, otros
   módulos usan `Tenancy\Actions\ListResidentUnits` (residencia vigente y unidad que recibe cargos).
   Para escribirle a quien paga una unidad, `Tenancy\Actions\ListBillingContacts` (unidad → usuario).
@@ -67,6 +71,18 @@ Modelo de referencia: `Tenancy` (administradoras).
   correo a la audiencia (en cola); un publicado solo cambia título y texto. Lo ve quien está hoy en
   la audiencia (`Community\Support\Audience`); `community.manage` (administración) ve todos y
   quién los leyó. Abrirlo lo marca leído (`announcement_reads`, una fila por persona).
+- **Tareas (R1, R2):** módulo `Tasks`. `Actions\SaveTask` da el número con `Sequences::next('tasks')`.
+  `tasks.view` ve todas, `tasks.manage` las administra y `tasks.work` (mantenimiento) trabaja en las que
+  tiene asignadas: las pasa a «En proceso» o «En revisión»; finalizar es de la administración. Las
+  categorías y ubicaciones se desactivan, no se borran (arranque en `Support\DefaultCatalogs`).
+  Archivar (S3) es aparte del estado: una archivada no se edita, y solo una archivada se borra.
+  El historial de la tarea (S2) sale de la auditoría (`Support\TaskHistory`), no tiene tabla propia.
+  Las solicitudes (T1, `ResidentRequest`) no se auditan a propósito: quién las envió lo ve solo la
+  administración. Tampoco se muestra al directorio ni a quien tiene la tarea, ni lo dicen los avisos (`Support\TaskNotices`).
+- **Mensajes para WhatsApp:** `message_templates`, los mensajes comunes de cada condominio (arranca con
+  `Community\Support\DefaultMessageTemplates`). Lo que va entre corchetes se completa en la pantalla;
+  `MessageData` pone lo que el sistema ya sabe, nunca datos de una persona. No usa la API de WhatsApp:
+  `lib/whatsapp.ts` arma el enlace y la persona elige el chat y envía. No usar `wa.me`: rompe los emojis.
 - **Documentos (I3):** cada uno lo ven los roles elegidos (`documents.roles`, nunca administración,
   que ve todos, ni mantenimiento). El archivo va al disco privado con `Community\Support\DocumentFiles`
   y se baja solo por la ruta con permiso; reemplazarlo o borrar el documento borra el archivo.
@@ -83,6 +99,10 @@ Modelo de referencia: `Tenancy` (administradoras).
   de servicio fuera del repo), borra los tokens inválidos y reintenta los 429/5xx. Sin
   credenciales, `NullPushSender`: solo correo. Los avisos se mandan después de la transacción; un
   tipo nuevo se suma al enum y aparece solo en Ajustes → Notificaciones y en la API.
+- **Push en el navegador:** `WebPush::config()` da los datos públicos de Firebase (`FCM_WEB_*`); sin ellos no se
+  ofrece. Se activa por dispositivo en Ajustes → Notificaciones (`lib/push.ts`, `WebDeviceController`) y lo
+  muestra `public/sw.js`. El dispositivo no tiene token de Sanctum: queda en la sesión web y se borra al
+  cerrarla (`ForgetWebDevice`). Todo `toPush()` lleva `link` (app) y `url` (web). Pide HTTPS o `localhost`.
 - **App instalable (J3):** manifest en `/manifest.webmanifest` (`PwaController`, nombre de
   `APP_NAME`, abre en `/dashboard`), service worker en `public/sw.js` y `public/offline.html`. Las
   páginas siempre van a la red (sin conexión, `offline.html`); solo los `/build/assets/` con hash
@@ -135,6 +155,197 @@ Modelo de referencia: `Tenancy` (administradoras).
   que la app funcione sin conexión.
 - **Cierre de la 2A-1 (M4):** `GateWeekTest` recorre la fase de punta a punta. Guía para los
   guardias en `docs/guia-porteria.md` y para mostrarla en `docs/demo-porteria.md`.
+- **Invitaciones de visitas (N1, N2):** backlog en `13-fase-2a2-backlog.md`. `visit_invitations` no es
+  `user_invitations` (Tenancy, sumar usuarios). Invita quien es residente vigente, para una unidad
+  suya, y cada uno ve y anula solo las suyas. El estado no se guarda: `VisitInvitation::status()`. El
+  QR lleva la URL pública `/visita/{token}`; el token va firmado con la clave de la app
+  (`Support/InvitationToken`, acepta `APP_PREVIOUS_KEYS`) y no se guarda. `code` es lo que se dicta si
+  la cámara no sirve. Ni el token ni el código van a la auditoría, y la página pública nunca muestra
+  CI ni placa.
+- **Escanear la invitación (O1):** `FindVisitInvitation` la busca por la URL, el token o el código,
+  solo en el condominio activo, y falla con el motivo si no deja entrar ahora (también si quien
+  invitó ya no reside ahí). Buscar no gasta nada: el uso se descuenta en `RegisterVisit`, con la fila
+  bloqueada y en la misma transacción que la visita (`source = invitation`, `visit_invitation_id`).
+  La unidad sale siempre de la invitación y la alerta de restringidos sigue valiendo. La cámara usa
+  `jsqr` (se carga al abrir el lector) y pide HTTPS; sin eso queda el código.
+- **API de invitaciones (N3, O2):** el residente usa `/api/v1/invitations` (mismas Actions, FormRequest
+  y Policy que la web). El guardia busca con `guard/scan`, que no registra nada, y confirma con
+  `guard/visits` mandando `invitation`. `guard/invitations/today` va completa, con `code` y
+  `token_hash` (nunca el token), para reconocer el QR sin conexión en la 2B.
+- **Invitaciones de la administración (O3):** con `access.manage` se ven las vigentes de todos e invita
+  para cualquier unidad activa, también "Administración". Llevan `by_administration`: no aparecen en
+  "Mis visitas" de quien las cargó, el guardia y el invitado leen "Administración" y valen mientras
+  la unidad esté activa. De las de los residentes no se muestra el QR, el código ni el CI, y no las
+  anula. La bitácora filtra por `origin` (`invited`, `direct`).
+- **Visitas frecuentes (P1):** `authorized_visitors`, personal doméstico y visitas que vienen seguido a
+  una unidad, por CI. Cada residente lleva las suyas y no ve las de otros de su unidad; con
+  `access.manage` se ven y cambian todas. `days` son días ISO y las horas son de pared del condominio;
+  si la de fin es menor, termina al día siguiente. La unidad no cambia y no se borran: se pausan.
+- **Reconocerlas en portería (P2):** `FindAuthorizedVisitors` busca por el CI exacto y dice si la esperan
+  ahora, si vino fuera de horario o si está pausada; descarta las de un residente que ya no vive ahí.
+  `RegisterVisit` lo vuelve a calcular y guarda `authorized_visitor_id` y `off_schedule`. Nunca
+  bloquea el ingreso. Con invitación no se aplica.
+- **Aviso de ingreso (Q1):** `Support/VisitNotices`, que llaman los controladores de portería (web y
+  API) después de `RegisterVisit` y solo si la visita es nueva; los datos de demo no avisan. Va a quien
+  invitó, a quien cargó la visita frecuente o a quienes viven en la unidad (`ListUnitOccupants`: si
+  está alquilada, no al propietario). De un grupo se avisa solo la primera llegada. Nunca lleva el CI.
+- **Visitas del residente (Q2):** `Listings/ResidentVisits`, en "Mis visitas" y en `GET /api/v1/visits`. Mismo
+  criterio que los avisos: las que invitó o cargó, y las demás de la unidad donde vive, desde que vive ahí
+  (`ListOccupiedUnits`). No ve las que invitó otro residente, ni las del inquilino si es el propietario.
+  Sin CI, placa ni observaciones.
+- **Cierre de la fase 2A-2 (Q3):** `tests/Feature/InvitationJourneyTest.php` hace el recorrido de punta a
+  punta. La guía para mostrarlo está en `docs/demo-invitaciones.md` y la de residentes, en
+  `docs/guia-residentes.md`.
+- **Portería sin conexión (Z1):** backlog en `17-fase-2b-backlog.md`. `SyncVisits` recibe el lote de
+  lo registrado sin red, por `POST /api/v1/sync/visits` y por `condominio/porteria/sincronizar` (misma
+  Action, JSON). Cada ítem tiene su resultado (`created`, `duplicate`, `rejected`; salidas `exited`) y
+  uno malo no frena a los demás. Vale la hora del teléfono (`device_entered_at`, `device_exited_at`):
+  ni futura ni de hace más de 72 horas. Una invitación que ya no deja entrar se guarda como visita
+  común con una nota, y el aviso al residente sale solo si el ingreso fue hace menos de 30 minutos.
+  Las reglas de un ingreso viven en `Support/VisitInput`, compartidas con `VisitRequest`.
+- **Paquete sin conexión (Z2):** `BuildOfflinePackage`, en `GET /api/v1/guard/offline` y
+  `condominio/porteria/paquete` (`Cache-Control: no-store`). Trae puntos, viviendas, tipos,
+  restringidos, frecuentes vigentes con días y horario (también las pausadas), invitaciones del día
+  con `token_hash` (nunca el token) y hasta 500 visitas adentro con su `client_uuid`. `expires_at` es
+  el fin del día del condominio. `ListGateInvitations` es la misma lista de `guard/invitations/today`.
+- **Portería sin red en la web (Z3):** `resources/js/lib/offline-gate.ts` (cola en IndexedDB, UUID v7
+  con `getRandomValues` porque `randomUUID` no existe fuera de HTTPS) y `hooks/use-offline-gate.ts`.
+  Sin señal, o si un envío falla por red, el ingreso y la salida van a la cola y se mandan solos a
+  `porteria/sincronizar` al volver; lo rechazado queda a la vista hasta "Entendido". El service
+  worker (`public/sw.js`, v3) guarda una copia de `/condominio/porteria` y de los assets que nombra
+  (mensaje `cache-gate`, cada 5 minutos con señal) y la sirve sin red. Cerrar sesión borra la cola y
+  la copia, y avisa si quedaba algo sin enviar. Necesita HTTPS (o localhost): staging por IP no tiene
+  service worker.
+- **QR y frecuentes sin red (Z4):** el paquete de Z2 se guarda en IndexedDB (`package`, uno por
+  condominio) y se renueva cada 5 minutos con señal. `lib/offline-lookup.ts` reconoce la invitación
+  por el SHA-256 del token (necesita `crypto.subtle`, o sea HTTPS) o por el código, con vigencia y
+  usos (cuenta los que esperan en la cola), y las frecuentes por CI con la misma regla de horario que
+  `AuthorizedVisitor::isExpectedAt`. Pasado `expires_at` no confía en la lista. El service worker
+  (v4) guarda también el lector de QR (`jsqr`), sacado de `build/manifest.json`.
+- **Cierre de la fase 2B (Z5):** `tests/Feature/OfflineGateJourneyTest.php` recorre un turno sin internet
+  del lado del servidor (paquete, lote, reenvío, bitácora, invitación usada en otro teléfono). Guía para
+  mostrarlo en `docs/demo-sin-conexion.md`; para los guardias, la sección "Si no hay internet" de
+  `docs/guia-porteria.md`. El lado del teléfono se probó en el navegador con la red cortada.
+- **Cobro por QR (V1–V3):** módulo `Payments`. Cobra un monto y emite `PaymentConfirmed`; quien lo pidió lo
+  reconoce por `purpose` y registra su pago ahí mismo, dentro de la transacción (nunca en la cola). Un
+  cobro es de un condominio o de la plataforma (`HasPaymentOwner`) y la base exige que su cuenta sea del
+  mismo dueño: sin cuenta propia no hay QR, nunca se usa la de otro. Solo `SettleIntent` marca un pago, y
+  siempre después de preguntarle al proveedor; el aviso nada más dispara la consulta. Otro monto, un pago
+  tardío o uno que no se puede aplicar (`CannotApplyPayment`) quedan en revisión. `cobros:consultar` corre
+  cada 5 minutos. El simulador (`PAYMENTS_SIMULATOR`) no funciona en producción: todo pasa por `Support\Providers`.
+- **SIP de MC4 (Y1):** `Payments\Providers\SipProvider`, con el cliente HTTP de Laravel. Se usa solo si están
+  `SIP_AUTH_URL` y `SIP_API_URL`; las credenciales son de cada cuenta (`SipProvider::CREDENTIALS`). El token va
+  cifrado en caché por cuenta hasta su `exp` y se renueva una vez ante un 401. El vencimiento de SIP es por día:
+  si el cobro vence antes, se inhabilita al cerrarlo. Un estado `ERROR` o desconocido no confirma nada y se
+  vuelve a consultar. Logs y excepciones llevan endpoint, estado HTTP y código, nunca credenciales ni el cuerpo.
+  Las pruebas usan respuestas grabadas (`tests/Fixtures/sip`).
+- **Credenciales SIP (Y2):** `/condominio/cobro-qr` (con `billing.manage`) y `/plataforma/cobro-qr` (superadmin).
+  `ConnectSipAccount` pide un token antes de guardar: si SIP las rechaza, la cuenta anterior sigue. Se cargan
+  enteras y no vuelven a la pantalla. `TestPaymentAccount` prueba la activa y `DisablePaymentAccount` la
+  desactiva sin borrarla. Ninguna de las tres genera cobros.
+- **Pagar expensas por QR (W1):** `Billing\Actions\StartQrPayment`. Como un abono cubre siempre lo más
+  antiguo, se elige hasta qué cargo pagar (`Support\PayableCharges`) y entran los anteriores. Un QR
+  nuevo cancela el que la misma persona tenía para esa unidad. `Listeners\RegisterQrPayment` registra el
+  abono (`payments.payment_intent_id`, único). La pantalla del QR es de Payments: cada módulo describe su
+  cobro en `PaymentPurposes`. Con cuenta de cobro activa no se muestra el QR propio (bloque U). Los botones
+  del simulador los ve quien generó el QR.
+- **Pagos por QR en revisión (W2, W3):** `PaymentNeedsReview` avisa a quienes cobran. En Abonos → Pagos por
+  QR se aplican a una unidad (`ApplyReviewedPayment`, por lo que entró de verdad) o se marcan para devolver
+  y después se confirma la devolución, que se hace desde el banco. Lo devuelto no pasa por el libro: nunca
+  fue un abono. El cobro sigue en `mismatch` y la decisión va en `resolution`. La conciliación por día
+  (`SummarizeIntents`) pone cada pago en el día que entró, en la hora del condominio.
+- **Responsable de la administradora (X1):** `organization_managers`. Ve el plan, los cobros y los pagos en
+  "Plan y pagos" (`mi-administradora`), también si está suspendida. No da acceso a ningún condominio: eso
+  sigue siendo la membresía. Lo carga el superadmin en la ficha de la administradora.
+- **Pagar el plan por QR (X2):** `StartSubscriptionPayment` cobra todo el saldo con la cuenta de la
+  **plataforma** (`platform: true`), nunca con la de un condominio. `RegisterQrSubscriptionPayment` registra
+  el pago (`subscription_payments.payment_intent_id`, único) y no reactiva a una suspendida. Lo que no calza
+  lo resuelve el superadmin en Facturación. Un cobro de la plataforma entra a las rutas como `{platformIntent}`.
+- **Registro de una administradora (X3):** `/registro`, sin sesión y con límite de intentos.
+  `RegisterOrganization` crea la cuenta, la administradora en `pending`, su responsable y el cobro del primer
+  mes (vence a los 7 días). Hasta el alta (`ActivateOrganization`) nadie entra a sus condominios. El primer mes
+  se paga por QR (X2) o por transferencia con comprobante (`subscription_receipts`), que el superadmin aprueba
+  o rechaza en Facturación. La cuenta para transferir sale de `config/platform.php`.
+- **Solicitudes de registro (X4):** `/plataforma/solicitudes`, para el superadmin. El alta (`ActivateOrganization`)
+  le avisa por correo al responsable. `RejectOrganization` deja la administradora en `rejected` con un motivo,
+  anula sus cobros y rechaza los comprobantes sin revisar; lo pagado queda a favor, para devolverlo. Una
+  rechazada no se activa ni recibe comprobantes. `plataforma:vencer-solicitudes` (diario, 07:00 La Paz)
+  rechaza las que pasaron el vencimiento del primer mes sin pago, comprobante ni QR abierto; sin
+  `rejected_by`, la rechazó el sistema.
+- **Primeros pasos (X5):** `/mi-administradora/{id}/primeros-pasos` es el manual de la administradora nueva
+  (`docs/guia-administradora.md`); marca lo hecho con sus datos. Con el alta, quien responde por ella crea sus
+  condominios (`OrganizationPolicy::createCondominium`: activa y responsable), queda como administrador y entra
+  al nuevo. El correo de alta lleva a esta página.
+- **Cambio de plan (X6):** quien responde por una administradora activa pide otro plan en Plan y pagos
+  (`SchedulePlanChange`); queda en `next_plan_id`/`next_plan_from` y rige el 1.º del mes siguiente. No baja a un
+  plan con menos viviendas de las que tiene. Lo aplican `plataforma:aplicar-cambios-de-plan` (diario, 00:10 La
+  Paz) y la generación de cobros de ese mes, que cobra con `Organization::planFor()`. Si el superadmin cambia
+  el plan en la ficha, rige ya y descarta el pedido.
+- **Áreas comunes (RS1):** módulo `Reservations`. `Amenity` lleva sus reglas en la misma fila: días ISO,
+  horario en la hora del condominio (los dos null es todo el día, sin cruzar la medianoche), duración
+  mínima y máxima en minutos, anticipación mínima en horas y máxima en días, límite por vivienda por mes y
+  si requiere aprobación; la base vuelve a exigir cada regla. La foto va al disco privado
+  (`AmenityPhotos`) y se sirve con `can:view`, que incluye a propietarios e inquilinos. Permisos
+  `reservations.manage` (administración), `reservations.view` (directorio) y `reservations.request`
+  (residentes). Backlog en `18-reservas-backlog.md`.
+- **Reservas y bloqueos (RS2):** `Reservation` en `[starts_at, ends_at)`; pendiente y aprobada ocupan el
+  horario y la base no deja dos que se pisen en la misma área (`reservations_no_overlap`, exclusión con
+  `btree_gist`); la violación (`23P01`) se responde como "Ese horario ya no está disponible". Las reglas del
+  área están en `Support\ReservationRules::violations()`: a la administración no le aplica la anticipación
+  ni el límite mensual. `CreateReservation` bloquea la fila del área mientras cuenta. `AmenityBlock`
+  impide reservar encima; al crearlo sobre reservas ya hechas avisa cuántas toca y no las anula. Al
+  frente van día y horas ya en la hora del condominio (`PresentReservation`).
+- **Calendario y lista (RS3):** `/condominio/reservas/calendario?area=&vista=day|week|month&fecha=`.
+  `BuildReservationCalendar` arma la grilla (semana de lunes a domingo; el mes completa semanas) y corta
+  cada reserva o bloqueo por día en la hora del condominio ("24:00" = medianoche); el frente solo
+  dibuja. Las horas visibles salen del horario del área y se amplían si una reserva cae afuera; los
+  bloqueos se recortan. `/condominio/reservas` es la lista con `Listing`: estado (por defecto, próximas),
+  área, vivienda, días desde y hasta, y búsqueda en la nota.
+- **Pedidos de residentes (RS4):** `/condominio/mis-reservas` (`can:request`: permiso
+  `reservations.request` y vivienda vigente según `ListResidentUnits`). El residente pide para una vivienda
+  suya con todas las reglas; si el área requiere aprobación queda `pending` y ocupa el horario. Ve lo
+  ocupado del día sin vivienda ni nota, y cancela lo que pidió (`cancelOwn`). La administración aprueba
+  (no si el horario ya empezó) o rechaza con motivo (`DecideReservation`). `by_administration` dice quién
+  la hizo. Avisos (`ReservationNotices`, tipo `reservations`, correo y push): pedido nuevo a la
+  administración; aprobada, rechazada o cancelada por la administración a quien la pidió; cancelada por
+  el residente a la administración. Lo que reservó la administración no avisa.
+- **API (RS5):** `GET /api/v1/amenities` (foto por URL firmada de 10 minutos, `SignedPhotoController`),
+  `GET /amenities/{id}/availability?date=` (`BusySlots`: lo ocupado sin datos ajenos), `GET /reservations?scope=`,
+  `POST /reservations` y `DELETE /reservations/{id}`. Mismos permisos y reglas que "Mis reservas".
+- **Reservas pagas (RP1, RES-08):** el área tiene `price`, `booking_amount` (la parte que confirma),
+  `deposit`, `balance_due_days` y `refund_notice_days`, en centavos y días; la reserva los copia al
+  crearse. En un área que se cobra (`charges()`), lo que quedaría aprobado queda `awaiting_payment`,
+  que ocupa el horario y no vence; la administración lo pasa a aprobado con `ConfirmReservationPayment`
+  (`payment_confirmed_by/at`). Si el uso es gratis y hay garantía, confirma la garantía
+  (`amountToConfirm()`). Avisos: reserva esperando pago a la administración, aprobada con lo que falta y
+  pago confirmado a quien la pidió. La administración puede reservar sin cobro (asambleas): queda
+  aprobada con los montos en 0 y `no_charge`; para un residente el campo no cuenta.
+- **Cargos de reservas (RP2):** al quedar `awaiting_payment`, `ReservationCharges` crea los cargos en la
+  cuenta de la vivienda con `CreateCharge`: reserva y saldo en `RESER` (ingreso), garantía en `GARAN`
+  (tipo nuevo `custody`, en custodia: se carga pero no es ingreso ni lleva multas). Las dos cuentas se
+  crean al usarse (`EnsureSystemAccounts::onDemand`). Billing emite `ChargePaid` (después del commit)
+  y `ConfirmPaidReservation` aprueba la reserva cuyo `booking_charge_id` se pagó. Los abonos siguen
+  cubriendo primero lo más viejo; por eso, con deuda vencida (`HasOverdueDebt`) el residente no
+  reserva áreas que se cobran. Al cancelar se anulan los cargos sin pagar.
+- **Cancelar con pagos (RP3):** `ReservationCharges::outcome()` dice cuánto se devuelve y cuánto se
+  retiene; `settle()` lo aplica con `Billing\Actions\ReleaseChargePayments`, que anula un cargo pagado:
+  revierte su débito, borra sus `PaymentAllocation` y deja lo pagado a favor de la vivienda (EXPEN).
+  Si el residente cancela una reserva confirmada con menos de `refund_notice_days` de anticipación,
+  el cargo de la reserva queda pagado para el condominio; saldo y garantía se devuelven siempre, y si
+  cancela la administración se devuelve todo. La reserva guarda `refunded_amount` y `kept_amount`; el
+  dinero se devuelve con un reintegro desde el abono (`RegisterRefund`). Mientras tanto, ese saldo a
+  favor cubre los próximos cargos.
+- **Cierre de la garantía (RP4):** después del uso, `CloseReservationDeposit` la cierra entera: devuelta
+  (`ReleaseChargePayments`, queda a favor para el reintegro; si no estaba pagada, se anula el cargo) o
+  retenida (solo pagada entera y con motivo; el cargo queda pagado en `GARAN`). Guarda
+  `deposit_outcome` (`DepositOutcome`), `deposit_note`, `deposit_closed_by` y `deposit_closed_at`, y
+  avisa a quien la pidió. La lista de la administración filtra "Garantías por cerrar"
+  (`scopeDepositPending`). La API suma `charges` (cada cargo con lo pagado) y `deposit_outcome`.
+- **Recordatorios (RES-09):** `reservas:recordar`, cada día a las 08:00 de La Paz, corre
+  `SendReservationReminders` por condominio: el uso de mañana (aprobadas y esperando pago, con lo que
+  falta pagar; si espera pago, también a la administración) y el saldo o la garantía sin pagar que vencen
+  hoy o mañana. Una vez por reserva (`reminded_at`, `payment_reminded_at`); lo reservado por la
+  administración no avisa. Son avisos del tipo Reservas, que cada uno puede apagar.
 - **Fechas:** `timestampsTz()` y `timestampTz()` (timestamptz). La app corre en UTC y se muestra
   en la zona del condominio.
 - **Dinero:** enteros en unidad menor (centavos) con su moneda.

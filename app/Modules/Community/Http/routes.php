@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 use App\Modules\Community\Http\Controllers\AnnouncementController;
 use App\Modules\Community\Http\Controllers\DocumentController;
+use App\Modules\Community\Http\Controllers\MessageTemplateController;
 use App\Modules\Community\Http\Controllers\SignedDocumentController;
 use App\Modules\Community\Models\Announcement;
 use App\Modules\Community\Models\Document;
+use App\Modules\Community\Models\MessageTemplate;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -51,6 +53,18 @@ Route::middleware(['auth', 'verified', 'condominium'])->prefix('condominio/docum
         ->name('destroy')->can('delete', 'document')->whereNumber('document');
     Route::get('{document}/descargar', [DocumentController::class, 'download'])
         ->name('download')->can('view', 'document')->whereNumber('document');
+});
+
+// Mensajes comunes para WhatsApp: los usa y los edita la administración.
+Route::middleware(['auth', 'verified', 'condominium'])->prefix('condominio/mensajes')->name('condominium.community.messages.')->group(function () {
+    Route::get('/', [MessageTemplateController::class, 'index'])
+        ->name('index')->can('viewAny', MessageTemplate::class);
+    Route::post('/', [MessageTemplateController::class, 'store'])
+        ->name('store')->can('create', MessageTemplate::class);
+    Route::put('{messageTemplate}', [MessageTemplateController::class, 'update'])
+        ->name('update')->can('update', 'messageTemplate')->whereNumber('messageTemplate');
+    Route::delete('{messageTemplate}', [MessageTemplateController::class, 'destroy'])
+        ->name('destroy')->can('delete', 'messageTemplate')->whereNumber('messageTemplate');
 });
 
 // I3: descarga para la app por URL firmada. Sin sesión: la firma (que da la API tras verificar el permiso) es la autorización.

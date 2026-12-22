@@ -99,6 +99,8 @@ it('exporta cada tabla de cobranza a Excel y PDF', function (string $type, strin
     ['billing.debts', 'Estado de deudas'],
     ['billing.payment-requests', 'Solicitudes de pago'],
     ['billing.refunds', 'Reintegros'],
+    ['billing.qr-payments', 'Pagos por QR'],
+    ['billing.qr-daily', 'Conciliación de pagos por QR'],
     ['billing.payments', 'Abonos'],
 ]);
 

@@ -9,10 +9,14 @@ use App\Modules\Access\Listeners\BlockUnitDeletionWithVisits;
 use App\Modules\Access\Listeners\CreateDefaultAccessPoint;
 use App\Modules\Access\Listings\VisitLog;
 use App\Modules\Access\Models\AccessPoint;
+use App\Modules\Access\Models\AuthorizedVisitor;
 use App\Modules\Access\Models\RestrictedPerson;
 use App\Modules\Access\Models\Visit;
+use App\Modules\Access\Models\VisitInvitation;
 use App\Modules\Access\Policies\AccessPointPolicy;
+use App\Modules\Access\Policies\AuthorizedVisitorPolicy;
 use App\Modules\Access\Policies\RestrictedPersonPolicy;
+use App\Modules\Access\Policies\VisitInvitationPolicy;
 use App\Modules\Access\Policies\VisitPolicy;
 use App\Modules\Tenancy\Events\CondominiumCreated;
 use App\Modules\Tenancy\Events\UnitDeleting;
@@ -29,6 +33,10 @@ use Illuminate\Support\ServiceProvider;
  * Módulo Access: portería, el cuaderno digital de la fase 2A-1 (12-fase-2a1-backlog.md).
  * K1: puntos de acceso. K2 y K3: ingresos y salidas. L1 y L2: restringidos y sugerencias.
  * M1: bitácora con exportación. M2: observaciones. M3: API del guardia.
+ * Fase 2A-2 (13-fase-2a2-backlog.md): N1 y N2, invitaciones de los residentes.
+ * O1: escanearlas en portería. O3: las de la administración.
+ * P1 y P2: personal doméstico y visitas frecuentes, y cómo las reconoce portería.
+ * Q1: aviso a quien espera la visita. Q2: las visitas que ve cada residente.
  */
 final class AccessServiceProvider extends ServiceProvider
 {
@@ -39,6 +47,8 @@ final class AccessServiceProvider extends ServiceProvider
         Gate::policy(AccessPoint::class, AccessPointPolicy::class);
         Gate::policy(Visit::class, VisitPolicy::class);
         Gate::policy(RestrictedPerson::class, RestrictedPersonPolicy::class);
+        Gate::policy(VisitInvitation::class, VisitInvitationPolicy::class);
+        Gate::policy(AuthorizedVisitor::class, AuthorizedVisitorPolicy::class);
 
         Event::listen(CondominiumCreated::class, CreateDefaultAccessPoint::class);
         Event::listen(UnitDeleting::class, BlockUnitDeletionWithVisits::class);
@@ -55,6 +65,10 @@ final class AccessServiceProvider extends ServiceProvider
         $navigation->section('access', __('Portería'), order: 25);
         $navigation->add(new NavigationItem('access', __('Registrar ingreso'), 'condominium.access.gate', 'log-in', order: 10));
         $navigation->add(new NavigationItem('access', __('Bitácora'), 'condominium.access.log', 'notebook-pen', order: 20));
+        $navigation->add(new NavigationItem('access', __('Mis visitas'), 'condominium.access.invitations.index', 'ticket', order: 30));
+        $navigation->add(new NavigationItem('access', __('Mis visitas frecuentes'), 'condominium.access.frequent.mine.index', 'user-check', order: 35));
+        $navigation->add(new NavigationItem('access', __('Invitaciones'), 'condominium.access.guests.index', 'ticket', order: 40));
+        $navigation->add(new NavigationItem('access', __('Visitas frecuentes'), 'condominium.access.frequent.index', 'user-check', order: 50));
         $navigation->add(new NavigationItem('access', __('Restringidos'), 'condominium.access.restricted.index', 'shield-alert', order: 80));
         $navigation->add(new NavigationItem('access', __('Puntos de acceso'), 'condominium.access.points.index', 'map-pin', order: 90));
 

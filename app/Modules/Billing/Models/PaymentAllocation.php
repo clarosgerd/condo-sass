@@ -10,7 +10,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
 
 /**
- * G1: qué parte de un abono cubrió un cargo. Solo se inserta.
+ * G1: qué parte de un abono cubrió un cargo. Solo se inserta; RP3: ReleaseChargePayments las borra al
+ * anular un cargo pagado, y el libro guarda el movimiento.
  *
  * @property int $id
  * @property int $condominium_id

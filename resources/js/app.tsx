@@ -6,6 +6,7 @@ import { initializeTheme } from '@/hooks/use-appearance';
 import AppLayout from '@/layouts/app-layout';
 import AuthLayout from '@/layouts/auth-layout';
 import SettingsLayout from '@/layouts/settings/layout';
+import { syncPush } from '@/lib/push';
 import { setupPwa } from '@/lib/pwa';
 
 const appName = import.meta.env.VITE_APP_NAME || 'Condominios';
@@ -43,6 +44,11 @@ initializeTheme();
 
 // J3: app instalable (service worker y pedido de instalación).
 setupPwa();
+
+// Push web: renueva el registro de este navegador, o lo corta si entró otra persona.
+router.on('navigate', (event) => {
+    void syncPush(event.detail.page.props.auth?.user?.id ?? null);
+});
 
 // Sin red, una visita no llega al servidor: avisarlo en vez de quedarse sin respuesta.
 router.on('networkError', () => {

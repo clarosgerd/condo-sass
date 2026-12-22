@@ -30,4 +30,15 @@ enum Permission: string
     case AccessRegister = 'access.register';
     case AccessView = 'access.view';
     case AccessManage = 'access.manage';
+    // R1: tareas. Ver todas, administrarlas, y trabajar en las que uno tiene asignadas.
+    case TasksView = 'tasks.view';
+    case TasksManage = 'tasks.manage';
+    case TasksWork = 'tasks.work';
+    // T1: enviar solicitudes a la administración y ver en qué quedaron.
+    case TasksRequest = 'tasks.request';
+
+    // RS1 (Reservas): administrar áreas y reservas, mirarlas, y pedir para la vivienda propia.
+    case ReservationsView = 'reservations.view';
+    case ReservationsManage = 'reservations.manage';
+    case ReservationsRequest = 'reservations.request';
 }

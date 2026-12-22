@@ -1,5 +1,6 @@
-import { Head, useForm } from '@inertiajs/react';
+import { Head, Link, useForm } from '@inertiajs/react';
 import type { FormEvent } from 'react';
+import { CollectionQrForm } from '@/components/billing/collection-qr-form';
 import { PaymentsTabs } from '@/components/billing/payments-tabs';
 import Heading from '@/components/heading';
 import { Field } from '@/components/tenancy/field';
@@ -7,15 +8,22 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { edit, update } from '@/routes/condominium/billing/bank-account';
 import { index as payments } from '@/routes/condominium/billing/payments';
-import type { BankAccount } from '@/types';
+import { edit as paymentAccount } from '@/routes/condominium/payment-account';
+import type { BankAccount, CollectionQr } from '@/types';
 
 type Fields = { [K in keyof BankAccount]: string };
 
 export default function BankAccountEdit({
     account,
+    qr,
+    qr_max_kb,
+    today,
     pending_requests,
 }: {
     account: BankAccount | null;
+    qr: CollectionQr | null;
+    qr_max_kb: number;
+    today: string;
     pending_requests: number;
 }) {
     const form = useForm<Fields>({
@@ -97,6 +105,29 @@ export default function BankAccountEdit({
                         Guardar cuenta
                     </Button>
                 </form>
+
+                <section className="max-w-3xl space-y-2 rounded-lg border p-4 text-sm">
+                    <Heading
+                        variant="small"
+                        title="QR automático (SIP)"
+                        description="Con una cuenta SIP, cada residente paga con un QR por el monto exacto y el abono se registra solo."
+                    />
+                    <Link
+                        href={paymentAccount()}
+                        className="underline underline-offset-4"
+                    >
+                        Configurar el QR automático
+                    </Link>
+                </section>
+
+                {account !== null && (
+                    <CollectionQrForm
+                        key={qr?.url ?? 'sin-qr'}
+                        qr={qr}
+                        maxKb={qr_max_kb}
+                        today={today}
+                    />
+                )}
             </div>
         </>
     );

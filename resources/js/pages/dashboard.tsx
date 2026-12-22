@@ -29,7 +29,9 @@ export default function Dashboard() {
                     description={
                         tenant
                             ? `Estás en ${tenant.name}.`
-                            : condominiums.length === 0 && !auth.isSuperadmin
+                            : condominiums.length === 0 &&
+                                !auth.isSuperadmin &&
+                                sections.length === 0
                               ? 'Todavía no tenés un condominio asignado. Cuando la administración te invite, lo vas a ver acá.'
                               : undefined
                     }

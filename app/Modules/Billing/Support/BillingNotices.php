@@ -9,6 +9,7 @@ use App\Modules\Billing\Models\Charge;
 use App\Modules\Billing\Models\Payment;
 use App\Modules\Billing\Models\PaymentRequest;
 use App\Modules\Billing\Notifications\ChargesCreated;
+use App\Modules\Billing\Notifications\CollectionQrExpiring;
 use App\Modules\Billing\Notifications\PaymentRegistered;
 use App\Modules\Billing\Notifications\PaymentRequestSubmitted;
 use App\Modules\Tenancy\Actions\DescribeActiveCondominium;
@@ -17,6 +18,7 @@ use App\Modules\Tenancy\Actions\ListBillingContacts;
 use App\Modules\Tenancy\Actions\ListMembersWithPermission;
 use App\Modules\Tenancy\Authorization\Permission;
 use App\Shared\Money\Money;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Notification;
 
@@ -78,6 +80,23 @@ final class BillingNotices
             amount: Money::format($request->amount, $place['currency']),
             submitter: User::query()->find($request->submitted_by)->name ?? __('Un residente'),
             url: route('condominium.billing.payment-requests.show', $request->id),
+        ));
+    }
+
+    /** Bloque U: a quienes cobran, que el QR del condominio está por vencer o venció. */
+    public function collectionQrExpiring(CarbonImmutable $expiresOn, bool $expired): void
+    {
+        $recipients = $this->members->handle(Permission::BillingManage)->get();
+
+        if ($recipients->isEmpty()) {
+            return;
+        }
+
+        Notification::send($recipients, new CollectionQrExpiring(
+            condominium: $this->condominium->handle()['name'],
+            expiresOn: $expiresOn->format('d/m/Y'),
+            expired: $expired,
+            url: route('condominium.billing.bank-account.edit'),
         ));
     }
 

@@ -4,6 +4,9 @@ use App\Modules\Access\AccessServiceProvider;
 use App\Modules\Billing\BillingServiceProvider;
 use App\Modules\Community\CommunityServiceProvider;
 use App\Modules\Exports\ExportsServiceProvider;
+use App\Modules\Payments\PaymentsServiceProvider;
+use App\Modules\Reservations\ReservationsServiceProvider;
+use App\Modules\Tasks\TasksServiceProvider;
 use App\Modules\Tenancy\TenancyServiceProvider;
 use App\Providers\AppServiceProvider;
 use App\Providers\FortifyServiceProvider;
@@ -16,4 +19,7 @@ return [
     BillingServiceProvider::class,
     CommunityServiceProvider::class,
     AccessServiceProvider::class,
+    TasksServiceProvider::class,
+    PaymentsServiceProvider::class,
+    ReservationsServiceProvider::class,
 ];

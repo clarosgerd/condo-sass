@@ -15,8 +15,8 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 /**
- * G3: el residente avisa que pagó. El comprobante es obligatorio y la forma de pago es transferencia
- * o depósito. Que la unidad sea suya lo controla SubmitPaymentRequest.
+ * G3: el residente avisa que pagó. El comprobante es obligatorio y la forma de pago es transferencia,
+ * depósito o QR. Que la unidad sea suya lo controla SubmitPaymentRequest.
  */
 final class PaymentRequestSubmission extends FormRequest
 {

@@ -39,6 +39,13 @@ return [
     // (fuera del repo); sin él, los avisos salen solo por correo.
     'fcm' => [
         'credentials' => env('FCM_CREDENTIALS'),
+        // Push web: datos públicos de la app web del mismo proyecto de Firebase.
+        'web' => [
+            'api_key' => env('FCM_WEB_API_KEY'),
+            'app_id' => env('FCM_WEB_APP_ID'),
+            'sender_id' => env('FCM_WEB_SENDER_ID'),
+            'vapid_key' => env('FCM_WEB_VAPID_KEY'),
+        ],
     ],
 
 ];

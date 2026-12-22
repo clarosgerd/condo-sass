@@ -18,6 +18,7 @@ type Row = {
     monthly_price: string | null;
     units: number;
     last_period: string | null;
+    reviews: number;
     billed: string;
     paid: string;
     balance: string;
@@ -176,6 +177,13 @@ export default function SubscriptionsIndex({
                                             >
                                                 {row.name}
                                             </Link>
+                                            {row.reviews > 0 && (
+                                                <span className="block text-xs text-destructive">
+                                                    {row.reviews === 1
+                                                        ? '1 pago por revisar'
+                                                        : `${row.reviews} pagos por revisar`}
+                                                </span>
+                                            )}
                                         </td>
                                         <td className="px-4 py-2">
                                             {row.plan ?? 'Sin plan'}

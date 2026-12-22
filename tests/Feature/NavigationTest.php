@@ -38,8 +38,10 @@ dataset('roles', [
         'general' => ['/dashboard', '/condominio/exportaciones'],
         'condominium' => ['/condominio/viviendas', '/condominio/residentes'],
         'billing' => ['/condominio/cobranza/cuentas', '/condominio/cobranza/tarifas', '/condominio/cobranza/cargos/resumen', '/condominio/cobranza/abonos/estado-de-deudas'],
-        'access' => ['/condominio/porteria', '/condominio/porteria/bitacora', '/condominio/porteria/restringidos', '/condominio/porteria/puntos-de-acceso'],
-        'community' => ['/condominio/comunicados', '/condominio/documentos'],
+        'access' => ['/condominio/porteria', '/condominio/porteria/bitacora', '/condominio/porteria/invitaciones', '/condominio/porteria/frecuentes', '/condominio/porteria/restringidos', '/condominio/porteria/puntos-de-acceso'],
+        'tasks' => ['/condominio/tareas/tablero', '/condominio/tareas/catalogos'],
+        'reservations' => ['/condominio/reservas/calendario', '/condominio/reservas/areas'],
+        'community' => ['/condominio/comunicados', '/condominio/documentos', '/condominio/mensajes'],
         'administration' => ['/condominio/invitaciones', '/condominio/auditoria', '/condominio/ajustes'],
     ]],
     'directorio' => [CondominiumRole::Board, [
@@ -47,6 +49,8 @@ dataset('roles', [
         'condominium' => ['/condominio/viviendas', '/condominio/residentes'],
         'billing' => ['/condominio/cobranza/cuentas', '/condominio/cobranza/tarifas', '/condominio/cobranza/cargos/resumen', '/condominio/cobranza/abonos/estado-de-deudas'],
         'access' => ['/condominio/porteria/bitacora'],
+        'tasks' => ['/condominio/tareas/tablero'],
+        'reservations' => ['/condominio/reservas/calendario', '/condominio/reservas/areas'],
         'community' => ['/condominio/comunicados', '/condominio/documentos'],
         'administration' => ['/condominio/auditoria'],
     ]],
@@ -56,8 +60,9 @@ dataset('roles', [
         'billing' => ['/condominio/cobranza/cuentas', '/condominio/cobranza/tarifas', '/condominio/cobranza/cargos/resumen', '/condominio/cobranza/abonos/estado-de-deudas'],
         'community' => ['/condominio/comunicados', '/condominio/documentos'],
     ]],
-    'guardia' => [CondominiumRole::Guard, ['general' => ['/dashboard'], 'access' => ['/condominio/porteria'], 'community' => ['/condominio/comunicados', '/condominio/documentos']]],
-    'propietario' => [CondominiumRole::Owner, ['general' => ['/dashboard'], 'community' => ['/condominio/comunicados', '/condominio/documentos']]],
+    'mantenimiento' => [CondominiumRole::Maintenance, ['general' => ['/dashboard'], 'tasks' => ['/condominio/tareas/tablero']]],
+    'guardia' => [CondominiumRole::Guard, ['general' => ['/dashboard'], 'access' => ['/condominio/porteria'], 'tasks' => ['/condominio/solicitudes'], 'community' => ['/condominio/comunicados', '/condominio/documentos']]],
+    'propietario' => [CondominiumRole::Owner, ['general' => ['/dashboard'], 'tasks' => ['/condominio/solicitudes'], 'community' => ['/condominio/comunicados', '/condominio/documentos']]],
 ]);
 
 it('muestra el menú según el rol, y cada ítem se puede abrir', function (CondominiumRole $role, array $expected) {
@@ -73,7 +78,7 @@ it('muestra el menú según el rol, y cada ítem se puede abrir', function (Cond
     }
 })->with('roles');
 
-it('un residente con vivienda ve "Mis pagos" en cobranza, y se abre', function () {
+it('un residente con vivienda ve "Mis pagos" y "Mis visitas", y se abren', function () {
     $user = User::factory()->create(['email' => 'rosa@demo.test']);
     app(TenantContext::class)->run($this->condominium->id, function () {
         $unit = Unit::factory()->create(['code' => 'A-101']);
@@ -85,9 +90,15 @@ it('un residente con vivienda ve "Mis pagos" en cobranza, y se abre', function (
     expect($menu)->toBe([
         'general' => ['/dashboard'],
         'billing' => ['/condominio/cobranza/mis-pagos'],
+        'access' => ['/condominio/mis-visitas', '/condominio/mis-visitas-frecuentes'],
+        'tasks' => ['/condominio/solicitudes'],
+        'reservations' => ['/condominio/mis-reservas'],
         'community' => ['/condominio/comunicados', '/condominio/documentos'],
     ]);
     $this->actingAs($user)->get('/condominio/cobranza/mis-pagos')->assertOk();
+    $this->actingAs($user)->get('/condominio/mis-reservas')->assertOk();
+    $this->actingAs($user)->get('/condominio/mis-visitas')->assertOk();
+    $this->actingAs($user)->get('/condominio/mis-visitas-frecuentes')->assertOk();
 });
 
 it('nombra la sección con el condominio y la unidad con su etiqueta', function () {
@@ -106,12 +117,12 @@ it('el superadmin sin condominio ve la plataforma; con uno, también el condomin
 
     expect(menuOf($superadmin))->toBe([
         'general' => ['/dashboard'],
-        'platform' => ['/plataforma/organizaciones', '/plataforma/planes', '/plataforma/facturacion'],
+        'platform' => ['/plataforma/solicitudes', '/plataforma/organizaciones', '/plataforma/planes', '/plataforma/facturacion', '/plataforma/cobro-qr'],
     ]);
 
     app(AddMember::class)->handle($this->condominium, $superadmin, CondominiumRole::Admin);
 
-    expect(array_keys(menuOf($superadmin)))->toBe(['general', 'condominium', 'billing', 'access', 'community', 'administration', 'platform']);
+    expect(array_keys(menuOf($superadmin)))->toBe(['general', 'condominium', 'billing', 'access', 'tasks', 'reservations', 'community', 'administration', 'platform']);
 });
 
 it('el menú del condominio sigue en los ajustes de la cuenta', function () {

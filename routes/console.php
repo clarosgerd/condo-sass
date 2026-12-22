@@ -14,5 +14,22 @@ Schedule::command('sanctum:prune-expired --hours=24')->daily();
 // H2: multas por mora y recordatorios de cada condominio, a primera hora (idempotente).
 Schedule::command('cobranza:aplicar-mora')->dailyAt('06:00')->timezone('America/La_Paz')->withoutOverlapping();
 
+// Bloque U: avisa a la administración que su QR de cobro está por vencer (una vez por vencimiento).
+Schedule::command('cobranza:avisar-qr')->dailyAt('08:00')->timezone('America/La_Paz')->withoutOverlapping();
+
+// T3: avisa de las tareas que vencen mañana u hoy (una vez por fecha límite).
+Schedule::command('tareas:avisar-vencimientos')->dailyAt('07:30')->timezone('America/La_Paz')->withoutOverlapping();
+
+// RES-09: recuerda las reservas de mañana y el saldo o la garantía por vencer (una vez por reserva).
+Schedule::command('reservas:recordar')->dailyAt('08:00')->timezone('America/La_Paz')->withoutOverlapping();
+// V3: cobros por QR. El aviso del proveedor puede no llegar: se consulta igual.
+Schedule::command('cobros:consultar')->everyFiveMinutes()->withoutOverlapping(10);
+
+// X6: los cambios de plan pedidos rigen el 1.º del mes.
+Schedule::command('plataforma:aplicar-cambios-de-plan')->dailyAt('00:10')->timezone('America/La_Paz')->withoutOverlapping();
+
+// X4: rechaza las solicitudes de registro que no pagaron el primer mes en 7 días.
+Schedule::command('plataforma:vencer-solicitudes')->dailyAt('07:00')->timezone('America/La_Paz')->withoutOverlapping();
+
 // J1: borra las exportaciones de la cola con más de 7 días (y sus archivos).
 Schedule::command('exportaciones:limpiar')->dailyAt('03:00')->timezone('America/La_Paz')->withoutOverlapping();

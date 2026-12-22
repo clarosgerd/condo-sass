@@ -88,6 +88,22 @@ Si hay que rehacer staging, estos son los pasos que se siguieron el 2026-12-16:
 - **El `npm` de Debian (9.2) no lee el `package-lock.json`.** Por eso Node va aparte, en `/opt`.
 - **La caché de rutas tiene que limpiarse antes del build.** Wayfinder arma `resources/js/actions` y `resources/js/routes` desde las rutas de Laravel. Con el `route:cache` del deploy anterior no ve las rutas nuevas, y el build falla con "No such file or directory". Pasó en el primer deploy de E1. Por eso `actualizar.sh` corre `optimize:clear` antes de `npm run build`.
 
+## Correo de prueba (Mailpit)
+
+Staging no entrega correos: los recibe Mailpit y se leen en `http://192.168.0.12:8025`, sin clave, desde
+la red local. Incluye los de recuperar contraseña, así que en staging no van datos de gente real.
+
+Para instalarlo: bajar `mailpit-linux-arm64.tar.gz` (v1.35.1) de las versiones oficiales de
+`axllent/mailpit`, verificar su sha256 y dejar el binario en `/usr/local/bin/mailpit`. Después:
+
+```bash
+sudo cp deploy/staging/condo-staging-mailpit.service /etc/systemd/system/
+sudo systemctl daemon-reload && sudo systemctl enable --now condo-staging-mailpit.service
+```
+
+En el `.env` van `MAIL_MAILER=smtp`, `MAIL_HOST=127.0.0.1` y `MAIL_PORT=1025`; luego `php artisan config:cache` y
+`php artisan queue:restart`. Si se edita con `sed -i`, revisar que el `.env` siga siendo del grupo `www-data`.
+
 ## Respaldos (A9)
 
 Hay dos copias de cada respaldo: una en la Raspberry y otra fuera del homelab, en la PC de desarrollo.

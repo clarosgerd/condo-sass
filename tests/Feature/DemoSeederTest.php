@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 use App\Models\User;
 use App\Modules\Access\Models\AccessPoint;
+use App\Modules\Access\Models\AuthorizedVisitor;
 use App\Modules\Access\Models\RestrictedPerson;
 use App\Modules\Access\Models\Visit;
+use App\Modules\Access\Models\VisitInvitation;
 use App\Modules\Billing\Models\Account;
 use App\Modules\Billing\Models\AccountRate;
 use App\Modules\Billing\Models\BankAccount;
@@ -108,11 +110,12 @@ it('deja una demo completa', function () {
         });
     }
 
-    // E1: cada condominio tiene EXPEN (de sistema), EXTRA, AGUA y MORA (la de las multas).
+    // E1: cada condominio tiene EXPEN (de sistema), EXTRA, AGUA y MORA (la de las multas). RP2: las reservas
+    // pagas de la demo crean RESER y GARAN (de sistema; GARAN en custodia).
     foreach (Condominium::all() as $condominium) {
         $this->tenant->run($condominium->id, function () {
-            expect(Account::query()->orderBy('code')->pluck('code')->all())->toBe(['AGUA', 'EXPEN', 'EXTRA', 'MORA'])
-                ->and(Account::query()->where('is_system', true)->pluck('code')->all())->toBe(['EXPEN']);
+            expect(Account::query()->orderBy('code')->pluck('code')->all())->toBe(['AGUA', 'EXPEN', 'EXTRA', 'GARAN', 'MORA', 'RESER'])
+                ->and(Account::query()->where('is_system', true)->orderBy('code')->pluck('code')->all())->toBe(['EXPEN', 'GARAN', 'RESER']);
 
             // E3: EXPEN con dos versiones por alícuota; EXTRA fija con un ajuste.
             $expen = Account::query()->where('code', 'EXPEN')->sole();
@@ -130,8 +133,9 @@ it('deja una demo completa', function () {
 
             // F5: el resumen por período y cuenta cuadra con los cargos de la demo.
             $summary = ChargeSummary::query()->get();
-            // Por período y cuenta: los 7 lotes más las multas de diciembre (MORA).
-            expect($summary)->toHaveCount(8)
+            // Por período y cuenta: los 7 lotes más las multas de diciembre (MORA) y, RP2, los cargos de
+            // las reservas pagas de la demo (RESER y GARAN).
+            expect($summary)->toHaveCount(10)
                 ->and($summary->sum(fn (object $row): int => (int) $row->total))->toBe((int) Charge::query()->where('status', '!=', 'void')->sum('amount'))
                 ->and($summary->sum(fn (object $row): int => (int) $row->balance))->toBe((int) Charge::query()->where('status', '!=', 'void')->sum(DB::raw('amount - paid_amount')));
 
@@ -194,6 +198,12 @@ it('deja una demo completa', function () {
                 ->and(Visit::query()->where('entered_at', '>', now())->exists())->toBeFalse()
                 ->and(Visit::query()->where('entered_at', '<', now()->subDays(3)->startOfDay())->exists())->toBeFalse()
                 ->and(RestrictedPerson::query()->where('document', '4455667')->whereNull('unit_id')->count())->toBe(1);
+
+            // N1: propietario@ invitó a una persona para hoy y a un grupo. O3: la administración, al técnico.
+            expect(VisitInvitation::query()->open()->orderBy('max_uses')->pluck('max_uses')->all())->toBe([1, 2, 20]);
+
+            // P1: el personal doméstico de propietario@.
+            expect(AuthorizedVisitor::query()->sole()->scheduleLabel())->toBe('Lun, Mié, Vie · 08:00 a 17:00');
         });
 
         // G3: inquilino@ (vive en Torres) tiene una rechazada con su motivo.
@@ -224,7 +234,7 @@ it('deja una demo completa', function () {
 
     expect(User::query()->count())->toBe($before)
         ->and(Organization::query()->count())->toBe(1)
-        ->and(Account::query()->withoutGlobalScopes()->count())->toBe(8)
+        ->and(Account::query()->withoutGlobalScopes()->count())->toBe(12) // RP2: RESER y GARAN en los dos condominios
         ->and(AccountRate::query()->withoutGlobalScopes()->count())->toBe(6)
         ->and(ChargeBatch::query()->withoutGlobalScopes()->count())->toBe(14)
         ->and(LateFeeRule::query()->withoutGlobalScopes()->count())->toBe(2)
@@ -233,6 +243,7 @@ it('deja una demo completa', function () {
         ->and(AccessPoint::query()->withoutGlobalScopes()->count())->toBe(4)
         ->and(Visit::query()->withoutGlobalScopes()->count())->toBe(12)
         ->and(RestrictedPerson::query()->withoutGlobalScopes()->count())->toBe(2)
+        ->and(VisitInvitation::query()->withoutGlobalScopes()->count())->toBe(6)
         ->and(SubscriptionCharge::query()->count())->toBe(3)
         ->and(SubscriptionPayment::query()->count())->toBe(1)
         ->and(Payment::query()->withoutGlobalScopes()->count())->toBe($payments)

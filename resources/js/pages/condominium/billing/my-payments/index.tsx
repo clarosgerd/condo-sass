@@ -11,17 +11,21 @@ import { useTenant } from '@/hooks/use-tenant';
 import { formatDate, formatDateTime, formatMoney } from '@/lib/format';
 import {
     index,
+    pay,
     paymentPdf,
     pdf,
     receipt,
     statement,
     store,
 } from '@/routes/condominium/billing/my-payments';
+import { show as showIntent } from '@/routes/condominium/payments';
 import type {
     BankAccount,
+    CollectionQr,
     MyPaymentRequestRow,
     MyPaymentRow,
     MyUnit,
+    OpenIntent,
     Option,
     Paginated,
 } from '@/types';
@@ -30,6 +34,9 @@ type NumberOption = { value: number; label: string };
 
 export default function MyPayments({
     bank_account,
+    qr,
+    automatic_qr,
+    intents,
     my_units,
     payments,
     units,
@@ -39,6 +46,9 @@ export default function MyPayments({
     requests,
 }: {
     bank_account: BankAccount | null;
+    qr: CollectionQr | null;
+    automatic_qr: boolean;
+    intents: OpenIntent[];
     my_units: MyUnit[];
     payments: MyPaymentRow[];
     units: NumberOption[];
@@ -60,7 +70,7 @@ export default function MyPayments({
         receipt: File | null;
     }>({
         unit_id: units.length === 1 ? String(units[0].value) : '',
-        method: methods[0]?.value ?? 'transfer',
+        method: qr ? 'qr' : (methods[0]?.value ?? 'transfer'),
         amount: '',
         paid_on: today,
         reference: '',
@@ -84,8 +94,52 @@ export default function MyPayments({
             <div className="max-w-4xl space-y-8 p-4">
                 <Heading
                     title="Mis pagos"
-                    description="Transferí o depositá a la cuenta del condominio y avisá acá con el comprobante. La administración lo revisa y te llega un correo con el recibo o con el motivo si hay un problema."
+                    description={
+                        automatic_qr
+                            ? 'Pagá con QR y se registra solo, con su recibo. Si preferís transferir o depositar, avisá acá con el comprobante.'
+                            : 'Pagá a la cuenta del condominio y avisá acá con el comprobante. La administración lo revisa y te llega un correo con el recibo o con el motivo si hay un problema.'
+                    }
                 />
+
+                {intents.length > 0 && (
+                    <section className="space-y-3">
+                        <Heading
+                            variant="small"
+                            title="Pagos por QR en curso"
+                        />
+                        <ul className="divide-y rounded-lg border text-sm">
+                            {intents.map((intent) => (
+                                <li
+                                    key={intent.id}
+                                    className="flex flex-wrap items-center justify-between gap-3 p-4"
+                                >
+                                    <div>
+                                        <p className="font-medium">
+                                            {intent.title} ·{' '}
+                                            {formatMoney(
+                                                intent.amount,
+                                                currency,
+                                            )}
+                                        </p>
+                                        <p className="text-muted-foreground">
+                                            {intent.status === 'pending'
+                                                ? `Vale hasta el ${formatDateTime(intent.expires_at, timezone)}`
+                                                : intent.status_label}
+                                        </p>
+                                    </div>
+                                    <Link
+                                        href={showIntent(intent.id)}
+                                        className="font-medium hover:underline"
+                                    >
+                                        {intent.status === 'pending'
+                                            ? 'Ver QR'
+                                            : 'Ver'}
+                                    </Link>
+                                </li>
+                            ))}
+                        </ul>
+                    </section>
+                )}
 
                 {my_units.length > 0 && (
                     <section className="space-y-3">
@@ -161,15 +215,61 @@ export default function MyPayments({
                                             )}
                                         </p>
                                     )}
-                                    <Link
-                                        href={statement(unit.id)}
-                                        className="inline-block font-medium hover:underline"
-                                    >
-                                        Ver estado de cuenta
-                                    </Link>
+                                    <div className="flex flex-wrap items-center gap-4">
+                                        {automatic_qr && unit.debt > 0 && (
+                                            <Button asChild size="sm">
+                                                <Link href={pay(unit.id)}>
+                                                    Pagar con QR
+                                                </Link>
+                                            </Button>
+                                        )}
+                                        <Link
+                                            href={statement(unit.id)}
+                                            className="inline-block font-medium hover:underline"
+                                        >
+                                            Ver estado de cuenta
+                                        </Link>
+                                    </div>
                                 </li>
                             ))}
                         </ul>
+                    </section>
+                )}
+
+                {qr && (
+                    <section className="flex flex-col items-center gap-4 rounded-lg border p-4 text-sm sm:flex-row sm:items-start">
+                        <img
+                            src={qr.url}
+                            alt="QR para pagar al condominio"
+                            className="w-full max-w-60 rounded-lg border bg-white p-2"
+                        />
+                        <div className="space-y-3">
+                            <h2 className="font-medium">Pagar con QR</h2>
+                            <ol className="list-decimal space-y-1 pl-5">
+                                <li>
+                                    Escaneá el QR con la app de tu banco, o
+                                    descargalo y abrilo desde ahí.
+                                </li>
+                                <li>
+                                    Revisá el titular y el monto antes de
+                                    confirmar.
+                                </li>
+                                <li>
+                                    Subí el comprobante más abajo, en “Avisar un
+                                    pago”.
+                                </li>
+                            </ol>
+                            {qr.expires_on && (
+                                <p className="text-muted-foreground">
+                                    Vale hasta el {formatDate(qr.expires_on)}.
+                                </p>
+                            )}
+                            <Button asChild variant="outline" size="sm">
+                                <a href={qr.url} download>
+                                    Descargar QR
+                                </a>
+                            </Button>
+                        </div>
                     </section>
                 )}
 

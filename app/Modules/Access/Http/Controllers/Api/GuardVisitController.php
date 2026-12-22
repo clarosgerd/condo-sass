@@ -11,6 +11,7 @@ use App\Modules\Access\Http\Requests\ExitsRequest;
 use App\Modules\Access\Http\Requests\VisitRequest;
 use App\Modules\Access\Http\Resources\VisitResource;
 use App\Modules\Access\Models\Visit;
+use App\Modules\Access\Support\VisitNotices;
 use Dedoc\Scramble\Attributes\Group;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -28,10 +29,20 @@ final class GuardVisitController extends Controller
      *
      * Idempotente por `client_uuid`: si se repite, devuelve la visita que ya existe con 200 en vez
      * de 201. Si el CI está restringido se registra igual y `restriction` trae el motivo.
+     *
+     * Con `invitation` (lo que leyó la cámara o el código) completa lo que falte, va a la unidad de quien
+     * invitó y gasta un uso. Si la invitación no deja entrar, 422 y no se registra.
+     *
+     * Si el CI es de una visita frecuente de esa unidad, `frequent` es true; `off_schedule` avisa que vino
+     * fuera de su día u horario. Se registra igual.
      */
-    public function store(VisitRequest $request, RegisterVisit $register): JsonResponse
+    public function store(VisitRequest $request, RegisterVisit $register, VisitNotices $notices): JsonResponse
     {
         $result = $register->handle($request->visitData(), $request->user()?->id);
+
+        if ($result['created']) {
+            $notices->entered($result['visit']);
+        }
 
         return VisitResource::make($result['visit']->load('restriction'))->response()
             ->setStatusCode($result['created'] ? 201 : 200);

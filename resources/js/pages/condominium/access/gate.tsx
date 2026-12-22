@@ -1,9 +1,18 @@
 import { Head, router, useForm } from '@inertiajs/react';
 import type { FormEvent } from 'react';
-import { ChevronDown, ShieldAlert } from 'lucide-react';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import {
+    ChevronDown,
+    CloudOff,
+    ShieldAlert,
+    Ticket,
+    UserCheck,
+} from 'lucide-react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { EditNotes } from '@/components/access/edit-notes';
+import { InvitationScanner } from '@/components/access/invitation-scanner';
+import type { PresentedInvitation } from '@/components/access/invitation-scanner';
 import Heading from '@/components/heading';
+import InputError from '@/components/input-error';
 import { Field } from '@/components/tenancy/field';
 import { NativeSelect } from '@/components/tenancy/native-select';
 import { Badge } from '@/components/ui/badge';
@@ -18,16 +27,31 @@ import {
     DialogTitle,
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
+import { useOfflineGate } from '@/hooks/use-offline-gate';
+import type { OfflineGate } from '@/hooks/use-offline-gate';
 import { useTenant } from '@/hooks/use-tenant';
-import { formatDateTime, formatTime } from '@/lib/format';
+import { formatDateTime, formatNumber, formatTime } from '@/lib/format';
+import { queueEntry, queueExit, uuidv7 } from '@/lib/offline-gate';
+import type { OfflinePackage, QueuedEntry } from '@/lib/offline-gate';
+import {
+    findOfflineFrequent,
+    findOfflineInvitation,
+} from '@/lib/offline-lookup';
 import { cn } from '@/lib/utils';
-import { gate } from '@/routes/condominium/access';
+import {
+    gate,
+    offline as offlinePackage,
+    sync,
+} from '@/routes/condominium/access';
 import { exits, store, suggestions } from '@/routes/condominium/access/visits';
 
 type Option = { value: number | string; label: string };
 
 type GateVisit = {
     id: number;
+    client_uuid: string;
+    // Z3: registrado sin conexión, todavía en el teléfono.
+    pending?: boolean;
     name: string | null;
     document: string | null;
     plate: string | null;
@@ -40,6 +64,9 @@ type GateVisit = {
     exited_at: string | null;
     notes: string | null;
     restricted: boolean;
+    invited: boolean;
+    frequent: boolean;
+    off_schedule: boolean;
 };
 
 type Restriction = {
@@ -58,17 +85,36 @@ type Suggestion = {
     last_at: string;
 };
 
+/** P2: una visita frecuente con ese CI, y si la esperan ahora. */
+type FrequentMatch = {
+    name: string;
+    plate: string | null;
+    unit_id: number;
+    type_label: string;
+    schedule: string;
+    status: 'expected' | 'off_schedule' | 'paused';
+};
+
+type Lookup = { suggestions: Suggestion[]; frequent: FrequentMatch[] };
+
+const NOTHING_FOUND: Lookup = { suggestions: [], frequent: [] };
+
 /** Desde cuántos caracteres se buscan visitantes anteriores (como SuggestVisitors). */
 const SUGGEST_FROM = 3;
 
 /**
  * L2 (ACC-05): visitantes anteriores cuyo CI empieza con lo escrito. Espera a que el guardia
- * deje de tipear y descarta las respuestas viejas; si falla la red, simplemente no sugiere.
+ * deje de tipear y descarta las respuestas viejas; si falla la red, simplemente no sugiere. P2: con
+ * el CI completo vienen también las visitas frecuentes.
  */
-function useVisitorSuggestions(ci: string): Suggestion[] {
-    const [found, setFound] = useState<{ query: string; items: Suggestion[] }>({
+/** Z4: sin conexión no hay sugerencias, pero las visitas frecuentes salen del paquete del teléfono. */
+function useVisitorLookup(
+    ci: string,
+    offlineFrequent: (ci: string) => FrequentMatch[],
+): Lookup {
+    const [found, setFound] = useState<{ query: string; result: Lookup }>({
         query: '',
-        items: [],
+        result: NOTHING_FOUND,
     });
 
     useEffect(() => {
@@ -77,28 +123,48 @@ function useVisitorSuggestions(ci: string): Suggestion[] {
         }
 
         const controller = new AbortController();
+        const offline = () =>
+            setFound({
+                query: ci,
+                result: { suggestions: [], frequent: offlineFrequent(ci) },
+            });
         const timer = window.setTimeout(() => {
+            if (!navigator.onLine) {
+                offline();
+
+                return;
+            }
+
             fetch(suggestions.url({ query: { ci } }), {
                 headers: { Accept: 'application/json' },
                 signal: controller.signal,
             })
                 .then((response) => (response.ok ? response.json() : null))
-                .then((body: { suggestions: Suggestion[] } | null) =>
+                .then((body: Lookup | null) =>
                     setFound({
                         query: ci,
-                        items: body?.suggestions ?? [],
+                        result: body ?? NOTHING_FOUND,
                     }),
                 )
-                .catch(() => undefined);
+                .catch((error: unknown) => {
+                    if (
+                        !(error instanceof DOMException) ||
+                        error.name !== 'AbortError'
+                    ) {
+                        offline();
+                    }
+                });
         }, 250);
 
         return () => {
             window.clearTimeout(timer);
             controller.abort();
         };
-    }, [ci]);
+    }, [ci, offlineFrequent]);
 
-    return ci.length >= SUGGEST_FROM && found.query === ci ? found.items : [];
+    return ci.length >= SUGGEST_FROM && found.query === ci
+        ? found.result
+        : NOTHING_FOUND;
 }
 
 /** Igual que el servidor: el CI se compara en mayúsculas y sin espacios. */
@@ -129,6 +195,19 @@ export default function Gate({
 }) {
     const { tenant, UnitLabel, timezone } = useTenant();
     const documentRef = useRef<HTMLInputElement>(null);
+    const offline = useOfflineGate(
+        tenant?.id ?? null,
+        sync().url,
+        offlinePackage().url,
+    );
+    // Z4: sin conexión, los restringidos del paquete (más nuevos que la copia de la página).
+    const restrictedNow =
+        !offline.online && offline.pkg ? offline.pkg.restricted : restricted;
+    const pkg = offline.pkg;
+    const offlineFrequent = useCallback(
+        (ci: string) => findOfflineFrequent(ci, pkg),
+        [pkg],
+    );
 
     const rememberedPoint = () => {
         const saved = tenant ? localStorage.getItem(pointKey(tenant.id)) : null;
@@ -147,7 +226,42 @@ export default function Gate({
         plate: '',
         access_point_id: rememberedPoint(),
         notes: '',
+        invitation: '',
     });
+
+    // O1: la invitación que se leyó; el formulario queda completo y el guardia confirma.
+    const [invitation, setInvitation] = useState<PresentedInvitation | null>(
+        null,
+    );
+    const { setData, clearErrors } = form;
+    const applyInvitation = useCallback(
+        (found: PresentedInvitation) => {
+            setInvitation(found);
+            clearErrors();
+            setData((data) => ({
+                ...data,
+                invitation: found.code,
+                document: found.document ?? '',
+                name: found.name,
+                type: found.type,
+                unit_id: String(found.unit_id),
+                plate: found.plate ?? '',
+            }));
+        },
+        [setData, clearErrors],
+    );
+    const clearForm = () => {
+        setInvitation(null);
+        form.reset(
+            'document',
+            'name',
+            'type',
+            'unit_id',
+            'plate',
+            'notes',
+            'invitation',
+        );
+    };
 
     const [more, setMore] = useState(false);
     // Se abre solo si hay un error ahí, para que no quede escondido.
@@ -171,19 +285,40 @@ export default function Gate({
             return [];
         }
 
-        return restricted.filter(
+        return restrictedNow.filter(
             (restriction) =>
                 restriction.document === document &&
                 (restriction.unit_id === null ||
                     String(restriction.unit_id) === form.data.unit_id),
         );
-    }, [restricted, form.data.document, form.data.unit_id]);
+    }, [restrictedNow, form.data.document, form.data.unit_id]);
 
     // L2: sugerencias por CI. Se esconden cuando el guardia ya eligió una para este CI.
     const typedDocument = normalizeDocument(form.data.document);
-    const found = useVisitorSuggestions(typedDocument);
+    const found = useVisitorLookup(typedDocument, offlineFrequent);
     const [picked, setPicked] = useState<string | null>(null);
-    const shownSuggestions = picked === typedDocument ? [] : found;
+    // Con invitación la vivienda y el nombre ya vienen: una sugerencia los pisaría.
+    const shownSuggestions =
+        invitation !== null || picked === typedDocument
+            ? []
+            : found.suggestions.filter(
+                  // Si es una visita frecuente, ya sale en su propio aviso.
+                  (suggestion) =>
+                      found.frequent.length === 0 ||
+                      suggestion.document !== typedDocument,
+              );
+    // P2: el aviso sigue a la vista después de elegir, para que se lea el horario.
+    const frequent = invitation === null ? found.frequent : [];
+
+    const pickFrequent = (match: FrequentMatch) => {
+        form.setData({
+            ...form.data,
+            name: match.name,
+            plate: match.plate ?? '',
+            unit_id: String(match.unit_id),
+        });
+        setPicked(typedDocument);
+    };
 
     const pick = (suggestion: Suggestion) => {
         const unitAvailable = units.some(
@@ -219,21 +354,106 @@ export default function Gate({
             );
         }
 
+        if (!offline.online) {
+            void keepOnPhone();
+
+            return;
+        }
+
         form.post(store().url, {
             preserveScroll: true,
             onSuccess: () => {
-                form.reset(
-                    'document',
-                    'name',
-                    'type',
-                    'unit_id',
-                    'plate',
-                    'notes',
-                );
+                clearForm();
                 documentRef.current?.focus();
+            },
+            // Z3: se cortó a mitad de camino. Queda en el teléfono; si el servidor sí lo había
+            // guardado, el mismo client_uuid hace que no se duplique al enviarlo.
+            onNetworkError: () => {
+                offline.unreachable();
+                void keepOnPhone();
+
+                return false;
             },
         });
     };
+
+    // Z3 (ACC-14): sin conexión el ingreso va a la cola del teléfono, con la hora de ahora.
+    const keepOnPhone = async () => {
+        if (!tenant) {
+            return;
+        }
+
+        const data = form.data;
+        const document = normalizeDocument(data.document);
+
+        if (
+            document === '' &&
+            data.name.trim() === '' &&
+            data.invitation === ''
+        ) {
+            form.setError('document', 'Anotá el CI o el nombre.');
+
+            return;
+        }
+
+        await queueEntry({
+            condominium_id: tenant.id,
+            client_uuid: data.client_uuid,
+            type: data.type,
+            document: document === '' ? null : document,
+            name: data.name.trim() === '' ? null : data.name.trim(),
+            plate: data.plate.trim() === '' ? null : data.plate,
+            unit_id: data.unit_id === '' ? null : Number(data.unit_id),
+            access_point_id: Number(data.access_point_id),
+            notes: data.notes.trim() === '' ? null : data.notes.trim(),
+            invitation: data.invitation === '' ? null : data.invitation,
+            entered_at: new Date().toISOString(),
+            unit_label:
+                units
+                    .find((unit) => String(unit.value) === data.unit_id)
+                    ?.label.split(' · ')[0] ?? null,
+            point_label: currentPoint ?? null,
+        });
+        clearForm();
+        form.clearErrors();
+        form.setData('client_uuid', uuidv7());
+        documentRef.current?.focus();
+    };
+
+    // Lo que está adentro: lo del servidor más lo que espera en el teléfono, sin las salidas que
+    // esperan en el teléfono.
+    const waitingExits = new Set(
+        offline.queued
+            .filter((item) => item.kind === 'exit')
+            .map((item) => item.client_uuid),
+    );
+    const waitingEntries = offline.queued.filter(
+        (item): item is QueuedEntry => item.kind === 'entry',
+    );
+    const shownInside = [
+        ...waitingEntries
+            .map((entry, index) =>
+                waitingVisit(
+                    entry,
+                    -(index + 1),
+                    types,
+                    restrictedNow,
+                    offline.pkg,
+                ),
+            )
+            .reverse(),
+        ...inside,
+    ].filter((visit) => !waitingExits.has(visit.client_uuid));
+    const shownTotal = Math.max(
+        0,
+        inside_total +
+            waitingEntries.length -
+            [...waitingExits].filter(
+                (uuid) =>
+                    inside.some((visit) => visit.client_uuid === uuid) ||
+                    waitingEntries.some((entry) => entry.client_uuid === uuid),
+            ).length,
+    );
 
     return (
         <>
@@ -249,15 +469,72 @@ export default function Gate({
                         href="#adentro"
                         className="shrink-0 rounded-md border px-3 py-2 text-sm font-medium"
                     >
-                        Adentro: {inside_total}
+                        Adentro: {shownTotal}
                     </a>
                 </div>
+
+                <OfflineBanner offline={offline} timezone={timezone} />
 
                 <form
                     onSubmit={submit}
                     className="space-y-4 rounded-xl border p-4"
                     data-form="visit"
                 >
+                    {invitation === null ? (
+                        <InvitationScanner
+                            onFound={applyInvitation}
+                            offlineLookup={(presented) =>
+                                findOfflineInvitation(
+                                    presented,
+                                    offline.pkg,
+                                    offline.queued,
+                                )
+                            }
+                        />
+                    ) : (
+                        <div
+                            data-invitation
+                            className="space-y-1 rounded-md border border-primary/50 bg-primary/5 p-3 text-sm"
+                        >
+                            <div className="flex items-start justify-between gap-3">
+                                <p className="flex items-center gap-2 font-semibold">
+                                    <Ticket className="size-5 shrink-0" />
+                                    Invitación vigente
+                                </p>
+                                <button
+                                    type="button"
+                                    onClick={() => {
+                                        clearForm();
+                                        form.clearErrors();
+                                    }}
+                                    className="shrink-0 underline"
+                                >
+                                    Quitar
+                                </button>
+                            </div>
+                            <p>
+                                Invita {invitation.host}
+                                {invitation.unit && ` · ${invitation.unit}`}
+                            </p>
+                            {invitation.max_uses > 1 && (
+                                <p>
+                                    {invitation.name}: entraron{' '}
+                                    {formatNumber(invitation.uses)} de{' '}
+                                    {formatNumber(invitation.max_uses)}
+                                </p>
+                            )}
+                            {invitation.instructions && (
+                                <p className="whitespace-pre-line">
+                                    {invitation.instructions}
+                                </p>
+                            )}
+                            <p className="text-muted-foreground">
+                                Anotá el CI si falta y confirmá el ingreso.
+                            </p>
+                        </div>
+                    )}
+                    <InputError message={form.errors.invitation} />
+
                     <Field
                         id="document"
                         label="CI"
@@ -277,6 +554,15 @@ export default function Gate({
                             className="h-12 text-lg"
                         />
                     </Field>
+
+                    {frequent.length > 0 && (
+                        <FrequentMatches
+                            matches={frequent}
+                            units={units}
+                            unitId={form.data.unit_id}
+                            onPick={pickFrequent}
+                        />
+                    )}
 
                     {shownSuggestions.length > 0 && (
                         <div className="space-y-1" data-suggestions>
@@ -411,6 +697,7 @@ export default function Gate({
                             onChange={(event) =>
                                 form.setData('unit_id', event.target.value)
                             }
+                            disabled={invitation !== null}
                             className="h-12"
                         >
                             <option value="">
@@ -534,10 +821,12 @@ export default function Gate({
                 </form>
 
                 <Inside
-                    visits={inside}
-                    total={inside_total}
+                    visits={shownInside}
+                    total={shownTotal}
                     timezone={timezone}
                     showPoint={points.length > 1}
+                    offline={offline}
+                    condominiumId={tenant?.id ?? null}
                 />
 
                 <section className="space-y-3">
@@ -591,6 +880,91 @@ Gate.layout = {
     breadcrumbs: [{ title: 'Portería', href: gate() }],
 };
 
+const FREQUENT_STATUS = {
+    expected: { label: 'La esperan', variant: 'default' },
+    off_schedule: { label: 'Fuera de horario', variant: 'destructive' },
+    paused: { label: 'Pausada', variant: 'destructive' },
+} as const;
+
+/**
+ * P2 (ACC-11): quién es y a dónde va, con su horario. Tocarla completa el formulario. Fuera de
+ * horario o pausada avisa y no bloquea: decide el guardia.
+ */
+function FrequentMatches({
+    matches,
+    units,
+    unitId,
+    onPick,
+}: {
+    matches: FrequentMatch[];
+    units: Option[];
+    unitId: string;
+    onPick: (match: FrequentMatch) => void;
+}) {
+    const warn = matches.every((match) => match.status !== 'expected');
+
+    return (
+        <div className="space-y-1" data-frequent>
+            <p className="flex items-center gap-2 text-sm font-medium">
+                <UserCheck className="size-4 shrink-0" />
+                Visita frecuente. Tocala para completar:
+            </p>
+            <ul className="divide-y rounded-md border">
+                {matches.map((match) => {
+                    const status = FREQUENT_STATUS[match.status];
+                    const chosen = String(match.unit_id) === unitId;
+
+                    return (
+                        <li key={match.unit_id}>
+                            <button
+                                type="button"
+                                aria-pressed={chosen}
+                                onClick={() => onPick(match)}
+                                className={cn(
+                                    'w-full space-y-1 px-3 py-2 text-left hover:bg-muted',
+                                    chosen && 'bg-muted',
+                                )}
+                            >
+                                <span className="flex items-start justify-between gap-3">
+                                    <span className="font-medium">
+                                        {match.name}
+                                    </span>
+                                    <Badge
+                                        variant={status.variant}
+                                        className="shrink-0"
+                                    >
+                                        {status.label}
+                                    </Badge>
+                                </span>
+                                <span className="block text-sm text-muted-foreground">
+                                    {[
+                                        units.find(
+                                            (unit) =>
+                                                String(unit.value) ===
+                                                String(match.unit_id),
+                                        )?.label,
+                                        match.type_label,
+                                    ]
+                                        .filter(Boolean)
+                                        .join(' · ')}
+                                </span>
+                                <span className="block text-sm text-muted-foreground">
+                                    {match.schedule}
+                                </span>
+                            </button>
+                        </li>
+                    );
+                })}
+            </ul>
+            {warn && (
+                <p className="text-sm text-destructive">
+                    Consultá antes de dejar pasar.
+                </p>
+            )}
+        </div>
+    );
+}
+
 function VisitSummary({
     visit,
     showPoint,
@@ -600,14 +974,38 @@ function VisitSummary({
 }) {
     return (
         <div className="min-w-0">
-            <div className="flex items-center gap-2">
-                <span className="truncate font-medium">
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                <span className="font-medium break-words">
                     {visit.name ?? visit.document}
                 </span>
+                {visit.pending && (
+                    <Badge
+                        variant="outline"
+                        className="shrink-0 border-amber-500 text-amber-700 dark:text-amber-400"
+                    >
+                        Sin enviar
+                    </Badge>
+                )}
                 {visit.restricted && (
                     <Badge variant="destructive" className="shrink-0">
                         Restringido
                     </Badge>
+                )}
+                {visit.invited && (
+                    <Badge variant="secondary" className="shrink-0">
+                        Invitado
+                    </Badge>
+                )}
+                {visit.off_schedule ? (
+                    <Badge variant="outline" className="shrink-0">
+                        Fuera de horario
+                    </Badge>
+                ) : (
+                    visit.frequent && (
+                        <Badge variant="secondary" className="shrink-0">
+                            Frecuente
+                        </Badge>
+                    )
                 )}
             </div>
             <div className="text-sm text-muted-foreground">
@@ -639,11 +1037,15 @@ function Inside({
     total,
     timezone,
     showPoint,
+    offline,
+    condominiumId,
 }: {
     visits: GateVisit[];
     total: number;
     timezone: string;
     showPoint: boolean;
+    offline: OfflineGate;
+    condominiumId: number | null;
 }) {
     const { unitLabel } = useTenant();
     const [search, setSearch] = useState('');
@@ -675,19 +1077,59 @@ function Inside({
             on ? [...current, id] : current.filter((value) => value !== id),
         );
 
+    const done = (ids: number[]) => {
+        setSelected((current) => current.filter((id) => !ids.includes(id)));
+        setConfirming(false);
+    };
+
+    // Z3: sin conexión, o para lo que todavía está en el teléfono, la salida va a la cola.
+    const keepOnPhone = async (list: GateVisit[]) => {
+        if (condominiumId === null) {
+            return;
+        }
+
+        const exitedAt = new Date().toISOString();
+
+        for (const visit of list) {
+            await queueExit({
+                condominium_id: condominiumId,
+                client_uuid: visit.client_uuid,
+                exited_at: exitedAt,
+                who: visit.name ?? visit.document,
+            });
+        }
+    };
+
     const exit = (ids: number[]) => {
+        const picked = visits.filter((visit) => ids.includes(visit.id));
+        const local = picked.filter(
+            (visit) => visit.pending || !offline.online,
+        );
+        const remote = picked.filter((visit) => !local.includes(visit));
+
+        if (local.length > 0) {
+            void keepOnPhone(local).then(() =>
+                done(local.map((visit) => visit.id)),
+            );
+        }
+
+        if (remote.length === 0) {
+            return;
+        }
+
         router.post(
             exits().url,
-            { visit_ids: ids },
+            { visit_ids: remote.map((visit) => visit.id) },
             {
                 preserveScroll: true,
                 onStart: () => setProcessing(true),
                 onFinish: () => setProcessing(false),
-                onSuccess: () => {
-                    setSelected((current) =>
-                        current.filter((id) => !ids.includes(id)),
-                    );
-                    setConfirming(false);
+                onSuccess: () => done(ids),
+                onNetworkError: () => {
+                    offline.unreachable();
+                    void keepOnPhone(remote).then(() => done(ids));
+
+                    return false;
                 },
             },
         );
@@ -796,7 +1238,12 @@ function Inside({
                                               )}
                                     </div>
                                 </div>
-                                <EditNotes visit={visit} className="size-11" />
+                                {!visit.pending && offline.online && (
+                                    <EditNotes
+                                        visit={visit}
+                                        className="size-11"
+                                    />
+                                )}
                                 <Button
                                     variant="outline"
                                     className="h-11 shrink-0"
@@ -841,5 +1288,169 @@ function Inside({
                 </DialogContent>
             </Dialog>
         </section>
+    );
+}
+
+/** Z3: un ingreso que espera en el teléfono, para mostrarlo en "Adentro". */
+function waitingVisit(
+    entry: QueuedEntry,
+    id: number,
+    types: Option[],
+    restricted: Restriction[],
+    pkg: OfflinePackage | null,
+): GateVisit {
+    const match =
+        entry.invitation === null && entry.document !== null
+            ? findOfflineFrequent(
+                  entry.document,
+                  pkg,
+                  new Date(entry.entered_at),
+              ).find(
+                  (frequent) =>
+                      frequent.unit_id === entry.unit_id &&
+                      frequent.status !== 'paused',
+              )
+            : undefined;
+
+    return {
+        id,
+        client_uuid: entry.client_uuid,
+        pending: true,
+        name: entry.name,
+        document: entry.document,
+        plate: entry.plate,
+        type: entry.type,
+        type_label:
+            types.find((type) => type.value === entry.type)?.label ??
+            entry.type,
+        unit: entry.unit_label,
+        access_point: entry.point_label ?? '',
+        entered_at: entry.entered_at,
+        entered_today: true,
+        exited_at: null,
+        notes: entry.notes,
+        restricted: restricted.some(
+            (restriction) =>
+                restriction.document === entry.document &&
+                (restriction.unit_id === null ||
+                    restriction.unit_id === entry.unit_id),
+        ),
+        invited: entry.invitation !== null,
+        frequent: match !== undefined,
+        off_schedule: match?.status === 'off_schedule',
+    };
+}
+
+/**
+ * Z3 (ACC-14): si hay conexión, qué espera en el teléfono y qué rechazó el servidor. Lo rechazado
+ * queda a la vista hasta que el guardia lo lee: hay que cargarlo de nuevo o avisar.
+ */
+function OfflineBanner({
+    offline,
+    timezone,
+}: {
+    offline: OfflineGate;
+    timezone: string;
+}) {
+    const waiting = offline.queued.length;
+    const records = (count: number) =>
+        count === 1 ? '1 registro' : `${formatNumber(count)} registros`;
+
+    return (
+        <div className="space-y-3 empty:hidden" data-offline>
+            {!offline.online ? (
+                <div
+                    className="flex items-start gap-3 rounded-xl border border-amber-500/60 bg-amber-50 p-3 text-sm dark:bg-amber-950/30"
+                    data-offline-state="offline"
+                >
+                    <CloudOff className="mt-0.5 size-5 shrink-0 text-amber-700 dark:text-amber-400" />
+                    <div className="space-y-1">
+                        <p className="font-semibold">Sin conexión</p>
+                        <p>
+                            Seguí registrando: queda guardado en este teléfono y
+                            se envía solo cuando vuelva la señal.
+                            {waiting > 0 && ` Por enviar: ${records(waiting)}.`}
+                        </p>
+                        <p className="text-muted-foreground">
+                            No cierres sesión hasta que se envíe.
+                        </p>
+                    </div>
+                </div>
+            ) : (
+                waiting > 0 && (
+                    <div
+                        className="flex flex-wrap items-center justify-between gap-3 rounded-xl border p-3 text-sm"
+                        data-offline-state="waiting"
+                    >
+                        <p>
+                            {offline.syncing
+                                ? `Enviando ${records(waiting)}…`
+                                : `Por enviar: ${records(waiting)}.`}
+                        </p>
+                        <Button
+                            variant="outline"
+                            disabled={offline.syncing}
+                            onClick={() => void offline.sync()}
+                        >
+                            Enviar ahora
+                        </Button>
+                    </div>
+                )
+            )}
+
+            {offline.problem && (
+                <p className="rounded-xl border p-3 text-sm" role="status">
+                    {offline.problem}
+                </p>
+            )}
+
+            {offline.rejected.length > 0 && (
+                <div
+                    className="space-y-2 rounded-xl border border-destructive/60 bg-destructive/5 p-3 text-sm"
+                    data-offline-rejected
+                >
+                    <p className="font-semibold">
+                        No se pudo guardar {records(offline.rejected.length)}{' '}
+                        hecho sin conexión
+                    </p>
+                    <ul className="space-y-1">
+                        {offline.rejected.map((item) => (
+                            <li key={item.key}>
+                                {item.kind === 'exit' ? 'Salida' : 'Ingreso'} de{' '}
+                                {item.who ?? 'una visita'} (
+                                {formatDateTime(item.at, timezone)}):{' '}
+                                {item.reasons.join(' ')}
+                            </li>
+                        ))}
+                    </ul>
+                    <p className="text-muted-foreground">
+                        Si hace falta, cargalo de nuevo a mano.
+                    </p>
+                    <Button
+                        variant="outline"
+                        onClick={() => void offline.dismissRejected()}
+                    >
+                        Entendido
+                    </Button>
+                </div>
+            )}
+
+            {offline.warnings.length > 0 && (
+                <div
+                    className="space-y-2 rounded-xl border border-amber-500/60 p-3 text-sm"
+                    data-offline-warnings
+                >
+                    <p className="font-semibold">Al enviar lo pendiente:</p>
+                    <ul className="list-disc space-y-1 pl-5">
+                        {offline.warnings.map((warning, index) => (
+                            <li key={index}>{warning}</li>
+                        ))}
+                    </ul>
+                    <Button variant="outline" onClick={offline.dismissWarnings}>
+                        Entendido
+                    </Button>
+                </div>
+            )}
+        </div>
     );
 }

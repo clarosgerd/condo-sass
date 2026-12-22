@@ -6,6 +6,7 @@ namespace App\Modules\Tenancy\Database\Seeders;
 
 use App\Models\User;
 use App\Modules\Tenancy\Actions\AddMember;
+use App\Modules\Tenancy\Actions\AddOrganizationManager;
 use App\Modules\Tenancy\Actions\AddResident;
 use App\Modules\Tenancy\Actions\CreateCondominium;
 use App\Modules\Tenancy\Actions\CreateOrganization;
@@ -95,6 +96,11 @@ final class TenancyDemoSeeder extends Seeder
         }
 
         $organization = Organization::query()->with('plan')->where('name', 'Gestora Andina')->first();
+
+        // X1: admin@ responde por la administradora y ve su plan.
+        if ($organization !== null && User::query()->where('email', 'admin@demo.test')->exists()) {
+            app(AddOrganizationManager::class)->handle($organization, 'admin@demo.test');
+        }
 
         if ($organization === null || SubscriptionCharge::query()->where('organization_id', $organization->id)->exists()) {
             return;

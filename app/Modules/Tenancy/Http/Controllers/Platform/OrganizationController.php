@@ -9,9 +9,11 @@ use App\Modules\Tenancy\Actions\ActivateOrganization;
 use App\Modules\Tenancy\Actions\CreateOrganization;
 use App\Modules\Tenancy\Actions\SuspendOrganization;
 use App\Modules\Tenancy\Actions\UpdateOrganization;
+use App\Modules\Tenancy\Enums\OrganizationStatus;
 use App\Modules\Tenancy\Http\Requests\OrganizationRequest;
 use App\Modules\Tenancy\Models\Condominium;
 use App\Modules\Tenancy\Models\Organization;
+use App\Modules\Tenancy\Models\OrganizationManager;
 use App\Modules\Tenancy\Models\Plan;
 use App\Modules\Tenancy\Support\OrganizationUsage;
 use App\Shared\Http\Listing;
@@ -81,12 +83,17 @@ final class OrganizationController extends Controller
 
     public function edit(Organization $organization): Response
     {
-        $organization->load('plan');
+        $organization->load(['plan', 'nextPlan']);
 
         return Inertia::render('platform/organizations/edit', [
             'organization' => $this->present($organization),
+            // X6: el cambio de plan que pidió; si se cambia el plan acá, rige ya y lo reemplaza.
+            'next_plan' => $organization->nextPlan === null ? null : ['name' => $organization->nextPlan->name, 'from' => $organization->next_plan_from?->toDateString()],
             'plans' => $this->planOptions($organization->plan_id),
             'usage' => self::usage($organization, OrganizationUsage::billableUnits($organization->id)),
+            // X1.
+            'managers' => $organization->managers()->with('user:id,name,email')->orderBy('id')->get()
+                ->map(fn (OrganizationManager $manager) => ['id' => $manager->id, 'name' => $manager->user->name, 'email' => $manager->user->email]),
             'condominiums' => $organization->condominiums()->orderBy('name')->get()
                 ->map(fn (Condominium $condominium) => [
                     'id' => $condominium->id,
@@ -117,15 +124,16 @@ final class OrganizationController extends Controller
 
     public function activate(Organization $organization, ActivateOrganization $activate): RedirectResponse
     {
+        $wasPending = $organization->status === OrganizationStatus::Pending;
         $activate->handle($organization);
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => __('Administradora reactivada.')]);
+        Inertia::flash('toast', ['type' => 'success', 'message' => $wasPending ? __('Alta dada: la administradora ya puede entrar.') : __('Administradora reactivada.')]);
 
         return back();
     }
 
     /**
-     * @return array{id: int, name: string, country: string, plan_id: int|null, plan: string|null, contact_email: string|null, status: string}
+     * @return array{id: int, name: string, country: string, plan_id: int|null, plan: string|null, contact_email: string|null, phone: string|null, tax_id: string|null, status: string, reject_reason: string|null}
      */
     private function present(Organization $organization): array
     {
@@ -136,7 +144,10 @@ final class OrganizationController extends Controller
             'plan_id' => $organization->plan_id,
             'plan' => $organization->plan?->name,
             'contact_email' => $organization->contact_email,
+            'phone' => $organization->phone,
+            'tax_id' => $organization->tax_id,
             'status' => $organization->status->value,
+            'reject_reason' => $organization->reject_reason,
         ];
     }
 

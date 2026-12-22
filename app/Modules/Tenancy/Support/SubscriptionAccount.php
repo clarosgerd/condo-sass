@@ -6,6 +6,7 @@ namespace App\Modules\Tenancy\Support;
 
 use App\Modules\Tenancy\Models\SubscriptionCharge;
 use App\Modules\Tenancy\Models\SubscriptionPayment;
+use App\Shared\Money\Money;
 use Carbon\CarbonImmutable;
 
 /**
@@ -91,5 +92,33 @@ final class SubscriptionAccount
         }
 
         return ['billed' => $billed, 'paid' => $paid, 'balance' => $billed - $paid, 'overdue' => $overdue, 'overdue_since' => $since];
+    }
+
+    public static function chargeStatus(SubscriptionCharge $charge, int $pending, CarbonImmutable $today): string
+    {
+        return match (true) {
+            $pending === 0 => 'paid',
+            $charge->due_date->lt($today) => 'overdue',
+            $pending < $charge->amount => 'partial',
+            default => 'pending',
+        };
+    }
+
+    /**
+     * Los montos con su moneda, para mostrar.
+     *
+     * @param  array{billed: int, paid: int, balance: int, overdue: int, overdue_since: string|null}  $account
+     * @return array{billed: string, paid: string, balance: string, balance_minor: int, overdue: string, overdue_since: string|null}
+     */
+    public static function money(array $account): array
+    {
+        return [
+            'billed' => Money::format($account['billed'], self::CURRENCY),
+            'paid' => Money::format($account['paid'], self::CURRENCY),
+            'balance' => Money::format($account['balance'], self::CURRENCY),
+            'balance_minor' => $account['balance'],
+            'overdue' => Money::format($account['overdue'], self::CURRENCY),
+            'overdue_since' => $account['overdue_since'],
+        ];
     }
 }

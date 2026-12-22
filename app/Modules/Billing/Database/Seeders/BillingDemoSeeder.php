@@ -12,6 +12,7 @@ use App\Modules\Billing\Actions\RegisterPayment;
 use App\Modules\Billing\Actions\RegisterRefund;
 use App\Modules\Billing\Actions\RejectPaymentRequest;
 use App\Modules\Billing\Actions\SaveAccountRate;
+use App\Modules\Billing\Actions\SaveCollectionQr;
 use App\Modules\Billing\Actions\SaveLateFeeRule;
 use App\Modules\Billing\Actions\SubmitPaymentRequest;
 use App\Modules\Billing\Enums\AccountType;
@@ -30,6 +31,8 @@ use App\Modules\Tenancy\Actions\ListBillableUnits;
 use App\Modules\Tenancy\Actions\ListResidentUnits;
 use App\Modules\Tenancy\Actions\RunForEachCondominium;
 use App\Shared\Tenancy\TenantContext;
+use BaconQrCode\Renderer\GDLibRenderer;
+use BaconQrCode\Writer;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Seeder;
@@ -124,11 +127,15 @@ final class BillingDemoSeeder extends Seeder
                 $this->seedRefund($refund);
             }
 
-            BankAccount::query()->firstOrCreate([], [
+            $bankAccount = BankAccount::query()->firstOrCreate([], [
                 'bank_name' => 'Banco de Ejemplo', 'account_type' => 'Caja de ahorro en bolivianos',
                 'account_number' => '1000-'.str_pad((string) app(TenantContext::class)->idOrFail(), 4, '0', STR_PAD_LEFT).'-01',
                 'holder_name' => 'Condominio de ejemplo', 'instructions' => 'Poné el código de tu unidad en la glosa.',
             ]);
+
+            if ($bankAccount->qr_path === null) {
+                $this->seedQr($bankAccount);
+            }
 
             if (! PaymentRequest::query()->exists()) {
                 $this->seedRequests($submit, $reject, $residentUnits);
@@ -232,6 +239,24 @@ final class BillingDemoSeeder extends Seeder
             }
         } finally {
             @unlink($receipt);
+        }
+    }
+
+    /** Bloque U: un QR que al leerlo dice que es de ejemplo; no es de ningún banco. */
+    private function seedQr(BankAccount $account): void
+    {
+        $image = tempnam(sys_get_temp_dir(), 'demo');
+
+        if ($image === false) {
+            return;
+        }
+
+        file_put_contents($image, (new Writer(new GDLibRenderer(480)))->writeString('EJEMPLO: este QR no cobra nada.'));
+
+        try {
+            app(SaveCollectionQr::class)->handle($account, new SplFileInfo($image), 'png', null);
+        } finally {
+            @unlink($image);
         }
     }
 

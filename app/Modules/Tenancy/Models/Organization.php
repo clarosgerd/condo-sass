@@ -7,6 +7,7 @@ namespace App\Modules\Tenancy\Models;
 use App\Modules\Tenancy\Database\Factories\OrganizationFactory;
 use App\Modules\Tenancy\Enums\OrganizationStatus;
 use App\Shared\Audit\Audited;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -24,6 +25,15 @@ use Illuminate\Support\Carbon;
  * @property-read Plan|null $plan
  * @property OrganizationStatus $status
  * @property string|null $contact_email
+ * @property string|null $phone
+ * @property string|null $tax_id
+ * @property CarbonImmutable|null $requested_at
+ * @property CarbonImmutable|null $rejected_at
+ * @property int|null $rejected_by
+ * @property string|null $reject_reason
+ * @property int|null $next_plan_id
+ * @property-read Plan|null $nextPlan
+ * @property CarbonImmutable|null $next_plan_from
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
@@ -32,8 +42,8 @@ class Organization extends Model
     /** @use HasFactory<OrganizationFactory> */
     use Audited, HasFactory;
 
-    /** El estado no es asignable en masa: cambia solo con SuspendOrganization / ActivateOrganization. */
-    protected $fillable = ['name', 'country', 'plan_id', 'contact_email'];
+    /** El estado no es asignable en masa: cambia con SuspendOrganization, ActivateOrganization o RejectOrganization. */
+    protected $fillable = ['name', 'country', 'plan_id', 'contact_email', 'phone', 'tax_id'];
 
     /** @var array<string, mixed> */
     protected $attributes = ['status' => 'active', 'country' => 'BO'];
@@ -43,7 +53,25 @@ class Organization extends Model
      */
     protected function casts(): array
     {
-        return ['status' => OrganizationStatus::class];
+        return ['status' => OrganizationStatus::class, 'requested_at' => 'immutable_datetime', 'rejected_at' => 'immutable_datetime', 'next_plan_from' => 'immutable_date'];
+    }
+
+    /**
+     * X6: el plan al que pasa desde `next_plan_from`.
+     *
+     * @return BelongsTo<Plan, $this>
+     */
+    public function nextPlan(): BelongsTo
+    {
+        return $this->belongsTo(Plan::class, 'next_plan_id');
+    }
+
+    /**
+     * X6: el plan que rige en un mes: el programado, si ya empezó.
+     */
+    public function planFor(CarbonImmutable $period): ?Plan
+    {
+        return $this->next_plan_from !== null && $this->next_plan_from->lte($period) ? $this->nextPlan : $this->plan;
     }
 
     /**
@@ -64,6 +92,36 @@ class Organization extends Model
     public function subscriptionPayments(): HasMany
     {
         return $this->hasMany(SubscriptionPayment::class);
+    }
+
+    /**
+     * X3: los comprobantes de transferencias que avisó.
+     *
+     * @return HasMany<SubscriptionReceipt, $this>
+     */
+    public function subscriptionReceipts(): HasMany
+    {
+        return $this->hasMany(SubscriptionReceipt::class);
+    }
+
+    /**
+     * Para las rutas `{organization}/comprobantes/{receipt}`.
+     *
+     * @return HasMany<SubscriptionReceipt, $this>
+     */
+    public function receipts(): HasMany
+    {
+        return $this->subscriptionReceipts();
+    }
+
+    /**
+     * X1: quiénes responden por ella ante la plataforma.
+     *
+     * @return HasMany<OrganizationManager, $this>
+     */
+    public function managers(): HasMany
+    {
+        return $this->hasMany(OrganizationManager::class);
     }
 
     /**

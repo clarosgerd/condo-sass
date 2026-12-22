@@ -35,6 +35,7 @@ use Illuminate\Support\Carbon;
  * @property string|null $receipt_path comprobante, en el disco privado
  * @property string|null $receipt_name nombre original del comprobante
  * @property int|null $recorded_by
+ * @property int|null $payment_intent_id W1: el cobro por QR que lo creó
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  * @property-read User|null $recorder
@@ -43,7 +44,7 @@ class Payment extends Model
 {
     use Audited, BelongsToCondominium;
 
-    protected $fillable = ['receipt_number', 'unit_id', 'method', 'amount', 'paid_on', 'reference', 'notes', 'receipt_path', 'receipt_name', 'recorded_by'];
+    protected $fillable = ['receipt_number', 'unit_id', 'method', 'amount', 'paid_on', 'reference', 'notes', 'receipt_path', 'receipt_name', 'recorded_by', 'payment_intent_id'];
 
     /**
      * @return array<string, string>

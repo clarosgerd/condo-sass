@@ -12,6 +12,7 @@ enum PaymentMethod: string
     case Cash = 'cash';
     case Transfer = 'transfer';
     case Deposit = 'deposit';
+    case Qr = 'qr';
 
     /**
      * G3: las que puede usar un residente al avisar que pagó (no paga en efectivo a distancia).
@@ -20,7 +21,7 @@ enum PaymentMethod: string
      */
     public static function remote(): array
     {
-        return [self::Transfer, self::Deposit];
+        return [self::Transfer, self::Deposit, self::Qr];
     }
 
     public function label(): string
@@ -29,6 +30,7 @@ enum PaymentMethod: string
             self::Cash => __('Efectivo'),
             self::Transfer => __('Transferencia'),
             self::Deposit => __('Depósito'),
+            self::Qr => __('QR'),
         };
     }
 }

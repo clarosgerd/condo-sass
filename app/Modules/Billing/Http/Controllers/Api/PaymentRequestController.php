@@ -6,10 +6,12 @@ namespace App\Modules\Billing\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Modules\Billing\Actions\SubmitPaymentRequest;
+use App\Modules\Billing\Http\Controllers\SignedDocumentController;
 use App\Modules\Billing\Http\Requests\PaymentRequestSubmission;
 use App\Modules\Billing\Http\Resources\PaymentRequestResource;
 use App\Modules\Billing\Models\BankAccount;
 use App\Modules\Billing\Models\PaymentRequest;
+use App\Modules\Billing\Support\CollectionQr;
 use Dedoc\Scramble\Attributes\Group;
 use Dedoc\Scramble\Attributes\QueryParameter;
 use Illuminate\Http\JsonResponse;
@@ -41,7 +43,7 @@ final class PaymentRequestController extends Controller
     }
 
     /**
-     * Informar un pago. Multipart: unit_id, method (transfer o deposit), amount ("150.50"), paid_on
+     * Informar un pago. Multipart: unit_id, method (transfer, deposit o qr), amount ("150.50"), paid_on
      * (AAAA-MM-DD), reference, notes y receipt (foto o PDF).
      */
     public function store(PaymentRequestSubmission $request, SubmitPaymentRequest $submit): JsonResponse
@@ -52,10 +54,21 @@ final class PaymentRequestController extends Controller
     }
 
     /**
-     * La cuenta del condominio para pagar (null si la administración todavía no la cargó).
+     * La cuenta del condominio para pagar (null si la administración todavía no la cargó). `qr` es la
+     * imagen del QR propio del condominio, por una URL firmada que vence a los minutos; null si no
+     * tiene o venció. El monto lo escribe la persona en la app de su banco.
      */
-    public function bankAccount(): JsonResponse
+    public function bankAccount(CollectionQr $qr): JsonResponse
     {
-        return response()->json(['data' => BankAccount::query()->first()?->present()]);
+        $account = BankAccount::query()->first();
+        $usable = $qr->usable();
+
+        return response()->json(['data' => $account === null ? null : [
+            ...$account->present(),
+            'qr' => $usable === null ? null : [
+                'image' => SignedDocumentController::qrUrl($usable),
+                'valid_until' => $usable->qr_expires_on?->toDateString(),
+            ],
+        ]]);
     }
 }

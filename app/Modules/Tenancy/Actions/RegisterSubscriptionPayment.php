@@ -16,7 +16,7 @@ use Carbon\CarbonImmutable;
 final class RegisterSubscriptionPayment
 {
     /**
-     * @param  array{amount: int, paid_on: CarbonImmutable, method: SubscriptionPaymentMethod, reference?: string|null, notes?: string|null}  $data
+     * @param  array{amount: int, paid_on: CarbonImmutable, method: SubscriptionPaymentMethod, reference?: string|null, notes?: string|null, payment_intent_id?: int|null}  $data
      */
     public function handle(Organization $organization, array $data, ?int $recordedBy = null): SubscriptionPayment
     {
@@ -29,6 +29,7 @@ final class RegisterSubscriptionPayment
             'reference' => $data['reference'] ?? null,
             'notes' => $data['notes'] ?? null,
             'recorded_by' => $recordedBy,
+            'payment_intent_id' => $data['payment_intent_id'] ?? null,
         ]);
     }
 }

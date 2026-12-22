@@ -16,14 +16,22 @@ use Illuminate\Support\Facades\Route;
  * B6: todas las rutas de los módulos verifican permiso con `can:`.
  */
 
-// Públicas a propósito: el token del enlace de la invitación es la autorización (C7), y la firma
-// de la URL que da la API después de verificar el permiso, en los PDFs de la app (I1).
+// Públicas a propósito: el token del enlace de la invitación es la autorización (C7, N2), y la firma
+// de la URL que da la API después de verificar el permiso, en los PDF y el QR de la app (I1, U).
 const PUBLIC_MODULE_ROUTES = [
     'invitations.show',
     'invitations.register',
+    // X3: el registro público de una administradora.
+    'signup.create',
+    'signup.store',
     'condominium.billing.signed.receipt',
     'condominium.billing.signed.statement',
+    'condominium.billing.signed.qr',
     'condominium.community.signed.document',
+    'condominium.tasks.signed.attachment',
+    'visits.invitation',
+    // V3: la autorización son las credenciales de la cuenta de cobro.
+    'payments.webhook',
 ];
 
 it('toda ruta de un módulo lleva can:', function () {

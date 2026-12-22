@@ -1,7 +1,8 @@
 import { Head, Link, usePage } from '@inertiajs/react';
 import AppLogoIcon from '@/components/app-logo-icon';
 import { Button } from '@/components/ui/button';
-import { dashboard, login, register } from '@/routes';
+import { dashboard, login } from '@/routes';
+import { create as signup } from '@/routes/signup';
 
 /**
  * D1: portada provisional, con la marca propia. La página comercial llega más adelante.
@@ -31,7 +32,9 @@ export default function Welcome() {
                                     <Link href={login()}>Ingresar</Link>
                                 </Button>
                                 <Button asChild>
-                                    <Link href={register()}>Crear cuenta</Link>
+                                    <Link href={signup()}>
+                                        Registrá tu administradora
+                                    </Link>
                                 </Button>
                             </>
                         )}

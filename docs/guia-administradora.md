@@ -1,0 +1,65 @@
+# Guía para una administradora nueva
+
+Cómo dejar un condominio listo para cobrar: crearlo, cargar las viviendas, armar la cobranza e invitar a la gente. La misma lista está en el sistema, en **Administradora → Primeros pasos**, y marca lo que ya hiciste.
+
+## Antes de empezar
+
+1. Registrá la administradora en la portada, con **Registrá tu administradora**, y verificá tu correo.
+2. Pagá el primer mes en **Plan y pagos**, por QR o avisando la transferencia con el comprobante.
+3. Cuando revisemos el pago te llega un correo con el alta. Desde ahí ya podés crear condominios.
+
+## 1. Creá el condominio
+
+1. En **Primeros pasos**, tocá **Crear el condominio**.
+2. Completá el nombre, el país, la moneda, la zona horaria y cómo le dicen a cada vivienda (departamento, casa, lote…).
+3. Tocá **Crear condominio**. Quedás como su administrador y el sistema te deja adentro.
+
+Si administrás varios, repetí el paso por cada uno. Para pasar de uno a otro, usá **Entrar** en **Primeros pasos** o el selector de condominio del menú.
+
+## 2. Cargá las viviendas
+
+1. En el menú del condominio, abrí **Viviendas** y tocá **Importar**.
+2. Bajá la plantilla de Excel y completá una fila por vivienda, con su propietario o inquilino si lo sabés.
+3. Subí el archivo. Las filas correctas se cargan; las que tienen un error vuelven con el motivo. Corregilas y subí el archivo de nuevo: lo que ya estaba no se duplica.
+
+También podés cargar una vivienda suelta desde **Viviendas**, con el botón para crear una.
+
+## 3. Armá la cobranza
+
+1. **Cuentas:** la de expensas ya viene creada. Sumá las otras que cobrás, como agua o fondo de reserva, con su día de vencimiento.
+2. **Tarifas:** cuánto paga cada vivienda por mes en cada cuenta.
+3. **Abonos → Cuenta bancaria:** dónde te pagan, con la cuenta o el QR del condominio. Los residentes la ven al pagar.
+4. **Cargos:** generá los cargos del mes. Los residentes los ven en su portal y les llega el aviso.
+
+## 4. Invitá a tu equipo y a los residentes
+
+1. Abrí **Invitaciones**.
+2. Escribí el correo y elegí el rol: directorio, contador, mantenimiento, guardia, propietario o inquilino. Para propietarios e inquilinos, elegí también la vivienda. Tocá **Invitar**.
+3. A cada persona le llega un correo para crear su contraseña y entrar.
+
+Las personas que cargaste en la importación no reciben nada hasta que las invitás.
+
+## 5. Contale a la gente cómo entrar
+
+- Los residentes ven sus cargos, pagan y avisan sus pagos desde el celular. Para ellos está la [guía para residentes](guia-residentes.md).
+- La guardia registra las visitas en **Portería**. Para ella está la [guía de portería](guia-porteria.md).
+
+## Áreas comunes y reservas
+
+1. En **Reservas → Áreas comunes**, cargá cada área con sus días y horario, la duración, la anticipación, el límite por vivienda, si aprobás cada pedido y su costo (precio de uso, lo que se paga al reservar y la garantía).
+2. Para feriados o mantenimiento, usá **Bloqueos**: nadie puede reservar encima.
+3. Los pedidos de los residentes llegan por correo y se responden en **Reservas → Lista**, con **Aprobar** o **Rechazar**.
+4. En un área que se cobra, la reserva queda **Esperando pago** y sus cargos (reserva, saldo y garantía) van a la cuenta de la vivienda. Cuando recibas el pago, tocá **Registrar pago** y registrá el abono: la reserva se confirma sola. Los abonos cubren primero lo más viejo. No vence sola: si no pagan, cancelala y se anulan los cargos sin pagar.
+5. Si se cancela una reserva con pagos, lo pagado queda a favor de la vivienda y te llega un aviso: devolvelo en efectivo o transferencia desde el abono, con **Registrar reintegro**. Hasta que lo hagas, ese saldo cubre sus próximos cargos. Si cancelás vos, se devuelve todo; si el residente cancela tarde una reserva ya confirmada, lo pagado de la reserva queda para el condominio.
+6. Una vivienda con deuda vencida no puede reservar por sí misma un área que se cobra. Vos sí podés reservar para ella.
+7. Para una asamblea u otro uso del condominio, al reservar marcá **Sin cobro**: queda aprobada sin precio ni garantía.
+8. Después del uso, revisá **Garantías por cerrar** y tocá **Cerrar garantía**. Si todo quedó bien, devolvela: queda a favor de la vivienda y la devolvés en efectivo o transferencia con **Registrar reintegro** desde su abono. Si se rompió algo o el área quedó sin limpiar, retenela entera y escribí el motivo: le avisamos al residente. Solo se retiene una garantía pagada entera.
+9. Cada mañana el sistema recuerda a los residentes sus reservas del día siguiente y el saldo o la garantía por vencer. Si mañana se usa una reserva que sigue esperando pago, también te avisa a vos: no vence sola, así que decidí si la cancelás.
+
+La demo completa está en [demo de reservas](demo-reservas.md).
+
+## Tu plan
+
+En **Plan y pagos** ves tu plan, lo que debés y tus pagos. El plan tiene un tope de viviendas: si lo pasás, te avisamos, pero el sistema sigue funcionando.
+
+Para cambiar de plan, elegí el nuevo en **Cambiar de plan**. Rige desde el 1.º del mes siguiente, porque este mes ya está cobrado. Hasta entonces podés cancelar el cambio. No se puede bajar a un plan con menos viviendas de las que ya cargaste.

@@ -43,7 +43,12 @@ export default function UnitsShow({
     };
 
     const removeFromUnit = (resident: Resident) => {
-        if (confirm(`¿Quitar a ${resident.name} de ${unit.code}?`)) {
+        // Q2: sin la fecha de salida no se sabe hasta cuándo vivió ahí, y otro podría ver sus visitas.
+        if (
+            confirm(
+                `¿Quitar a ${resident.name} de ${unit.code}?\n\nHacelo solo si se cargó por error. Si se mudó, cancelá y en «Editar» poné la fecha en «Hasta»: así quien llegue después no ve sus visitas.`,
+            )
+        ) {
             router.delete(
                 removeResident({ unit: unit.id, resident: resident.id }).url,
                 { preserveScroll: true },

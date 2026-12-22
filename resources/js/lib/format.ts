@@ -33,6 +33,22 @@ export function formatDate(
     }).format(date);
 }
 
+/** "2026-12-16" → "miércoles 16 de diciembre". Es un día, sin zona horaria. */
+export function formatLongDay(value: string): string {
+    if (value === '') {
+        return '';
+    }
+
+    return new Intl.DateTimeFormat(LOCALE, {
+        weekday: 'long',
+        day: 'numeric',
+        month: 'long',
+        timeZone: 'UTC',
+    })
+        .format(new Date(`${value}T00:00:00Z`))
+        .replace(',', '');
+}
+
 /** Fecha y hora (24 h) en la zona indicada: 15/12/2026 23:00. */
 export function formatDateTime(
     value: string | Date | null | undefined,
@@ -140,4 +156,55 @@ export function formatFileSize(bytes: number): string {
     }
 
     return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+}
+
+const WEEKDAYS: Record<string, number> = {
+    Mon: 1,
+    Tue: 2,
+    Wed: 3,
+    Thu: 4,
+    Fri: 5,
+    Sat: 6,
+    Sun: 7,
+};
+
+/** Z4: día ISO (1 = lunes) y hora HH:MM de un instante en esa zona, para comparar horarios. */
+export function localDayAndTime(
+    at: Date,
+    timezone: string,
+): { day: number; time: string } {
+    const parts = new Intl.DateTimeFormat('en-US', {
+        timeZone: timezone,
+        weekday: 'short',
+        hour: '2-digit',
+        minute: '2-digit',
+        hourCycle: 'h23',
+    }).formatToParts(at);
+    const part = (type: string) =>
+        parts.find((item) => item.type === type)?.value ?? '';
+
+    return {
+        day: WEEKDAYS[part('weekday')] ?? 0,
+        time: `${part('hour')}:${part('minute')}`,
+    };
+}
+
+/** RS3: "2026-12-01" → "diciembre de 2026". Es un día, sin zona horaria. */
+export function formatMonthYear(value: string): string {
+    return new Intl.DateTimeFormat(LOCALE, {
+        month: 'long',
+        year: 'numeric',
+        timeZone: 'UTC',
+    }).format(new Date(`${value}T00:00:00Z`));
+}
+
+/** RS3: "2026-12-21" → "lun 21". Es un día, sin zona horaria. */
+export function formatShortDay(value: string): string {
+    return new Intl.DateTimeFormat(LOCALE, {
+        weekday: 'short',
+        day: 'numeric',
+        timeZone: 'UTC',
+    })
+        .format(new Date(`${value}T00:00:00Z`))
+        .replace(/[.,]/g, '');
 }
