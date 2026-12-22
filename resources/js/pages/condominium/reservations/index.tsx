@@ -1,4 +1,4 @@
-import { Head } from '@inertiajs/react';
+import { Head, Link } from '@inertiajs/react';
 import type { Column, ListingFilters } from '@/components/data-table';
 import { DataTable, useListing } from '@/components/data-table';
 import { CancelReservationDialog } from '@/components/reservations/cancel-reservation-dialog';
@@ -7,8 +7,10 @@ import { DecideReservation } from '@/components/reservations/decide-reservation'
 import { ReservationsHeader } from '@/components/reservations/reservations-header';
 import { NativeSelect } from '@/components/tenancy/native-select';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { formatDate, formatMoney } from '@/lib/format';
+import { create as registerPayment } from '@/routes/condominium/billing/payments';
 import { calendar, index } from '@/routes/condominium/reservations';
 import type { Option, Paginated, Reservation } from '@/types';
 
@@ -137,7 +139,22 @@ export default function Reservations({
                           ) : row.status === 'awaiting_payment' &&
                             new Date(row.ends_at) > new Date() ? (
                               <div className="flex justify-end gap-1">
-                                  <ConfirmPayment reservation={row} />
+                                  {row.has_charges ? (
+                                      <Button size="sm" asChild>
+                                          <Link
+                                              href={registerPayment({
+                                                  query: {
+                                                      unidad: row.unit_id,
+                                                  },
+                                              })}
+                                              aria-label={`Registrar el pago de ${row.unit}`}
+                                          >
+                                              Registrar pago
+                                          </Link>
+                                      </Button>
+                                  ) : (
+                                      <ConfirmPayment reservation={row} />
+                                  )}
                                   <CancelReservationDialog reservation={row} />
                               </div>
                           ) : row.status === 'approved' &&

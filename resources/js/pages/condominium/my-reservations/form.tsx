@@ -23,6 +23,7 @@ export default function MyReservationForm({
     date,
     amenity_id,
     busy,
+    overdue_units,
 }: {
     amenities: Amenity[];
     units: UnitOption[];
@@ -30,6 +31,7 @@ export default function MyReservationForm({
     date: string;
     amenity_id: number | null;
     busy: BusySlot[];
+    overdue_units: number[];
 }) {
     const form = useForm({
         amenity_id: String(amenity_id ?? amenities[0]?.id ?? ''),
@@ -58,6 +60,12 @@ export default function MyReservationForm({
                 replace: true,
             },
         );
+
+    // RP2: con deuda vencida no se reservan áreas que se cobran (el servidor también lo rechaza).
+    const blocked =
+        amenity !== undefined &&
+        (amenity.price > 0 || amenity.deposit > 0) &&
+        overdue_units.includes(Number(form.data.unit_id));
 
     const submit = (event: FormEvent) => {
         event.preventDefault();
@@ -145,6 +153,16 @@ export default function MyReservationForm({
                             </p>
                         )}
                     </div>
+                )}
+
+                {blocked && (
+                    <p
+                        data-overdue
+                        className="rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-100"
+                    >
+                        Esta vivienda tiene deuda vencida. Para reservar un área
+                        que se cobra, primero ponete al día en Mis pagos.
+                    </p>
                 )}
 
                 <div className="grid items-start gap-4 sm:grid-cols-3">
@@ -242,7 +260,7 @@ export default function MyReservationForm({
                 </Field>
 
                 <div className="flex gap-2">
-                    <Button type="submit" disabled={form.processing}>
+                    <Button type="submit" disabled={form.processing || blocked}>
                         {amenity?.requires_approval
                             ? 'Enviar el pedido'
                             : 'Reservar'}

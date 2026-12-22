@@ -79,6 +79,8 @@ final class PresentReservation
             'amount_to_confirm' => $reservation->amountToConfirm(),
             'payment_confirmed_at' => $reservation->payment_confirmed_at?->toIso8601String(),
             'no_charge' => $reservation->no_charge,
+            // RP2: tiene cargos en la cuenta de la vivienda: se confirma sola al pagarse.
+            'has_charges' => $reservation->booking_charge_id !== null,
         ];
     }
 

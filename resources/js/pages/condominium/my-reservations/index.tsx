@@ -6,6 +6,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { formatDate, formatLongDay, formatMoney } from '@/lib/format';
 import { costOf, rulesOf } from '@/lib/reservations';
+import { index as myPayments } from '@/routes/condominium/billing/my-payments';
 import { cancel, create, index } from '@/routes/condominium/my-reservations';
 import type { Amenity, MyReservation } from '@/types';
 
@@ -97,8 +98,22 @@ export default function MyReservations({
                                                 {formatMoney(
                                                     reservation.amount_to_confirm,
                                                 )}
-                                                . La administración la confirma
-                                                cuando recibe el pago.
+                                                .{' '}
+                                                {reservation.has_charges ? (
+                                                    <>
+                                                        Está en tu cuenta: se
+                                                        confirma sola cuando la
+                                                        pagás.{' '}
+                                                        <Link
+                                                            href={myPayments()}
+                                                            className="underline"
+                                                        >
+                                                            Ir a Mis pagos
+                                                        </Link>
+                                                    </>
+                                                ) : (
+                                                    'La administración la confirma cuando recibe el pago.'
+                                                )}
                                             </div>
                                         )}
                                         {reservation.note && (

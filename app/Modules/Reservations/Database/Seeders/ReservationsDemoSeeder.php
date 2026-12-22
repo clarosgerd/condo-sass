@@ -12,7 +12,7 @@ use App\Modules\Reservations\Models\Amenity;
 use App\Modules\Reservations\Models\AmenityBlock;
 use App\Modules\Reservations\Models\Reservation;
 use App\Modules\Tenancy\Actions\DescribeActiveCondominium;
-use App\Modules\Tenancy\Actions\ListActiveUnits;
+use App\Modules\Tenancy\Actions\ListBillableUnits;
 use App\Modules\Tenancy\Actions\RunForEachCondominium;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Seeder;
@@ -27,7 +27,7 @@ use RuntimeException;
  */
 final class ReservationsDemoSeeder extends Seeder
 {
-    public function run(RunForEachCondominium $forEach, SaveAmenity $save, CreateReservation $reserve, CreateAmenityBlock $block, ListActiveUnits $units, DescribeActiveCondominium $condominium): void
+    public function run(RunForEachCondominium $forEach, SaveAmenity $save, CreateReservation $reserve, CreateAmenityBlock $block, ListBillableUnits $units, DescribeActiveCondominium $condominium): void
     {
         if (app()->isProduction()) {
             throw new RuntimeException('Los datos de ejemplo no se cargan en producción.');
@@ -45,6 +45,7 @@ final class ReservationsDemoSeeder extends Seeder
                 }
             }
 
+            // RP2: las reservas pagas generan cargos: solo viviendas que los reciben.
             $unitIds = array_column($units->handle(), 'id');
 
             if (count($unitIds) < 2 || Reservation::query()->exists() || AmenityBlock::query()->exists()) {

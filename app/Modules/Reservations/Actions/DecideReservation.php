@@ -6,6 +6,7 @@ namespace App\Modules\Reservations\Actions;
 
 use App\Modules\Reservations\Enums\ReservationStatus;
 use App\Modules\Reservations\Models\Reservation;
+use App\Modules\Reservations\Support\ReservationCharges;
 use App\Modules\Reservations\Support\ReservationNotices;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -13,11 +14,14 @@ use Illuminate\Validation\ValidationException;
 /**
  * RS4 (RES-05): la administración aprueba o rechaza un pedido pendiente, y se le avisa a quien lo pidió.
  * Rechazarlo libera el horario. Un pedido cuyo horario ya empezó no se aprueba: solo se rechaza. RP1: si
- * la reserva tiene algo para pagar, aprobarla la deja esperando pago.
+ * la reserva tiene algo para pagar, aprobarla la deja esperando pago. RP2: y le genera sus cargos.
  */
 final class DecideReservation
 {
-    public function __construct(private readonly ReservationNotices $notices) {}
+    public function __construct(
+        private readonly ReservationNotices $notices,
+        private readonly ReservationCharges $charges,
+    ) {}
 
     public function handle(Reservation $reservation, bool $approve, ?int $decidedBy, ?string $note): Reservation
     {
@@ -43,7 +47,13 @@ final class DecideReservation
                 'decision_note' => $note,
             ])->save();
 
-            return $locked->setRelation('amenity', $reservation->amenity);
+            $locked->setRelation('amenity', $reservation->amenity);
+
+            if ($locked->status === ReservationStatus::AwaitingPayment) {
+                $this->charges->create($locked);
+            }
+
+            return $locked;
         });
 
         $this->notices->decided($decided, $decidedBy);

@@ -7,6 +7,7 @@ namespace App\Modules\Billing\Actions;
 use App\Modules\Billing\Enums\ChargeStatus;
 use App\Modules\Billing\Enums\LedgerDirection;
 use App\Modules\Billing\Enums\LedgerSource;
+use App\Modules\Billing\Events\ChargePaid;
 use App\Modules\Billing\Models\Account;
 use App\Modules\Billing\Models\Charge;
 use App\Modules\Billing\Models\Payment;
@@ -105,6 +106,11 @@ final class ApplyUnitCredit
             'paid_amount' => $paid,
             'status' => $paid >= $charge->amount ? ChargeStatus::Paid : ChargeStatus::Partial,
         ])->save();
+
+        if ($charge->status === ChargeStatus::Paid) {
+            // RP2: otros módulos (reservas) se enteran cuando un cargo queda pagado, después del commit.
+            event(new ChargePaid($charge->condominium_id, $charge->id));
+        }
 
         if ($isFresh) {
             $this->ledger->handle($charge->unit_id, $charge->account, LedgerDirection::Credit, $amount, LedgerSource::Payment, $payment->id, $this->occurredAt($payment), $charge->concept);

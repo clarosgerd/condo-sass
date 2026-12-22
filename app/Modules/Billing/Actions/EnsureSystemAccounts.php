@@ -32,4 +32,24 @@ final class EnsureSystemAccounts
             }
         });
     }
+
+    /**
+     * RP2: una de las cuentas de sistema que se crean cuando se usan (SystemAccounts::ON_DEMAND), en el
+     * condominio activo. Si ya hay una cuenta con ese código, pasa a ser de sistema.
+     */
+    public function onDemand(string $code): Account
+    {
+        [$name, $type] = SystemAccounts::ON_DEMAND[$code] ?? throw new \InvalidArgumentException("No hay una cuenta de sistema {$code}.");
+        $account = Account::query()->firstOrNew(['code' => $code]);
+
+        if (! $account->exists) {
+            $account->fill(['name' => __($name), 'type' => $type, 'is_active' => true]);
+        }
+
+        $account->is_system = true;
+        $account->is_active = true;
+        $account->save();
+
+        return $account;
+    }
 }

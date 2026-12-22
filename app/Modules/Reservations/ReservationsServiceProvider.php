@@ -4,12 +4,15 @@ declare(strict_types=1);
 
 namespace App\Modules\Reservations;
 
+use App\Modules\Billing\Events\ChargePaid;
+use App\Modules\Reservations\Listeners\ConfirmPaidReservation;
 use App\Modules\Reservations\Models\Amenity;
 use App\Modules\Reservations\Models\Reservation;
 use App\Modules\Reservations\Policies\AmenityPolicy;
 use App\Modules\Reservations\Policies\ReservationPolicy;
 use App\Shared\Navigation\Navigation;
 use App\Shared\Navigation\NavigationItem;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
@@ -27,6 +30,8 @@ final class ReservationsServiceProvider extends ServiceProvider
 
         Gate::policy(Amenity::class, AmenityPolicy::class);
         Gate::policy(Reservation::class, ReservationPolicy::class);
+        // RP2: la reserva paga se confirma sola cuando se paga su cargo.
+        Event::listen(ChargePaid::class, ConfirmPaidReservation::class);
 
         if (! $this->app->routesAreCached()) {
             Route::middleware('web')->group(__DIR__.'/Http/routes.php');
