@@ -1,5 +1,5 @@
 import { Head, Link } from '@inertiajs/react';
-import { Plus, Repeat, Upload } from 'lucide-react';
+import { ChartPie, Plus, Repeat, Upload } from 'lucide-react';
 import type { Column, ListingFilters } from '@/components/data-table';
 import { DataTable, useListing } from '@/components/data-table';
 import Heading from '@/components/heading';
@@ -16,6 +16,7 @@ import {
     show,
 } from '@/routes/condominium/billing/expenses';
 import { index as fixedExpenses } from '@/routes/condominium/billing/fixed-expenses';
+import { expenses as expensesReport } from '@/routes/condominium/billing/reports';
 import type { ExpenseRow, Paginated } from '@/types';
 
 type NumberOption = { value: number; label: string };
@@ -125,6 +126,12 @@ export default function ExpensesIndex({
                         description="Los gastos del condominio: servicios, mantenimiento, sueldos. No se editan: un error se corrige anulando y cargando de nuevo."
                     />
                     <div className="flex flex-wrap gap-2">
+                        <Button variant="outline" asChild>
+                            <Link href={expensesReport()}>
+                                <ChartPie />
+                                Gastos por proveedor
+                            </Link>
+                        </Button>
                         {can.fixed && (
                             <Button variant="outline" asChild>
                                 <Link href={fixedExpenses()}>

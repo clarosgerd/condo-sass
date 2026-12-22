@@ -104,6 +104,11 @@ Modelo de referencia: `Tenancy` (administradoras).
   cargar dos veces el mismo gasto fijo en un mes. `ImportExpenses` carga egresos desde la
   plantilla, fila por fila, y rechaza las iguales (fecha, cuenta, monto y detalle) a un egreso
   activo o a otra fila del archivo.
+- **Reportes financieros (RE3):** por caja, no por lo emitido. `IncomeAndExpenses::year` reparte lo
+  que los abonos de cada mes pagaron por cuenta (vía `payment_allocations`), lo que quedó a cuenta y
+  los reintegros; las cuentas de custodia van aparte. Ingresos + custodia = abonos − reintegros.
+  `ExpenseBreakdown` agrupa los egresos por proveedor y por cuenta; `AccountBook` es el libro por
+  cuenta (cobros aplicados y egresos) y `PurchaseBookList`, el libro de compras.
 - **Avisos (J2):** una notificación a personas extiende `App\Notifications\UserNotification` y
   dice su `type()` (`App\Enums\NotificationType`): `via()` respeta lo que cada uno eligió por tipo
   y canal (`Notifications\Preferences`; sin fila, todo prendido). Con `HasPush` también va por

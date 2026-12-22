@@ -12,6 +12,7 @@ use App\Modules\Billing\Listeners\BlockUnitDeletionWithMovements;
 use App\Modules\Billing\Listeners\CreateSystemAccounts;
 use App\Modules\Billing\Listeners\NotifyQrPaymentInReview;
 use App\Modules\Billing\Listeners\RegisterQrPayment;
+use App\Modules\Billing\Listings\AccountBookList;
 use App\Modules\Billing\Listings\AccountList;
 use App\Modules\Billing\Listings\ChargeBatchList;
 use App\Modules\Billing\Listings\ChargeList;
@@ -20,9 +21,12 @@ use App\Modules\Billing\Listings\CollectionByAccountList;
 use App\Modules\Billing\Listings\CollectionByMethodList;
 use App\Modules\Billing\Listings\DebtAgingList;
 use App\Modules\Billing\Listings\DebtList;
+use App\Modules\Billing\Listings\ExpenseBreakdownList;
 use App\Modules\Billing\Listings\ExpenseList;
+use App\Modules\Billing\Listings\IncomeAndExpensesList;
 use App\Modules\Billing\Listings\PaymentList;
 use App\Modules\Billing\Listings\PaymentRequestList;
+use App\Modules\Billing\Listings\PurchaseBookList;
 use App\Modules\Billing\Listings\QrDailyReport;
 use App\Modules\Billing\Listings\QrPaymentList;
 use App\Modules\Billing\Listings\RefundList;
@@ -167,6 +171,8 @@ final class BillingServiceProvider extends ServiceProvider
             'billing.debt-aging' => [Payment::class, DebtAgingList::class],
             'billing.expenses' => [Expense::class, ExpenseList::class],
             'billing.suppliers' => [Supplier::class, SupplierList::class],
+            'billing.expense-breakdown' => [Expense::class, ExpenseBreakdownList::class],
+            'billing.purchase-book' => [Expense::class, PurchaseBookList::class],
             'billing.collection-accounts' => [Charge::class, CollectionByAccountList::class],
             'billing.collection-methods' => [Payment::class, CollectionByMethodList::class],
             'billing.payment-requests' => [PaymentRequest::class, PaymentRequestList::class],
@@ -175,6 +181,15 @@ final class BillingServiceProvider extends ServiceProvider
             'billing.qr-payments' => [PaymentIntent::class, QrPaymentList::class],
             'billing.qr-daily' => [PaymentIntent::class, QrDailyReport::class],
         ];
+
+        // RE3: los que mezclan cobros y egresos piden las dos habilidades.
+        foreach (['billing.income-expenses' => IncomeAndExpensesList::class, 'billing.account-book' => AccountBookList::class] as $type => $list) {
+            $registry->register(
+                $type,
+                fn (User $user): bool => Gate::forUser($user)->allows('viewAny', Payment::class) && Gate::forUser($user)->allows('viewAny', Expense::class),
+                fn (array $params) => new $list(Request::create('/', 'GET', $params)),
+            );
+        }
 
         foreach ($lists as $type => [$model, $list]) {
             $registry->register(
