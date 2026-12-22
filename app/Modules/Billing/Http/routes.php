@@ -14,6 +14,7 @@ use App\Modules\Billing\Http\Controllers\DebtStatusController;
 use App\Modules\Billing\Http\Controllers\ExpenseController;
 use App\Modules\Billing\Http\Controllers\ExpenseImportController;
 use App\Modules\Billing\Http\Controllers\ExpenseTemplateController;
+use App\Modules\Billing\Http\Controllers\FinanceReportController;
 use App\Modules\Billing\Http\Controllers\FixedExpenseLoadController;
 use App\Modules\Billing\Http\Controllers\IndicatorController;
 use App\Modules\Billing\Http\Controllers\LateFeeRuleController;
@@ -183,6 +184,14 @@ Route::middleware(['auth', 'verified', 'condominium'])->prefix('condominio/cobra
         ->name('reports.aging')->can('viewAny', Payment::class);
     Route::get('reportes/cobranza-del-mes', [ReportController::class, 'collection'])
         ->name('reports.collection')->can('viewAny', Charge::class)->can('viewAny', Payment::class);
+
+    // RE3: reportes con los egresos (ingresos y egresos, gastos, libro por cuenta).
+    Route::get('reportes/ingresos-y-egresos', [FinanceReportController::class, 'incomeExpenses'])
+        ->name('reports.income-expenses')->can('viewAny', Payment::class)->can('viewAny', Expense::class);
+    Route::get('reportes/gastos', [FinanceReportController::class, 'expenses'])
+        ->name('reports.expenses')->can('viewAny', Expense::class);
+    Route::get('reportes/libro-por-cuenta', [FinanceReportController::class, 'accountBook'])
+        ->name('reports.account-book')->can('viewAny', Payment::class)->can('viewAny', Expense::class);
 
     // F3: todos los cargos, cargos individuales y anulación.
     Route::get('cargos/todos', [UnitChargeController::class, 'index'])

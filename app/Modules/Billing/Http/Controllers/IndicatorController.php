@@ -6,6 +6,7 @@ namespace App\Modules\Billing\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Modules\Billing\Models\BillingSettings;
+use App\Modules\Billing\Models\Expense;
 use App\Modules\Billing\Support\ChargeSummary;
 use App\Modules\Billing\Support\DebtStatus;
 use App\Modules\Billing\Support\IncomeAccountOptions;
@@ -13,6 +14,7 @@ use App\Modules\Tenancy\Actions\DescribeActiveCondominium;
 use App\Modules\Tenancy\Actions\ListBillableUnits;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -49,6 +51,7 @@ final class IndicatorController extends Controller
             'accounts' => $accounts,
             'tolerance' => $tolerance,
             'today' => $today->toDateString(),
+            'can' => ['finance' => Gate::allows('viewAny', Expense::class)],
         ]);
     }
 }

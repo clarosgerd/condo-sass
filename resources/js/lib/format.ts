@@ -208,3 +208,10 @@ export function formatShortDay(value: string): string {
         .format(new Date(`${value}T00:00:00Z`))
         .replace(/[.,]/g, '');
 }
+
+/** RE3: "2026-12-01" → "dic". Es un día, sin zona horaria. */
+export function formatShortMonth(value: string): string {
+    return new Intl.DateTimeFormat(LOCALE, { month: 'short', timeZone: 'UTC' })
+        .format(new Date(`${value}T00:00:00Z`))
+        .replace('.', '');
+}

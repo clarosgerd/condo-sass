@@ -1,5 +1,5 @@
 import { Head, Link, router } from '@inertiajs/react';
-import { CalendarRange } from 'lucide-react';
+import { BookOpen, CalendarRange, Scale } from 'lucide-react';
 import Heading from '@/components/heading';
 import { NativeSelect } from '@/components/tenancy/native-select';
 import { Button } from '@/components/ui/button';
@@ -7,8 +7,10 @@ import { useTenant } from '@/hooks/use-tenant';
 import { formatDate, formatMoney, formatPercent } from '@/lib/format';
 import { indicators } from '@/routes/condominium/billing';
 import {
+    accountBook,
     aging as agingReport,
     collection,
+    incomeExpenses,
 } from '@/routes/condominium/billing/reports';
 import { summary } from '@/routes/condominium/billing/charges';
 import { index as debts } from '@/routes/condominium/billing/debts';
@@ -62,6 +64,7 @@ export default function BillingIndicators({
     accounts,
     tolerance,
     today,
+    can,
 }: {
     period: PeriodIndicators;
     debts: DebtIndicators;
@@ -71,6 +74,7 @@ export default function BillingIndicators({
     accounts: { value: number; label: string }[];
     tolerance: number;
     today: string;
+    can: { finance: boolean };
 }) {
     const { tenant } = useTenant();
     const currency = tenant?.currency ?? 'BOB';
@@ -131,12 +135,30 @@ export default function BillingIndicators({
                         title="Indicadores de cobranza"
                         description="Los mismos números del resumen de cargos y del estado de deudas, juntos."
                     />
-                    <Button variant="outline" asChild>
-                        <Link href={collection()}>
-                            <CalendarRange />
-                            Cobranza del mes
-                        </Link>
-                    </Button>
+                    <div className="flex flex-wrap gap-2">
+                        <Button variant="outline" asChild>
+                            <Link href={collection()}>
+                                <CalendarRange />
+                                Cobranza del mes
+                            </Link>
+                        </Button>
+                        {can.finance && (
+                            <>
+                                <Button variant="outline" asChild>
+                                    <Link href={incomeExpenses()}>
+                                        <Scale />
+                                        Ingresos y egresos
+                                    </Link>
+                                </Button>
+                                <Button variant="outline" asChild>
+                                    <Link href={accountBook()}>
+                                        <BookOpen />
+                                        Libro por cuenta
+                                    </Link>
+                                </Button>
+                            </>
+                        )}
+                    </div>
                 </div>
 
                 <div className="flex flex-wrap gap-2">
