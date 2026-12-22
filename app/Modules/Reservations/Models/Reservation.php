@@ -36,6 +36,7 @@ use Illuminate\Support\Carbon;
  * @property int $refund_notice_days
  * @property int|null $payment_confirmed_by
  * @property Carbon|null $payment_confirmed_at
+ * @property bool $no_charge
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  * @property-read Amenity $amenity
@@ -48,7 +49,7 @@ final class Reservation extends Model
     protected $fillable = [
         'amenity_id', 'unit_id', 'starts_at', 'ends_at', 'status', 'note', 'requested_by', 'decided_by',
         'decided_at', 'decision_note', 'by_administration', 'price', 'booking_amount', 'deposit',
-        'balance_due_days', 'refund_notice_days', 'payment_confirmed_by', 'payment_confirmed_at',
+        'balance_due_days', 'refund_notice_days', 'payment_confirmed_by', 'payment_confirmed_at', 'no_charge',
     ];
 
     /**
@@ -67,6 +68,7 @@ final class Reservation extends Model
             'balance_due_days' => 'integer',
             'refund_notice_days' => 'integer',
             'payment_confirmed_at' => 'datetime',
+            'no_charge' => 'boolean',
             'status' => ReservationStatus::class,
         ];
     }

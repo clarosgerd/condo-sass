@@ -318,7 +318,8 @@ Modelo de referencia: `Tenancy` (administradoras).
   que ocupa el horario y no vence; la administración lo pasa a aprobado con `ConfirmReservationPayment`
   (`payment_confirmed_by/at`). Si el uso es gratis y hay garantía, confirma la garantía
   (`amountToConfirm()`). Avisos: reserva esperando pago a la administración, aprobada con lo que falta y
-  pago confirmado a quien la pidió.
+  pago confirmado a quien la pidió. La administración puede reservar sin cobro (asambleas): queda
+  aprobada con los montos en 0 y `no_charge`; para un residente el campo no cuenta.
 - **Fechas:** `timestampsTz()` y `timestampTz()` (timestamptz). La app corre en UTC y se muestra
   en la zona del condominio.
 - **Dinero:** enteros en unidad menor (centavos) con su moneda.

@@ -24,7 +24,7 @@ final class ReservationRequest extends FormRequest
     protected function prepareForValidation(): void
     {
         $note = trim((string) $this->string('note'));
-        $this->merge(['note' => $note === '' ? null : $note]);
+        $this->merge(['note' => $note === '' ? null : $note, 'no_charge' => $this->boolean('no_charge')]);
     }
 
     /**
@@ -43,6 +43,8 @@ final class ReservationRequest extends FormRequest
             'start' => ['required', 'date_format:H:i'],
             'end' => ['required', 'date_format:H:i'],
             'note' => ['nullable', 'string', 'max:500'],
+            // RP1: solo cuenta en la reserva de la administración.
+            'no_charge' => ['boolean'],
         ];
     }
 

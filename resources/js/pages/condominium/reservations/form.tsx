@@ -4,7 +4,9 @@ import Heading from '@/components/heading';
 import { Field } from '@/components/tenancy/field';
 import { NativeSelect } from '@/components/tenancy/native-select';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import { durationLabel } from '@/lib/reservations';
 import { index, store } from '@/routes/condominium/reservations';
 import type { AmenityOption } from '@/types';
@@ -31,6 +33,7 @@ export default function ReservationForm({
         start: '',
         end: '',
         note: '',
+        no_charge: false,
     });
     // CreateReservation responde las reglas del área en starts_at / ends_at.
     const errors = form.errors as Record<string, string | undefined>;
@@ -40,6 +43,11 @@ export default function ReservationForm({
 
     const submit = (event: FormEvent) => {
         event.preventDefault();
+        // Sin cobro solo cuenta en un área que se cobra.
+        form.transform((data) => ({
+            ...data,
+            no_charge: amenity?.charges && data.no_charge ? 1 : 0,
+        }));
         form.post(store().url);
     };
 
@@ -183,6 +191,28 @@ export default function ReservationForm({
                         placeholder="Cumpleaños, 30 invitados"
                     />
                 </Field>
+
+                {amenity?.charges && (
+                    <div className="space-y-1" data-no-charge>
+                        <div className="flex items-center gap-2">
+                            <Checkbox
+                                id="no_charge"
+                                checked={form.data.no_charge}
+                                onCheckedChange={(checked) =>
+                                    form.setData('no_charge', checked === true)
+                                }
+                            />
+                            <Label htmlFor="no_charge" className="font-normal">
+                                Sin cobro: uso del condominio, como una asamblea
+                            </Label>
+                        </div>
+                        <p className="pl-6 text-sm text-muted-foreground">
+                            {form.data.no_charge
+                                ? 'Queda aprobada, sin precio ni garantía.'
+                                : 'Si no, queda esperando el pago del área.'}
+                        </p>
+                    </div>
+                )}
 
                 <div className="flex gap-2">
                     <Button type="submit" disabled={form.processing}>

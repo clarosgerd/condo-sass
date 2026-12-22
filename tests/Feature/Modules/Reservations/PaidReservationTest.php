@@ -225,3 +225,27 @@ it('la app ve el costo del área y lo que falta pagar', function () {
         ->assertJsonPath('data.deposit', 30000)
         ->assertJsonPath('data.can_cancel', true);
 });
+
+it('la administración reserva un área paga sin cobro para una asamblea, y el residente no puede', function () {
+    ($this->as)($this->admin)->get(route('condominium.reservations.create'))
+        ->assertInertia(fn (Assert $page) => $page->where('amenities.0.charges', true));
+
+    ($this->as)($this->admin)->post(route('condominium.reservations.store'), [
+        'amenity_id' => $this->grill->id, 'unit_id' => $this->a101->id, 'date' => '2026-12-26', 'start' => '12:00', 'end' => '14:00',
+        'note' => 'Asamblea ordinaria', 'no_charge' => '1',
+    ])->assertSessionHasNoErrors()
+        ->assertInertiaFlash('toast', ['type' => 'success', 'message' => 'Reserva hecha, sin cobro.']);
+
+    $assembly = ($this->only)();
+    expect($assembly->status)->toBe(ReservationStatus::Approved)
+        ->and($assembly->no_charge)->toBeTrue()
+        ->and([$assembly->price, $assembly->booking_amount, $assembly->deposit])->toBe([0, 0, 0]);
+    ($this->as)($this->admin)->get(route('condominium.reservations.index'))
+        ->assertInertia(fn (Assert $page) => $page->where('reservations.data.0.no_charge', true)->where('awaiting_payment', 0));
+
+    // Para un residente el campo no cuenta: espera el pago como siempre.
+    ($this->ask)(['start' => '15:00', 'end' => '18:00', 'no_charge' => '1'])->assertSessionHasNoErrors();
+    $own = ($this->in)(fn () => Reservation::query()->whereKeyNot($assembly->id)->sole());
+    expect($own->status)->toBe(ReservationStatus::AwaitingPayment)->and($own->no_charge)->toBeFalse()->and($own->price)->toBe(50000);
+    Notification::assertNotSentTo($this->rosa, ReservationNotice::class);
+});

@@ -54,6 +54,8 @@ export type Reservation = {
     deposit: number;
     amount_to_confirm: number;
     payment_confirmed_at: string | null;
+    /** RP1: la administración la hizo sin cobro (una asamblea) en un área que se cobra. */
+    no_charge: boolean;
 };
 
 /** RS2: un bloqueo. Sin start/end es de días enteros, de from a to inclusive. */
@@ -72,6 +74,8 @@ export type AmenityOption = {
     schedule: string;
     min_minutes: number;
     max_minutes: number;
+    /** RP1: el área se cobra; la administración puede reservarla sin cobro. */
+    charges: boolean;
 };
 
 /** RS3: un tramo de reserva o bloqueo dentro de un día, en la hora del condominio ("24:00" = medianoche). */
