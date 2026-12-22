@@ -3,6 +3,14 @@
 declare(strict_types=1);
 
 use App\Models\User;
+use App\Modules\Billing\Actions\CreateCharge;
+use App\Modules\Billing\Actions\EnsureSystemAccounts;
+use App\Modules\Billing\Actions\RegisterPayment;
+use App\Modules\Billing\Enums\AccountType;
+use App\Modules\Billing\Enums\ChargeStatus;
+use App\Modules\Billing\Enums\PaymentMethod;
+use App\Modules\Billing\Models\Account;
+use App\Modules\Billing\Models\Charge;
 use App\Modules\Reservations\Enums\ReservationStatus;
 use App\Modules\Reservations\Models\Amenity;
 use App\Modules\Reservations\Models\Reservation;
@@ -22,14 +30,15 @@ use Inertia\Testing\AssertableInertia as Assert;
 
 /*
  * RP1 (RES-08): un área se cobra por uso (reserva + saldo) y puede pedir garantía. Lo que quedaría
- * aprobado queda esperando pago, sin plazo, hasta que la administración confirma el pago. Lunes
- * 21/12/2026, 09:00 en La Paz.
+ * aprobado queda esperando pago, sin plazo. RP2: le genera los cargos a la vivienda y se confirma sola
+ * cuando se paga el de la reserva. Lunes 21/12/2026, 09:00 en La Paz.
  */
 
 beforeEach(function () {
     Notification::fake();
     $this->travelTo(CarbonImmutable::parse('2026-12-21 09:00', 'America/La_Paz')->utc());
     $this->condominium = Condominium::factory()->create(['name' => 'Torres del Sur', 'timezone' => 'America/La_Paz']);
+    app(EnsureSystemAccounts::class)->handle($this->condominium->id);
     $this->in = fn (Closure $callback) => app(TenantContext::class)->run($this->condominium->id, $callback);
     $this->admin = User::factory()->create();
     app(AddMember::class)->handle($this->condominium, $this->admin, CondominiumRole::Admin);
@@ -54,6 +63,11 @@ beforeEach(function () {
         'amenity_id' => $this->grill->id, 'unit_id' => $this->a101->id, 'date' => '2026-12-26', 'start' => '12:00', 'end' => '15:00', ...$overrides,
     ]);
     $this->only = fn () => ($this->in)(fn () => Reservation::query()->sole());
+    $this->pay = fn (int $amount) => ($this->in)(fn () => app(RegisterPayment::class)->handle([
+        'unit_id' => $this->a101->id, 'method' => PaymentMethod::Transfer, 'amount' => $amount, 'paid_on' => CarbonImmutable::now('America/La_Paz'),
+    ], $this->admin->id));
+    $this->charges = fn () => ($this->in)(fn () => Charge::query()->with('account')->orderBy('id')->get()
+        ->map(fn (Charge $charge) => [$charge->account->code, $charge->concept, $charge->amount, $charge->due_date->toDateString(), $charge->status->value])->all());
 });
 
 it('la administración pone el costo del área en bolivianos y se guarda en centavos', function () {
@@ -135,15 +149,30 @@ it('en un área que se cobra la reserva queda esperando pago, ocupa el horario y
     $this->travel(5)->days();
     expect(($this->only)()->status)->toBe(ReservationStatus::AwaitingPayment);
 
+    // RP2: los cargos están en la cuenta de la vivienda. La garantía va en custodia y vence con el saldo.
+    expect(($this->charges)())->toBe([
+        ['RESER', 'Reserva: Parrillero del 26/12/2026', 20000, '2026-12-21', 'pending'],
+        ['RESER', 'Saldo: Parrillero del 26/12/2026', 30000, '2026-12-23', 'pending'],
+        ['GARAN', 'Garantía: Parrillero del 26/12/2026', 30000, '2026-12-23', 'pending'],
+    ]);
+    expect(($this->in)(fn () => Account::query()->where('code', 'GARAN')->sole()->type))->toBe(AccountType::Custody);
+
+    // A mano no se confirma: se registra el abono.
     ($this->as)($this->rosa)->post(route('condominium.reservations.confirm-payment', $reservation))->assertForbidden();
     ($this->as)($this->admin)->post(route('condominium.reservations.confirm-payment', $reservation))
-        ->assertSessionHasNoErrors()
-        ->assertInertiaFlash('toast', ['type' => 'success', 'message' => 'Pago confirmado. La reserva quedó aprobada.']);
+        ->assertSessionHasErrors(['reservation' => 'Registrá el pago en Abonos: la reserva se confirma sola cuando se paga.']);
 
+    // Pagar una parte no alcanza.
+    ($this->pay)(10000);
+    expect(($this->only)()->status)->toBe(ReservationStatus::AwaitingPayment);
+    Notification::assertNotSentTo($this->rosa, ReservationNotice::class);
+
+    ($this->pay)(10000);
     $confirmed = ($this->only)();
     expect($confirmed->status)->toBe(ReservationStatus::Approved)
-        ->and($confirmed->payment_confirmed_by)->toBe($this->admin->id)
-        ->and($confirmed->payment_confirmed_at)->not->toBeNull();
+        ->and($confirmed->payment_confirmed_by)->toBeNull()
+        ->and($confirmed->payment_confirmed_at)->not->toBeNull()
+        ->and(array_column(($this->charges)(), 4))->toBe(['paid', 'pending', 'pending']);
     Notification::assertSentTo($this->rosa, ReservationNotice::class, fn (ReservationNotice $notice) => $notice->title === 'confirmaron tu reserva'
         && $notice->lines === ['La administración recibió el pago de Parrillero el 26/12/2026, de 12:00 a 15:00.', 'La reserva está confirmada.']);
 
@@ -189,7 +218,7 @@ it('lo que reserva la administración en un área paga también espera el pago, 
     $reservation = ($this->only)();
     expect($reservation->status)->toBe(ReservationStatus::AwaitingPayment);
 
-    ($this->as)($this->admin)->post(route('condominium.reservations.confirm-payment', $reservation))->assertSessionHasNoErrors();
+    ($this->pay)(20000);
     expect(($this->only)()->status)->toBe(ReservationStatus::Approved);
     Notification::assertNothingSent();
 });
@@ -248,4 +277,64 @@ it('la administración reserva un área paga sin cobro para una asamblea, y el r
     $own = ($this->in)(fn () => Reservation::query()->whereKeyNot($assembly->id)->sole());
     expect($own->status)->toBe(ReservationStatus::AwaitingPayment)->and($own->no_charge)->toBeFalse()->and($own->price)->toBe(50000);
     Notification::assertNotSentTo($this->rosa, ReservationNotice::class);
+});
+
+it('con deuda vencida la vivienda no reserva un área que se cobra; la administración sí, y las gratis siguen', function () {
+    ($this->in)(fn () => app(CreateCharge::class)->handle(Account::query()->where('code', 'EXPEN')->sole(), [
+        'unit_id' => $this->a101->id, 'concept' => 'Expensas noviembre', 'amount' => 80000,
+        'period' => CarbonImmutable::parse('2026-11-01'), 'due_date' => CarbonImmutable::parse('2026-11-10'),
+    ]));
+
+    ($this->as)($this->rosa)->get(route('condominium.my-reservations.create', ['area' => $this->grill->id]))
+        ->assertInertia(fn (Assert $page) => $page->where('overdue_units', [$this->a101->id]));
+    ($this->ask)()->assertSessionHasErrors(['unit_id' => 'Esta vivienda tiene deuda vencida. Para reservar un área que se cobra, primero ponete al día.']);
+
+    $court = ($this->area)(['name' => 'Cancha', 'price' => 0, 'booking_amount' => 0, 'deposit' => 0]);
+    ($this->ask)(['amenity_id' => $court->id])->assertSessionHasNoErrors();
+
+    ($this->as)($this->admin)->post(route('condominium.reservations.store'), [
+        'amenity_id' => $this->grill->id, 'unit_id' => $this->a101->id, 'date' => '2026-12-27', 'start' => '12:00', 'end' => '14:00',
+    ])->assertSessionHasNoErrors();
+
+    // Un abono cubre primero lo más viejo: Bs. 800 de expensas no confirman la reserva.
+    ($this->pay)(80000);
+    $paid = ($this->in)(fn () => Reservation::query()->where('amenity_id', $this->grill->id)->sole());
+    expect($paid->status)->toBe(ReservationStatus::AwaitingPayment);
+    ($this->pay)(20000);
+    expect(($this->in)(fn () => $paid->refresh()->status))->toBe(ReservationStatus::Approved);
+});
+
+it('con saldo a favor la reserva queda confirmada al crearse', function () {
+    ($this->pay)(25000);
+
+    ($this->ask)()->assertSessionHasNoErrors();
+    expect(($this->only)()->status)->toBe(ReservationStatus::Approved);
+    Notification::assertSentTo($this->rosa, ReservationNotice::class, fn (ReservationNotice $notice) => $notice->title === 'confirmaron tu reserva');
+});
+
+it('al cancelar se anulan los cargos sin pagar y los pagados quedan', function () {
+    ($this->ask)()->assertSessionHasNoErrors();
+    ($this->pay)(20000);
+
+    ($this->as)($this->rosa)->post(route('condominium.my-reservations.cancel', ($this->only)()))->assertSessionHasNoErrors();
+    expect(($this->only)()->status)->toBe(ReservationStatus::Cancelled)
+        ->and(array_column(($this->charges)(), 4))->toBe(['paid', 'void', 'void']);
+    expect(($this->in)(fn () => Charge::query()->where('status', ChargeStatus::Void)->pluck('void_reason')->unique()->all()))->toBe(['Reserva cancelada']);
+});
+
+it('una reserva de antes de los cargos se sigue confirmando a mano', function () {
+    $legacy = ($this->in)(fn () => Reservation::query()->create([
+        'amenity_id' => $this->grill->id, 'unit_id' => $this->a101->id, 'status' => ReservationStatus::AwaitingPayment,
+        'starts_at' => CarbonImmutable::parse('2026-12-26 12:00', 'America/La_Paz')->utc(),
+        'ends_at' => CarbonImmutable::parse('2026-12-26 14:00', 'America/La_Paz')->utc(),
+        'price' => 50000, 'booking_amount' => 20000, 'by_administration' => false, 'requested_by' => $this->rosa->id,
+    ]));
+
+    ($this->as)($this->admin)->get(route('condominium.reservations.index'))
+        ->assertInertia(fn (Assert $page) => $page->where('reservations.data.0.has_charges', false));
+    ($this->as)($this->admin)->post(route('condominium.reservations.confirm-payment', $legacy))
+        ->assertSessionHasNoErrors()
+        ->assertInertiaFlash('toast', ['type' => 'success', 'message' => 'Pago confirmado. La reserva quedó aprobada.']);
+    $legacy = ($this->only)();
+    expect($legacy->status)->toBe(ReservationStatus::Approved)->and($legacy->payment_confirmed_by)->toBe($this->admin->id);
 });

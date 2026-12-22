@@ -37,6 +37,9 @@ use Illuminate\Support\Carbon;
  * @property int|null $payment_confirmed_by
  * @property Carbon|null $payment_confirmed_at
  * @property bool $no_charge
+ * @property int|null $booking_charge_id
+ * @property int|null $balance_charge_id
+ * @property int|null $deposit_charge_id
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  * @property-read Amenity $amenity

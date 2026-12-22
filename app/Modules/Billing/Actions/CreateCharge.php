@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Modules\Billing\Actions;
 
-use App\Modules\Billing\Enums\AccountType;
 use App\Modules\Billing\Enums\LedgerDirection;
 use App\Modules\Billing\Enums\LedgerSource;
 use App\Modules\Billing\Models\Account;
@@ -37,7 +36,8 @@ final class CreateCharge
             throw new InvalidArgumentException('El monto de un cargo tiene que ser positivo.');
         }
 
-        if (! $account->is_active || $account->type !== AccountType::Income) {
+        // RP2: también las en custodia (la garantía de una reserva).
+        if (! $account->is_active || ! $account->type->chargeable()) {
             throw ValidationException::withMessages(['account_id' => __('Solo se cargan cuentas de ingreso activas.')]);
         }
 

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Reservations\Http\Controllers;
 
 use App\Http\Controllers\Controller;
+use App\Modules\Billing\Actions\HasOverdueDebt;
 use App\Modules\Reservations\Actions\CancelReservation;
 use App\Modules\Reservations\Actions\CreateReservation;
 use App\Modules\Reservations\Enums\ReservationStatus;
@@ -57,7 +58,7 @@ final class MyReservationController extends Controller
         ]);
     }
 
-    public function create(Request $request): Response
+    public function create(Request $request, HasOverdueDebt $overdue): Response
     {
         $timezone = $this->condominium->handle()['timezone'];
         $today = now($timezone)->toDateString();
@@ -68,7 +69,9 @@ final class MyReservationController extends Controller
 
         return Inertia::render('condominium/my-reservations/form', [
             'amenities' => $amenities->map(fn (Amenity $amenity): array => PresentReservation::amenity($amenity))->values(),
-            'units' => $this->residentUnits->handle((int) $request->user()?->id),
+            'units' => $units = $this->residentUnits->handle((int) $request->user()?->id),
+            // RP2: con deuda vencida no se reservan áreas que se cobran.
+            'overdue_units' => $overdue->overdueUnits(array_column($units, 'id')),
             'today' => $today,
             'date' => $date,
             'amenity_id' => $selected?->id,

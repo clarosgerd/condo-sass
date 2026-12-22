@@ -90,7 +90,7 @@ Para el salón, la parrilla o la cancha:
 
 Si el área se confirma al reservar, ya está. Si la administración aprueba cada pedido, queda **Espera aprobación**: el horario es tuyo mientras responde y te avisamos cuando lo haga. Si lo rechaza, el aviso trae el motivo.
 
-Si el área se cobra, la reserva queda **Esperando pago** con el monto que falta. Cuando la administración recibe el pago, la confirma y te avisamos. La garantía se devuelve después del uso si el área queda bien.
+Si el área se cobra, la reserva queda **Esperando pago** con el monto que falta, y los cargos aparecen en tu cuenta. Pagala en **Mis pagos**: cuando se registra el pago, la reserva se confirma sola y te avisamos. Con deuda vencida no se pueden reservar áreas que se cobran: primero ponete al día. La garantía se devuelve después del uso si el área queda bien.
 
 Para cancelar, tocá **Cancelar** en la reserva. El horario queda libre para otro vecino.
 

@@ -56,6 +56,8 @@ export type Reservation = {
     payment_confirmed_at: string | null;
     /** RP1: la administración la hizo sin cobro (una asamblea) en un área que se cobra. */
     no_charge: boolean;
+    /** RP2: tiene cargos en la cuenta de la vivienda: se confirma sola al pagarse. */
+    has_charges: boolean;
 };
 
 /** RS2: un bloqueo. Sin start/end es de días enteros, de from a to inclusive. */

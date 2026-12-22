@@ -320,6 +320,13 @@ Modelo de referencia: `Tenancy` (administradoras).
   (`amountToConfirm()`). Avisos: reserva esperando pago a la administración, aprobada con lo que falta y
   pago confirmado a quien la pidió. La administración puede reservar sin cobro (asambleas): queda
   aprobada con los montos en 0 y `no_charge`; para un residente el campo no cuenta.
+- **Cargos de reservas (RP2):** al quedar `awaiting_payment`, `ReservationCharges` crea los cargos en la
+  cuenta de la vivienda con `CreateCharge`: reserva y saldo en `RESER` (ingreso), garantía en `GARAN`
+  (tipo nuevo `custody`, en custodia: se carga pero no es ingreso ni lleva multas). Las dos cuentas se
+  crean al usarse (`EnsureSystemAccounts::onDemand`). Billing emite `ChargePaid` (después del commit)
+  y `ConfirmPaidReservation` aprueba la reserva cuyo `booking_charge_id` se pagó. Los abonos siguen
+  cubriendo primero lo más viejo; por eso, con deuda vencida (`HasOverdueDebt`) el residente no
+  reserva áreas que se cobran. Al cancelar se anulan los cargos sin pagar.
 - **Fechas:** `timestampsTz()` y `timestampTz()` (timestamptz). La app corre en UTC y se muestra
   en la zona del condominio.
 - **Dinero:** enteros en unidad menor (centavos) con su moneda.
