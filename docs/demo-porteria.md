@@ -49,7 +49,7 @@ La fase termina cuando portería trabaja **dos semanas sin el cuaderno de papel*
 1. Cargar los departamentos y residentes del condominio.
 2. Crear los puntos de acceso y la lista de restringidos.
 3. Crear una cuenta para cada guardia, con el rol de guardia.
-4. Publicar el sistema con HTTPS. Sin HTTPS, Android no ofrece instalar la app.
+4. Publicar el sistema con HTTPS. Sin HTTPS, Android no ofrece instalar la app. Staging ya lo tiene, con una CA propia: en cada celular de prueba hay que instalar su certificado raíz (ver `deploy/staging/README.md`).
 5. Probar la conexión en portería. El sistema necesita internet para registrar.
 6. Repasar [la guía para portería](guia-porteria.md) con cada guardia.
 
