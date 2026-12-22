@@ -14,6 +14,7 @@ use App\Modules\Reservations\Http\Requests\ReservationRequest;
 use App\Modules\Reservations\Models\Amenity;
 use App\Modules\Reservations\Models\Reservation;
 use App\Modules\Reservations\Support\PresentReservation;
+use App\Modules\Reservations\Support\ReservationCharges;
 use App\Modules\Tenancy\Actions\DescribeActiveCondominium;
 use App\Modules\Tenancy\Actions\DescribeUnits;
 use App\Modules\Tenancy\Actions\ListActiveUnits;
@@ -37,7 +38,7 @@ final class ReservationController extends Controller
 
     public function __construct(private readonly DescribeActiveCondominium $condominium) {}
 
-    public function index(Request $request, DescribeUnits $units, ListActiveUnits $activeUnits): Response
+    public function index(Request $request, DescribeUnits $units, ListActiveUnits $activeUnits, ReservationCharges $charges): Response
     {
         $timezone = $this->condominium->handle()['timezone'];
         $listing = Listing::fromRequest($request, ['starts_at' => 'starts_at'], defaultSort: 'starts_at');
@@ -60,7 +61,11 @@ final class ReservationController extends Controller
         $described = $units->handle(array_values(array_unique($page->getCollection()->map(fn (Reservation $reservation): int => $reservation->unit_id)->all())));
 
         return Inertia::render('condominium/reservations/index', [
-            'reservations' => $page->through(fn (Reservation $reservation): array => PresentReservation::reservation($reservation, $timezone, $described)),
+            'reservations' => $page->through(fn (Reservation $reservation): array => [
+                ...PresentReservation::reservation($reservation, $timezone, $described),
+                // RP3: cancelar desde la administración devuelve todo lo pagado.
+                'cancel_preview' => $reservation->status->holds() && $reservation->booking_charge_id !== null ? $charges->outcome($reservation, true) : null,
+            ]),
             'filters' => [
                 ...$listing->filters(),
                 'status' => $status,
@@ -131,9 +136,12 @@ final class ReservationController extends Controller
     {
         $data = $request->validate(['reason' => ['nullable', 'string', 'max:500']], [], ['reason' => __('motivo')]);
         $reason = trim((string) ($data['reason'] ?? ''));
-        $cancel->handle($reservation, $request->user()?->id, $reason === '' ? null : $reason);
+        $cancelled = $cancel->handle($reservation, $request->user()?->id, $reason === '' ? null : $reason);
+        $unit = app(DescribeUnits::class)->handle([$cancelled->unit_id])[$cancelled->unit_id]['code'] ?? '';
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => __('Reserva cancelada. El horario quedó libre.')]);
+        Inertia::flash('toast', ['type' => 'success', 'message' => $cancelled->refunded_amount > 0
+            ? __('Reserva cancelada. Quedaron :amount a favor de :unit: registrá el reintegro desde su abono.', ['amount' => Money::format($cancelled->refunded_amount), 'unit' => $unit])
+            : __('Reserva cancelada. El horario quedó libre.')]);
 
         return back();
     }

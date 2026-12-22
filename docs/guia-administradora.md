@@ -50,8 +50,9 @@ Las personas que cargaste en la importación no reciben nada hasta que las invit
 2. Para feriados o mantenimiento, usá **Bloqueos**: nadie puede reservar encima.
 3. Los pedidos de los residentes llegan por correo y se responden en **Reservas → Lista**, con **Aprobar** o **Rechazar**.
 4. En un área que se cobra, la reserva queda **Esperando pago** y sus cargos (reserva, saldo y garantía) van a la cuenta de la vivienda. Cuando recibas el pago, tocá **Registrar pago** y registrá el abono: la reserva se confirma sola. Los abonos cubren primero lo más viejo. No vence sola: si no pagan, cancelala y se anulan los cargos sin pagar.
-5. Una vivienda con deuda vencida no puede reservar por sí misma un área que se cobra. Vos sí podés reservar para ella.
-6. Para una asamblea u otro uso del condominio, al reservar marcá **Sin cobro**: queda aprobada sin precio ni garantía.
+5. Si se cancela una reserva con pagos, lo pagado queda a favor de la vivienda y te llega un aviso: devolvelo en efectivo o transferencia desde el abono, con **Registrar reintegro**. Hasta que lo hagas, ese saldo cubre sus próximos cargos. Si cancelás vos, se devuelve todo; si el residente cancela tarde una reserva ya confirmada, lo pagado de la reserva queda para el condominio.
+6. Una vivienda con deuda vencida no puede reservar por sí misma un área que se cobra. Vos sí podés reservar para ella.
+7. Para una asamblea u otro uso del condominio, al reservar marcá **Sin cobro**: queda aprobada sin precio ni garantía.
 
 La demo completa está en [demo de reservas](demo-reservas.md).
 

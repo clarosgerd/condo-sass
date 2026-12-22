@@ -14,6 +14,7 @@ use App\Modules\Reservations\Models\Amenity;
 use App\Modules\Reservations\Models\Reservation;
 use App\Modules\Reservations\Support\BusySlots;
 use App\Modules\Reservations\Support\PresentReservation;
+use App\Modules\Reservations\Support\ReservationCharges;
 use App\Modules\Tenancy\Actions\DescribeActiveCondominium;
 use App\Modules\Tenancy\Actions\ListResidentUnits;
 use App\Shared\Money\Money;
@@ -37,7 +38,7 @@ final class MyReservationController extends Controller
         private readonly ListResidentUnits $residentUnits,
     ) {}
 
-    public function index(Request $request): Response
+    public function index(Request $request, ReservationCharges $charges): Response
     {
         $userId = (int) $request->user()?->id;
         $timezone = $this->condominium->handle()['timezone'];
@@ -46,7 +47,9 @@ final class MyReservationController extends Controller
         $base = fn () => Reservation::query()->with(['amenity:id,name', 'requester:id,name'])->whereIn('unit_id', array_keys($codes));
         $present = fn (Reservation $reservation): array => [
             ...PresentReservation::reservation($reservation, $timezone, $codes),
-            'can_cancel' => $reservation->status->holds() && $reservation->ends_at->isFuture() && Gate::allows('cancelOwn', $reservation),
+            'can_cancel' => $can = $reservation->status->holds() && $reservation->ends_at->isFuture() && Gate::allows('cancelOwn', $reservation),
+            // RP3: cuánto le devolverían y cuánto pierde si cancela ahora.
+            'cancel_preview' => $can && $reservation->booking_charge_id !== null ? $charges->outcome($reservation, false) : null,
         ];
 
         return Inertia::render('condominium/my-reservations/index', [
@@ -98,9 +101,13 @@ final class MyReservationController extends Controller
     {
         $data = $request->validate(['reason' => ['nullable', 'string', 'max:500']], [], ['reason' => __('motivo')]);
         $reason = trim((string) ($data['reason'] ?? ''));
-        $cancel->handle($reservation, $request->user()?->id, $reason === '' ? null : $reason);
+        $cancelled = $cancel->handle($reservation, $request->user()?->id, $reason === '' ? null : $reason);
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => __('Reserva cancelada.')]);
+        Inertia::flash('toast', ['type' => 'success', 'message' => implode(' ', array_filter([
+            __('Reserva cancelada.'),
+            $cancelled->refunded_amount > 0 ? __('Te devolvemos :amount.', ['amount' => Money::format($cancelled->refunded_amount)]) : null,
+            $cancelled->kept_amount > 0 ? __('Lo pagado de la reserva (:amount) no se devuelve.', ['amount' => Money::format($cancelled->kept_amount)]) : null,
+        ]))]);
 
         return back();
     }

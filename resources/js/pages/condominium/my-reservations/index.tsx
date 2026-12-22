@@ -232,6 +232,24 @@ export default function MyReservations({
                                                 {reservation.decision_note}
                                             </div>
                                         )}
+                                        {reservation.refunded_amount > 0 && (
+                                            <div className="text-muted-foreground">
+                                                Te devolvemos{' '}
+                                                {formatMoney(
+                                                    reservation.refunded_amount,
+                                                )}
+                                                .
+                                            </div>
+                                        )}
+                                        {reservation.kept_amount > 0 && (
+                                            <div className="text-muted-foreground">
+                                                La reserva pagada (
+                                                {formatMoney(
+                                                    reservation.kept_amount,
+                                                )}
+                                                ) no se devolvió.
+                                            </div>
+                                        )}
                                     </div>
                                     <Badge
                                         variant={

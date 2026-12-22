@@ -13,8 +13,9 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * RS2: cancela una reserva pendiente o aprobada que todavía no terminó, y libera el horario. RS4: la
- * cancela también el residente que la pidió; se avisa a la otra parte. RP2: anula los cargos de la reserva
- * que no tienen nada pagado.
+ * cancela también el residente que la pidió; se avisa a la otra parte. RP2 y RP3: anula los cargos sin
+ * pagar y deja a favor de la vivienda lo que se devuelve; si el residente cancela tarde una reserva
+ * confirmada, lo pagado de la reserva queda para el condominio (ReservationCharges::outcome).
  */
 final class CancelReservation
 {
@@ -33,15 +34,20 @@ final class CancelReservation
             throw ValidationException::withMessages(['reservation' => __('Esa reserva ya terminó.')]);
         }
 
-        DB::transaction(function () use ($reservation, $cancelledBy, $reason): void {
+        // Quien no es el residente que la pidió es la administración.
+        $byManagement = $reservation->by_administration || $cancelledBy === null || $cancelledBy !== $reservation->requested_by;
+
+        DB::transaction(function () use ($reservation, $cancelledBy, $reason, $byManagement): void {
+            $outcome = $this->charges->settle($reservation, $byManagement, $cancelledBy);
+
             $reservation->fill([
                 'status' => ReservationStatus::Cancelled,
                 'decided_by' => $cancelledBy,
                 'decided_at' => now(),
                 'decision_note' => $reason,
+                'refunded_amount' => $outcome['refund'],
+                'kept_amount' => $outcome['kept'],
             ])->save();
-
-            $this->charges->voidUnpaid($reservation, $cancelledBy);
         });
 
         $this->notices->cancelled($reservation, $cancelledBy);

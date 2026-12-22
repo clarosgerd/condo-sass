@@ -6,11 +6,14 @@ use App\Models\User;
 use App\Modules\Billing\Actions\CreateCharge;
 use App\Modules\Billing\Actions\EnsureSystemAccounts;
 use App\Modules\Billing\Actions\RegisterPayment;
+use App\Modules\Billing\Actions\RegisterRefund;
 use App\Modules\Billing\Enums\AccountType;
-use App\Modules\Billing\Enums\ChargeStatus;
+use App\Modules\Billing\Enums\LedgerDirection;
 use App\Modules\Billing\Enums\PaymentMethod;
 use App\Modules\Billing\Models\Account;
 use App\Modules\Billing\Models\Charge;
+use App\Modules\Billing\Models\LedgerEntry;
+use App\Modules\Billing\Models\PaymentAllocation;
 use App\Modules\Reservations\Enums\ReservationStatus;
 use App\Modules\Reservations\Models\Amenity;
 use App\Modules\Reservations\Models\Reservation;
@@ -252,7 +255,11 @@ it('la app ve el costo del área y lo que falta pagar', function () {
         ->assertJsonPath('data.status', ['value' => 'awaiting_payment', 'label' => 'Esperando pago'])
         ->assertJsonPath('data.amount_to_confirm', 20000)
         ->assertJsonPath('data.deposit', 30000)
-        ->assertJsonPath('data.can_cancel', true);
+        ->assertJsonPath('data.can_cancel', true)
+        // RP3: sin pagar no pierde nada; ya cancelada, lo devuelto y lo retenido.
+        ->assertJsonPath('data.cancel_preview', ['refund' => 0, 'kept' => 0, 'late' => true])
+        ->assertJsonPath('data.refunded_amount', 0)
+        ->assertJsonPath('data.kept_amount', 0);
 });
 
 it('la administración reserva un área paga sin cobro para una asamblea, y el residente no puede', function () {
@@ -312,14 +319,99 @@ it('con saldo a favor la reserva queda confirmada al crearse', function () {
     Notification::assertSentTo($this->rosa, ReservationNotice::class, fn (ReservationNotice $notice) => $notice->title === 'confirmaron tu reserva');
 });
 
-it('al cancelar se anulan los cargos sin pagar y los pagados quedan', function () {
-    ($this->ask)()->assertSessionHasNoErrors();
-    ($this->pay)(20000);
+it('al cancelar se anulan los cargos sin pagar', function () {
+    ($this->ask)(['date' => '2027-01-10'])->assertSessionHasNoErrors();
 
-    ($this->as)($this->rosa)->post(route('condominium.my-reservations.cancel', ($this->only)()))->assertSessionHasNoErrors();
-    expect(($this->only)()->status)->toBe(ReservationStatus::Cancelled)
+    ($this->as)($this->rosa)->post(route('condominium.my-reservations.cancel', ($this->only)()))
+        ->assertInertiaFlash('toast', ['type' => 'success', 'message' => 'Reserva cancelada.']);
+    expect(array_column(($this->charges)(), 4))->toBe(['void', 'void', 'void'])
+        ->and([($this->only)()->refunded_amount, ($this->only)()->kept_amount])->toBe([0, 0]);
+    expect(($this->in)(fn () => Charge::query()->pluck('void_reason')->unique()->all()))->toBe(['Reserva cancelada']);
+});
+
+it('RP3: con anticipación se devuelve todo lo pagado: queda a favor y se reintegra desde el abono', function () {
+    ($this->ask)(['date' => '2027-01-10'])->assertSessionHasNoErrors();
+    $payment = ($this->pay)(80000);
+    $reservation = ($this->only)();
+    expect(array_column(($this->charges)(), 4))->toBe(['paid', 'paid', 'paid']);
+
+    ($this->as)($this->rosa)->get(route('condominium.my-reservations.index'))
+        ->assertInertia(fn (Assert $page) => $page->where('upcoming.0.cancel_preview', ['refund' => 80000, 'kept' => 0, 'late' => false]));
+
+    ($this->as)($this->rosa)->post(route('condominium.my-reservations.cancel', $reservation))
+        ->assertInertiaFlash('toast', ['type' => 'success', 'message' => 'Reserva cancelada. Te devolvemos Bs. 800,00.']);
+
+    $reservation = ($this->only)();
+    expect([$reservation->refunded_amount, $reservation->kept_amount])->toBe([80000, 0])
+        ->and(array_column(($this->charges)(), 4))->toBe(['void', 'void', 'void'])
+        ->and(($this->in)(fn () => Charge::query()->sum('paid_amount')))->toBe(0)
+        ->and(($this->in)(fn () => PaymentAllocation::query()->count()))->toBe(0)
+        ->and(($this->in)(fn () => $payment->refresh()->unallocated()))->toBe(80000);
+
+    // En el libro: las cuentas de la reserva quedan en cero y la vivienda, con 800 a favor.
+    $net = ($this->in)(fn () => LedgerEntry::query()->with('account')->get()
+        ->groupBy(fn (LedgerEntry $entry) => $entry->account->code)
+        ->map(fn ($entries) => $entries->sum(fn (LedgerEntry $entry) => $entry->direction === LedgerDirection::Debit ? $entry->amount : -$entry->amount))
+        ->all());
+    expect($net)->toMatchArray(['RESER' => 0, 'GARAN' => 0, 'EXPEN' => -80000]);
+
+    Notification::assertSentTo($this->admin, ReservationNotice::class, fn (ReservationNotice $notice) => $notice->title === 'cancelaron una reserva'
+        && in_array('Quedaron Bs. 800,00 a favor de A-101 para devolver: registrá el reintegro desde su abono.', $notice->lines, true)
+        && str_contains($notice->url, 'unit='.$this->a101->id));
+
+    // La administración lo devuelve en efectivo o transferencia desde el abono.
+    ($this->in)(fn () => app(RegisterRefund::class)->handle($payment, [
+        'method' => PaymentMethod::Transfer, 'amount' => 80000, 'refunded_on' => CarbonImmutable::now('America/La_Paz')->startOfDay(), 'reason' => 'Reserva cancelada',
+    ], $this->admin->id));
+    expect(($this->in)(fn () => $payment->refresh()->unallocated()))->toBe(0);
+});
+
+it('RP3: si cancela tarde una reserva confirmada, lo pagado de la reserva queda para el condominio', function () {
+    ($this->ask)()->assertSessionHasNoErrors();
+    ($this->pay)(80000);
+    $reservation = ($this->only)();
+
+    ($this->as)($this->rosa)->get(route('condominium.my-reservations.index'))
+        ->assertInertia(fn (Assert $page) => $page->where('upcoming.0.cancel_preview', ['refund' => 60000, 'kept' => 20000, 'late' => true]));
+
+    ($this->as)($this->rosa)->post(route('condominium.my-reservations.cancel', $reservation))
+        ->assertInertiaFlash('toast', ['type' => 'success', 'message' => 'Reserva cancelada. Te devolvemos Bs. 600,00. Lo pagado de la reserva (Bs. 200,00) no se devuelve.']);
+
+    $reservation = ($this->only)();
+    expect([$reservation->refunded_amount, $reservation->kept_amount])->toBe([60000, 20000])
         ->and(array_column(($this->charges)(), 4))->toBe(['paid', 'void', 'void']);
-    expect(($this->in)(fn () => Charge::query()->where('status', ChargeStatus::Void)->pluck('void_reason')->unique()->all()))->toBe(['Reserva cancelada']);
+    Notification::assertSentTo($this->admin, ReservationNotice::class, fn (ReservationNotice $notice) => in_array(
+        'Lo pagado de la reserva (Bs. 200,00) queda para el condominio: canceló con menos de 7 días de anticipación.', $notice->lines, true,
+    ));
+
+    ($this->as)($this->rosa)->get(route('condominium.my-reservations.index'))
+        ->assertInertia(fn (Assert $page) => $page->where('past.0.refunded_amount', 60000)->where('past.0.kept_amount', 20000));
+});
+
+it('RP3: si cancela la administración se devuelve todo, aunque sea tarde', function () {
+    ($this->ask)()->assertSessionHasNoErrors();
+    ($this->pay)(80000);
+
+    ($this->as)($this->admin)->get(route('condominium.reservations.index'))
+        ->assertInertia(fn (Assert $page) => $page->where('reservations.data.0.cancel_preview', ['refund' => 80000, 'kept' => 0, 'late' => true]));
+
+    ($this->as)($this->admin)->post(route('condominium.reservations.cancel', ($this->only)()), ['reason' => 'Se inunda el parrillero'])
+        ->assertInertiaFlash('toast', ['type' => 'success', 'message' => 'Reserva cancelada. Quedaron Bs. 800,00 a favor de A-101: registrá el reintegro desde su abono.']);
+
+    expect([($this->only)()->refunded_amount, ($this->only)()->kept_amount])->toBe([80000, 0])
+        ->and(array_column(($this->charges)(), 4))->toBe(['void', 'void', 'void']);
+    Notification::assertSentTo($this->rosa, ReservationNotice::class, fn (ReservationNotice $notice) => in_array('Te devolvemos Bs. 800,00.', $notice->lines, true));
+});
+
+it('RP3: lo pagado de una reserva sin confirmar se devuelve aunque cancele tarde', function () {
+    ($this->ask)()->assertSessionHasNoErrors();
+    ($this->pay)(10000);
+    expect(($this->only)()->status)->toBe(ReservationStatus::AwaitingPayment);
+
+    ($this->as)($this->rosa)->post(route('condominium.my-reservations.cancel', ($this->only)()))
+        ->assertInertiaFlash('toast', ['type' => 'success', 'message' => 'Reserva cancelada. Te devolvemos Bs. 100,00.']);
+    expect([($this->only)()->refunded_amount, ($this->only)()->kept_amount])->toBe([10000, 0])
+        ->and(array_column(($this->charges)(), 4))->toBe(['void', 'void', 'void']);
 });
 
 it('una reserva de antes de los cargos se sigue confirmando a mano', function () {

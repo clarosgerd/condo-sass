@@ -81,6 +81,9 @@ final class PresentReservation
             'no_charge' => $reservation->no_charge,
             // RP2: tiene cargos en la cuenta de la vivienda: se confirma sola al pagarse.
             'has_charges' => $reservation->booking_charge_id !== null,
+            // RP3: al cancelar, lo que quedó a favor para devolver y lo que se quedó el condominio.
+            'refunded_amount' => $reservation->refunded_amount,
+            'kept_amount' => $reservation->kept_amount,
         ];
     }
 

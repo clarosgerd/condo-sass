@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Reservations\Http\Resources;
 
 use App\Modules\Reservations\Models\Reservation;
+use App\Modules\Reservations\Support\ReservationCharges;
 use App\Modules\Tenancy\Actions\DescribeActiveCondominium;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -45,7 +46,17 @@ final class ReservationResource extends JsonResource
             'deposit' => $this->deposit,
             /** Lo que falta pagar para confirmarla cuando está `awaiting_payment`, en centavos. */
             'amount_to_confirm' => $this->amountToConfirm(),
-            'can_cancel' => $this->status->holds() && $this->ends_at->isFuture() && Gate::allows('cancelOwn', $this->resource),
+            'can_cancel' => $can = $this->status->holds() && $this->ends_at->isFuture() && Gate::allows('cancelOwn', $this->resource),
+            /**
+             * Si la puedo cancelar y tiene cargos: cuánto me devolverían (`refund`) y cuánto pierdo
+             * (`kept`, la reserva pagada si cancelo con menos anticipación que la del área). En centavos.
+             *
+             * @var array{refund: int, kept: int, late: bool}|null
+             */
+            'cancel_preview' => $can && $this->booking_charge_id !== null ? app(ReservationCharges::class)->outcome($this->resource, false) : null,
+            /** Ya cancelada: lo que quedó a favor para devolver y lo que se quedó el condominio, en centavos. */
+            'refunded_amount' => $this->refunded_amount,
+            'kept_amount' => $this->kept_amount,
         ];
     }
 }

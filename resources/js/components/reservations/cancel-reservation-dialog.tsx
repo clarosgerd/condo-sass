@@ -13,13 +13,13 @@ import {
     DialogTrigger,
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
-import { formatLongDay } from '@/lib/format';
+import { formatLongDay, formatMoney } from '@/lib/format';
 import { cancel } from '@/routes/condominium/reservations';
 import type { Reservation } from '@/types';
 
 /**
  * RS2: cancelar una reserva, con un motivo opcional. Libera el horario. RS4: el residente la usa con
- * la ruta de "Mis reservas".
+ * la ruta de "Mis reservas". RP3: si tiene cargos, dice antes cuánto se devuelve y cuánto se pierde.
  */
 export function CancelReservationDialog({
     reservation,
@@ -30,6 +30,9 @@ export function CancelReservationDialog({
 }) {
     const [open, setOpen] = useState(false);
     const form = useForm({ reason: '' });
+    const preview = reservation.cancel_preview;
+    // Con url es el residente (Mis reservas); sin url, la administración.
+    const resident = url !== undefined;
 
     const submit = (event: FormEvent) => {
         event.preventDefault();
@@ -61,6 +64,27 @@ export function CancelReservationDialog({
                             queda libre para otra vivienda.
                         </DialogDescription>
                     </DialogHeader>
+                    {preview && (preview.refund > 0 || preview.kept > 0) && (
+                        <div
+                            data-cancel-preview
+                            className="space-y-1 rounded-md bg-muted px-3 py-2 text-sm"
+                        >
+                            {preview.refund > 0 && (
+                                <p>
+                                    {resident
+                                        ? `Te devolvemos ${formatMoney(preview.refund)}.`
+                                        : `Se devuelven ${formatMoney(preview.refund)}: quedan a favor de ${reservation.unit} para registrar el reintegro.`}
+                                </p>
+                            )}
+                            {preview.kept > 0 && (
+                                <p className="font-medium text-destructive">
+                                    Lo pagado de la reserva (
+                                    {formatMoney(preview.kept)}) no se devuelve:
+                                    faltan menos días que los que pide el área.
+                                </p>
+                            )}
+                        </div>
+                    )}
                     <Field
                         id={`reason_${reservation.id}`}
                         label="Motivo (opcional)"
