@@ -11,12 +11,14 @@ export function ReservationsHeader({
     newQuery,
     pending = 0,
     awaitingPayment = 0,
+    depositsToClose = 0,
 }: {
     current: 'calendar' | 'list';
     canManage: boolean;
     newQuery?: Record<string, string | number>;
     pending?: number;
     awaitingPayment?: number;
+    depositsToClose?: number;
 }) {
     const tab = (key: 'calendar' | 'list', label: string, href: string) => (
         <Link
@@ -72,6 +74,20 @@ export function ReservationsHeader({
                         {awaitingPayment === 1
                             ? '1 reserva espera que confirmes el pago.'
                             : `${awaitingPayment} reservas esperan que confirmes el pago.`}
+                    </span>
+                    <span className="font-medium underline">Ver</span>
+                </Link>
+            )}
+            {depositsToClose > 0 && (
+                <Link
+                    href={index({ query: { status: 'deposit' } })}
+                    data-deposits-to-close
+                    className="flex items-center justify-between gap-3 rounded-lg border px-4 py-3 text-sm"
+                >
+                    <span>
+                        {depositsToClose === 1
+                            ? '1 garantía espera que la devuelvas o la retengas.'
+                            : `${depositsToClose} garantías esperan que las devuelvas o las retengas.`}
                     </span>
                     <span className="font-medium underline">Ver</span>
                 </Link>

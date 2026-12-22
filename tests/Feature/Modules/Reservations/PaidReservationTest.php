@@ -14,6 +14,7 @@ use App\Modules\Billing\Models\Account;
 use App\Modules\Billing\Models\Charge;
 use App\Modules\Billing\Models\LedgerEntry;
 use App\Modules\Billing\Models\PaymentAllocation;
+use App\Modules\Reservations\Enums\DepositOutcome;
 use App\Modules\Reservations\Enums\ReservationStatus;
 use App\Modules\Reservations\Models\Amenity;
 use App\Modules\Reservations\Models\Reservation;
@@ -429,4 +430,80 @@ it('una reserva de antes de los cargos se sigue confirmando a mano', function ()
         ->assertInertiaFlash('toast', ['type' => 'success', 'message' => 'Pago confirmado. La reserva quedó aprobada.']);
     $legacy = ($this->only)();
     expect($legacy->status)->toBe(ReservationStatus::Approved)->and($legacy->payment_confirmed_by)->toBe($this->admin->id);
+});
+
+it('RP4: después del uso la administración devuelve la garantía y queda a favor para el reintegro', function () {
+    ($this->ask)()->assertSessionHasNoErrors();
+    $payment = ($this->pay)(80000);
+    $reservation = ($this->only)();
+
+    ($this->as)($this->admin)->post(route('condominium.reservations.close-deposit', $reservation), ['outcome' => 'returned'])
+        ->assertSessionHasErrors(['reservation' => 'La garantía se cierra después del uso.']);
+
+    $this->travelTo(CarbonImmutable::parse('2026-12-27 09:00', 'America/La_Paz')->utc());
+    ($this->as)($this->admin)->get(route('condominium.reservations.index', ['status' => 'deposit']))
+        ->assertInertia(fn (Assert $page) => $page->where('deposits_to_close', 1)
+            ->has('reservations.data', 1)->where('reservations.data.0.deposit_to_close', true));
+    ($this->as)($this->rosa)->post(route('condominium.reservations.close-deposit', $reservation), ['outcome' => 'returned'])->assertForbidden();
+
+    ($this->as)($this->admin)->post(route('condominium.reservations.close-deposit', $reservation), ['outcome' => 'returned'])
+        ->assertInertiaFlash('toast', ['type' => 'success', 'message' => 'Garantía devuelta. Quedaron Bs. 300,00 a favor de A-101: registrá el reintegro desde su abono.']);
+
+    $reservation = ($this->only)();
+    expect($reservation->deposit_outcome)->toBe(DepositOutcome::Returned)
+        ->and($reservation->deposit_closed_by)->toBe($this->admin->id)
+        ->and(array_column(($this->charges)(), 4))->toBe(['paid', 'paid', 'void'])
+        ->and(($this->in)(fn () => $payment->refresh()->unallocated()))->toBe(30000)
+        ->and(($this->in)(fn () => Reservation::depositsToClose()))->toBe(0);
+    Notification::assertSentTo($this->rosa, ReservationNotice::class, fn (ReservationNotice $notice) => $notice->title === 'te devuelven la garantía'
+        && in_array('Te devolvemos la garantía de Bs. 300,00.', $notice->lines, true));
+
+    ($this->as)($this->admin)->post(route('condominium.reservations.close-deposit', $reservation), ['outcome' => 'kept', 'note' => 'Otra vez'])
+        ->assertSessionHasErrors(['reservation' => 'La garantía de esta reserva ya se cerró.']);
+});
+
+it('RP4: la garantía se retiene entera, solo pagada y con motivo', function () {
+    ($this->ask)()->assertSessionHasNoErrors();
+    ($this->pay)(50000);
+    $reservation = ($this->only)();
+    $this->travelTo(CarbonImmutable::parse('2026-12-27 09:00', 'America/La_Paz')->utc());
+
+    ($this->as)($this->admin)->post(route('condominium.reservations.close-deposit', $reservation), ['outcome' => 'kept', 'note' => 'Se rompió una silla'])
+        ->assertSessionHasErrors(['outcome' => 'La garantía no está pagada entera: no se puede retener.']);
+    ($this->pay)(30000);
+    ($this->as)($this->admin)->post(route('condominium.reservations.close-deposit', $reservation), ['outcome' => 'kept', 'note' => '  '])
+        ->assertSessionHasErrors(['note' => 'Contá por qué se retiene la garantía.']);
+    ($this->as)($this->admin)->post(route('condominium.reservations.close-deposit', $reservation), ['outcome' => 'partial'])
+        ->assertSessionHasErrors('outcome');
+
+    ($this->as)($this->admin)->post(route('condominium.reservations.close-deposit', $reservation), ['outcome' => 'kept', 'note' => 'Se rompió una silla'])
+        ->assertInertiaFlash('toast', ['type' => 'success', 'message' => 'Garantía retenida.']);
+
+    expect(($this->only)()->deposit_outcome)->toBe(DepositOutcome::Kept)
+        ->and(array_column(($this->charges)(), 4))->toBe(['paid', 'paid', 'paid']);
+    Notification::assertSentTo($this->rosa, ReservationNotice::class, fn (ReservationNotice $notice) => $notice->title === 'retuvieron la garantía de tu reserva'
+        && array_slice($notice->lines, 1) === ['La administración retuvo la garantía de Bs. 300,00.', 'Motivo: Se rompió una silla']);
+
+    ($this->as)($this->rosa)->get(route('condominium.my-reservations.index'))
+        ->assertInertia(fn (Assert $page) => $page->where('past.0.deposit_outcome', 'kept')->where('past.0.deposit_note', 'Se rompió una silla'));
+
+    $this->withToken($this->rosa->createToken('Teléfono')->plainTextToken)
+        ->getJson('/api/v1/reservations?scope=past', ['X-Condominium-Id' => (string) $this->condominium->id])
+        ->assertOk()
+        ->assertJsonPath('data.0.deposit_outcome', ['value' => 'kept', 'label' => 'Retenida'])
+        ->assertJsonPath('data.0.deposit_note', 'Se rompió una silla')
+        ->assertJsonPath('data.0.charges.0.kind', 'booking')
+        ->assertJsonPath('data.0.charges.1', ['kind' => 'balance', 'concept' => 'Saldo: Parrillero del 26/12/2026', 'amount' => 30000, 'paid_amount' => 30000, 'due_date' => '2026-12-23', 'status' => ['value' => 'paid', 'label' => 'Pagado']])
+        ->assertJsonPath('data.0.charges.2.kind', 'deposit');
+});
+
+it('RP4: si la garantía no se pagó, devolverla anula el cargo', function () {
+    ($this->ask)()->assertSessionHasNoErrors();
+    ($this->pay)(50000);
+    $this->travelTo(CarbonImmutable::parse('2026-12-27 09:00', 'America/La_Paz')->utc());
+
+    ($this->as)($this->admin)->post(route('condominium.reservations.close-deposit', ($this->only)()), ['outcome' => 'returned'])
+        ->assertInertiaFlash('toast', ['type' => 'success', 'message' => 'Garantía cerrada. No estaba pagada: se anuló el cargo.']);
+    expect(array_column(($this->charges)(), 4))->toBe(['paid', 'paid', 'void']);
+    Notification::assertSentTo($this->rosa, ReservationNotice::class, fn (ReservationNotice $notice) => in_array('La garantía quedó cerrada; no había nada pagado.', $notice->lines, true));
 });

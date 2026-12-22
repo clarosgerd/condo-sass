@@ -129,6 +129,34 @@ final class ReservationCharges
         return $ids === [] ? [] : Charge::query()->whereKey($ids)->get()->keyBy('id')->all();
     }
 
+    /**
+     * RP4: los cargos de la reserva con lo pagado, para la app. Usa las relaciones (cargalas con `with`
+     * en los listados). Si el uso es gratis, la garantía es también la que confirma: va una sola vez.
+     *
+     * @return list<array{kind: string, concept: string, amount: int, paid_amount: int, due_date: string, status: array{value: string, label: string}}>
+     */
+    public static function summary(Reservation $reservation): array
+    {
+        $rows = [];
+
+        foreach (['booking' => $reservation->bookingCharge, 'balance' => $reservation->balanceCharge, 'deposit' => $reservation->depositCharge] as $kind => $charge) {
+            if ($charge === null) {
+                continue;
+            }
+
+            $rows[$charge->id] = [
+                'kind' => $kind,
+                'concept' => $charge->concept,
+                'amount' => $charge->amount,
+                'paid_amount' => $charge->paid_amount,
+                'due_date' => $charge->due_date->toDateString(),
+                'status' => ['value' => $charge->status->value, 'label' => $charge->status->label()],
+            ];
+        }
+
+        return array_values($rows);
+    }
+
     /** Si el cargo que confirma la reserva ya está pagado. */
     public function confirmed(Reservation $reservation): bool
     {

@@ -6,9 +6,11 @@ namespace App\Modules\Reservations\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Modules\Reservations\Actions\CancelReservation;
+use App\Modules\Reservations\Actions\CloseReservationDeposit;
 use App\Modules\Reservations\Actions\ConfirmReservationPayment;
 use App\Modules\Reservations\Actions\CreateReservation;
 use App\Modules\Reservations\Actions\DecideReservation;
+use App\Modules\Reservations\Enums\DepositOutcome;
 use App\Modules\Reservations\Enums\ReservationStatus;
 use App\Modules\Reservations\Http\Requests\ReservationRequest;
 use App\Modules\Reservations\Models\Amenity;
@@ -23,6 +25,7 @@ use App\Shared\Money\Money;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -34,7 +37,7 @@ use Inertia\Response;
 final class ReservationController extends Controller
 {
     /** @var list<string> */
-    private const array STATUSES = ['upcoming', 'pending', 'awaiting_payment', 'approved', 'rejected', 'cancelled'];
+    private const array STATUSES = ['upcoming', 'pending', 'awaiting_payment', 'approved', 'rejected', 'cancelled', 'deposit'];
 
     public function __construct(private readonly DescribeActiveCondominium $condominium) {}
 
@@ -50,7 +53,9 @@ final class ReservationController extends Controller
 
         $query = Reservation::query()->with(['amenity:id,name', 'requester:id,name'])
             ->when($status === 'upcoming', fn ($query) => $query->holding()->where('ends_at', '>', now()))
-            ->when(in_array($status, self::STATUSES, true) && $status !== 'upcoming', fn ($query) => $query->where('status', $status))
+            // RP4: "Garantías por cerrar": ya usadas, con la garantía abierta.
+            ->when($status === 'deposit', fn ($query) => $query->depositPending())
+            ->when(in_array($status, self::STATUSES, true) && ! in_array($status, ['upcoming', 'deposit'], true), fn ($query) => $query->where('status', $status))
             ->when($amenityId !== null, fn ($query) => $query->where('amenity_id', $amenityId))
             ->when($unitId !== null, fn ($query) => $query->where('unit_id', $unitId))
             ->when($from !== null, fn ($query) => $query->where('starts_at', '>=', $from?->utc()))
@@ -80,10 +85,12 @@ final class ReservationController extends Controller
             'statuses' => [
                 ['value' => 'upcoming', 'label' => __('Próximas')],
                 ...array_map(fn (ReservationStatus $status): array => ['value' => $status->value, 'label' => $status->label()], ReservationStatus::cases()),
+                ['value' => 'deposit', 'label' => __('Garantías por cerrar')],
                 ['value' => 'all', 'label' => __('Todas')],
             ],
             'pending' => Reservation::awaitingDecision(),
             'awaiting_payment' => Reservation::awaitingPayment(),
+            'deposits_to_close' => Reservation::depositsToClose(),
             'can' => ['manage' => $request->user()?->can('create', Reservation::class) ?? false],
         ]);
     }
@@ -153,6 +160,26 @@ final class ReservationController extends Controller
         $decide->handle($reservation, true, $request->user()?->id, $note === '' ? null : $note);
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Pedido aprobado. Le avisamos al residente.')]);
+
+        return back();
+    }
+
+    /** RP4: cerrar la garantía después del uso: devolverla o retenerla entera, con motivo. */
+    public function closeDeposit(Request $request, Reservation $reservation, CloseReservationDeposit $close, DescribeUnits $units): RedirectResponse
+    {
+        $data = $request->validate([
+            'outcome' => ['required', Rule::enum(DepositOutcome::class)],
+            'note' => ['nullable', 'string', 'max:500'],
+        ], [], ['outcome' => __('qué hacer con la garantía'), 'note' => __('motivo')]);
+        $outcome = DepositOutcome::from($data['outcome']);
+        $closed = $close->handle($reservation, $outcome, $data['note'] ?? null, $request->user()?->id);
+        $unit = $units->handle([$reservation->unit_id])[$reservation->unit_id]['code'] ?? '';
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => match (true) {
+            $outcome === DepositOutcome::Kept => __('Garantía retenida.'),
+            $closed['amount'] > 0 => __('Garantía devuelta. Quedaron :amount a favor de :unit: registrá el reintegro desde su abono.', ['amount' => Money::format($closed['amount']), 'unit' => $unit]),
+            default => __('Garantía cerrada. No estaba pagada: se anuló el cargo.'),
+        }]);
 
         return back();
     }
