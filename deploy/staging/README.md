@@ -1,16 +1,16 @@
 # Staging (A7)
 
-Staging corre en la Raspberry del homelab. Sirve para probar la rama `dev` con la demo de D9 antes de llevar algo a producción. Por ahora solo se entra desde la red local y sin HTTPS.
+Staging corre en la Raspberry del homelab. Sirve para probar la rama `dev` con la demo de D9 antes de llevar algo a producción. Solo se entra desde la red local, por HTTPS con una CA propia (ver [HTTPS](#https)).
 
 | Qué       | Dónde                                                                                                                 |
 | --------- | --------------------------------------------------------------------------------------------------------------------- |
-| URL       | http://192.168.0.12:8080                                                                                              |
+| URL       | https://192.168.0.12:8443 (el 8080 redirige)                                                                          |
 | Servidor  | Raspberry Pi, Debian 13 (trixie), ARM 64 bits; usuario `gerd` con sudo                                                |
 | App       | `/var/www/condo-staging` (clon de `dev`); `.env` con permisos 640 y grupo `www-data`                                  |
 | PHP       | 8.4-FPM de Debian, socket `/run/php/php8.4-fpm.sock`                                                                  |
 | Node      | 22 oficial en `/opt/node22` (solo para el build); el `npm` de Debian no lee el lockfile                               |
 | Base      | `condominios_staging`, dueño `condominios_staging` (no es superusuario); conexión por `::1`                           |
-| Nginx     | `/etc/nginx/sites-available/condo-staging` (copia: [nginx-condo-staging.conf](nginx-condo-staging.conf)), puerto 8080 |
+| Nginx     | `/etc/nginx/sites-available/condo-staging` (copia: [nginx-condo-staging.conf](nginx-condo-staging.conf)), 8443 y 8080 |
 | Cola      | servicio `condo-staging-queue` (copia: [condo-staging-queue.service](condo-staging-queue.service))                    |
 | Scheduler | `/etc/cron.d/condo-staging` (copia: [cron-condo-staging](cron-condo-staging))                                         |
 | Respaldos | timers `condo-staging-respaldo` y `condo-staging-restauracion`; ver [Respaldos](#respaldos-a9)                        |
@@ -72,12 +72,12 @@ Si hay que rehacer staging, estos son los pasos que se siguieron el 2026-12-16:
     - Clonar `dev` en `/var/www/condo-staging`, con dueño `gerd:www-data`.
     - `cp .env.example .env` y ajustar:
         - `APP_ENV=staging` y `APP_DEBUG=false`;
-        - `APP_URL=http://192.168.0.12:8080`;
+        - `APP_URL=https://192.168.0.12:8443` y `SESSION_SECURE_COOKIE=true`;
         - `DB_HOST=::1`, `DB_DATABASE`, `DB_USERNAME` y `DB_PASSWORD`;
-        - `SANCTUM_STATEFUL_DOMAINS=192.168.0.12:8080`.
+        - `SANCTUM_STATEFUL_DOMAINS=192.168.0.12:8443`.
     - Correr `php artisan key:generate`.
     - Dejar `storage` y `bootstrap/cache` escribibles para el grupo `www-data`.
-5. **Nginx:** copiar [nginx-condo-staging.conf](nginx-condo-staging.conf) a `sites-available`, enlazarlo en `sites-enabled`, validar con `sudo nginx -t` y recargar.
+5. **Nginx:** primero `sudo deploy/staging/certificados.sh` (ver [HTTPS](#https)). Después copiar [nginx-condo-staging.conf](nginx-condo-staging.conf) a `sites-available`, enlazarlo en `sites-enabled`, validar con `sudo nginx -t` y recargar.
 6. **Cola y scheduler:** copiar [condo-staging-queue.service](condo-staging-queue.service) a `/etc/systemd/system/` y correr `systemctl enable --now condo-staging-queue`. Copiar [cron-condo-staging](cron-condo-staging) a `/etc/cron.d/`.
 7. **Demo:** `deploy/staging/actualizar.sh --demo`.
 
@@ -87,6 +87,27 @@ Si hay que rehacer staging, estos son los pasos que se siguieron el 2026-12-16:
 - **`config:cache` falla con objetos en `config/`.** Le pasó a Scramble en D6, y ningún test lo detectaba porque los tests no cachean la config. Desde A7 lo cubre `tests/Feature/ConfigCacheTest.php`.
 - **El `npm` de Debian (9.2) no lee el `package-lock.json`.** Por eso Node va aparte, en `/opt`.
 - **La caché de rutas tiene que limpiarse antes del build.** Wayfinder arma `resources/js/actions` y `resources/js/routes` desde las rutas de Laravel. Con el `route:cache` del deploy anterior no ve las rutas nuevas, y el build falla con "No such file or directory". Pasó en el primer deploy de E1. Por eso `actualizar.sh` corre `optimize:clear` antes de `npm run build`.
+
+## HTTPS
+
+Staging no tiene dominio público, así que usa una CA propia creada por [certificados.sh](certificados.sh):
+
+- **La CA** (10 años) solo puede firmar para `192.168.0.12`: tiene restricciones de nombre (`nameConstraints`), así que no sirve para ninguna otra IP ni para dominios reales, aunque esté instalada en un equipo. Su clave queda en `/etc/condo-staging/tls/ca.key`, solo para root, y no sale de la Raspberry.
+- **El certificado del sitio** dura 397 días: el primero vence el 23/01/2028. `sudo deploy/staging/certificados.sh` lo renueva si le quedan menos de 30 días (`--renovar` lo fuerza) y recarga Nginx. Renovarlo no obliga a reinstalar nada en los equipos.
+- **El certificado raíz** (público) se baja por HTTP en `http://192.168.0.12:8080/condo-staging-ca.crt`; todo lo demás del 8080 redirige al 8443.
+
+Hace falta HTTPS para el push web, la cámara (escanear QR desde el celular) y la instalación como app.
+
+### Instalar el certificado raíz en un equipo de prueba
+
+Se hace una vez por equipo. Antes de confiar en él, compará su huella SHA-256 con la que muestra `certificados.sh`:
+`30:10:57:1E:C7:2B:B7:9A:C5:4B:C7:CF:29:F9:50:8F:5A:F5:4B:8F:46:90:5B:DF:0F:74:63:61:FC:B7:2D:F0`.
+
+- **Windows (Chrome y Edge):** bajarlo, abrirlo, **Instalar certificado** → Usuario actual → "Colocar todos los certificados en el siguiente almacén" → **Entidades de certificación raíz de confianza**. O, en PowerShell: `certutil -user -addstore Root condo-staging-ca.crt`.
+- **Android:** bajarlo desde el celular y entrar a Ajustes → Seguridad → Más ajustes → Encriptación y credenciales → **Instalar un certificado** → Certificado de CA. Chrome lo usa; otras apps no.
+- **iPhone:** bajarlo con Safari, instalar el perfil en Ajustes → Perfil descargado y después activar la confianza en Ajustes → General → Información → **Ajustes de confianza de certificados**.
+
+Para sacarlo: en Windows, `certmgr.msc`; en Android e iPhone, desde el mismo menú.
 
 ## Correo de prueba (Mailpit)
 
