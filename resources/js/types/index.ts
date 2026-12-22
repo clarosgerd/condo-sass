@@ -8,3 +8,4 @@ export type * from './exports';
 export type * from './tasks';
 export type * from './payments';
 export type * from './reservations';
+export type * from './dashboard';

@@ -365,6 +365,13 @@ Modelo de referencia: `Tenancy` (administradoras).
   `Navigation::add(new NavigationItem(sección, título, ruta, ícono))` (secciones: `general`,
   `condominium`, `administration`, `platform`). Un ítem aparece solo si su ruta deja entrar al
   usuario (mismo `can:` y condominio activo). El ícono se mapea en `resources/js/lib/nav-icons.ts`.
+- **Panel** (RE1): cada módulo registra sus indicadores en su provider con
+  `Dashboard::register(autorizar, fn () => [new Indicator(...)])`; `autorizar` recibe al usuario
+  y usa la misma habilidad del listado al que lleva el indicador (`href`). Grupos: `money`
+  (Cobranza), `today` (Hoy) y `pending` (Pendientes); `order` ordena entre módulos. Las consultas
+  corren en el condominio activo y toman "hoy" y "este mes" de `DescribeActiveCondominium`. El
+  resumen por condominio (`Reports\Http\Controllers\DashboardController`) repite los mismos
+  indicadores en cada condominio del usuario, con `TenantContext::run`, y llega diferido.
 - **Listados** (C8): en el controlador `App\Shared\Http\Listing::fromRequest($request, [clave => columna])`
   lee `q`, `sort`, `direction` y `per_page` (10/25/50/100); `search()`, `sort()` y `paginate()`
   sobre la query y `filters()` para la página. Solo se ordena por las claves declaradas. En el

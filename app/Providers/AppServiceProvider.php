@@ -6,6 +6,7 @@ use App\Http\Api\ApiDocumentation;
 use App\Notifications\Push\FcmSender;
 use App\Notifications\Push\NullPushSender;
 use App\Notifications\Push\PushSender;
+use App\Shared\Dashboard\Dashboard;
 use App\Shared\Navigation\Navigation;
 use App\Shared\Navigation\NavigationItem;
 use Carbon\CarbonImmutable;
@@ -25,6 +26,8 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->singleton(Navigation::class);
+        // RE1: los indicadores del panel, que registra cada módulo.
+        $this->app->singleton(Dashboard::class);
 
         // J2: push por FCM solo si hay credenciales de la cuenta de servicio; si no, solo correo.
         $this->app->singleton(PushSender::class, function (): PushSender {

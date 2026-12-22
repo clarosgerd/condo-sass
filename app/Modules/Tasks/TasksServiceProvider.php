@@ -18,7 +18,9 @@ use App\Modules\Tasks\Policies\CatalogPolicy;
 use App\Modules\Tasks\Policies\ResidentRequestPolicy;
 use App\Modules\Tasks\Policies\TaskEntryPolicy;
 use App\Modules\Tasks\Policies\TaskPolicy;
+use App\Modules\Tasks\Support\TaskIndicators;
 use App\Modules\Tenancy\Events\CondominiumCreated;
+use App\Shared\Dashboard\Dashboard;
 use App\Shared\Export\ExportRegistry;
 use App\Shared\Navigation\Navigation;
 use App\Shared\Navigation\NavigationItem;
@@ -64,6 +66,11 @@ final class TasksServiceProvider extends ServiceProvider
         $navigation->add(new NavigationItem('tasks', __('Tareas'), 'condominium.tasks.board', 'list-checks', order: 10));
         $navigation->add(new NavigationItem('tasks', __('Solicitudes'), 'condominium.requests.index', 'message-square-warning', order: 20));
         $navigation->add(new NavigationItem('tasks', __('Categorías y ubicaciones'), 'condominium.tasks.catalogs', 'tags', order: 90));
+
+        // RE1: en el panel, las vencidas para quien ve todas las tareas y las solicitudes para quien las atiende.
+        $dashboard = $this->app->make(Dashboard::class);
+        $dashboard->register(fn (User $user): bool => Gate::forUser($user)->allows('viewAll', Task::class), fn (): array => $this->app->make(TaskIndicators::class)->overdue());
+        $dashboard->register(fn (User $user): bool => Gate::forUser($user)->allows('viewAny', ResidentRequest::class), fn (): array => $this->app->make(TaskIndicators::class)->requests());
 
         // Se exportan todas: quien ve solo las asignadas no exporta.
         $this->app->make(ExportRegistry::class)->register(
