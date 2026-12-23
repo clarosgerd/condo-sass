@@ -9,6 +9,7 @@ use App\Modules\Billing\Enums\ExpenseMethod;
 use App\Modules\Billing\Models\Account;
 use App\Modules\Billing\Models\Expense;
 use App\Modules\Billing\Models\Supplier;
+use App\Modules\Billing\Support\MonthlyReports;
 use App\Modules\Billing\Support\ReceiptFiles;
 use App\Shared\Tenancy\Sequences;
 use App\Shared\Tenancy\TenantContext;
@@ -55,6 +56,9 @@ final class RegisterExpense
         if ($supplierId !== null && ! Supplier::query()->whereKey($supplierId)->where('is_active', true)->exists()) {
             throw ValidationException::withMessages(['supplier_id' => __('Elegí un proveedor activo.')]);
         }
+
+        // RE4: con la rendición del mes cerrada, sus números no cambian.
+        MonthlyReports::assertOpen($data['spent_on'], 'spent_on');
 
         $receipt = $data['receipt'] ?? null;
         $name = $receipt === null ? null : ($data['receipt_name'] ?? $receipt->getFilename());

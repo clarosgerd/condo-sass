@@ -11,6 +11,7 @@ Esta guía sirve para mostrar el cierre de la fase 1A. Una administradora cierra
 | ----------------------- | -------------------------------------------- |
 | `contador@demo.test`    | Carmen: cobranza, cierre y exportaciones     |
 | `admin@demo.test`       | Administración, comunicados y documentos     |
+| `directorio@demo.test`  | Directorio: aprueba la rendición de cuentas  |
 | `propietario@demo.test` | Patricia: A-101 de Torres del Sur, sus pagos |
 | `superadmin@demo.test`  | Plataforma: lo que cada administradora debe  |
 
@@ -56,6 +57,11 @@ Si se corre dos veces el mismo día, no repite multas.
 7. **Egresos → Gastos por proveedor:** el mes por proveedor y por cuenta; cada fila abre sus egresos. Al pie está el **libro de compras** en Excel, para el contador.
 8. **Indicadores → Libro por cuenta:** cada cobro y cada egreso de una cuenta, con su recibo o número de egreso.
 9. **Exportaciones:** el estado de deudas (y los demás reportes) en Excel. El archivo se arma en segundo plano y llega un aviso cuando está listo.
+10. **Rendiciones:** la rendición de cuentas del mes, una por mes y en orden. La demo no trae ninguna: elegí el mes pasado para empezar.
+    - La primera lleva el **saldo inicial** (caja y bancos, sin garantías); las siguientes toman el saldo final de la anterior. Las **notas** son para el directorio: no van en la versión para residentes.
+    - **Cerrar y enviar al directorio** deja los números fijos y el mes ya no admite egresos nuevos ni anulaciones. Un cobro que se registre después con fecha de ese mes pasa a la rendición siguiente, como «registrado después del cierre anterior».
+    - Entrá como `directorio@demo.test`: el panel avisa **rendiciones para aprobar**. **Observar** la devuelve a la administración con el motivo; **Aprobar y publicar** la sube a Documentos (solo con totales: sin el detalle de egresos, las notas ni cuántas viviendas están en mora) y manda un comunicado a todos.
+    - El mes siguiente se cierra recién cuando el anterior está aprobado. El PDF completo se baja desde la rendición.
 
 ## 6. Lo que ve el propietario
 
@@ -63,7 +69,7 @@ Entrá como `propietario@demo.test`:
 
 - **Mis pagos:** sus cargos abiertos, el saldo a favor y el botón para avisar un pago.
 - **Estado de cuenta:** saldo inicial, cargos, abonos y saldo final del período, con el PDF para descargar. Solo ve sus propias unidades.
-- **Comunicados y Documentos:** lo publicado para propietarios (el reglamento y el acta; el balance queda para el directorio y el contador).
+- **Comunicados y Documentos:** lo publicado para propietarios (el reglamento y el acta; el balance queda para el directorio y el contador). Cuando el directorio aprueba una rendición, aparece en Documentos con su comunicado.
 
 ## 7. La plataforma (superadmin)
 

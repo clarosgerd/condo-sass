@@ -65,3 +65,35 @@ export type ExpenseImportResult = {
     report: string | null;
     errors: ImportRowError[];
 };
+
+/** RE4: los números de una rendición de cuentas (en vivo o fijos al cerrar). Montos en centavos. */
+export type MonthlyReportData = {
+    period: string;
+    generated_at: string;
+    opening_balance: number;
+    income: { account: string; amount: number }[];
+    credit: number;
+    refunds: number;
+    late: { payments: number; refunds: number; amount: number };
+    income_total: number;
+    expenses: {
+        account: string;
+        amount: number;
+        items: {
+            number: string;
+            date: string;
+            supplier: string | null;
+            description: string;
+            amount: number;
+        }[];
+    }[];
+    expense_total: number;
+    result: number;
+    closing_balance: number;
+    custody: { account: string; amount: number }[];
+    collection: { issued: number; collected: number; rate: number | null };
+    debt: { overdue: number; in_arrears: number; units: number; as_of: string };
+    notes: string | null;
+};
+
+export type MonthlyReportStatus = 'draft' | 'closed' | 'observed' | 'approved';
