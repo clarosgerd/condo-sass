@@ -135,6 +135,13 @@ final class BillingDemoSeeder extends Seeder
                 }
             }
 
+            // CJ1: antes de los abonos, para que las transferencias vayan a la cuenta de cobro.
+            $bankAccount = BankAccount::query()->firstOrCreate([], [
+                'bank_name' => 'Banco de Ejemplo', 'account_type' => 'Caja de ahorro en bolivianos',
+                'account_number' => '1000-'.str_pad((string) app(TenantContext::class)->idOrFail(), 4, '0', STR_PAD_LEFT).'-01',
+                'holder_name' => 'Condominio de ejemplo', 'instructions' => 'Poné el código de tu unidad en la glosa.',
+            ]);
+
             if (! Payment::query()->exists()) {
                 $this->seedPayments($pay, $units);
             }
@@ -142,12 +149,6 @@ final class BillingDemoSeeder extends Seeder
             if (! Refund::query()->exists()) {
                 $this->seedRefund($refund);
             }
-
-            $bankAccount = BankAccount::query()->firstOrCreate([], [
-                'bank_name' => 'Banco de Ejemplo', 'account_type' => 'Caja de ahorro en bolivianos',
-                'account_number' => '1000-'.str_pad((string) app(TenantContext::class)->idOrFail(), 4, '0', STR_PAD_LEFT).'-01',
-                'holder_name' => 'Condominio de ejemplo', 'instructions' => 'Poné el código de tu unidad en la glosa.',
-            ]);
 
             if ($bankAccount->qr_path === null) {
                 $this->seedQr($bankAccount);

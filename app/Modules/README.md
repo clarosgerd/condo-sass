@@ -190,6 +190,20 @@ Modelo de referencia: `Tenancy` (administradoras).
   por encima). El directorio publica el aprobado para residentes (`PublishBudget`,
   `BudgetPolicy::publish`, una vez por versión): un PDF con los totales por cuenta y por mes, sin
   notas, en Documentos (financiera), y un comunicado, como la rendición.
+- **Cajas (CJ1):** `Treasury` es dónde está la plata: una caja de efectivo por condominio, la
+  cuenta de cobro (ligada a `bank_accounts`, la única que ven los residentes; `SaveBankAccount` la
+  sincroniza con `Treasuries::syncCollection`) y las cuentas bancarias que agregue la
+  administración. Cada abono, egreso y reintegro lleva `treasury_id` (FK compuesta con el
+  condominio); si no se elige, `Treasuries::propose` usa la de efectivo para el efectivo y la de
+  cobro para lo demás. La migración 100080 completa los que ya había con la misma regla.
+  `treasury_transfers` son los traspasos entre cajas (`RegisterTreasuryTransfer`, se anulan con
+  motivo, no se borran); `MoveToTreasury` corrige la caja de un movimiento. El saldo inicial va con
+  su fecha (D-07, `SaveTreasury`), que no puede ser futura ni de un mes con la rendición cerrada;
+  lo anterior a esa fecha no cuenta para la caja. `TreasuryBalances` da el saldo de hoy, el de un
+  período y el libro de una caja (Excel `billing.treasury-movements`). El saldo es el real: incluye
+  las garantías en custodia. La rendición guarda el detalle por caja (`snapshot.treasuries`) solo
+  si todas las cajas activas tienen saldo inicial, con la diferencia contra su saldo final; el PDF
+  para residentes no lo muestra.
 - **Avisos (J2):** una notificación a personas extiende `App\Notifications\UserNotification` y
   dice su `type()` (`App\Enums\NotificationType`): `via()` respeta lo que cada uno eligió por tipo
   y canal (`Notifications\Preferences`; sin fila, todo prendido). Con `HasPush` también va por

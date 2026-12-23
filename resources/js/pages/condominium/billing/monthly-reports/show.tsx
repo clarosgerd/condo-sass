@@ -292,6 +292,94 @@ export default function MonthlyReportShow({
                     </section>
                 )}
 
+                {data.treasuries && (
+                    <section className="space-y-2" data-treasuries>
+                        <h2 className="font-medium">Por caja</h2>
+                        <div className="overflow-x-auto rounded-lg border">
+                            <table className="w-full text-sm">
+                                <thead className="bg-muted/50 text-muted-foreground">
+                                    <tr>
+                                        {[
+                                            'Caja',
+                                            'Saldo inicial',
+                                            'Entró',
+                                            'Salió',
+                                            'Traspasos',
+                                            'Saldo final',
+                                        ].map((label, i) => (
+                                            <th
+                                                key={label}
+                                                className={`px-4 py-2 font-medium ${i === 0 ? 'text-left' : 'text-right'}`}
+                                            >
+                                                {label}
+                                            </th>
+                                        ))}
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {data.treasuries.lines.map((line) => (
+                                        <tr
+                                            key={line.name}
+                                            className="border-t"
+                                            data-treasury-line={line.name}
+                                        >
+                                            <td className="px-4 py-2">
+                                                {line.name}
+                                            </td>
+                                            {[
+                                                line.opening,
+                                                line.in,
+                                                line.out,
+                                                line.transfers_in -
+                                                    line.transfers_out,
+                                                line.closing,
+                                            ].map((amount, i) => (
+                                                <td
+                                                    key={i}
+                                                    className="px-4 py-2 text-right whitespace-nowrap"
+                                                >
+                                                    {money(amount)}
+                                                </td>
+                                            ))}
+                                        </tr>
+                                    ))}
+                                    <tr className="border-t font-medium">
+                                        <td className="px-4 py-2">
+                                            Total en cajas
+                                        </td>
+                                        {[
+                                            data.treasuries.total.opening,
+                                            data.treasuries.total.in,
+                                            data.treasuries.total.out,
+                                            0,
+                                            data.treasuries.total.closing,
+                                        ].map((amount, i) => (
+                                            <td
+                                                key={i}
+                                                className="px-4 py-2 text-right whitespace-nowrap"
+                                            >
+                                                {money(amount)}
+                                            </td>
+                                        ))}
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        {data.treasuries.difference !== 0 && (
+                            <p
+                                className="text-xs text-muted-foreground"
+                                data-treasury-difference
+                            >
+                                Lo que hay en las cajas difiere del saldo final
+                                en {money(data.treasuries.difference)}: son las
+                                garantías en custodia y lo que haya quedado
+                                distinto entre el saldo inicial de las cajas y
+                                el de la rendición.
+                            </p>
+                        )}
+                    </section>
+                )}
+
                 {data.custody.length > 0 && (
                     <section className="space-y-2">
                         <h2 className="font-medium">En custodia</h2>

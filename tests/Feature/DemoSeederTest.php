@@ -27,6 +27,8 @@ use App\Modules\Billing\Models\PaymentAllocation;
 use App\Modules\Billing\Models\PaymentRequest;
 use App\Modules\Billing\Models\Refund;
 use App\Modules\Billing\Models\Supplier;
+use App\Modules\Billing\Models\Treasury;
+use App\Modules\Billing\Models\TreasuryTransfer;
 use App\Modules\Billing\Support\ChargeSummary;
 use App\Modules\Billing\Support\DebtStatus;
 use App\Modules\Community\Models\Announcement;
@@ -134,6 +136,10 @@ it('deja una demo completa', function () {
                 ->and(Expense::query()->whereNotNull('staff_member_id')->count())->toBe($salary)
                 // PR1: el presupuesto de este año aprobado y el del próximo esperando al directorio.
                 ->and(Budget::query()->orderBy('year')->pluck('status')->all())->toBe([BudgetStatus::Approved, BudgetStatus::Submitted])
+                // CJ1: efectivo y cuenta de cobro con saldo inicial, todo movimiento en una caja, un depósito.
+                ->and(Treasury::query()->whereNotNull('opening_on')->count())->toBe(2)
+                ->and(Payment::query()->whereNull('treasury_id')->count())->toBe(0)
+                ->and(TreasuryTransfer::query()->count())->toBe(1)
                 ->and(Account::query()->where('is_system', true)->orderBy('code')->pluck('code')->all())->toBe(['EXPEN', 'GARAN', 'RESER']);
 
             // E3: EXPEN con dos versiones por alícuota; EXTRA fija con un ajuste.

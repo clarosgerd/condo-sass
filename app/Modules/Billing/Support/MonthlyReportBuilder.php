@@ -9,6 +9,7 @@ use App\Modules\Billing\Models\Expense;
 use App\Modules\Billing\Models\MonthlyReport;
 use App\Modules\Billing\Models\Payment;
 use App\Modules\Billing\Models\Refund;
+use App\Modules\Billing\Models\Treasury;
 use App\Modules\Tenancy\Actions\DescribeActiveCondominium;
 use App\Modules\Tenancy\Actions\ListBillableUnits;
 use Carbon\CarbonImmutable;
@@ -28,6 +29,8 @@ use Carbon\CarbonImmutable;
  * - Cobranza de los cargos del mes y deuda vencida al momento de armarla.
  * - PR2 (PRE-04): con presupuesto aprobado del año, la comparación del mes y del acumulado
  *   (`BudgetExecution`). Lo real es el de Ingresos y egresos: lo registrado tarde cuenta en su mes.
+ * - CJ1 (CAJ-04): con el saldo inicial de todas las cajas cargado, el detalle por caja. Es el saldo
+ *   real, con las garantías en custodia; la diferencia con el saldo final se muestra.
  */
 final class MonthlyReportBuilder
 {
@@ -54,7 +57,8 @@ final class MonthlyReportBuilder
      *     collection: array{issued: int, collected: int, rate: int|null},
      *     debt: array{overdue: int, in_arrears: int, units: int, as_of: string},
      *     notes: string|null,
-     *     budget: array<string, mixed>|null
+     *     budget: array<string, mixed>|null,
+     *     treasuries: array{lines: list<array{name: string, opening: int, in: int, out: int, transfers_in: int, transfers_out: int, closing: int}>, total: array{opening: int, in: int, out: int, closing: int}, difference: int}|null
      * }
      */
     public function build(MonthlyReport $report): array
@@ -104,8 +108,39 @@ final class MonthlyReportBuilder
             'collection' => ['issued' => $issued, 'collected' => $collected, 'rate' => MonthlyCollection::rate($collected, $issued)],
             'debt' => ['overdue' => $debt['overdue'], 'in_arrears' => $debt['in_arrears'], 'units' => $debt['units'], 'as_of' => $today->toDateString()],
             'notes' => $report->notes,
+            'treasuries' => self::treasuries($month, $opening + $incomeTotal - $expenseTotal),
             'budget' => ($execution = BudgetExecution::for($month->year, $month->month)) === null ? null : BudgetExecution::summary($execution),
         ];
+    }
+
+    /**
+     * El mes por caja, si todas las cajas activas tienen saldo inicial y alguna vale en el mes.
+     *
+     * @return array{lines: list<array{name: string, opening: int, in: int, out: int, transfers_in: int, transfers_out: int, closing: int}>, total: array{opening: int, in: int, out: int, closing: int}, difference: int}|null
+     */
+    private static function treasuries(CarbonImmutable $month, int $closingBalance): ?array
+    {
+        if (Treasuries::all(activeOnly: true)->contains(fn (Treasury $treasury): bool => $treasury->opening_on === null)) {
+            return null;
+        }
+
+        $lines = array_map(fn (array $line): array => [
+            'name' => $line['name'], 'opening' => $line['opening'], 'in' => $line['in'], 'out' => $line['out'],
+            'transfers_in' => $line['transfers_in'], 'transfers_out' => $line['transfers_out'], 'closing' => $line['closing'],
+        ], TreasuryBalances::period($month->startOfMonth(), $month->endOfMonth()->startOfDay()));
+
+        if ($lines === []) {
+            return null;
+        }
+
+        $total = [
+            'opening' => array_sum(array_column($lines, 'opening')),
+            'in' => array_sum(array_column($lines, 'in')),
+            'out' => array_sum(array_column($lines, 'out')),
+            'closing' => array_sum(array_column($lines, 'closing')),
+        ];
+
+        return ['lines' => $lines, 'total' => $total, 'difference' => $total['closing'] - $closingBalance];
     }
 
     /**
@@ -174,6 +209,8 @@ final class MonthlyReportBuilder
             'debt' => ['overdue' => data_get($snapshot, 'debt.overdue'), 'as_of' => data_get($snapshot, 'debt.as_of')],
             // Las notas son para el directorio: pueden nombrar a personas.
             'notes' => null,
+            // CJ1: los residentes ven solo la cuenta de cobro, no las demás cajas.
+            'treasuries' => null,
         ];
     }
 }

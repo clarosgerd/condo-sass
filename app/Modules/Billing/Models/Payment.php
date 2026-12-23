@@ -38,13 +38,15 @@ use Illuminate\Support\Carbon;
  * @property int|null $payment_intent_id W1: el cobro por QR que lo creó
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
+ * @property int $treasury_id
+ * @property-read Treasury $treasury
  * @property-read User|null $recorder
  */
 class Payment extends Model
 {
     use Audited, BelongsToCondominium;
 
-    protected $fillable = ['receipt_number', 'unit_id', 'method', 'amount', 'paid_on', 'reference', 'notes', 'receipt_path', 'receipt_name', 'recorded_by', 'payment_intent_id'];
+    protected $fillable = ['treasury_id', 'receipt_number', 'unit_id', 'method', 'amount', 'paid_on', 'reference', 'notes', 'receipt_path', 'receipt_name', 'recorded_by', 'payment_intent_id'];
 
     /**
      * @return array<string, string>
@@ -75,6 +77,16 @@ class Payment extends Model
     public function refunds(): HasMany
     {
         return $this->hasMany(Refund::class);
+    }
+
+    /**
+     * CJ1: la caja por donde entró o salió la plata.
+     *
+     * @return BelongsTo<Treasury, $this>
+     */
+    public function treasury(): BelongsTo
+    {
+        return $this->belongsTo(Treasury::class);
     }
 
     /**

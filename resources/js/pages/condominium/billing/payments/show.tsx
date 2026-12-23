@@ -1,4 +1,7 @@
 import { Head, Link, useForm } from '@inertiajs/react';
+import { TreasuryField } from '@/components/billing/treasury-field';
+import { TreasuryMove } from '@/components/billing/treasury-move';
+import type { TreasuryForms } from '@/lib/treasuries';
 import type { FormEvent } from 'react';
 import { chargeStatusVariant } from '@/components/billing/charges-tabs';
 import Heading from '@/components/heading';
@@ -32,6 +35,7 @@ export default function PaymentShow({
     unit_credit,
     refunds,
     methods,
+    treasuries,
     today,
     can,
     entries,
@@ -41,8 +45,9 @@ export default function PaymentShow({
     unit_credit: number;
     refunds: RefundRow[];
     methods: Option[];
+    treasuries: TreasuryForms;
     today: string;
-    can: { refund: boolean };
+    can: { refund: boolean; move: boolean };
     entries: PaymentLedgerEntry[];
 }) {
     const { tenant } = useTenant();
@@ -87,6 +92,19 @@ export default function PaymentShow({
                                     reintegrado
                                 </span>
                             )}
+                        </dd>
+                    </div>
+                    <div>
+                        <dt className="text-muted-foreground">Caja</dt>
+                        <dd>
+                            <TreasuryMove
+                                kind="payment"
+                                id={payment.id}
+                                treasuryId={payment.treasury_id}
+                                treasury={payment.treasury}
+                                treasuries={treasuries}
+                                canMove={can.move}
+                            />
                         </dd>
                     </div>
                     <div>
@@ -228,6 +246,19 @@ export default function PaymentShow({
                                                     ? ` · ${refund.recorded_by}`
                                                     : ''}
                                             </span>
+                                            <span className="block text-muted-foreground">
+                                                Caja:{' '}
+                                                <TreasuryMove
+                                                    kind="refund"
+                                                    id={refund.id}
+                                                    treasuryId={
+                                                        refund.treasury_id
+                                                    }
+                                                    treasury={refund.treasury}
+                                                    treasuries={treasuries}
+                                                    canMove={can.move}
+                                                />
+                                            </span>
                                         </span>
                                         <span className="font-medium">
                                             {formatMoney(
@@ -244,6 +275,7 @@ export default function PaymentShow({
                                 key={payment.unallocated}
                                 payment={payment}
                                 methods={methods}
+                                treasuries={treasuries}
                                 today={today}
                             />
                         )}
@@ -322,16 +354,19 @@ export default function PaymentShow({
 function RefundForm({
     payment,
     methods,
+    treasuries,
     today,
 }: {
     payment: PaymentDetail;
     methods: Option[];
+    treasuries: TreasuryForms;
     today: string;
 }) {
     const { tenant } = useTenant();
     const currency = tenant?.currency ?? 'BOB';
     const form = useForm({
         method: payment.method,
+        treasury_id: '',
         amount: (payment.unallocated / 100).toFixed(2),
         refunded_on: today,
         reason: '',
@@ -413,6 +448,13 @@ function RefundForm({
                         ))}
                     </NativeSelect>
                 </Field>
+                <TreasuryField
+                    treasuries={treasuries}
+                    method={form.data.method}
+                    value={form.data.treasury_id}
+                    onChange={(value) => form.setData('treasury_id', value)}
+                    error={form.errors.treasury_id}
+                />
                 <div className="sm:col-span-2">
                     <Field
                         id="reason"

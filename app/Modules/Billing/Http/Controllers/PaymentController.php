@@ -17,8 +17,10 @@ use App\Modules\Billing\Models\LedgerEntry;
 use App\Modules\Billing\Models\Payment;
 use App\Modules\Billing\Models\PaymentAllocation;
 use App\Modules\Billing\Models\Refund;
+use App\Modules\Billing\Models\Treasury;
 use App\Modules\Billing\Support\BillingNotices;
 use App\Modules\Billing\Support\PaymentReceipt;
+use App\Modules\Billing\Support\Treasuries;
 use App\Modules\Billing\Support\UnitCredit;
 use App\Modules\Tenancy\Actions\DescribeActiveCondominium;
 use App\Modules\Tenancy\Actions\DescribeUnits;
@@ -69,6 +71,7 @@ final class PaymentController extends Controller
         return Inertia::render('condominium/billing/payments/create', [
             'units' => $options,
             'methods' => $this->methodOptions(),
+            'treasuries' => Treasuries::forForms(),
             'unit_id' => $unitId,
             'today' => CarbonImmutable::now($condominium->handle()['timezone'])->toDateString(),
             // Lo que el abono va a cubrir, del más antiguo al más nuevo (lo mismo que ApplyUnitCredit).
@@ -106,7 +109,7 @@ final class PaymentController extends Controller
 
     public function show(Payment $payment, DescribeUnits $describe, DescribeActiveCondominium $condominium): Response
     {
-        $payment->load(['allocations.charge.account:id,code', 'recorder:id,name', 'refunds.recorder:id,name']);
+        $payment->load(['allocations.charge.account:id,code', 'recorder:id,name', 'refunds.recorder:id,name', 'refunds.treasury:id,name', 'treasury:id,name']);
         $unit = $describe->handle([$payment->unit_id])[$payment->unit_id] ?? null;
         $allocated = (int) $payment->allocations->sum('amount');
         $refunded = (int) $payment->refunds->sum('amount');
@@ -120,6 +123,8 @@ final class PaymentController extends Controller
                 'receipt_name' => $payment->receipt_name,
                 'recorded_by' => $payment->recorder?->name,
                 'created_at' => $payment->created_at?->toIso8601String(),
+                'treasury_id' => $payment->treasury_id,
+                'treasury' => $payment->treasury->name,
             ],
             'allocations' => array_values($payment->allocations->sortBy('id')->map(fn (PaymentAllocation $allocation) => [
                 'id' => $allocation->id,
@@ -136,7 +141,8 @@ final class PaymentController extends Controller
             'refunds' => array_values($payment->refunds->sortBy('id')->map(fn (Refund $refund) => RefundController::present($refund))->all()),
             'methods' => $this->methodOptions(),
             'today' => CarbonImmutable::now($condominium->handle()['timezone'])->toDateString(),
-            'can' => ['refund' => Gate::allows('create', Refund::class)],
+            'treasuries' => Treasuries::forForms(),
+            'can' => ['refund' => Gate::allows('create', Refund::class), 'move' => Gate::allows('create', Treasury::class)],
             // Los del abono y los de sus reintegros (G4).
             'entries' => LedgerEntry::query()
                 ->where(fn ($query) => $query

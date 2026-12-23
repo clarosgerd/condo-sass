@@ -38,6 +38,7 @@ final class RegisterPaymentRequest extends FormRequest
         return [
             'unit_id' => ['required', 'integer'],
             'method' => ['required', Rule::enum(PaymentMethod::class)],
+            'treasury_id' => ['nullable', 'integer'],
             'amount' => ['required', 'regex:'.Money::INPUT_PATTERN, 'not_regex:/^0+(\.0+)?$/'],
             'paid_on' => ['required', 'date_format:Y-m-d', 'before_or_equal:'.$this->today()->toDateString()],
             'reference' => ['nullable', 'string', 'max:100'],
@@ -54,6 +55,7 @@ final class RegisterPaymentRequest extends FormRequest
         return [
             'unit_id' => __('unidad'),
             'method' => __('forma de pago'),
+            'treasury_id' => __('caja'),
             'amount' => __('monto'),
             'paid_on' => __('fecha de pago'),
             'reference' => __('referencia'),
@@ -75,7 +77,7 @@ final class RegisterPaymentRequest extends FormRequest
     }
 
     /**
-     * @return array{unit_id: int, method: PaymentMethod, amount: int, paid_on: CarbonImmutable, reference: string|null, notes: string|null, receipt: UploadedFile|null, receipt_name: string|null}
+     * @return array{unit_id: int, method: PaymentMethod, treasury_id: int|null, amount: int, paid_on: CarbonImmutable, reference: string|null, notes: string|null, receipt: UploadedFile|null, receipt_name: string|null}
      */
     public function paymentData(): array
     {
@@ -84,6 +86,7 @@ final class RegisterPaymentRequest extends FormRequest
         return [
             'unit_id' => $this->integer('unit_id'),
             'method' => PaymentMethod::from($this->string('method')->toString()),
+            'treasury_id' => $this->filled('treasury_id') ? $this->integer('treasury_id') : null,
             'amount' => Money::toMinor($this->string('amount')->toString()),
             'paid_on' => CarbonImmutable::createFromFormat('!Y-m-d', $this->string('paid_on')->toString()) ?: $this->today(),
             'reference' => $this->input('reference'),
