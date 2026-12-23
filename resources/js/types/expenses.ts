@@ -99,6 +99,20 @@ export type MonthlyReportData = {
     notes: string | null;
     /** PR2: con presupuesto aprobado del año; las rendiciones anteriores no lo tienen. */
     budget?: BudgetExecution | null;
+    /** CJ1: por caja, con el saldo inicial de todas cargado; las anteriores no lo tienen. */
+    treasuries?: {
+        lines: {
+            name: string;
+            opening: number;
+            in: number;
+            out: number;
+            transfers_in: number;
+            transfers_out: number;
+            closing: number;
+        }[];
+        total: { opening: number; in: number; out: number; closing: number };
+        difference: number;
+    } | null;
 };
 
 export type MonthlyReportStatus = 'draft' | 'closed' | 'observed' | 'approved';

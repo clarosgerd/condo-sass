@@ -85,6 +85,18 @@ Con el presupuesto aprobado:
 - **En el panel** te avisamos cuando una cuenta de egreso pasó lo presupuestado en lo que va del año.
 - **Publicar para residentes:** lo hace el directorio. Queda en Documentos un PDF con los totales por cuenta y por mes, sin las notas, y les llega un comunicado. Si después se aprueba una reformulación, se puede publicar la versión nueva.
 
+## Cajas: dónde está la plata
+
+En **Cobranza → Cajas** ves cuánto hay hoy en la caja de efectivo, en la cuenta de cobro (la que ven los residentes para pagar) y en las otras cuentas bancarias que agregues.
+
+1. **Cargá el saldo inicial** de cada caja, con su fecha: el arqueo del efectivo y el saldo del extracto del banco ese día. Desde ese mes, la rendición muestra el detalle por caja; los meses anteriores quedan como estaban.
+2. Al registrar un abono, un egreso o un reintegro, elegís la **Caja**. Si no la tocás, el efectivo va a la caja de efectivo y lo demás a la cuenta de cobro. Si te equivocaste, **Cambiar** en el detalle del movimiento.
+3. **Traspaso entre cajas:** cuando depositás el efectivo en el banco o retirás para la caja chica. No cambia el saldo del condominio. Podés adjuntar la boleta. Un traspaso mal cargado se anula con el motivo.
+
+En cada caja ves sus movimientos con el saldo después de cada uno, del rango que elijas, y se bajan en Excel para compararlos con el extracto del banco. El saldo de las cajas incluye las garantías que están en custodia, por eso puede no coincidir con el saldo final de la rendición: la rendición lo indica.
+
+Con la rendición del mes ya cerrada, no se cargan traspasos ni se cambian cajas ni saldos iniciales en ese mes. Una cuenta bancaria se desactiva cuando queda en cero.
+
 ## Tu personal
 
 En **Administradora → Personal** cargás a la gente que trabaja para vos (limpieza, guardias, mantenimiento, jardinería):

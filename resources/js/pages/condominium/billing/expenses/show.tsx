@@ -1,4 +1,6 @@
 import { Head, Link, useForm } from '@inertiajs/react';
+import { TreasuryMove } from '@/components/billing/treasury-move';
+import type { TreasuryForms } from '@/lib/treasuries';
 import type { FormEvent, ReactNode } from 'react';
 import Heading from '@/components/heading';
 import { Field } from '@/components/tenancy/field';
@@ -36,6 +38,8 @@ type ExpenseDetail = ExpenseRow & {
     voided_at: string | null;
     voided_by: string | null;
     void_reason: string | null;
+    treasury_id: number;
+    treasury: string;
 };
 
 function Item({ label, children }: { label: string; children: ReactNode }) {
@@ -49,10 +53,12 @@ function Item({ label, children }: { label: string; children: ReactNode }) {
 
 export default function ExpenseShow({
     expense,
+    treasuries,
     can,
 }: {
     expense: ExpenseDetail;
-    can: { void: boolean };
+    treasuries: TreasuryForms;
+    can: { void: boolean; move: boolean };
 }) {
     const { tenant } = useTenant();
     const currency = tenant?.currency ?? 'BOB';
@@ -125,6 +131,16 @@ export default function ExpenseShow({
                         <Item label="Sueldo de">{expense.staff_member}</Item>
                     )}
                     <Item label="Forma de pago">{expense.method_label}</Item>
+                    <Item label="Caja">
+                        <TreasuryMove
+                            kind="expense"
+                            id={expense.id}
+                            treasuryId={expense.treasury_id}
+                            treasury={expense.treasury}
+                            treasuries={treasuries}
+                            canMove={can.move}
+                        />
+                    </Item>
                     <Item label="Referencia">{expense.reference ?? '—'}</Item>
                     <Item label="Comprobante">
                         {expense.has_receipt ? (

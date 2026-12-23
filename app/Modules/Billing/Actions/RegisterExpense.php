@@ -11,6 +11,7 @@ use App\Modules\Billing\Models\Expense;
 use App\Modules\Billing\Models\Supplier;
 use App\Modules\Billing\Support\MonthlyReports;
 use App\Modules\Billing\Support\ReceiptFiles;
+use App\Modules\Billing\Support\Treasuries;
 use App\Modules\Staff\Actions\ListCondominiumStaff;
 use App\Modules\Tasks\Actions\DescribeTasks;
 use App\Shared\Tenancy\Sequences;
@@ -44,7 +45,7 @@ final class RegisterExpense
     ) {}
 
     /**
-     * @param  array{account_id: int, supplier_id?: int|null, task_id?: int|null, staff_member_id?: int|null, spent_on: CarbonImmutable, description: string, amount: int, method: ExpenseMethod, reference?: string|null, invoice_number?: string|null, invoice_nit?: string|null, invoice_authorization?: string|null, receipt?: SplFileInfo|null, receipt_name?: string|null, template_id?: int|null, period?: CarbonImmutable|null}  $data
+     * @param  array{account_id: int, supplier_id?: int|null, task_id?: int|null, staff_member_id?: int|null, spent_on: CarbonImmutable, description: string, amount: int, method: ExpenseMethod, reference?: string|null, invoice_number?: string|null, invoice_nit?: string|null, invoice_authorization?: string|null, receipt?: SplFileInfo|null, receipt_name?: string|null, template_id?: int|null, period?: CarbonImmutable|null, treasury_id?: int|null}  $data
      */
     public function handle(array $data, ?int $recordedBy = null): Expense
     {
@@ -96,6 +97,7 @@ final class RegisterExpense
                 'description' => $data['description'],
                 'amount' => $data['amount'],
                 'method' => $data['method'],
+                'treasury_id' => Treasuries::resolve($data['treasury_id'] ?? null, $data['method']->value)->id,
                 'reference' => $data['reference'] ?? null,
                 'invoice_number' => $data['invoice_number'] ?? null,
                 'invoice_nit' => $data['invoice_nit'] ?? null,

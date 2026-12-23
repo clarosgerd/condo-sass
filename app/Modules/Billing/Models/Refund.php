@@ -32,13 +32,15 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  * @property-read Payment $payment
+ * @property int $treasury_id
+ * @property-read Treasury $treasury
  * @property-read User|null $recorder
  */
 class Refund extends Model
 {
     use Audited, BelongsToCondominium;
 
-    protected $fillable = ['unit_id', 'payment_id', 'method', 'amount', 'refunded_on', 'reason', 'reference', 'recorded_by'];
+    protected $fillable = ['treasury_id', 'unit_id', 'payment_id', 'method', 'amount', 'refunded_on', 'reason', 'reference', 'recorded_by'];
 
     /**
      * @return array<string, string>
@@ -58,6 +60,16 @@ class Refund extends Model
     public function payment(): BelongsTo
     {
         return $this->belongsTo(Payment::class);
+    }
+
+    /**
+     * CJ1: la caja por donde entró o salió la plata.
+     *
+     * @return BelongsTo<Treasury, $this>
+     */
+    public function treasury(): BelongsTo
+    {
+        return $this->belongsTo(Treasury::class);
     }
 
     /**

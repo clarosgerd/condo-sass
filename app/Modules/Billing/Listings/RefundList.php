@@ -33,7 +33,7 @@ final class RefundList implements Exportable
      */
     public function query(): Builder
     {
-        $query = Refund::query()->with(['payment:id,receipt_number', 'recorder:id,name']);
+        $query = Refund::query()->with(['payment:id,receipt_number', 'recorder:id,name', 'treasury:id,name']);
         $this->listing->search($query, ['reason', 'reference']);
         $this->listing->sort($query)->orderByDesc('id');
 

@@ -122,6 +122,22 @@
         <div class="muted">{{ __('Presupuesto :year, versión :version. Acumulado de enero a este mes; lo real, por caja, como Ingresos y egresos.', ['year' => $data['budget']['year'], 'version' => $data['budget']['version']]) }}</div>
     @endif
 
+    @if (! empty($data['treasuries']))
+        <h2>{{ __('Por caja') }}</h2>
+        <table class="lines budget">
+            <thead><tr><th>{{ __('Caja') }}</th><th class="money">{{ __('Saldo inicial') }}</th><th class="money">{{ __('Entró') }}</th><th class="money">{{ __('Salió') }}</th><th class="money">{{ __('Traspasos') }}</th><th class="money">{{ __('Saldo final') }}</th></tr></thead>
+            <tbody>
+                @foreach ($data['treasuries']['lines'] as $line)
+                    <tr><td>{{ $line['name'] }}</td><td class="money">{{ $money($line['opening']) }}</td><td class="money">{{ $money($line['in']) }}</td><td class="money">{{ $money($line['out']) }}</td><td class="money">{{ $money($line['transfers_in'] - $line['transfers_out']) }}</td><td class="money">{{ $money($line['closing']) }}</td></tr>
+                @endforeach
+                <tr class="total"><td>{{ __('Total en cajas') }}</td><td class="money">{{ $money($data['treasuries']['total']['opening']) }}</td><td class="money">{{ $money($data['treasuries']['total']['in']) }}</td><td class="money">{{ $money($data['treasuries']['total']['out']) }}</td><td class="money">{{ $money(0) }}</td><td class="money">{{ $money($data['treasuries']['total']['closing']) }}</td></tr>
+            </tbody>
+        </table>
+        @if ($data['treasuries']['difference'] !== 0)
+            <div class="muted">{{ __('Lo que hay en las cajas difiere del saldo final en :amount: son las garantías en custodia y lo que haya quedado distinto entre el saldo inicial de las cajas y el de la rendición.', ['amount' => $money($data['treasuries']['difference'])]) }}</div>
+        @endif
+    @endif
+
     @if ($data['custody'] !== [])
         <h2>{{ __('En custodia') }}</h2>
         <table class="lines">

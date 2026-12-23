@@ -29,6 +29,7 @@ use App\Modules\Billing\Http\Controllers\RefundController;
 use App\Modules\Billing\Http\Controllers\ReportController;
 use App\Modules\Billing\Http\Controllers\SignedDocumentController;
 use App\Modules\Billing\Http\Controllers\SupplierController;
+use App\Modules\Billing\Http\Controllers\TreasuryController;
 use App\Modules\Billing\Http\Controllers\UnitChargeController;
 use App\Modules\Billing\Models\Account;
 use App\Modules\Billing\Models\BankAccount;
@@ -44,6 +45,7 @@ use App\Modules\Billing\Models\Payment;
 use App\Modules\Billing\Models\PaymentRequest;
 use App\Modules\Billing\Models\Refund;
 use App\Modules\Billing\Models\Supplier;
+use App\Modules\Billing\Models\Treasury;
 use App\Modules\Billing\Policies\ResidentAccessPolicy;
 use App\Modules\Payments\Models\PaymentIntent;
 use Illuminate\Support\Facades\Route;
@@ -228,6 +230,24 @@ Route::middleware(['auth', 'verified', 'condominium'])->prefix('condominio/cobra
         ->name('budgets.execution')->can('viewAny', Budget::class)->whereNumber('year');
     Route::post('presupuestos/{year}/publicar', [BudgetController::class, 'publish'])
         ->name('budgets.publish')->can('viewAny', Budget::class)->whereNumber('year');
+
+    // CJ1: las cajas (efectivo y cuentas bancarias), sus movimientos y los traspasos.
+    Route::get('cajas', [TreasuryController::class, 'index'])
+        ->name('treasuries.index')->can('viewAny', Treasury::class);
+    Route::post('cajas', [TreasuryController::class, 'store'])
+        ->name('treasuries.store')->can('viewAny', Treasury::class);
+    Route::post('cajas/mover', [TreasuryController::class, 'move'])
+        ->name('treasuries.move')->can('viewAny', Treasury::class);
+    Route::post('cajas/traspasos', [TreasuryController::class, 'transfer'])
+        ->name('treasuries.transfers.store')->can('viewAny', Treasury::class);
+    Route::post('cajas/traspasos/{transfer}/anular', [TreasuryController::class, 'voidTransfer'])
+        ->name('treasuries.transfers.void')->can('void', 'transfer')->whereNumber('transfer');
+    Route::get('cajas/traspasos/{transfer}/comprobante', [TreasuryController::class, 'transferReceipt'])
+        ->name('treasuries.transfers.receipt')->can('view', 'transfer')->whereNumber('transfer');
+    Route::get('cajas/{treasury}', [TreasuryController::class, 'show'])
+        ->name('treasuries.show')->can('view', 'treasury')->whereNumber('treasury');
+    Route::put('cajas/{treasury}', [TreasuryController::class, 'update'])
+        ->name('treasuries.update')->can('update', 'treasury')->whereNumber('treasury');
 
     // RE3: reportes con los egresos (ingresos y egresos, gastos, libro por cuenta).
     Route::get('reportes/ingresos-y-egresos', [FinanceReportController::class, 'incomeExpenses'])

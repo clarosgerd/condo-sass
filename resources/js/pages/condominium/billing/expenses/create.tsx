@@ -1,4 +1,6 @@
 import { Head, Link, useForm } from '@inertiajs/react';
+import { TreasuryField } from '@/components/billing/treasury-field';
+import type { TreasuryForms } from '@/lib/treasuries';
 import type { ChangeEvent, FormEvent } from 'react';
 import Heading from '@/components/heading';
 import { Field } from '@/components/tenancy/field';
@@ -19,6 +21,7 @@ export default function ExpensesCreate({
     staff,
     task_id,
     methods,
+    treasuries,
     today,
     receipt_max_kb,
     can,
@@ -29,6 +32,7 @@ export default function ExpensesCreate({
     staff: NumberOption[];
     task_id: number | null;
     methods: Option[];
+    treasuries: TreasuryForms;
     today: string;
     receipt_max_kb: number;
     can: { create_account: boolean; create_supplier: boolean };
@@ -42,6 +46,7 @@ export default function ExpensesCreate({
         description: string;
         amount: string;
         method: string;
+        treasury_id: string;
         reference: string;
         invoice_number: string;
         invoice_nit: string;
@@ -56,6 +61,7 @@ export default function ExpensesCreate({
         description: '',
         amount: '',
         method: methods[0]?.value ?? 'cash',
+        treasury_id: '',
         reference: '',
         invoice_number: '',
         invoice_nit: '',
@@ -296,6 +302,13 @@ export default function ExpensesCreate({
                             ))}
                         </NativeSelect>
                     </Field>
+                    <TreasuryField
+                        treasuries={treasuries}
+                        method={form.data.method}
+                        value={form.data.treasury_id}
+                        onChange={(value) => form.setData('treasury_id', value)}
+                        error={form.errors.treasury_id}
+                    />
                 </div>
 
                 <div className="grid gap-6 sm:grid-cols-2">
