@@ -11,6 +11,8 @@ use App\Modules\Billing\Models\Expense;
 use App\Modules\Billing\Models\Supplier;
 use App\Modules\Billing\Support\MonthlyReports;
 use App\Modules\Billing\Support\ReceiptFiles;
+use App\Modules\Staff\Actions\ListCondominiumStaff;
+use App\Modules\Tasks\Actions\DescribeTasks;
 use App\Shared\Tenancy\Sequences;
 use App\Shared\Tenancy\TenantContext;
 use Carbon\CarbonImmutable;
@@ -28,16 +30,21 @@ use Throwable;
  *
  * EG2: un egreso de un gasto fijo lleva el gasto y el mes; uno de esos por mes (sin contar los
  * anulados). El índice único de la base es la última palabra: si otra carga ganó, es un error.
+ *
+ * RE5: la tarea (EGR-06) tiene que ser del condominio; la persona (PER-10), del personal del
+ * condominio, aunque ya no esté activa (el sueldo de un gasto fijo se carga igual).
  */
 final class RegisterExpense
 {
     public function __construct(
         private readonly Sequences $sequences,
         private readonly TenantContext $tenant,
+        private readonly DescribeTasks $tasks,
+        private readonly ListCondominiumStaff $staff,
     ) {}
 
     /**
-     * @param  array{account_id: int, supplier_id?: int|null, spent_on: CarbonImmutable, description: string, amount: int, method: ExpenseMethod, reference?: string|null, invoice_number?: string|null, invoice_nit?: string|null, invoice_authorization?: string|null, receipt?: SplFileInfo|null, receipt_name?: string|null, template_id?: int|null, period?: CarbonImmutable|null}  $data
+     * @param  array{account_id: int, supplier_id?: int|null, task_id?: int|null, staff_member_id?: int|null, spent_on: CarbonImmutable, description: string, amount: int, method: ExpenseMethod, reference?: string|null, invoice_number?: string|null, invoice_nit?: string|null, invoice_authorization?: string|null, receipt?: SplFileInfo|null, receipt_name?: string|null, template_id?: int|null, period?: CarbonImmutable|null}  $data
      */
     public function handle(array $data, ?int $recordedBy = null): Expense
     {
@@ -57,6 +64,18 @@ final class RegisterExpense
             throw ValidationException::withMessages(['supplier_id' => __('Elegí un proveedor activo.')]);
         }
 
+        $taskId = $data['task_id'] ?? null;
+
+        if ($taskId !== null && $this->tasks->handle([$taskId]) === []) {
+            throw ValidationException::withMessages(['task_id' => __('Elegí una tarea del condominio.')]);
+        }
+
+        $staffId = $data['staff_member_id'] ?? null;
+
+        if ($staffId !== null && ! array_key_exists($staffId, $this->staff->handle(activeOnly: false))) {
+            throw ValidationException::withMessages(['staff_member_id' => __('Elegí una persona del personal del condominio.')]);
+        }
+
         // RE4: con la rendición del mes cerrada, sus números no cambian.
         MonthlyReports::assertOpen($data['spent_on'], 'spent_on');
 
@@ -71,6 +90,8 @@ final class RegisterExpense
                 'supplier_id' => $supplierId,
                 'template_id' => $data['template_id'] ?? null,
                 'period' => isset($data['period']) ? $data['period']->startOfMonth()->toDateString() : null,
+                'task_id' => $taskId,
+                'staff_member_id' => $staffId,
                 'spent_on' => $data['spent_on']->toDateString(),
                 'description' => $data['description'],
                 'amount' => $data['amount'],

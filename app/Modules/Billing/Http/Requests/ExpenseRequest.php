@@ -16,7 +16,8 @@ use Illuminate\Validation\Rule;
 /**
  * EG1 (EGR-01): registro de un egreso. Que la cuenta sea de egreso y el proveedor esté activo lo
  * controla RegisterExpense. La fecha no puede ser futura (en la hora del condominio). Comprobante y
- * datos de factura, opcionales.
+ * datos de factura, opcionales. RE5: la tarea (EGR-06) y la persona del personal (PER-10), opcionales;
+ * que sean del condominio lo controla RegisterExpense.
  */
 final class ExpenseRequest extends FormRequest
 {
@@ -30,6 +31,8 @@ final class ExpenseRequest extends FormRequest
             'amount' => str_replace(',', '.', trim((string) $this->input('amount'))),
             'description' => trim((string) $this->input('description')),
             'supplier_id' => $this->input('supplier_id') ?: null,
+            'task_id' => $this->input('task_id') ?: null,
+            'staff_member_id' => $this->input('staff_member_id') ?: null,
             'reference' => $text('reference'),
             'invoice_number' => $text('invoice_number'),
             'invoice_nit' => $text('invoice_nit'),
@@ -45,6 +48,8 @@ final class ExpenseRequest extends FormRequest
         return [
             'account_id' => ['required', 'integer'],
             'supplier_id' => ['nullable', 'integer'],
+            'task_id' => ['nullable', 'integer'],
+            'staff_member_id' => ['nullable', 'integer'],
             'spent_on' => ['required', 'date_format:Y-m-d', 'before_or_equal:'.$this->today()->toDateString()],
             'description' => ['required', 'string', 'max:255'],
             'amount' => ['required', 'regex:'.Money::INPUT_PATTERN, 'not_regex:/^0+(\.0+)?$/'],
@@ -65,6 +70,8 @@ final class ExpenseRequest extends FormRequest
         return [
             'account_id' => __('cuenta'),
             'supplier_id' => __('proveedor'),
+            'task_id' => __('tarea'),
+            'staff_member_id' => __('persona del personal'),
             'spent_on' => __('fecha'),
             'description' => __('detalle'),
             'amount' => __('monto'),
@@ -91,7 +98,7 @@ final class ExpenseRequest extends FormRequest
     }
 
     /**
-     * @return array{account_id: int, supplier_id: int|null, spent_on: CarbonImmutable, description: string, amount: int, method: ExpenseMethod, reference: string|null, invoice_number: string|null, invoice_nit: string|null, invoice_authorization: string|null, receipt: UploadedFile|null, receipt_name: string|null}
+     * @return array{account_id: int, supplier_id: int|null, task_id: int|null, staff_member_id: int|null, spent_on: CarbonImmutable, description: string, amount: int, method: ExpenseMethod, reference: string|null, invoice_number: string|null, invoice_nit: string|null, invoice_authorization: string|null, receipt: UploadedFile|null, receipt_name: string|null}
      */
     public function expenseData(): array
     {
@@ -101,6 +108,8 @@ final class ExpenseRequest extends FormRequest
         return [
             'account_id' => $this->integer('account_id'),
             'supplier_id' => $this->filled('supplier_id') ? $this->integer('supplier_id') : null,
+            'task_id' => $this->filled('task_id') ? $this->integer('task_id') : null,
+            'staff_member_id' => $this->filled('staff_member_id') ? $this->integer('staff_member_id') : null,
             'spent_on' => CarbonImmutable::createFromFormat('!Y-m-d', $this->string('spent_on')->toString()) ?: $this->today(),
             'description' => $this->string('description')->toString(),
             'amount' => Money::toMinor($this->string('amount')->toString()),

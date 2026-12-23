@@ -8,6 +8,7 @@ use App\Modules\Billing\Models\Account;
 use App\Modules\Billing\Models\Expense;
 use App\Modules\Billing\Models\PaymentAllocation;
 use App\Modules\Tenancy\Actions\DescribeUnits;
+use App\Shared\Reports\ReportRange;
 
 /**
  * @internal RE3 (REP-09): el libro por cuenta para el contador. Cada cobro aplicado a un cargo de

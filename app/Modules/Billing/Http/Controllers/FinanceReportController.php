@@ -10,8 +10,8 @@ use App\Modules\Billing\Listings\IncomeAndExpensesList;
 use App\Modules\Billing\Models\Account;
 use App\Modules\Billing\Support\ExpenseBreakdown;
 use App\Modules\Billing\Support\IncomeAndExpenses;
-use App\Modules\Billing\Support\ReportRange;
 use App\Modules\Tenancy\Actions\DescribeActiveCondominium;
+use App\Shared\Reports\ReportRange;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -39,7 +39,7 @@ final class FinanceReportController extends Controller
 
     public function expenses(Request $request): Response
     {
-        $range = ReportRange::fromRequest($request);
+        $range = ReportRange::fromRequest($request, app(DescribeActiveCondominium::class)->handle()['current_month']);
         $suppliers = ExpenseBreakdown::bySupplier($range);
 
         return Inertia::render('condominium/billing/reports/expenses', [

@@ -16,6 +16,8 @@ use App\Modules\Billing\Models\ExpenseTemplate;
 use App\Modules\Billing\Models\Supplier;
 use App\Modules\Billing\Support\ExpenseOptions;
 use App\Modules\Billing\Support\ReceiptFiles;
+use App\Modules\Staff\Actions\ListCondominiumStaff;
+use App\Modules\Tasks\Actions\DescribeTasks;
 use App\Modules\Tenancy\Actions\DescribeActiveCondominium;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
@@ -51,11 +53,18 @@ final class ExpenseController extends Controller
         ]);
     }
 
-    public function create(DescribeActiveCondominium $condominium): Response
+    public function create(Request $request, DescribeActiveCondominium $condominium): Response
     {
+        $tasks = ExpenseOptions::tasks();
+        // RE5: desde la ficha de una tarea llega con ?task=, ya elegida.
+        $task = $request->integer('task') ?: null;
+
         return Inertia::render('condominium/billing/expenses/create', [
             'accounts' => ExpenseOptions::accounts(onlyActive: true),
             'suppliers' => ExpenseOptions::suppliers(onlyActive: true),
+            'tasks' => $tasks,
+            'task_id' => in_array($task, array_column($tasks, 'value'), true) ? $task : null,
+            'staff' => ExpenseOptions::staff(),
             'methods' => ExpenseOptions::methods(),
             'today' => CarbonImmutable::now($condominium->handle()['timezone'])->toDateString(),
             'receipt_max_kb' => ExpenseRequest::RECEIPT_MAX_KB,
@@ -75,14 +84,18 @@ final class ExpenseController extends Controller
         return to_route('condominium.billing.expenses.show', $expense);
     }
 
-    public function show(Expense $expense): Response
+    public function show(Expense $expense, DescribeTasks $tasks, ListCondominiumStaff $staff): Response
     {
         $expense->load(['account:id,code,name', 'supplier:id,name,nit', 'recorder:id,name', 'voider:id,name']);
+        $task = $expense->task_id === null ? null : ($tasks->handle([$expense->task_id])[$expense->task_id] ?? null);
 
         return Inertia::render('condominium/billing/expenses/show', [
             'expense' => [
                 ...$this->present($expense),
                 'supplier_nit' => $expense->supplier?->nit,
+                // RE5: la tarea a la que se aplicó y, si es un sueldo, de quién.
+                'task' => $task,
+                'staff_member' => $expense->staff_member_id === null ? null : ($staff->handle(activeOnly: false)[$expense->staff_member_id] ?? null),
                 'invoice_number' => $expense->invoice_number,
                 'invoice_nit' => $expense->invoice_nit,
                 'invoice_authorization' => $expense->invoice_authorization,

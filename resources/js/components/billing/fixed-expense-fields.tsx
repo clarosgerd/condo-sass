@@ -11,6 +11,7 @@ export type FixedExpenseTemplate = {
     id: number;
     account_id: number;
     supplier_id: number | null;
+    staff_member_id: number | null;
     description: string;
     amount: number;
     method: string;
@@ -23,12 +24,14 @@ export function FixedExpenseFields({
     template,
     accounts,
     suppliers,
+    staff,
     methods,
     errors,
 }: {
     template?: FixedExpenseTemplate;
     accounts: NumberOption[];
     suppliers: NumberOption[];
+    staff: NumberOption[];
     methods: Option[];
     errors: Partial<Record<string, string>>;
 }) {
@@ -88,6 +91,28 @@ export function FixedExpenseFields({
                     </NativeSelect>
                 </Field>
             </div>
+
+            {staff.length > 0 && (
+                <Field
+                    id="staff_member_id"
+                    label="Sueldo de"
+                    hint="Opcional: si es el sueldo mensual de una persona del personal."
+                    error={errors.staff_member_id}
+                >
+                    <NativeSelect
+                        id="staff_member_id"
+                        name="staff_member_id"
+                        defaultValue={template?.staff_member_id ?? ''}
+                    >
+                        <option value="">Nadie</option>
+                        {staff.map((member) => (
+                            <option key={member.value} value={member.value}>
+                                {member.label}
+                            </option>
+                        ))}
+                    </NativeSelect>
+                </Field>
+            )}
 
             <div className="grid gap-6 sm:grid-cols-3">
                 <Field

@@ -22,6 +22,7 @@ use Illuminate\Support\Carbon;
  * @property int $condominium_id
  * @property int $account_id
  * @property int|null $supplier_id
+ * @property int|null $staff_member_id RE5 (PER-10): la persona del personal, si es su sueldo
  * @property string $description
  * @property int $amount centavos
  * @property ExpenseMethod $method
@@ -36,7 +37,7 @@ class ExpenseTemplate extends Model
 {
     use Audited, BelongsToCondominium;
 
-    protected $fillable = ['account_id', 'supplier_id', 'description', 'amount', 'method', 'day', 'is_active'];
+    protected $fillable = ['account_id', 'supplier_id', 'staff_member_id', 'description', 'amount', 'method', 'day', 'is_active'];
 
     /**
      * @return array<string, string>

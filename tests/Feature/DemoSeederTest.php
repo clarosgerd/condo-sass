@@ -116,16 +116,20 @@ it('deja una demo completa', function () {
 
     // E1: cada condominio tiene EXPEN (de sistema), EXTRA, AGUA y MORA (la de las multas). RP2: las reservas
     // pagas de la demo crean RESER y GARAN (de sistema; GARAN en custodia). EG1: cuatro cuentas de egreso
-    // con sus gastos de octubre a diciembre, uno anulado.
+    // con sus gastos de octubre a diciembre, uno anulado. RE5: dos egresos aplicados a tareas (y el
+    // repuesto de la bomba), y en Torres del Sur el sueldo de Rosa Mamani como gasto fijo.
     foreach (Condominium::all() as $condominium) {
-        $this->tenant->run($condominium->id, function () {
+        $salary = $condominium->name === 'Torres del Sur' ? 1 : 0;
+        $this->tenant->run($condominium->id, function () use ($salary) {
             expect(Account::query()->orderBy('code')->pluck('code')->all())->toBe(['AGUA', 'EXPEN', 'EXTRA', 'GARAN', 'LIMP', 'MANT', 'MORA', 'RESER', 'SEGU', 'SERV'])
                 ->and(Account::query()->where('type', AccountType::Expense)->orderBy('code')->pluck('code')->all())->toBe(['LIMP', 'MANT', 'SEGU', 'SERV'])
-                ->and(Expense::query()->count())->toBe(12)
+                ->and(Expense::query()->count())->toBe(14 + $salary)
                 ->and(Expense::query()->whereNotNull('voided_at')->count())->toBe(1)
                 ->and(Supplier::query()->count())->toBe(3)
-                ->and(ExpenseTemplate::query()->count())->toBe(3)
-                ->and(Expense::query()->whereNotNull('template_id')->count())->toBe(9)
+                ->and(ExpenseTemplate::query()->count())->toBe(3 + $salary)
+                ->and(Expense::query()->whereNotNull('template_id')->count())->toBe(9 + $salary)
+                ->and(Expense::query()->whereNotNull('task_id')->count())->toBe(3)
+                ->and(Expense::query()->whereNotNull('staff_member_id')->count())->toBe($salary)
                 ->and(Account::query()->where('is_system', true)->orderBy('code')->pluck('code')->all())->toBe(['EXPEN', 'GARAN', 'RESER']);
 
             // E3: EXPEN con dos versiones por alícuota; EXTRA fija con un ajuste.
@@ -246,9 +250,9 @@ it('deja una demo completa', function () {
     expect(User::query()->count())->toBe($before)
         ->and(Organization::query()->count())->toBe(1)
         ->and(Account::query()->withoutGlobalScopes()->count())->toBe(20) // RP2: RESER y GARAN; EG1: cuatro de egreso, en los dos condominios
-        ->and(Expense::query()->withoutGlobalScopes()->count())->toBe(24)
+        ->and(Expense::query()->withoutGlobalScopes()->count())->toBe(29)
         ->and(Supplier::query()->withoutGlobalScopes()->count())->toBe(6)
-        ->and(ExpenseTemplate::query()->withoutGlobalScopes()->count())->toBe(6)
+        ->and(ExpenseTemplate::query()->withoutGlobalScopes()->count())->toBe(7)
         ->and(AccountRate::query()->withoutGlobalScopes()->count())->toBe(6)
         ->and(ChargeBatch::query()->withoutGlobalScopes()->count())->toBe(14)
         ->and(LateFeeRule::query()->withoutGlobalScopes()->count())->toBe(2)

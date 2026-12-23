@@ -26,6 +26,8 @@ use Illuminate\Support\Carbon;
  * @property int|null $supplier_id
  * @property int|null $template_id EG2: el gasto fijo del que salió
  * @property CarbonImmutable|null $period EG2: el mes del gasto fijo (primer día)
+ * @property int|null $task_id RE5 (EGR-06): la tarea de mantenimiento a la que se aplicó
+ * @property int|null $staff_member_id RE5 (PER-10): la persona del personal, si es su sueldo
  * @property CarbonImmutable $spent_on
  * @property string $description
  * @property int $amount centavos
@@ -53,7 +55,7 @@ class Expense extends Model
     use Audited, BelongsToCondominium;
 
     protected $fillable = [
-        'number', 'account_id', 'supplier_id', 'template_id', 'period', 'spent_on', 'description', 'amount', 'method', 'reference',
+        'number', 'account_id', 'supplier_id', 'template_id', 'period', 'task_id', 'staff_member_id', 'spent_on', 'description', 'amount', 'method', 'reference',
         'invoice_number', 'invoice_nit', 'invoice_authorization', 'receipt_path', 'receipt_name', 'recorded_by',
         'voided_at', 'voided_by', 'void_reason',
     ];

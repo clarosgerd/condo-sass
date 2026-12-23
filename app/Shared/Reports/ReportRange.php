@@ -2,23 +2,22 @@
 
 declare(strict_types=1);
 
-namespace App\Modules\Billing\Support;
+namespace App\Shared\Reports;
 
-use App\Modules\Tenancy\Actions\DescribeActiveCondominium;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 
 /**
- * @internal RE3: el rango de fechas de un reporte (`from` y `to`, AAAA-MM-DD). Sin fechas válidas,
- * el mes en curso del condominio; si vienen al revés, se dan vuelta.
+ * RE3 (y RE5 en reservas, mantenimiento y portería): el rango de fechas de un reporte (`from` y `to`, AAAA-MM-DD). Sin fechas válidas,
+ * el mes en curso del condominio (lo pasa quien lo llama); si vienen al revés, se dan vuelta.
  */
 final readonly class ReportRange
 {
     public function __construct(public CarbonImmutable $from, public CarbonImmutable $to) {}
 
-    public static function fromRequest(Request $request): self
+    /** `$month`: el mes en curso del condominio (su primer día), para cuando no vienen fechas. */
+    public static function fromRequest(Request $request, CarbonImmutable $month): self
     {
-        $month = app(DescribeActiveCondominium::class)->handle()['current_month'];
         $from = self::date($request->query('from')) ?? $month->startOfMonth();
         $to = self::date($request->query('to')) ?? $month->endOfMonth()->startOfDay();
 
@@ -29,6 +28,20 @@ final readonly class ReportRange
     public function bounds(): array
     {
         return [$this->from->toDateString(), $this->to->toDateString()];
+    }
+
+    /**
+     * RE5: el rango como instantes, para columnas con hora: desde la medianoche del primer día hasta la
+     * del día siguiente al último, en la zona del condominio.
+     *
+     * @return array{0: CarbonImmutable, 1: CarbonImmutable}
+     */
+    public function instants(string $timezone): array
+    {
+        return [
+            CarbonImmutable::parse($this->from->toDateString(), $timezone)->utc(),
+            CarbonImmutable::parse($this->to->toDateString(), $timezone)->addDay()->utc(),
+        ];
     }
 
     /** @return array{from: string, to: string} */

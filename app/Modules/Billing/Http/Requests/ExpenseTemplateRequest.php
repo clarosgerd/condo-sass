@@ -22,6 +22,7 @@ final class ExpenseTemplateRequest extends FormRequest
             'amount' => str_replace(',', '.', trim((string) $this->input('amount'))),
             'description' => trim((string) $this->input('description')),
             'supplier_id' => $this->input('supplier_id') ?: null,
+            'staff_member_id' => $this->input('staff_member_id') ?: null,
             'is_active' => $this->boolean('is_active'),
         ]);
     }
@@ -34,6 +35,7 @@ final class ExpenseTemplateRequest extends FormRequest
         return [
             'account_id' => ['required', 'integer'],
             'supplier_id' => ['nullable', 'integer'],
+            'staff_member_id' => ['nullable', 'integer'],
             'description' => ['required', 'string', 'max:255'],
             'amount' => ['required', 'regex:'.Money::INPUT_PATTERN, 'not_regex:/^0+(\.0+)?$/'],
             'method' => ['required', Rule::enum(ExpenseMethod::class)],
@@ -50,6 +52,7 @@ final class ExpenseTemplateRequest extends FormRequest
         return [
             'account_id' => __('cuenta'),
             'supplier_id' => __('proveedor'),
+            'staff_member_id' => __('persona del personal'),
             'description' => __('detalle'),
             'amount' => __('monto'),
             'method' => __('forma de pago'),
@@ -69,13 +72,14 @@ final class ExpenseTemplateRequest extends FormRequest
     }
 
     /**
-     * @return array{account_id: int, supplier_id: int|null, description: string, amount: int, method: ExpenseMethod, day: int, is_active: bool}
+     * @return array{account_id: int, supplier_id: int|null, staff_member_id: int|null, description: string, amount: int, method: ExpenseMethod, day: int, is_active: bool}
      */
     public function templateData(): array
     {
         return [
             'account_id' => $this->integer('account_id'),
             'supplier_id' => $this->filled('supplier_id') ? $this->integer('supplier_id') : null,
+            'staff_member_id' => $this->filled('staff_member_id') ? $this->integer('staff_member_id') : null,
             'description' => $this->string('description')->toString(),
             'amount' => Money::toMinor($this->string('amount')->toString()),
             'method' => ExpenseMethod::from($this->string('method')->toString()),

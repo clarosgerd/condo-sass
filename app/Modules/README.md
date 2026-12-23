@@ -155,6 +155,20 @@ Modelo de referencia: `Tenancy` (administradoras).
   (cada 15 min) a la administración y a la administradora, una vez por turno (`staff_alerts`): el
   ausente pasada la tolerancia y la falta sin reemplazo una hora antes. En el panel, «Turnos sin
   cubrir hoy».
+- **Reportes de operación y egresos aplicados (RE5):** `App\Shared\Reports\ReportRange` es el rango
+  de fechas de todos los reportes (antes en Billing); quien lo usa pasa el mes en curso del
+  condominio, y `instants()` da los límites en UTC para columnas con hora. `GateReport` (Access)
+  cuenta los ingresos por día y hora del condominio, por tipo y por vivienda, con los restringidos;
+  `ReservationReport` (Reservations), las aprobadas por área: horas, ingresos (sin las sin cargo) y
+  garantías en custodia, devueltas y retenidas; `TaskReport` (Tasks), las tareas creadas en el
+  rango por categoría y ubicación, con el tiempo medio de resolución y el costo
+  (`Billing\Actions\SumExpensesByTask`). Cada uno tiene su Excel (`access.report`,
+  `reservations.report`, `tasks.report`). Un egreso puede llevar `task_id` (EGR-06; FK compuesta
+  con la tarea del mismo condominio, `ON DELETE SET NULL (task_id)`) y `staff_member_id` (PER-10,
+  el sueldo: D-01, monto fijo mensual por el gasto fijo, que lo copia a cada egreso).
+  `RegisterExpense` valida la tarea con `Tasks\Actions\DescribeTasks` y la persona con
+  `Staff\Actions\ListCondominiumStaff`. La ficha de la tarea muestra sus egresos
+  (`Billing\Actions\ListTaskExpenses`) solo a quien ve los egresos.
 - **Avisos (J2):** una notificación a personas extiende `App\Notifications\UserNotification` y
   dice su `type()` (`App\Enums\NotificationType`): `via()` respeta lo que cada uno eligió por tipo
   y canal (`Notifications\Preferences`; sin fila, todo prendido). Con `HasPush` también va por

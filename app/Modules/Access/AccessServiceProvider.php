@@ -7,6 +7,7 @@ namespace App\Modules\Access;
 use App\Models\User;
 use App\Modules\Access\Listeners\BlockUnitDeletionWithVisits;
 use App\Modules\Access\Listeners\CreateDefaultAccessPoint;
+use App\Modules\Access\Listings\GateReportList;
 use App\Modules\Access\Listings\VisitLog;
 use App\Modules\Access\Models\AccessPoint;
 use App\Modules\Access\Models\AuthorizedVisitor;
@@ -67,6 +68,7 @@ final class AccessServiceProvider extends ServiceProvider
         $navigation->section('access', __('Portería'), order: 25);
         $navigation->add(new NavigationItem('access', __('Registrar ingreso'), 'condominium.access.gate', 'log-in', order: 10));
         $navigation->add(new NavigationItem('access', __('Bitácora'), 'condominium.access.log', 'notebook-pen', order: 20));
+        $navigation->add(new NavigationItem('access', __('Reporte de ingresos'), 'condominium.access.report', 'bar-chart', order: 25));
         $navigation->add(new NavigationItem('access', __('Mis visitas'), 'condominium.access.invitations.index', 'ticket', order: 30));
         $navigation->add(new NavigationItem('access', __('Mis visitas frecuentes'), 'condominium.access.frequent.mine.index', 'user-check', order: 35));
         $navigation->add(new NavigationItem('access', __('Invitaciones'), 'condominium.access.guests.index', 'ticket', order: 40));
@@ -85,6 +87,11 @@ final class AccessServiceProvider extends ServiceProvider
             'access.visits',
             fn (User $user): bool => Gate::forUser($user)->allows('viewAny', Visit::class),
             fn (array $params) => new VisitLog(Request::create('/', 'GET', $params)),
+        );
+        $this->app->make(ExportRegistry::class)->register(
+            'access.report',
+            fn (User $user): bool => Gate::forUser($user)->allows('viewAny', Visit::class),
+            fn (array $params) => new GateReportList(Request::create('/', 'GET', $params)),
         );
     }
 }

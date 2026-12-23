@@ -7,6 +7,7 @@ namespace App\Modules\Billing\Support;
 use App\Modules\Billing\Models\Account;
 use App\Modules\Billing\Models\Expense;
 use App\Modules\Billing\Models\Supplier;
+use App\Shared\Reports\ReportRange;
 
 /**
  * @internal RE3 (REP-08): los egresos registrados (sin los anulados) de un rango, por proveedor y

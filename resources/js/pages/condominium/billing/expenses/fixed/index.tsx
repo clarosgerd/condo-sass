@@ -131,6 +131,11 @@ export default function FixedExpensesIndex({
                                                 </Badge>
                                             )}
                                         </div>
+                                        {row.staff_member && (
+                                            <p className="text-xs text-muted-foreground">
+                                                Sueldo de {row.staff_member}
+                                            </p>
+                                        )}
                                     </td>
                                     <td className="px-4 py-2">{row.account}</td>
                                     <td className="px-4 py-2">

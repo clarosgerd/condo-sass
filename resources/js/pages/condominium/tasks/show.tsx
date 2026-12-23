@@ -8,7 +8,11 @@ import { TaskComments, TaskHistory } from '@/components/tasks/task-comments';
 import { LinkedRequests } from '@/components/tasks/linked-requests';
 import { Button } from '@/components/ui/button';
 import { useTenant } from '@/hooks/use-tenant';
-import { formatDateTime } from '@/lib/format';
+import { formatDate, formatDateTime, formatMoney } from '@/lib/format';
+import {
+    create as createExpense,
+    show as showExpense,
+} from '@/routes/condominium/billing/expenses';
 import {
     archive,
     board,
@@ -31,6 +35,19 @@ import type {
     TaskHistoryEntry,
 } from '@/types';
 
+type TaskExpenses = {
+    total: number;
+    can_add: boolean;
+    expenses: {
+        id: number;
+        number: string;
+        spent_on: string;
+        description: string;
+        supplier: string | null;
+        amount: number;
+    }[];
+};
+
 export default function TaskShow({
     task,
     statuses,
@@ -39,6 +56,7 @@ export default function TaskShow({
     requests,
     history,
     limits,
+    expenses,
     can,
 }: {
     task: TaskDetail;
@@ -49,6 +67,8 @@ export default function TaskShow({
     history: TaskHistoryEntry[];
     requests: LinkedRequest[];
     limits: FileLimits;
+    /** RE5 (EGR-06): lo gastado en la tarea; null si quien mira no ve los egresos. */
+    expenses: TaskExpenses | null;
     can: {
         update: boolean;
         manage_archived: boolean;
@@ -213,6 +233,65 @@ export default function TaskShow({
                     <section className="space-y-1 text-sm">
                         <h2 className="text-muted-foreground">Observaciones</h2>
                         <p className="whitespace-pre-line">{task.notes}</p>
+                    </section>
+                )}
+
+                {expenses && (
+                    <section className="space-y-3" data-task-expenses>
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                            <h2 className="font-medium">
+                                Gastos ·{' '}
+                                {formatMoney(expenses.total, tenant?.currency)}
+                            </h2>
+                            {expenses.can_add && (
+                                <Button variant="outline" size="sm" asChild>
+                                    <Link
+                                        href={createExpense({
+                                            query: { task: task.id },
+                                        })}
+                                    >
+                                        Registrar un gasto
+                                    </Link>
+                                </Button>
+                            )}
+                        </div>
+                        {expenses.expenses.length === 0 ? (
+                            <p className="text-sm text-muted-foreground">
+                                Todavía no hay egresos aplicados a esta tarea.
+                            </p>
+                        ) : (
+                            <ul className="divide-y rounded-lg border text-sm">
+                                {expenses.expenses.map((expense) => (
+                                    <li
+                                        key={expense.id}
+                                        className="flex flex-wrap items-center justify-between gap-2 px-4 py-2"
+                                    >
+                                        <span>
+                                            <Link
+                                                href={showExpense(expense.id)}
+                                                className="font-medium hover:underline"
+                                            >
+                                                {expense.number}
+                                            </Link>{' '}
+                                            · {formatDate(expense.spent_on)} ·{' '}
+                                            {expense.description}
+                                            {expense.supplier && (
+                                                <span className="text-muted-foreground">
+                                                    {' '}
+                                                    · {expense.supplier}
+                                                </span>
+                                            )}
+                                        </span>
+                                        <span className="whitespace-nowrap">
+                                            {formatMoney(
+                                                expense.amount,
+                                                tenant?.currency,
+                                            )}
+                                        </span>
+                                    </li>
+                                ))}
+                            </ul>
+                        )}
                     </section>
                 )}
 

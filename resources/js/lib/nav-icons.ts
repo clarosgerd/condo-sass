@@ -1,6 +1,7 @@
 import type { LucideIcon } from 'lucide-react';
 import {
     Banknote,
+    BarChart3,
     FileCheck,
     IdCard,
     BookOpen,
@@ -44,6 +45,7 @@ import {
  * nuevo suma acá el suyo.
  */
 const icons: Record<string, LucideIcon> = {
+    'bar-chart': BarChart3,
     'book-open': BookOpen,
     'calendar-check': CalendarCheck,
     'calendar-days': CalendarDays,

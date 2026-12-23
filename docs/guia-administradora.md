@@ -56,7 +56,16 @@ Las personas que cargaste en la importación no reciben nada hasta que las invit
 8. Después del uso, revisá **Garantías por cerrar** y tocá **Cerrar garantía**. Si todo quedó bien, devolvela: queda a favor de la vivienda y la devolvés en efectivo o transferencia con **Registrar reintegro** desde su abono. Si se rompió algo o el área quedó sin limpiar, retenela entera y escribí el motivo: le avisamos al residente. Solo se retiene una garantía pagada entera.
 9. Cada mañana el sistema recuerda a los residentes sus reservas del día siguiente y el saldo o la garantía por vencer. Si mañana se usa una reserva que sigue esperando pago, también te avisa a vos: no vence sola, así que decidí si la cancelás.
 
+En **Reservas → Reporte de uso** ves, por área y para el período que elijas, cuántas reservas aprobadas hubo, cuántas horas se usó, lo que se cobró y las garantías: las que siguen en custodia, las devueltas y las retenidas. Las garantías no son ingreso. Se baja en Excel.
+
 La demo completa está en [demo de reservas](demo-reservas.md).
+
+## Reportes de mantenimiento y portería
+
+- **Tareas → Reporte de mantenimiento:** las tareas creadas en el período, por categoría y por ubicación: cuántas se terminaron, cuántas siguen abiertas o vencidas, cuánto tardaron en promedio y lo gastado en ellas. Para que un gasto sume al costo de una tarea, al registrar el egreso elegí la **Tarea de mantenimiento**, o entrá desde la tarea con **Registrar un gasto**. En la tarea ves sus gastos y el total.
+- **Portería → Reporte de ingresos:** los ingresos del período por día, por hora, por tipo (personas, deliveries, proveedores) y las viviendas con más visitas, y cuántas veces se detectó a una persona restringida.
+
+Los dos se bajan en Excel. El directorio también los ve.
 
 ## Tu personal
 
@@ -79,6 +88,8 @@ Te avisamos por correo y en el teléfono (se apaga en Ajustes → Notificaciones
 
 - Cada mañana, de los documentos del personal que vencen en 30 días o ya vencieron. Una vez por vencimiento.
 - De los turnos sin cubrir: cuando alguien no marcó la entrada pasada la tolerancia, y una hora antes del turno de quien falta sin reemplazo. También le llega a la administración del condominio.
+
+El sueldo de cada persona se carga como **gasto fijo** del condominio (Cobranza → Egresos → Gastos fijos), con un monto por mes: elegí la persona en **Sueldo de**. Cada mes, al cargar los gastos fijos, el egreso queda a su nombre. El sistema no calcula sueldos por horas.
 
 ## Tu plan
 
