@@ -15,6 +15,7 @@ use App\Modules\Staff\Models\StaffAttendance;
 use App\Modules\Staff\Models\StaffMember;
 use App\Modules\Staff\Models\StaffSiteCode;
 use App\Modules\Staff\Support\AttendanceDay;
+use App\Modules\Staff\Support\AttendanceReport;
 use App\Modules\Staff\Support\StaffCalendar;
 use App\Modules\Staff\Support\StaffQr;
 use App\Modules\Staff\Support\StaffWorkplace;
@@ -50,6 +51,25 @@ final class StaffAttendanceController extends Controller
                 ->orderBy('name')->get()
                 ->map(fn (StaffMember $member): array => ['id' => $member->id, 'name' => $member->name])->values()->all() : [],
             'can' => ['manage' => $manage],
+        ]);
+    }
+
+    /** PE4 (PER-08): el período, con cobertura por día y por puesto; por persona solo con staff.view. */
+    public function report(Request $request): Response
+    {
+        [$from, $to] = AttendanceReport::period($request->query('desde'), $request->query('hasta'), StaffCalendar::today());
+        $report = AttendanceReport::build($from, $to);
+        $names = Gate::allows('viewAny', StaffAttendance::class);
+
+        return Inertia::render('condominium/staff/report', [
+            'from' => $from->toDateString(),
+            'to' => $to->toDateString(),
+            'today' => StaffCalendar::today()->toDateString(),
+            'max_days' => AttendanceReport::MAX_DAYS,
+            'totals' => $report['totals'],
+            'positions' => $report['positions'],
+            'days' => $report['days'],
+            'people' => $names ? $report['people'] : null,
         ]);
     }
 

@@ -71,7 +71,14 @@ En **Administradora → Personal** cargás a la gente que trabaja para vos (limp
 7. **Generar credencial:** en la ficha, sección Asistencia. Imprimila con **Ver e imprimir**; portería la escanea para marcar la entrada y la salida. Si se pierde, **Renovar**: la anterior deja de servir.
 8. Si la persona tiene cuenta en el sistema, anotá su correo en **Cuenta para marcar su asistencia**. Así marca la suya desde **Mi asistencia**, escaneando el QR del condominio.
 
-La administración de cada condominio ve en **Administración → Personal** quién trabaja en el suyo y los **turnos de la semana**, con quién falta. Ahí también carga las ausencias de su gente y elige quién la cubre en ese condominio. En **Asistencia** ve, día por día, quién llegó a tiempo, tarde o no vino, y a qué hora salió. Si una marca está mal, la anula con el motivo y agrega la correcta a mano. En **QR del condominio** imprime el código que se pega en portería para que el personal con cuenta marque el suyo. Los datos personales no los ven ni el directorio ni los residentes.
+La administración de cada condominio ve en **Administración → Personal** quién trabaja en el suyo y los **turnos de la semana**, con quién falta. Ahí también carga las ausencias de su gente y elige quién la cubre en ese condominio. En **Asistencia** ve, día por día, quién llegó a tiempo, tarde o no vino, y a qué hora salió. Si una marca está mal, la anula con el motivo y agrega la correcta a mano. En **QR del condominio** imprime el código que se pega en portería para que el personal con cuenta marque el suyo. En **Asistencia del personal** ve el período: cobertura, tardanzas, ausencias y horas, por persona, por puesto y por día. El directorio ve ese mismo reporte sin nombres. Los datos personales no los ven ni el directorio ni los residentes.
+
+En **Administradora → Asistencia** ves todos tus condominios juntos: cómo viene hoy cada uno, con los turnos que quedaron sin cubrir, y el período por condominio y por persona.
+
+Te avisamos por correo y en el teléfono (se apaga en Ajustes → Notificaciones → Personal):
+
+- Cada mañana, de los documentos del personal que vencen en 30 días o ya vencieron. Una vez por vencimiento.
+- De los turnos sin cubrir: cuando alguien no marcó la entrada pasada la tolerancia, y una hora antes del turno de quien falta sin reemplazo. También le llega a la administración del condominio.
 
 ## Tu plan
 

@@ -50,6 +50,14 @@ final class StaffMemberController extends Controller
         return to_route('organization.staff.index', $first['id']);
     }
 
+    /** PE4: lo mismo para la asistencia de todos sus condominios. */
+    public function reportStart(#[CurrentUser] User $user): RedirectResponse
+    {
+        $first = $this->organizations->handle($user->id)[0] ?? abort(404);
+
+        return to_route('organization.staff.report', $first['id']);
+    }
+
     public function index(Request $request, Organization $organization, #[CurrentUser] User $user): Response
     {
         $status = in_array($request->query('status'), ['active', 'inactive', 'all'], true) ? (string) $request->query('status') : 'active';

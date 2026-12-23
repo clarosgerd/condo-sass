@@ -25,6 +25,7 @@ use Illuminate\Support\Carbon;
  * @property string $mime_type
  * @property int $file_size
  * @property int|null $uploaded_by
+ * @property Carbon|null $expiry_notified_for
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
@@ -45,6 +46,7 @@ class StaffDocument extends Model
         return [
             'kind' => StaffDocumentKind::class,
             'expires_on' => 'date',
+            'expiry_notified_for' => 'date',
         ];
     }
 
