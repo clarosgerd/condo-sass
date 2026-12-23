@@ -12,6 +12,7 @@ import { EditNotes } from '@/components/access/edit-notes';
 import { InvitationScanner } from '@/components/access/invitation-scanner';
 import type { PresentedInvitation } from '@/components/access/invitation-scanner';
 import Heading from '@/components/heading';
+import { StaffGate } from '@/components/staff/staff-gate';
 import InputError from '@/components/input-error';
 import { Field } from '@/components/tenancy/field';
 import { NativeSelect } from '@/components/tenancy/native-select';
@@ -474,6 +475,8 @@ export default function Gate({
                 </div>
 
                 <OfflineBanner offline={offline} timezone={timezone} />
+
+                {tenant && <StaffGate condominiumId={tenant.id} />}
 
                 <form
                     onSubmit={submit}

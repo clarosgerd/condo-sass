@@ -3,12 +3,17 @@
 declare(strict_types=1);
 
 use App\Modules\Staff\Http\Controllers\CondominiumStaffController;
+use App\Modules\Staff\Http\Controllers\OwnAttendanceController;
 use App\Modules\Staff\Http\Controllers\StaffAbsenceController;
 use App\Modules\Staff\Http\Controllers\StaffAssignmentController;
+use App\Modules\Staff\Http\Controllers\StaffAttendanceController;
+use App\Modules\Staff\Http\Controllers\StaffCredentialController;
 use App\Modules\Staff\Http\Controllers\StaffDocumentController;
+use App\Modules\Staff\Http\Controllers\StaffGateController;
 use App\Modules\Staff\Http\Controllers\StaffMemberController;
 use App\Modules\Staff\Http\Controllers\StaffShiftController;
 use App\Modules\Staff\Models\StaffAssignment;
+use App\Modules\Staff\Models\StaffAttendance;
 use App\Modules\Tenancy\Models\Organization;
 use Illuminate\Support\Facades\Route;
 
@@ -18,6 +23,8 @@ use Illuminate\Support\Facades\Route;
  * - Las fichas y las asignaciones son de la administradora: las maneja quien responde por ella, con
  *   o sin condominio activo. La edición de la ficha va por POST: un PUT multipart no trae la foto.
  * - Dentro del condominio, la administración ve quién trabaja en él.
+ * - PE3: portería marca la asistencia con la credencial (JSON, también sin conexión); la administración
+ *   la ve y la corrige; quien tiene la cuenta vinculada marca la suya en `mi-asistencia`.
  */
 
 Route::middleware(['auth', 'verified', 'condominium:optional'])->prefix('mi-administradora')->name('organization.staff.')->group(function () {
@@ -65,6 +72,14 @@ Route::middleware(['auth', 'verified', 'condominium:optional'])->prefix('mi-admi
             ->name('absences.store')->can('manage', 'organization')->whereNumber('staffMember');
         Route::delete('{staffMember}/ausencias/{staffAbsence}', [StaffAbsenceController::class, 'destroy'])
             ->name('absences.destroy')->can('manage', 'organization')->whereNumber(['staffMember', 'staffAbsence']);
+
+        // PE3: credencial con QR y cuenta vinculada.
+        Route::get('{staffMember}/credencial', [StaffCredentialController::class, 'show'])
+            ->name('credential.show')->can('manage', 'organization')->whereNumber('staffMember');
+        Route::post('{staffMember}/credencial', [StaffCredentialController::class, 'store'])
+            ->name('credential.store')->can('manage', 'organization')->whereNumber('staffMember');
+        Route::put('{staffMember}/cuenta', [StaffCredentialController::class, 'account'])
+            ->name('account.update')->can('manage', 'organization')->whereNumber('staffMember');
     });
 });
 
@@ -80,4 +95,36 @@ Route::middleware(['auth', 'verified', 'condominium'])->prefix('condominio')->na
         ->name('staff.absences.replacement')->can('manage', StaffAssignment::class)->whereNumber('absence');
     Route::delete('personal/ausencias/{absence}', [CondominiumStaffController::class, 'destroyAbsence'])
         ->name('staff.absences.destroy')->can('manage', StaffAssignment::class)->whereNumber('absence');
+
+    // PE3: asistencia del día, correcciones y el QR del condominio.
+    Route::get('personal/asistencia', [StaffAttendanceController::class, 'index'])
+        ->name('staff.attendance')->can('viewAny', StaffAttendance::class);
+    Route::post('personal/asistencia', [StaffAttendanceController::class, 'store'])
+        ->name('staff.attendance.store')->can('manage', StaffAttendance::class);
+    Route::post('personal/asistencia/{attendance}/anular', [StaffAttendanceController::class, 'void'])
+        ->name('staff.attendance.void')->can('manage', StaffAttendance::class)->whereNumber('attendance');
+    Route::get('personal/qr', [StaffAttendanceController::class, 'siteCode'])
+        ->name('staff.site-code')->can('manage', StaffAttendance::class);
+    Route::post('personal/qr', [StaffAttendanceController::class, 'renewSiteCode'])
+        ->name('staff.site-code.renew')->can('manage', StaffAttendance::class);
+
+    // PE3 (PER-05): portería marca al personal con su credencial.
+    Route::post('porteria/personal/buscar', [StaffGateController::class, 'lookup'])
+        ->middleware('throttle:60,1')->name('staff.gate.lookup')->can('gate', StaffAttendance::class);
+    Route::post('porteria/personal', [StaffGateController::class, 'store'])
+        ->name('staff.gate.store')->can('gate', StaffAttendance::class);
+    Route::get('porteria/personal/paquete', [StaffGateController::class, 'package'])
+        ->name('staff.gate.package')->can('gate', StaffAttendance::class);
+    Route::post('porteria/personal/sincronizar', [StaffGateController::class, 'sync'])
+        ->middleware('throttle:30,1')->name('staff.gate.sync')->can('gate', StaffAttendance::class);
+    Route::get('porteria/personal/{staffMember}/foto', [StaffGateController::class, 'photo'])
+        ->name('staff.gate.photo')->can('gate', StaffAttendance::class)->whereNumber('staffMember');
+});
+
+// PE3 (PER-06): la propia asistencia, sin condominio activo (el personal puede no tener rol en él).
+Route::middleware(['auth', 'verified', 'condominium:optional'])->group(function () {
+    Route::get('mi-asistencia', [OwnAttendanceController::class, 'index'])
+        ->name('staff.own.index')->can('markOwn', StaffAttendance::class);
+    Route::post('mi-asistencia', [OwnAttendanceController::class, 'store'])
+        ->middleware('throttle:20,1')->name('staff.own.store')->can('markOwn', StaffAttendance::class);
 });

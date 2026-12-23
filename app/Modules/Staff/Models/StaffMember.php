@@ -16,6 +16,7 @@ use Illuminate\Support\Carbon;
  *
  * @property int $id
  * @property int $organization_id
+ * @property int|null $user_id
  * @property string $name
  * @property string|null $document_number
  * @property string|null $phone
@@ -24,12 +25,20 @@ use Illuminate\Support\Carbon;
  * @property bool $is_active
  * @property string|null $photo_path
  * @property string|null $notes
+ * @property string|null $credential_token
+ * @property string|null $credential_hash
+ * @property Carbon|null $credential_issued_at
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
 class StaffMember extends Model
 {
     use Audited;
+
+    /** Lo que lleva el QR de la credencial antes del token: así el lector sabe que es del personal. */
+    public const string CREDENTIAL_PREFIX = 'condo-personal:';
+
+    protected $hidden = ['credential_token', 'credential_hash'];
 
     protected $fillable = ['name', 'document_number', 'phone', 'position', 'hired_on', 'is_active', 'notes'];
 
@@ -42,6 +51,8 @@ class StaffMember extends Model
             'position' => StaffPosition::class,
             'hired_on' => 'date',
             'is_active' => 'boolean',
+            'credential_token' => 'encrypted',
+            'credential_issued_at' => 'datetime',
         ];
     }
 
@@ -51,6 +62,11 @@ class StaffMember extends Model
     public function documents(): HasMany
     {
         return $this->hasMany(StaffDocument::class);
+    }
+
+    public function credentialContent(): ?string
+    {
+        return $this->credential_token === null ? null : self::CREDENTIAL_PREFIX.$this->credential_token;
     }
 
     public function auditType(): string

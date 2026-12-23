@@ -208,7 +208,8 @@ export function InvitationScanner({
 const READ_EVERY_MS = 200;
 const READ_WIDTH = 640;
 
-function Camera({ onRead }: { onRead: (text: string) => void }) {
+/** La cámara trasera leyendo QR. También la usa la asistencia del personal (PE3). */
+export function Camera({ onRead }: { onRead: (text: string) => void }) {
     const video = useRef<HTMLVideoElement>(null);
     // Sin HTTPS el navegador no da la cámara: queda el código.
     const [problem, setProblem] = useState<string | null>(() =>

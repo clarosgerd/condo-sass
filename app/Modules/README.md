@@ -135,6 +135,16 @@ Modelo de referencia: `Tenancy` (administradoras).
   persona activa de la administradora que no falte ni cubra a otra ahí en esas fechas.
   `StaffWeek::build` arma la grilla del condominio activo. La administración carga ausencias y
   reemplazos con `staff.manage`; los turnos los define la administradora.
+- **Asistencia (PE3):** `StaffAttendance` es cada marca de entrada o salida en un condominio, con
+  cómo se marcó (`gate`, `self`, `manual`). No se borra: se anula con motivo; las manuales llevan
+  motivo. `RecordStaffAttendance` exige que la persona trabaje ahí ese día (asignación abierta o
+  cubriendo a alguien; una salida también vale con el día anterior) y es idempotente por
+  `client_uuid`. Portería (`access.register`) escanea la credencial (`condo-personal:` + token; se
+  guarda cifrado y se busca por SHA-256) y, sin conexión, usa `porteria/personal/paquete` y manda el
+  lote a `porteria/personal/sincronizar` (`lib/offline-staff.ts`, base IndexedDB aparte). Quien
+  tiene la cuenta vinculada a su ficha marca en `/mi-asistencia` escaneando el QR fijo del
+  condominio (`StaffSiteCode`, `condo-sitio:`), sin ubicación (D-05). `AttendanceDay::build` compara
+  las marcas con los turnos: presente, tarde, ausente, por llegar o justificada, y si salió antes.
 - **Avisos (J2):** una notificación a personas extiende `App\Notifications\UserNotification` y
   dice su `type()` (`App\Enums\NotificationType`): `via()` respeta lo que cada uno eligió por tipo
   y canal (`Notifications\Preferences`; sin fila, todo prendido). Con `HasPush` también va por

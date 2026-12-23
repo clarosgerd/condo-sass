@@ -170,6 +170,9 @@ final class StaffMemberController extends Controller
                         ->values()->all(),
                 ])->values()->all(),
             'absence_kinds' => StaffAbsenceKind::options(),
+            // PE3: la credencial con QR y la cuenta con la que marca su propia asistencia.
+            'credential' => ['issued_at' => $staffMember->credential_issued_at?->toIso8601String()],
+            'account' => $staffMember->user_id === null ? null : ['email' => User::query()->find($staffMember->user_id)?->email],
             'condominiums' => $condominiums,
             'today' => $today->toDateString(),
             ...$this->formOptions(),

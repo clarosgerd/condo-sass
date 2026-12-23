@@ -4,6 +4,7 @@ import type { FormEvent } from 'react';
 import { useState } from 'react';
 import Heading from '@/components/heading';
 import { AssignmentShifts } from '@/components/staff/assignment-shifts';
+import { MemberCredential } from '@/components/staff/member-credential';
 import type { MemberAbsence } from '@/components/staff/member-absences';
 import { MemberAbsences } from '@/components/staff/member-absences';
 import { NativeSelect } from '@/components/tenancy/native-select';
@@ -72,6 +73,8 @@ export default function StaffShow({
     limits,
     absences,
     absence_kinds,
+    credential,
+    account,
 }: {
     organization: { id: number; name: string };
     member: StaffMember;
@@ -84,6 +87,8 @@ export default function StaffShow({
     limits: StaffFileLimits;
     absences: MemberAbsence[];
     absence_kinds: StaffOption[];
+    credential: { issued_at: string | null };
+    account: { email: string | null } | null;
 }) {
     const key: [number, number] = [organization.id, member.id];
     const [editing, setEditing] = useState<number | null>(null);
@@ -156,6 +161,13 @@ export default function StaffShow({
                         </div>
                     )}
                 </dl>
+
+                <MemberCredential
+                    memberKey={key}
+                    credential={credential}
+                    account={account}
+                    active={member.is_active}
+                />
 
                 <section className="space-y-3">
                     <h2 className="font-medium">Condominios</h2>

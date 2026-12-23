@@ -68,8 +68,10 @@ En **Administradora → Personal** cargás a la gente que trabaja para vos (limp
 4. Si alguien deja de trabajar con vos, desactivalo desde **Editar ficha**: sus asignaciones abiertas terminan ese día. La ficha y sus documentos quedan.
 5. En cada asignación, **Agregar turno:** los días, la entrada, la salida y cuántos minutos de tolerancia tiene para llegar. Un turno de noche puede terminar al día siguiente (22:00 a 06:00). Si trabaja distinto el sábado, cargale otro turno.
 6. **Cargar una ausencia:** permiso, vacaciones o baja médica, con sus fechas. Vale en todos los condominios donde trabaja.
+7. **Generar credencial:** en la ficha, sección Asistencia. Imprimila con **Ver e imprimir**; portería la escanea para marcar la entrada y la salida. Si se pierde, **Renovar**: la anterior deja de servir.
+8. Si la persona tiene cuenta en el sistema, anotá su correo en **Cuenta para marcar su asistencia**. Así marca la suya desde **Mi asistencia**, escaneando el QR del condominio.
 
-La administración de cada condominio ve en **Administración → Personal** quién trabaja en el suyo y los **turnos de la semana**, con quién falta. Ahí también carga las ausencias de su gente y elige quién la cubre en ese condominio. Los datos personales no los ven ni el directorio ni los residentes.
+La administración de cada condominio ve en **Administración → Personal** quién trabaja en el suyo y los **turnos de la semana**, con quién falta. Ahí también carga las ausencias de su gente y elige quién la cubre en ese condominio. En **Asistencia** ve, día por día, quién llegó a tiempo, tarde o no vino, y a qué hora salió. Si una marca está mal, la anula con el motivo y agrega la correcta a mano. En **QR del condominio** imprime el código que se pega en portería para que el personal con cuenta marque el suyo. Los datos personales no los ven ni el directorio ni los residentes.
 
 ## Tu plan
 
