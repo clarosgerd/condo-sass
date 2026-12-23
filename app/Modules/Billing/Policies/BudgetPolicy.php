@@ -31,4 +31,10 @@ final class BudgetPolicy extends TenantPolicy
     {
         return $budget->status === BudgetStatus::Submitted && $this->allows($user, Permission::BillingApprove, $budget);
     }
+
+    /** PR2 (PRE-05): el directorio publica el aprobado para los residentes, una vez por versión. */
+    public function publish(User $user, Budget $budget): bool
+    {
+        return $budget->status === BudgetStatus::Approved && $budget->published_at === null && $this->allows($user, Permission::BillingApprove, $budget);
+    }
 }

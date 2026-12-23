@@ -1,4 +1,4 @@
-import { Head, router, useForm } from '@inertiajs/react';
+import { Head, Link, router, useForm } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 import { useState } from 'react';
 import Heading from '@/components/heading';
@@ -16,8 +16,10 @@ import { toInput, toMinor } from '@/lib/rates';
 import {
     approve,
     discard,
+    execution,
     index,
     observe,
+    publish,
     reformulate,
     show,
     submit,
@@ -41,6 +43,7 @@ type Version = {
     observed_by: string | null;
     approved_at: string | null;
     approved_by: string | null;
+    published_at: string | null;
 };
 type Suggestions = { previous: Amounts; actual: Amounts; rates: Amounts };
 
@@ -83,6 +86,7 @@ function BudgetPage({
         discard: boolean;
         reformulate: boolean;
         review: boolean;
+        publish: boolean;
     };
 }) {
     const { tenant } = useTenant();
@@ -353,7 +357,30 @@ function BudgetPage({
                         {approved.approved_at &&
                             ` el ${formatDateTime(approved.approved_at)}`}
                         .
+                        {approved.published_at &&
+                            ` Publicado para los residentes el ${formatDateTime(approved.published_at)}.`}
                     </p>
+                )}
+                {approved && (
+                    <div className="flex flex-wrap gap-2">
+                        <Button variant="outline" size="sm" asChild>
+                            <Link href={execution(year)}>Ver la ejecución</Link>
+                        </Button>
+                        {can.publish && (
+                            <Button
+                                size="sm"
+                                variant="outline"
+                                onClick={() =>
+                                    post(
+                                        publish(year).url,
+                                        `¿Publicar el presupuesto de ${year} para los residentes? Queda en Documentos un PDF con los totales por cuenta, sin las notas, y se les avisa con un comunicado.`,
+                                    )
+                                }
+                            >
+                                Publicar para residentes
+                            </Button>
+                        )}
+                    </div>
                 )}
 
                 {open && approved && !can.edit && (

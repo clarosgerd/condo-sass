@@ -224,6 +224,10 @@ Route::middleware(['auth', 'verified', 'condominium'])->prefix('condominio/cobra
         ->name('budgets.reformulate')->can('viewAny', Budget::class)->whereNumber('year');
     Route::delete('presupuestos/{year}/borrador', [BudgetController::class, 'discard'])
         ->name('budgets.discard')->can('viewAny', Budget::class)->whereNumber('year');
+    Route::get('presupuestos/{year}/ejecucion', [BudgetController::class, 'execution'])
+        ->name('budgets.execution')->can('viewAny', Budget::class)->whereNumber('year');
+    Route::post('presupuestos/{year}/publicar', [BudgetController::class, 'publish'])
+        ->name('budgets.publish')->can('viewAny', Budget::class)->whereNumber('year');
 
     // RE3: reportes con los egresos (ingresos y egresos, gastos, libro por cuenta).
     Route::get('reportes/ingresos-y-egresos', [FinanceReportController::class, 'incomeExpenses'])

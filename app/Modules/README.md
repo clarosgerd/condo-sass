@@ -180,6 +180,16 @@ Modelo de referencia: `Tenancy` (administradoras).
   `BudgetPolicy::review`). `BudgetSuggestions` propone montos: el presupuesto del año anterior,
   lo realizado (`IncomeAndExpenses`) y lo que emiten las tarifas vigentes (`RateSchedule`). En el
   panel, «Presupuesto para aprobar» y «Presupuesto observado».
+- **Ejecución del presupuesto (PR2):** `BudgetExecution` cruza el aprobado con lo real de
+  `IncomeAndExpenses` (por caja: ingresos por lo cobrado, egresos por lo pagado sin anular), por
+  cuenta, para un mes y el acumulado de enero a ese mes. Las cuentas con movimiento y sin
+  presupuesto entran con `budgeted` en false; a cuenta y reintegros, como ingresos sin presupuesto.
+  Pantalla `presupuestos/{year}/ejecucion` y Excel `billing.budget-execution`. La rendición guarda la
+  comparación del mes en su foto (`snapshot.budget`; las anteriores no la tienen). En el panel,
+  «Egresos sobre el presupuesto» (`BudgetExecution::overspent`: con presupuesto y el acumulado real
+  por encima). El directorio publica el aprobado para residentes (`PublishBudget`,
+  `BudgetPolicy::publish`, una vez por versión): un PDF con los totales por cuenta y por mes, sin
+  notas, en Documentos (financiera), y un comunicado, como la rendición.
 - **Avisos (J2):** una notificación a personas extiende `App\Notifications\UserNotification` y
   dice su `type()` (`App\Enums\NotificationType`): `via()` respeta lo que cada uno eligió por tipo
   y canal (`Notifications\Preferences`; sin fila, todo prendido). Con `HasPush` también va por

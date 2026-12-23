@@ -35,6 +35,9 @@ use Illuminate\Support\Carbon;
  * @property CarbonImmutable|null $approved_at
  * @property int|null $approved_by
  * @property CarbonImmutable|null $superseded_at
+ * @property int|null $document_id
+ * @property CarbonImmutable|null $published_at
+ * @property int|null $published_by
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  * @property-read Collection<int, BudgetLine> $lines
@@ -61,6 +64,7 @@ class Budget extends Model
             'observed_at' => 'immutable_datetime',
             'approved_at' => 'immutable_datetime',
             'superseded_at' => 'immutable_datetime',
+            'published_at' => 'immutable_datetime',
         ];
     }
 
