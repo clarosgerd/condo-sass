@@ -142,3 +142,12 @@
         @apply bg-background text-foreground;
     }
 }
+
+/* PE3: al imprimir una credencial o el QR del condominio sale solo la página, sin menú ni avisos. */
+@media print {
+    [data-slot='sidebar'],
+    [data-slot='sidebar-inset'] > header,
+    [data-sonner-toaster] {
+        display: none !important;
+    }
+}

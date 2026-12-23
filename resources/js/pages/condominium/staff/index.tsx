@@ -1,5 +1,5 @@
 import { Head, Link, router, useForm } from '@inertiajs/react';
-import { CalendarDays, Trash2 } from 'lucide-react';
+import { CalendarDays, Clock, Trash2 } from 'lucide-react';
 import type { FormEvent } from 'react';
 import Heading from '@/components/heading';
 import { AbsenceFields } from '@/components/staff/absence-fields';
@@ -8,7 +8,7 @@ import { Field } from '@/components/tenancy/field';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { formatDate } from '@/lib/format';
-import { index, week } from '@/routes/condominium/staff';
+import { attendance, index, week } from '@/routes/condominium/staff';
 import {
     destroy,
     replacement as setReplacement,
@@ -70,12 +70,20 @@ export default function CondominiumStaff({
                         title="Personal"
                         description="Quién trabaja en el condominio. Lo asigna la administradora; para cambiar algo, pedíselo a ella."
                     />
-                    <Button variant="outline" asChild>
-                        <Link href={week()}>
-                            <CalendarDays />
-                            Turnos de la semana
-                        </Link>
-                    </Button>
+                    <div className="flex flex-wrap gap-2">
+                        <Button variant="outline" asChild>
+                            <Link href={week()}>
+                                <CalendarDays />
+                                Turnos de la semana
+                            </Link>
+                        </Button>
+                        <Button variant="outline" asChild>
+                            <Link href={attendance()}>
+                                <Clock />
+                                Asistencia
+                            </Link>
+                        </Button>
+                    </div>
                 </div>
 
                 {assignments.length === 0 ? (

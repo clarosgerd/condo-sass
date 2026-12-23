@@ -4,21 +4,30 @@ declare(strict_types=1);
 
 namespace App\Modules\Staff\Database\Seeders;
 
+use App\Models\User;
 use App\Modules\Staff\Actions\AddStaffDocument;
+use App\Modules\Staff\Actions\IssueStaffCredential;
+use App\Modules\Staff\Actions\LinkStaffAccount;
+use App\Modules\Staff\Actions\RecordStaffAttendance;
+use App\Modules\Staff\Actions\RenewStaffSiteCode;
 use App\Modules\Staff\Actions\SaveStaffAbsence;
 use App\Modules\Staff\Actions\SaveStaffAssignment;
 use App\Modules\Staff\Actions\SaveStaffMember;
 use App\Modules\Staff\Actions\SaveStaffShift;
 use App\Modules\Staff\Actions\SetStaffReplacement;
+use App\Modules\Staff\Enums\AttendanceKind;
+use App\Modules\Staff\Enums\AttendanceMethod;
 use App\Modules\Staff\Enums\StaffAbsenceKind;
 use App\Modules\Staff\Enums\StaffDocumentKind;
 use App\Modules\Staff\Enums\StaffPosition;
 use App\Modules\Staff\Models\StaffAssignment;
 use App\Modules\Staff\Models\StaffMember;
 use App\Modules\Staff\Models\StaffShift;
+use App\Modules\Staff\Models\StaffSiteCode;
 use App\Modules\Staff\Support\StaffCalendar;
 use App\Modules\Tenancy\Actions\ListOrganizationCondominiums;
 use App\Modules\Tenancy\Models\Organization;
+use App\Shared\Tenancy\CondominiumScope;
 use App\Shared\Tenancy\TenantContext;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Seeder;
@@ -27,7 +36,8 @@ use SplFileInfo;
 /**
  * PE1: el personal de ejemplo de Gestora Andina. Una persona trabaja en los dos condominios, un
  * contrato vence pronto, unos antecedentes ya vencieron y hay una persona desactivada. Idempotente:
- * si la administradora ya tiene personal, no hace nada.
+ * si la administradora ya tiene personal, no hace nada. PE2 y PE3 suman turnos y asistencia con su
+ * propia guarda.
  */
 final class StaffDemoSeeder extends Seeder
 {
@@ -46,6 +56,56 @@ final class StaffDemoSeeder extends Seeder
         // PE2: con su propia guarda, para las demos que ya tenían el personal de PE1.
         if (! StaffShift::forOrganization($organization->id)->exists()) {
             $this->shifts($organization);
+        }
+
+        // PE3: credenciales, QR de los condominios, la cuenta del guardia y marcas de los dos días pasados.
+        if (! StaffSiteCode::query()->withoutGlobalScope(CondominiumScope::class)->whereIn('condominium_id', array_column($condominiums->handle($organization->id), 'id'))->exists()) {
+            $this->attendance($organization, $condominiums);
+        }
+    }
+
+    private function attendance(Organization $organization, ListOrganizationCondominiums $condominiums): void
+    {
+        $tenant = app(TenantContext::class);
+        $people = StaffMember::query()->where('organization_id', $organization->id)->where('is_active', true)->orderBy('id')->get();
+
+        foreach ($people as $member) {
+            app(IssueStaffCredential::class)->handle($member);
+        }
+
+        foreach ($condominiums->handle($organization->id) as $condominium) {
+            $tenant->run($condominium['id'], fn () => app(RenewStaffSiteCode::class)->handle(null));
+        }
+
+        // Juan Quispe es el guardia de la demo: marca su propia asistencia con guardia@demo.test.
+        $juan = $people->firstWhere('document_number', '5632187');
+
+        if ($juan !== null && User::query()->where('email', 'guardia@demo.test')->exists()) {
+            app(LinkStaffAccount::class)->handle($juan, 'guardia@demo.test');
+        }
+
+        $today = StaffCalendar::today();
+        $marks = [
+            // Rosa: anteayer puntual; ayer llegó tarde y salió antes.
+            ['4821356', 2, '06:55', AttendanceKind::In], ['4821356', 2, '15:04', AttendanceKind::Out],
+            ['4821356', 1, '07:22', AttendanceKind::In], ['4821356', 1, '14:40', AttendanceKind::Out],
+            // Juan: la noche de anteayer, con la salida a la mañana de ayer.
+            ['5632187', 2, '21:57', AttendanceKind::In], ['5632187', 1, '06:03', AttendanceKind::Out],
+        ];
+
+        foreach ($marks as [$document, $daysAgo, $time, $kind]) {
+            $member = $people->firstWhere('document_number', $document);
+            $day = $today->subDays($daysAgo);
+            $assignment = $member === null ? null : StaffAssignment::forOrganization($organization->id)
+                ->where('staff_member_id', $member->id)->openOn($day)->orderBy('id')->first();
+
+            if ($member === null || $assignment === null) {
+                continue;
+            }
+
+            $tenant->run($assignment->condominium_id, fn () => app(RecordStaffAttendance::class)->handle(
+                $member, $kind, CarbonImmutable::parse($day->toDateString().' '.$time, StaffCalendar::TIMEZONE)->utc(), AttendanceMethod::Gate, null,
+            ));
         }
     }
 
