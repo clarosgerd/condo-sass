@@ -18,4 +18,10 @@ final class StaffAssignmentPolicy extends TenantPolicy
     {
         return $this->allows($user, Permission::StaffView);
     }
+
+    /** PE2: cargar ausencias y reemplazos del personal del condominio. */
+    public function manage(User $user): bool
+    {
+        return $this->allows($user, Permission::StaffManage);
+    }
 }

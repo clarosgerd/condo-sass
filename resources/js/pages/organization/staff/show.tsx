@@ -3,6 +3,9 @@ import { Download, Pencil, Trash2, UserRound } from 'lucide-react';
 import type { FormEvent } from 'react';
 import { useState } from 'react';
 import Heading from '@/components/heading';
+import { AssignmentShifts } from '@/components/staff/assignment-shifts';
+import type { MemberAbsence } from '@/components/staff/member-absences';
+import { MemberAbsences } from '@/components/staff/member-absences';
 import { NativeSelect } from '@/components/tenancy/native-select';
 import { Field } from '@/components/tenancy/field';
 import { Badge } from '@/components/ui/badge';
@@ -20,7 +23,12 @@ import {
     show as downloadDocument,
     store as storeDocument,
 } from '@/routes/organization/staff/documents';
-import type { StaffFileLimits, StaffMember, StaffOption } from '@/types';
+import type {
+    StaffFileLimits,
+    StaffMember,
+    StaffOption,
+    StaffShift,
+} from '@/types';
 
 type Document = {
     id: number;
@@ -42,6 +50,7 @@ type Assignment = {
     ends_on: string | null;
     notes: string | null;
     state: 'current' | 'upcoming' | 'ended';
+    shifts: StaffShift[];
 };
 
 const STATE_LABEL: Record<Assignment['state'], string> = {
@@ -61,6 +70,8 @@ export default function StaffShow({
     positions,
     kinds,
     limits,
+    absences,
+    absence_kinds,
 }: {
     organization: { id: number; name: string };
     member: StaffMember;
@@ -71,6 +82,8 @@ export default function StaffShow({
     positions: StaffOption[];
     kinds: StaffOption[];
     limits: StaffFileLimits;
+    absences: MemberAbsence[];
+    absence_kinds: StaffOption[];
 }) {
     const key: [number, number] = [organization.id, member.id];
     const [editing, setEditing] = useState<number | null>(null);
@@ -236,6 +249,13 @@ export default function StaffShow({
                                                 <Trash2 />
                                             </Button>
                                         </div>
+                                        <AssignmentShifts
+                                            organizationId={organization.id}
+                                            memberId={member.id}
+                                            assignmentId={assignment.id}
+                                            shifts={assignment.shifts}
+                                            ended={assignment.state === 'ended'}
+                                        />
                                     </li>
                                 ),
                             )}
@@ -264,6 +284,15 @@ export default function StaffShow({
                         </p>
                     )}
                 </section>
+
+                <MemberAbsences
+                    organizationId={organization.id}
+                    memberId={member.id}
+                    active={member.is_active}
+                    absences={absences}
+                    kinds={absence_kinds}
+                    today={today}
+                />
 
                 <section className="space-y-3">
                     <h2 className="font-medium">Documentos</h2>

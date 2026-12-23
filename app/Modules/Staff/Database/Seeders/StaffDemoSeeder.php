@@ -5,14 +5,21 @@ declare(strict_types=1);
 namespace App\Modules\Staff\Database\Seeders;
 
 use App\Modules\Staff\Actions\AddStaffDocument;
+use App\Modules\Staff\Actions\SaveStaffAbsence;
 use App\Modules\Staff\Actions\SaveStaffAssignment;
 use App\Modules\Staff\Actions\SaveStaffMember;
+use App\Modules\Staff\Actions\SaveStaffShift;
+use App\Modules\Staff\Actions\SetStaffReplacement;
+use App\Modules\Staff\Enums\StaffAbsenceKind;
 use App\Modules\Staff\Enums\StaffDocumentKind;
 use App\Modules\Staff\Enums\StaffPosition;
+use App\Modules\Staff\Models\StaffAssignment;
 use App\Modules\Staff\Models\StaffMember;
+use App\Modules\Staff\Models\StaffShift;
 use App\Modules\Staff\Support\StaffCalendar;
 use App\Modules\Tenancy\Actions\ListOrganizationCondominiums;
 use App\Modules\Tenancy\Models\Organization;
+use App\Shared\Tenancy\TenantContext;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Seeder;
 use SplFileInfo;
@@ -28,10 +35,22 @@ final class StaffDemoSeeder extends Seeder
     {
         $organization = Organization::query()->where('name', 'Gestora Andina')->first();
 
-        if ($organization === null || StaffMember::query()->where('organization_id', $organization->id)->exists()) {
+        if ($organization === null) {
             return;
         }
 
+        if (! StaffMember::query()->where('organization_id', $organization->id)->exists()) {
+            $this->members($organization, $save, $assign, $documents, $condominiums);
+        }
+
+        // PE2: con su propia guarda, para las demos que ya tenían el personal de PE1.
+        if (! StaffShift::forOrganization($organization->id)->exists()) {
+            $this->shifts($organization);
+        }
+    }
+
+    private function members(Organization $organization, SaveStaffMember $save, SaveStaffAssignment $assign, AddStaffDocument $documents, ListOrganizationCondominiums $condominiums): void
+    {
         $ids = array_column($condominiums->handle($organization->id), 'id', 'name');
         $torres = $ids['Torres del Sur'] ?? null;
         $jardines = $ids['Jardines del Valle'] ?? null;
@@ -72,6 +91,56 @@ final class StaffDemoSeeder extends Seeder
             'name' => $pedro->name, 'document_number' => $pedro->document_number, 'phone' => $pedro->phone, 'position' => $pedro->position,
             'hired_on' => CarbonImmutable::parse('2024-10-01'), 'is_active' => false, 'notes' => 'Dejó de trabajar con la administradora en agosto.',
         ]);
+    }
+
+    /**
+     * PE2: el turno de cada uno, y Rosa de vacaciones la semana que viene, cubierta por Lucía en Torres
+     * del Sur. Juan hace la noche: cruza la medianoche.
+     */
+    private function shifts(Organization $organization): void
+    {
+        $shifts = app(SaveStaffShift::class);
+        $people = StaffMember::query()->where('organization_id', $organization->id)->get()->keyBy('document_number');
+        $plan = [
+            '4821356' => [[[1, 2, 3, 4, 5], '07:00', '15:00'], [[6], '08:00', '12:00']],
+            '5632187' => [[[1, 2, 3, 4, 5, 6, 7], '22:00', '06:00']],
+            '6198432' => [[[1, 2, 3], '09:00', '17:00'], [[4, 5], '09:00', '17:00']],
+            '7345921' => [[[1, 2, 3, 4, 5], '08:00', '16:00']],
+        ];
+        $today = StaffCalendar::today();
+
+        foreach ($plan as $document => $rows) {
+            $member = $people->get($document);
+
+            if ($member === null) {
+                continue;
+            }
+
+            $open = StaffAssignment::forOrganization($organization->id)->where('staff_member_id', $member->id)->openOn($today)->orderBy('starts_on')->orderBy('id')->get();
+
+            foreach ($open as $index => $assignment) {
+                // Carlos: lunes a miércoles en Torres, jueves y viernes en Jardines.
+                $own = count($open) > 1 ? [$rows[$index] ?? $rows[0]] : $rows;
+
+                foreach ($own as [$days, $from, $to]) {
+                    $shifts->handle($assignment, null, ['days' => $days, 'starts_at' => $from, 'ends_at' => $to, 'tolerance_minutes' => 10]);
+                }
+            }
+        }
+
+        $rosa = $people->get('4821356');
+        $lucia = $people->get('7345921');
+        $torres = StaffAssignment::forOrganization($organization->id)->where('staff_member_id', $rosa?->id)->openOn($today)->first();
+
+        if ($rosa === null || $lucia === null || $torres === null) {
+            return;
+        }
+
+        $monday = $today->startOfWeek(CarbonImmutable::MONDAY)->addWeek();
+        $absence = app(SaveStaffAbsence::class)->handle($rosa, [
+            'kind' => StaffAbsenceKind::Vacation, 'starts_on' => $monday, 'ends_on' => $monday->addDays(5), 'notes' => null,
+        ]);
+        app(TenantContext::class)->run($torres->condominium_id, fn () => app(SetStaffReplacement::class)->handle($absence, $lucia->id, 'Por la mañana, antes de Jardines'));
     }
 
     /** Un PDF mínimo de una página, para que el documento se pueda bajar. */
