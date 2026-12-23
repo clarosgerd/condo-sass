@@ -49,6 +49,8 @@ use Illuminate\Support\Carbon;
  * @property-read ExpenseTemplate|null $template
  * @property int $treasury_id
  * @property-read Treasury $treasury
+ * @property int|null $fund_id
+ * @property-read Fund|null $fund
  * @property-read User|null $recorder
  * @property-read User|null $voider
  */
@@ -56,7 +58,7 @@ class Expense extends Model
 {
     use Audited, BelongsToCondominium;
 
-    protected $fillable = ['treasury_id',
+    protected $fillable = ['treasury_id', 'fund_id',
         'number', 'account_id', 'supplier_id', 'template_id', 'period', 'task_id', 'staff_member_id', 'spent_on', 'description', 'amount', 'method', 'reference',
         'invoice_number', 'invoice_nit', 'invoice_authorization', 'receipt_path', 'receipt_name', 'recorded_by',
         'voided_at', 'voided_by', 'void_reason',
@@ -125,6 +127,16 @@ class Expense extends Model
     public function template(): BelongsTo
     {
         return $this->belongsTo(ExpenseTemplate::class, 'template_id');
+    }
+
+    /**
+     * FO1: el fondo con el que se pagó, si salió de uno.
+     *
+     * @return BelongsTo<Fund, $this>
+     */
+    public function fund(): BelongsTo
+    {
+        return $this->belongsTo(Fund::class);
     }
 
     /**

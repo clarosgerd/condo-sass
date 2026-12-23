@@ -6,6 +6,7 @@ use App\Modules\Access\Database\Seeders\AccessDemoSeeder;
 use App\Modules\Billing\Database\Seeders\BillingDemoSeeder;
 use App\Modules\Billing\Database\Seeders\BudgetsDemoSeeder;
 use App\Modules\Billing\Database\Seeders\ExpenseLinksDemoSeeder;
+use App\Modules\Billing\Database\Seeders\FundsDemoSeeder;
 use App\Modules\Billing\Database\Seeders\QrPaymentsDemoSeeder;
 use App\Modules\Billing\Database\Seeders\TreasuriesDemoSeeder;
 use App\Modules\Community\Database\Seeders\CommunityDemoSeeder;
@@ -38,6 +39,7 @@ class DatabaseSeeder extends Seeder
             ExpenseLinksDemoSeeder::class,
             BudgetsDemoSeeder::class,
             TreasuriesDemoSeeder::class,
+            FundsDemoSeeder::class,
         ]);
     }
 }

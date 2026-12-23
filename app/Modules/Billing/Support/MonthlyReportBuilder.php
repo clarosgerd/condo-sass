@@ -58,7 +58,8 @@ final class MonthlyReportBuilder
      *     debt: array{overdue: int, in_arrears: int, units: int, as_of: string},
      *     notes: string|null,
      *     budget: array<string, mixed>|null,
-     *     treasuries: array{lines: list<array{name: string, opening: int, in: int, out: int, transfers_in: int, transfers_out: int, closing: int}>, total: array{opening: int, in: int, out: int, closing: int}, difference: int}|null
+     *     treasuries: array{lines: list<array{name: string, opening: int, in: int, out: int, transfers_in: int, transfers_out: int, closing: int}>, total: array{opening: int, in: int, out: int, closing: int}, difference: int}|null,
+     *     funds: array{lines: list<array{name: string, target: int|null, opening: int, income: int, expenses: int, transfers: int, closing: int}>, total: int, free: int}|null
      * }
      */
     public function build(MonthlyReport $report): array
@@ -109,8 +110,31 @@ final class MonthlyReportBuilder
             'debt' => ['overdue' => $debt['overdue'], 'in_arrears' => $debt['in_arrears'], 'units' => $debt['units'], 'as_of' => $today->toDateString()],
             'notes' => $report->notes,
             'treasuries' => self::treasuries($month, $opening + $incomeTotal - $expenseTotal),
+            'funds' => self::funds($month, $opening + $incomeTotal - $expenseTotal),
             'budget' => ($execution = BudgetExecution::for($month->year, $month->month)) === null ? null : BudgetExecution::summary($execution),
         ];
+    }
+
+    /**
+     * FO1: el mes por fondo (los que ya arrancaron) y el saldo libre: el saldo final menos lo que
+     * está en los fondos. Sin fondos, null.
+     *
+     * @return array{lines: list<array{name: string, target: int|null, opening: int, income: int, expenses: int, transfers: int, closing: int}>, total: int, free: int}|null
+     */
+    private static function funds(CarbonImmutable $month, int $closingBalance): ?array
+    {
+        $lines = array_map(fn (array $line): array => [
+            'name' => $line['name'], 'target' => $line['target'], 'opening' => $line['opening'], 'income' => $line['income'],
+            'expenses' => $line['expenses'], 'transfers' => $line['transfers_in'] - $line['transfers_out'], 'closing' => $line['closing'],
+        ], FundBalances::period($month->startOfMonth(), $month->endOfMonth()->startOfDay()));
+
+        if ($lines === []) {
+            return null;
+        }
+
+        $total = array_sum(array_column($lines, 'closing'));
+
+        return ['lines' => $lines, 'total' => $total, 'free' => $closingBalance - $total];
     }
 
     /**

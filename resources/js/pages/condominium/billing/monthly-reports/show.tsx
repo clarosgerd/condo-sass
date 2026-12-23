@@ -292,6 +292,89 @@ export default function MonthlyReportShow({
                     </section>
                 )}
 
+                {data.funds && (
+                    <section className="space-y-2" data-funds>
+                        <h2 className="font-medium">Fondos</h2>
+                        <div className="overflow-x-auto rounded-lg border">
+                            <table className="w-full text-sm">
+                                <thead className="bg-muted/50 text-muted-foreground">
+                                    <tr>
+                                        {[
+                                            'Fondo',
+                                            'Saldo inicial',
+                                            'Entró',
+                                            'Se gastó',
+                                            'Apartado',
+                                            'Saldo final',
+                                        ].map((label, i) => (
+                                            <th
+                                                key={label}
+                                                className={`px-4 py-2 font-medium ${i === 0 ? 'text-left' : 'text-right'}`}
+                                            >
+                                                {label}
+                                            </th>
+                                        ))}
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {data.funds.lines.map((line) => (
+                                        <tr
+                                            key={line.name}
+                                            className="border-t"
+                                            data-fund-line={line.name}
+                                        >
+                                            <td className="px-4 py-2">
+                                                {line.name}
+                                                {line.target !== null && (
+                                                    <span className="block text-xs text-muted-foreground">
+                                                        Meta{' '}
+                                                        {money(line.target)}
+                                                    </span>
+                                                )}
+                                            </td>
+                                            {[
+                                                line.opening,
+                                                line.income,
+                                                line.expenses,
+                                                line.transfers,
+                                                line.closing,
+                                            ].map((amount, i) => (
+                                                <td
+                                                    key={i}
+                                                    className="px-4 py-2 text-right whitespace-nowrap"
+                                                >
+                                                    {money(amount)}
+                                                </td>
+                                            ))}
+                                        </tr>
+                                    ))}
+                                    <tr className="border-t font-medium">
+                                        <td className="px-4 py-2" colSpan={5}>
+                                            En fondos
+                                        </td>
+                                        <td className="px-4 py-2 text-right whitespace-nowrap">
+                                            {money(data.funds.total)}
+                                        </td>
+                                    </tr>
+                                    <tr
+                                        className="border-t font-medium"
+                                        data-free
+                                    >
+                                        <td className="px-4 py-2" colSpan={5}>
+                                            Saldo libre (saldo final − fondos)
+                                        </td>
+                                        <td
+                                            className={`px-4 py-2 text-right whitespace-nowrap ${data.funds.free < 0 ? 'text-destructive' : ''}`}
+                                        >
+                                            {money(data.funds.free)}
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </section>
+                )}
+
                 {data.treasuries && (
                     <section className="space-y-2" data-treasuries>
                         <h2 className="font-medium">Por caja</h2>

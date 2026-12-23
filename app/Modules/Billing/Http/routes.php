@@ -17,6 +17,7 @@ use App\Modules\Billing\Http\Controllers\ExpenseImportController;
 use App\Modules\Billing\Http\Controllers\ExpenseTemplateController;
 use App\Modules\Billing\Http\Controllers\FinanceReportController;
 use App\Modules\Billing\Http\Controllers\FixedExpenseLoadController;
+use App\Modules\Billing\Http\Controllers\FundController;
 use App\Modules\Billing\Http\Controllers\IndicatorController;
 use App\Modules\Billing\Http\Controllers\LateFeeRuleController;
 use App\Modules\Billing\Http\Controllers\MonthlyReportController;
@@ -39,6 +40,7 @@ use App\Modules\Billing\Models\Charge;
 use App\Modules\Billing\Models\ChargeBatch;
 use App\Modules\Billing\Models\Expense;
 use App\Modules\Billing\Models\ExpenseTemplate;
+use App\Modules\Billing\Models\Fund;
 use App\Modules\Billing\Models\LateFeeRule;
 use App\Modules\Billing\Models\MonthlyReport;
 use App\Modules\Billing\Models\Payment;
@@ -248,6 +250,22 @@ Route::middleware(['auth', 'verified', 'condominium'])->prefix('condominio/cobra
         ->name('treasuries.show')->can('view', 'treasury')->whereNumber('treasury');
     Route::put('cajas/{treasury}', [TreasuryController::class, 'update'])
         ->name('treasuries.update')->can('update', 'treasury')->whereNumber('treasury');
+
+    // FO1: los fondos, lo que se aparta del saldo libre y el fondo de un egreso.
+    Route::get('fondos', [FundController::class, 'index'])
+        ->name('funds.index')->can('viewAny', Fund::class);
+    Route::post('fondos', [FundController::class, 'store'])
+        ->name('funds.store')->can('viewAny', Fund::class);
+    Route::post('fondos/movimientos', [FundController::class, 'transfer'])
+        ->name('funds.transfers.store')->can('viewAny', Fund::class);
+    Route::post('fondos/movimientos/{transfer}/anular', [FundController::class, 'voidTransfer'])
+        ->name('funds.transfers.void')->can('void', 'transfer')->whereNumber('transfer');
+    Route::post('fondos/egresos/{expense}', [FundController::class, 'expense'])
+        ->name('funds.expense')->can('viewAny', Fund::class)->whereNumber('expense');
+    Route::get('fondos/{fund}', [FundController::class, 'show'])
+        ->name('funds.show')->can('view', 'fund')->whereNumber('fund');
+    Route::put('fondos/{fund}', [FundController::class, 'update'])
+        ->name('funds.update')->can('update', 'fund')->whereNumber('fund');
 
     // RE3: reportes con los egresos (ingresos y egresos, gastos, libro por cuenta).
     Route::get('reportes/ingresos-y-egresos', [FinanceReportController::class, 'incomeExpenses'])

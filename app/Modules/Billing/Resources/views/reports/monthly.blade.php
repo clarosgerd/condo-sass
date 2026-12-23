@@ -122,6 +122,20 @@
         <div class="muted">{{ __('Presupuesto :year, versión :version. Acumulado de enero a este mes; lo real, por caja, como Ingresos y egresos.', ['year' => $data['budget']['year'], 'version' => $data['budget']['version']]) }}</div>
     @endif
 
+    @if (! empty($data['funds']))
+        <h2>{{ __('Fondos') }}</h2>
+        <table class="lines budget">
+            <thead><tr><th>{{ __('Fondo') }}</th><th class="money">{{ __('Saldo inicial') }}</th><th class="money">{{ __('Entró') }}</th><th class="money">{{ __('Se gastó') }}</th><th class="money">{{ __('Apartado') }}</th><th class="money">{{ __('Saldo final') }}</th></tr></thead>
+            <tbody>
+                @foreach ($data['funds']['lines'] as $line)
+                    <tr><td>{{ $line['name'] }}@if ($line['target'] !== null) <span class="muted">({{ __('meta :amount', ['amount' => $money($line['target'])]) }})</span>@endif</td><td class="money">{{ $money($line['opening']) }}</td><td class="money">{{ $money($line['income']) }}</td><td class="money">{{ $money($line['expenses']) }}</td><td class="money">{{ $money($line['transfers']) }}</td><td class="money">{{ $money($line['closing']) }}</td></tr>
+                @endforeach
+                <tr class="total"><td colspan="5">{{ __('En fondos') }}</td><td class="money">{{ $money($data['funds']['total']) }}</td></tr>
+                <tr class="total"><td colspan="5">{{ __('Saldo libre (saldo final − fondos)') }}</td><td class="money">{{ $money($data['funds']['free']) }}</td></tr>
+            </tbody>
+        </table>
+    @endif
+
     @if (! empty($data['treasuries']))
         <h2>{{ __('Por caja') }}</h2>
         <table class="lines budget">
