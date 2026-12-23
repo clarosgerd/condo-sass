@@ -7,6 +7,7 @@ use App\Modules\Billing\Http\Controllers\AccountImportController;
 use App\Modules\Billing\Http\Controllers\AccountRateController;
 use App\Modules\Billing\Http\Controllers\AccountStatementController;
 use App\Modules\Billing\Http\Controllers\BankAccountController;
+use App\Modules\Billing\Http\Controllers\BudgetController;
 use App\Modules\Billing\Http\Controllers\ChargeController;
 use App\Modules\Billing\Http\Controllers\ChargeSummaryController;
 use App\Modules\Billing\Http\Controllers\ConsumptionImportController;
@@ -32,6 +33,7 @@ use App\Modules\Billing\Http\Controllers\UnitChargeController;
 use App\Modules\Billing\Models\Account;
 use App\Modules\Billing\Models\BankAccount;
 use App\Modules\Billing\Models\BillingSettings;
+use App\Modules\Billing\Models\Budget;
 use App\Modules\Billing\Models\Charge;
 use App\Modules\Billing\Models\ChargeBatch;
 use App\Modules\Billing\Models\Expense;
@@ -204,6 +206,24 @@ Route::middleware(['auth', 'verified', 'condominium'])->prefix('condominio/cobra
         ->name('monthly-reports.approve')->can('viewAny', MonthlyReport::class)->where('period', '\d{4}-\d{2}');
     Route::get('rendiciones/{period}/pdf', [MonthlyReportController::class, 'pdf'])
         ->name('monthly-reports.pdf')->can('viewAny', MonthlyReport::class)->where('period', '\d{4}-\d{2}');
+
+    // PR1 (PRE-01, PRE-02): el presupuesto anual; cada acción revisa su habilidad en el controlador.
+    Route::get('presupuestos', [BudgetController::class, 'index'])
+        ->name('budgets.index')->can('viewAny', Budget::class);
+    Route::get('presupuestos/{year}', [BudgetController::class, 'show'])
+        ->name('budgets.show')->can('viewAny', Budget::class)->whereNumber('year');
+    Route::put('presupuestos/{year}', [BudgetController::class, 'update'])
+        ->name('budgets.update')->can('viewAny', Budget::class)->whereNumber('year');
+    Route::post('presupuestos/{year}/enviar', [BudgetController::class, 'submit'])
+        ->name('budgets.submit')->can('viewAny', Budget::class)->whereNumber('year');
+    Route::post('presupuestos/{year}/observar', [BudgetController::class, 'observe'])
+        ->name('budgets.observe')->can('viewAny', Budget::class)->whereNumber('year');
+    Route::post('presupuestos/{year}/aprobar', [BudgetController::class, 'approve'])
+        ->name('budgets.approve')->can('viewAny', Budget::class)->whereNumber('year');
+    Route::post('presupuestos/{year}/reformular', [BudgetController::class, 'reformulate'])
+        ->name('budgets.reformulate')->can('viewAny', Budget::class)->whereNumber('year');
+    Route::delete('presupuestos/{year}/borrador', [BudgetController::class, 'discard'])
+        ->name('budgets.discard')->can('viewAny', Budget::class)->whereNumber('year');
 
     // RE3: reportes con los egresos (ingresos y egresos, gastos, libro por cuenta).
     Route::get('reportes/ingresos-y-egresos', [FinanceReportController::class, 'incomeExpenses'])

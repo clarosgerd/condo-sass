@@ -67,6 +67,17 @@ La demo completa está en [demo de reservas](demo-reservas.md).
 
 Los dos se bajan en Excel. El directorio también los ve.
 
+## Presupuesto del año
+
+En **Cobranza → Presupuesto** cargás cuánto esperás cobrar y gastar cada mes, por cuenta:
+
+1. Elegí el año. Podés cargar el anterior, el actual y el próximo.
+2. Escribí los montos de cada mes, o el total del año en la última columna: se reparte en los 12 meses.
+3. Para no empezar de cero, **Completar con:** el presupuesto del año anterior, lo que pasó el año anterior o lo que emiten las tarifas de expensas.
+4. **Guardar borrador** cuantas veces quieras y, cuando esté listo, **Enviar al directorio**.
+
+El directorio lo aprueba o lo observa con un comentario; si lo observa, lo corregís y lo volvés a enviar. Ya aprobado, si hace falta cambiarlo, **Reformular** crea una nueva versión con los mismos montos; mientras el directorio no la apruebe, sigue valiendo la anterior. Las versiones quedan en la lista, al pie.
+
 ## Tu personal
 
 En **Administradora → Personal** cargás a la gente que trabaja para vos (limpieza, guardias, mantenimiento, jardinería):

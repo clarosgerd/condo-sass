@@ -169,6 +169,17 @@ Modelo de referencia: `Tenancy` (administradoras).
   `RegisterExpense` valida la tarea con `Tasks\Actions\DescribeTasks` y la persona con
   `Staff\Actions\ListCondominiumStaff`. La ficha de la tarea muestra sus egresos
   (`Billing\Actions\ListTaskExpenses`) solo a quien ve los egresos.
+- **Presupuesto (PR1):** `Budget` es el presupuesto anual del condominio, por versiones
+  (`budgets`, único por condominio, año y versión) con montos por cuenta y mes (`budget_lines`,
+  solo ingresos y egresos, sin ceros). Estados (`BudgetStatus`): borrador → esperando aprobación →
+  aprobado, u observado y de nuevo al directorio; al aprobar una reformulación, la anterior queda
+  reemplazada. Índices parciales: una sola versión aprobada y una sola abierta por año. Carga y
+  envía quien tiene `billing.manage` (`SaveBudget`, `SubmitBudget`, `ReformulateBudget`,
+  `DiscardBudget`), solo para el año anterior, el actual y el próximo (`Budgets::editableYears`);
+  aprueba u observa quien tiene `billing.approve` (`ApproveBudget`, `ObserveBudget`;
+  `BudgetPolicy::review`). `BudgetSuggestions` propone montos: el presupuesto del año anterior,
+  lo realizado (`IncomeAndExpenses`) y lo que emiten las tarifas vigentes (`RateSchedule`). En el
+  panel, «Presupuesto para aprobar» y «Presupuesto observado».
 - **Avisos (J2):** una notificación a personas extiende `App\Notifications\UserNotification` y
   dice su `type()` (`App\Enums\NotificationType`): `via()` respeta lo que cada uno eligió por tipo
   y canal (`Notifications\Preferences`; sin fila, todo prendido). Con `HasPush` también va por

@@ -9,10 +9,12 @@ use App\Modules\Access\Models\RestrictedPerson;
 use App\Modules\Access\Models\Visit;
 use App\Modules\Access\Models\VisitInvitation;
 use App\Modules\Billing\Enums\AccountType;
+use App\Modules\Billing\Enums\BudgetStatus;
 use App\Modules\Billing\Models\Account;
 use App\Modules\Billing\Models\AccountRate;
 use App\Modules\Billing\Models\BankAccount;
 use App\Modules\Billing\Models\BillingSettings;
+use App\Modules\Billing\Models\Budget;
 use App\Modules\Billing\Models\Charge;
 use App\Modules\Billing\Models\ChargeBatch;
 use App\Modules\Billing\Models\Expense;
@@ -130,6 +132,8 @@ it('deja una demo completa', function () {
                 ->and(Expense::query()->whereNotNull('template_id')->count())->toBe(9 + $salary)
                 ->and(Expense::query()->whereNotNull('task_id')->count())->toBe(3)
                 ->and(Expense::query()->whereNotNull('staff_member_id')->count())->toBe($salary)
+                // PR1: el presupuesto de este año aprobado y el del próximo esperando al directorio.
+                ->and(Budget::query()->orderBy('year')->pluck('status')->all())->toBe([BudgetStatus::Approved, BudgetStatus::Submitted])
                 ->and(Account::query()->where('is_system', true)->orderBy('code')->pluck('code')->all())->toBe(['EXPEN', 'GARAN', 'RESER']);
 
             // E3: EXPEN con dos versiones por alícuota; EXTRA fija con un ajuste.
