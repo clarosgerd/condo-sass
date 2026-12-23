@@ -34,6 +34,7 @@ use App\Modules\Billing\Listings\SupplierList;
 use App\Modules\Billing\Models\Account;
 use App\Modules\Billing\Models\BankAccount;
 use App\Modules\Billing\Models\BillingSettings;
+use App\Modules\Billing\Models\Budget;
 use App\Modules\Billing\Models\Charge;
 use App\Modules\Billing\Models\ChargeBatch;
 use App\Modules\Billing\Models\Expense;
@@ -47,6 +48,7 @@ use App\Modules\Billing\Models\Supplier;
 use App\Modules\Billing\Policies\AccountPolicy;
 use App\Modules\Billing\Policies\BankAccountPolicy;
 use App\Modules\Billing\Policies\BillingSettingsPolicy;
+use App\Modules\Billing\Policies\BudgetPolicy;
 use App\Modules\Billing\Policies\ChargeBatchPolicy;
 use App\Modules\Billing\Policies\ChargePolicy;
 use App\Modules\Billing\Policies\ExpensePolicy;
@@ -59,6 +61,7 @@ use App\Modules\Billing\Policies\RefundPolicy;
 use App\Modules\Billing\Policies\ResidentAccessPolicy;
 use App\Modules\Billing\Policies\SupplierPolicy;
 use App\Modules\Billing\Support\BillingIndicators;
+use App\Modules\Billing\Support\BudgetIndicators;
 use App\Modules\Billing\Support\FixedExpenseIndicators;
 use App\Modules\Billing\Support\MonthlyReportIndicators;
 use App\Modules\Payments\Events\PaymentConfirmed;
@@ -99,6 +102,7 @@ final class BillingServiceProvider extends ServiceProvider
         Gate::policy(Supplier::class, SupplierPolicy::class);
         Gate::policy(ExpenseTemplate::class, ExpenseTemplatePolicy::class);
         Gate::policy(MonthlyReport::class, MonthlyReportPolicy::class);
+        Gate::policy(Budget::class, BudgetPolicy::class);
         Gate::policy(BillingSettings::class, BillingSettingsPolicy::class);
         Gate::policy(LateFeeRule::class, LateFeeRulePolicy::class);
         Gate::define(ResidentAccessPolicy::RESIDENT, [ResidentAccessPolicy::class, 'resident']);
@@ -120,6 +124,11 @@ final class BillingServiceProvider extends ServiceProvider
         $this->app->make(Dashboard::class)->register(
             fn (User $user): bool => Gate::forUser($user)->allows('viewAny', MonthlyReport::class),
             fn (): array => $this->app->make(MonthlyReportIndicators::class)->handle(),
+        );
+        // PR1: el presupuesto para aprobar (directorio) u observado (administración).
+        $this->app->make(Dashboard::class)->register(
+            fn (User $user): bool => Gate::forUser($user)->allows('viewAny', Budget::class),
+            fn (): array => $this->app->make(BudgetIndicators::class)->handle(),
         );
 
         // EG2: los gastos fijos del mes que faltan cargar, para quien registra egresos.
@@ -163,6 +172,7 @@ final class BillingServiceProvider extends ServiceProvider
         $navigation->add(new NavigationItem('billing', __('Egresos'), 'condominium.billing.expenses.index', 'banknote', order: 50));
         $navigation->add(new NavigationItem('billing', __('Proveedores'), 'condominium.billing.suppliers.index', 'truck', order: 60));
         $navigation->add(new NavigationItem('billing', __('Rendiciones'), 'condominium.billing.monthly-reports.index', 'file-check', order: 70));
+        $navigation->add(new NavigationItem('billing', __('Presupuesto'), 'condominium.billing.budgets.index', 'piggy-bank', order: 75));
         $navigation->add(new NavigationItem('billing', __('Mis pagos'), 'condominium.billing.my-payments.index', 'hand-coins', order: 90));
     }
 
