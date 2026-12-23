@@ -8,6 +8,7 @@ use App\Modules\Billing\Database\Seeders\QrPaymentsDemoSeeder;
 use App\Modules\Community\Database\Seeders\CommunityDemoSeeder;
 use App\Modules\Payments\Database\Seeders\PaymentsDemoSeeder;
 use App\Modules\Reservations\Database\Seeders\ReservationsDemoSeeder;
+use App\Modules\Staff\Database\Seeders\StaffDemoSeeder;
 use App\Modules\Tasks\Database\Seeders\TasksDemoSeeder;
 use App\Modules\Tenancy\Database\Seeders\TenancyDemoSeeder;
 use Illuminate\Database\Seeder;
@@ -30,6 +31,7 @@ class DatabaseSeeder extends Seeder
             ReservationsDemoSeeder::class,
             PaymentsDemoSeeder::class,
             QrPaymentsDemoSeeder::class,
+            StaffDemoSeeder::class,
         ]);
     }
 }

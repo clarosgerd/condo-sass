@@ -58,6 +58,17 @@ Las personas que cargaste en la importación no reciben nada hasta que las invit
 
 La demo completa está en [demo de reservas](demo-reservas.md).
 
+## Tu personal
+
+En **Administradora → Personal** cargás a la gente que trabaja para vos (limpieza, guardias, mantenimiento, jardinería):
+
+1. **Nueva persona:** nombre, CI, teléfono, puesto y foto. La foto sirve para reconocerla en portería.
+2. En su ficha, **Agregar un documento:** contrato, antecedentes o certificados, en PDF o imagen. Si tiene vencimiento, la ficha y la lista avisan desde 30 días antes.
+3. **Asignar a un condominio:** con el puesto y desde cuándo. Una persona puede trabajar en varios condominios a la vez. Cuando deja uno, ponele fecha de fin: borrar es para lo cargado por error.
+4. Si alguien deja de trabajar con vos, desactivalo desde **Editar ficha**: sus asignaciones abiertas terminan ese día. La ficha y sus documentos quedan.
+
+La administración de cada condominio ve en **Administración → Personal** quién trabaja en el suyo. Los datos personales no los ven ni el directorio ni los residentes.
+
 ## Tu plan
 
 En **Plan y pagos** ves tu plan, lo que debés y tus pagos. El plan tiene un tope de viviendas: si lo pasás, te avisamos, pero el sistema sigue funcionando.

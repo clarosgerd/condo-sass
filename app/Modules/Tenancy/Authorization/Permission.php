@@ -43,4 +43,7 @@ enum Permission: string
     case ReservationsView = 'reservations.view';
     case ReservationsManage = 'reservations.manage';
     case ReservationsRequest = 'reservations.request';
+
+    /** PE1 (Personal): ver el personal de la administradora asignado al condominio. */
+    case StaffView = 'staff.view';
 }
