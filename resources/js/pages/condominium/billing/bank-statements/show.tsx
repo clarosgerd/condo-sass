@@ -1,4 +1,10 @@
 import { Head, Link, router } from '@inertiajs/react';
+import { Fragment, useState } from 'react';
+import type {
+    Candidate,
+    RegisterOptions,
+} from '@/components/billing/statement-line-panel';
+import { StatementLinePanel } from '@/components/billing/statement-line-panel';
 import Heading from '@/components/heading';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
@@ -6,11 +12,29 @@ import { Button } from '@/components/ui/button';
 import { useTenant } from '@/hooks/use-tenant';
 import { formatDate, formatMoney } from '@/lib/format';
 import { cn } from '@/lib/utils';
+import { show as expenseShow } from '@/routes/condominium/billing/expenses';
+import { show as paymentShow } from '@/routes/condominium/billing/payments';
 import {
     destroy,
     download,
     index,
+    propose,
 } from '@/routes/condominium/billing/treasuries/statements';
+import {
+    confirm,
+    reject,
+    undo,
+} from '@/routes/condominium/billing/treasuries/statements/lines';
+
+type Status = 'pending' | 'proposed' | 'matched' | 'registered' | 'ignored';
+
+type Match = {
+    type: Candidate['type'];
+    id: number;
+    amount: number;
+    date: string | null;
+    label: string;
+};
 
 type Line = {
     id: number;
@@ -20,22 +44,27 @@ type Line = {
     reference: string | null;
     amount: number;
     balance: number | null;
-    status: 'pending' | 'proposed' | 'matched' | 'registered' | 'ignored';
+    status: Status;
+    note: string | null;
+    matches: Match[];
 };
 
-const STATUS: Record<Line['status'], string> = {
-    pending: 'Sin cruzar',
+const STATUS: Record<Status, string> = {
+    pending: 'Por revisar',
     proposed: 'Propuesta',
-    matched: 'Cruzada',
+    matched: 'Conciliada',
     registered: 'Registrada',
-    ignored: 'Ignorada',
+    ignored: 'No corresponde',
 };
 
-/** CO1 (CON-01): un extracto importado, si cuadra, y sus líneas. El cruce con el sistema es CO2. */
+/** CO1, CO2 (CON-01 … CON-04): un extracto importado, si cuadra, y el cruce de sus líneas. */
 export default function BankStatementShow({
     treasury,
     statement,
     lines,
+    counts,
+    candidates,
+    options,
     can,
 }: {
     treasury: { id: number; name: string };
@@ -55,18 +84,40 @@ export default function BankStatementShow({
         system_balance: number | null;
     };
     lines: Line[];
-    can: { delete: boolean };
+    counts: Record<Status, number>;
+    candidates: Candidate[];
+    options: RegisterOptions | null;
+    can: { manage: boolean; delete: boolean };
 }) {
     const { tenant } = useTenant();
     const money = (amount: number) => formatMoney(amount, tenant?.currency);
+    const [open, setOpen] = useState<number | null>(null);
     const systemDifference =
         statement.system_balance === null
             ? null
             : statement.closing_balance - statement.system_balance;
+    const keep = { preserveScroll: true, onSuccess: () => setOpen(null) };
+    const post = (url: string) => router.post(url, {}, keep);
+    const route = (line: Line) => ({ statement: statement.id, line: line.id });
     const remove = () => {
         if (window.confirm('Se borra el extracto con sus líneas. ¿Seguro?')) {
             router.delete(destroy(statement.id).url);
         }
+    };
+    const movement = (match: Match) => {
+        const text = `${match.label}${match.date ? ` · ${formatDate(match.date)}` : ''}`;
+
+        return match.type === 'payment' ? (
+            <Link href={paymentShow(match.id)} className="hover:underline">
+                {text}
+            </Link>
+        ) : match.type === 'expense' ? (
+            <Link href={expenseShow(match.id)} className="hover:underline">
+                {text}
+            </Link>
+        ) : (
+            text
+        );
     };
 
     return (
@@ -149,6 +200,28 @@ export default function BankStatementShow({
                     </p>
                 )}
 
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                    <p className="text-sm" data-counts>
+                        {(Object.keys(STATUS) as Status[])
+                            .filter((status) => counts[status] > 0)
+                            .map(
+                                (status) =>
+                                    `${STATUS[status]}: ${counts[status]}`,
+                            )
+                            .join(' · ')}
+                    </p>
+                    {can.manage && counts.pending > 0 && (
+                        <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => post(propose(statement.id).url)}
+                            data-propose
+                        >
+                            Buscar coincidencias
+                        </Button>
+                    )}
+                </div>
+
                 <div className="overflow-x-auto rounded-lg border">
                     <table className="w-full text-sm">
                         <thead className="bg-muted/50 text-left">
@@ -163,49 +236,193 @@ export default function BankStatementShow({
                                 <th className="hidden px-3 py-2 text-right font-medium sm:table-cell">
                                     Saldo
                                 </th>
-                                <th className="hidden px-3 py-2 font-medium sm:table-cell">
-                                    Estado
-                                </th>
                             </tr>
                         </thead>
                         <tbody>
                             {lines.map((line) => (
-                                <tr
-                                    key={line.id}
-                                    className="border-t align-top"
-                                    data-line={line.row}
-                                >
-                                    <td className="px-3 py-2 whitespace-nowrap">
-                                        {formatDate(line.posted_on)}
-                                    </td>
-                                    <td className="px-3 py-2">
-                                        {line.description}
-                                        {line.reference && (
-                                            <span className="block text-xs text-muted-foreground">
-                                                {line.reference}
-                                            </span>
-                                        )}
-                                    </td>
-                                    <td
-                                        className={cn(
-                                            'px-3 py-2 text-right whitespace-nowrap',
-                                            line.amount < 0 &&
-                                                'text-destructive',
-                                        )}
+                                <Fragment key={line.id}>
+                                    <tr
+                                        className="border-t align-top"
+                                        data-line={line.row}
+                                        data-status={line.status}
                                     >
-                                        {money(line.amount)}
-                                    </td>
-                                    <td className="hidden px-3 py-2 text-right whitespace-nowrap text-muted-foreground sm:table-cell">
-                                        {line.balance === null
-                                            ? '—'
-                                            : money(line.balance)}
-                                    </td>
-                                    <td className="hidden px-3 py-2 sm:table-cell">
-                                        <Badge variant="outline">
-                                            {STATUS[line.status]}
-                                        </Badge>
-                                    </td>
-                                </tr>
+                                        <td className="px-3 py-2 whitespace-nowrap">
+                                            {formatDate(line.posted_on)}
+                                        </td>
+                                        <td className="px-3 py-2">
+                                            {line.description}
+                                            {line.reference && (
+                                                <span className="block text-xs text-muted-foreground">
+                                                    {line.reference}
+                                                </span>
+                                            )}
+                                            <div className="mt-1 flex flex-wrap items-center gap-2">
+                                                <Badge
+                                                    variant={
+                                                        line.status ===
+                                                        'pending'
+                                                            ? 'secondary'
+                                                            : 'outline'
+                                                    }
+                                                >
+                                                    {STATUS[line.status]}
+                                                </Badge>
+                                                {line.status === 'proposed' &&
+                                                    can.manage && (
+                                                        <>
+                                                            <Button
+                                                                size="sm"
+                                                                className="h-7"
+                                                                onClick={() =>
+                                                                    post(
+                                                                        confirm(
+                                                                            route(
+                                                                                line,
+                                                                            ),
+                                                                        ).url,
+                                                                    )
+                                                                }
+                                                            >
+                                                                Confirmar
+                                                            </Button>
+                                                            <Button
+                                                                size="sm"
+                                                                variant="outline"
+                                                                className="h-7"
+                                                                onClick={() =>
+                                                                    post(
+                                                                        reject(
+                                                                            route(
+                                                                                line,
+                                                                            ),
+                                                                        ).url,
+                                                                    )
+                                                                }
+                                                            >
+                                                                Descartar
+                                                            </Button>
+                                                        </>
+                                                    )}
+                                                {[
+                                                    'pending',
+                                                    'proposed',
+                                                ].includes(line.status) &&
+                                                    can.manage && (
+                                                        <Button
+                                                            size="sm"
+                                                            variant="outline"
+                                                            className="h-7"
+                                                            onClick={() =>
+                                                                setOpen(
+                                                                    open ===
+                                                                        line.id
+                                                                        ? null
+                                                                        : line.id,
+                                                                )
+                                                            }
+                                                            data-resolve
+                                                        >
+                                                            {open === line.id
+                                                                ? 'Cerrar'
+                                                                : 'Resolver'}
+                                                        </Button>
+                                                    )}
+                                                {[
+                                                    'matched',
+                                                    'registered',
+                                                    'ignored',
+                                                ].includes(line.status) &&
+                                                    can.manage && (
+                                                        <button
+                                                            type="button"
+                                                            className="text-xs text-muted-foreground underline underline-offset-2"
+                                                            onClick={() =>
+                                                                post(
+                                                                    undo(
+                                                                        route(
+                                                                            line,
+                                                                        ),
+                                                                    ).url,
+                                                                )
+                                                            }
+                                                            data-undo
+                                                        >
+                                                            Deshacer
+                                                        </button>
+                                                    )}
+                                            </div>
+                                            {line.matches.length > 0 && (
+                                                <ul
+                                                    className="mt-1 space-y-0.5 text-xs text-muted-foreground"
+                                                    data-matches
+                                                >
+                                                    {line.matches.map(
+                                                        (match) => (
+                                                            <li
+                                                                key={`${match.type}:${match.id}`}
+                                                            >
+                                                                {line.status ===
+                                                                    'proposed' &&
+                                                                    '¿Es '}
+                                                                {movement(
+                                                                    match,
+                                                                )}
+                                                                {line.status ===
+                                                                'proposed'
+                                                                    ? '?'
+                                                                    : line
+                                                                            .matches
+                                                                            .length >
+                                                                        1
+                                                                      ? ` · ${money(match.amount)}`
+                                                                      : ''}
+                                                            </li>
+                                                        ),
+                                                    )}
+                                                </ul>
+                                            )}
+                                            {line.note && (
+                                                <p className="mt-1 text-xs text-muted-foreground">
+                                                    {line.note}
+                                                </p>
+                                            )}
+                                        </td>
+                                        <td
+                                            className={cn(
+                                                'px-3 py-2 text-right whitespace-nowrap',
+                                                line.amount < 0 &&
+                                                    'text-destructive',
+                                            )}
+                                        >
+                                            {money(line.amount)}
+                                        </td>
+                                        <td className="hidden px-3 py-2 text-right whitespace-nowrap text-muted-foreground sm:table-cell">
+                                            {line.balance === null
+                                                ? '—'
+                                                : money(line.balance)}
+                                        </td>
+                                    </tr>
+                                    {open === line.id &&
+                                        options &&
+                                        ['pending', 'proposed'].includes(
+                                            line.status,
+                                        ) && (
+                                            <tr>
+                                                <td
+                                                    colSpan={4}
+                                                    className="px-3 pb-3"
+                                                >
+                                                    <StatementLinePanel
+                                                        statement={statement.id}
+                                                        line={line}
+                                                        candidates={candidates}
+                                                        options={options}
+                                                        money={money}
+                                                    />
+                                                </td>
+                                            </tr>
+                                        )}
+                                </Fragment>
                             ))}
                         </tbody>
                     </table>

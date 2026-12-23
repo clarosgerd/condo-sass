@@ -8,6 +8,7 @@ use App\Modules\Billing\Models\Expense;
 use App\Modules\Billing\Models\Payment;
 use App\Modules\Billing\Models\Refund;
 use App\Modules\Billing\Support\MonthlyReports;
+use App\Modules\Billing\Support\StatementMatches;
 use App\Modules\Billing\Support\Treasuries;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
@@ -37,6 +38,15 @@ final class MoveToTreasury
         }
 
         return DB::transaction(function () use ($movement, $treasury): Payment|Expense|Refund {
+            // CO2: en otra caja, ya no explica la línea del extracto de la anterior.
+            if ($movement->treasury_id !== $treasury->id) {
+                StatementMatches::release(match (true) {
+                    $movement instanceof Payment => 'payment',
+                    $movement instanceof Expense => 'expense',
+                    default => 'refund',
+                }, $movement->id);
+            }
+
             $movement->forceFill(['treasury_id' => $treasury->id])->save();
 
             return $movement;

@@ -6,6 +6,7 @@ namespace App\Modules\Billing\Actions;
 
 use App\Modules\Billing\Models\BankStatement;
 use App\Modules\Billing\Support\ReceiptFiles;
+use App\Modules\Billing\Support\StatementMatches;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
@@ -21,7 +22,7 @@ final class DeleteStatement
         DB::transaction(function () use ($statement): void {
             $statement = BankStatement::query()->lockForUpdate()->findOrFail($statement->id);
 
-            if ($statement->lines()->where('status', '<>', 'pending')->exists()) {
+            if ($statement->lines()->whereNotIn('status', StatementMatches::OPEN)->exists()) {
                 throw ValidationException::withMessages(['statement' => __('Este extracto ya tiene líneas cruzadas: no se borra.')]);
             }
 

@@ -31,7 +31,7 @@ use Illuminate\Validation\ValidationException;
  */
 final class ImportStatement
 {
-    public function __construct(private readonly TenantContext $tenant) {}
+    public function __construct(private readonly TenantContext $tenant, private readonly ProposeMatches $propose) {}
 
     /**
      * @param  array<string, mixed>  $mapping
@@ -107,6 +107,8 @@ final class ImportStatement
             $disk->move($pending, $path);
             $statement->forceFill(['file_path' => $path])->save();
             $treasury->forceFill(['statement_mapping' => $map->toArray()])->save();
+            // CO2: de entrada, lo que calza solo queda propuesto.
+            $this->propose->handle($statement);
 
             return $statement;
         });
