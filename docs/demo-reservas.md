@@ -15,7 +15,7 @@ Esta guía sirve para mostrar el módulo de reservas. La administración arma la
 - **Condominio:** Torres del Sur.
 - **Correos:** en staging se leen en `http://192.168.0.12:8025`; en la PC, en `http://localhost:8025`.
 - **Cola:** los avisos salen por la cola. En la PC tiene que estar corriendo `php artisan queue:work`.
-- **Datos:** la demo trae el salón de eventos, el parrillero y la cancha. El salón cuesta Bs. 500 (Bs. 200 al reservar) con Bs. 300 de garantía; el parrillero, Bs. 100 al reservar con Bs. 100 de garantía; la cancha es gratis. El sábado que viene, el salón está reservado de 18:00 a 23:00 y el parrillero de 12:00 a 16:00, los dos esperando pago, con sus cargos en la cuenta de cada departamento. A-101 y A-102 tienen expensas vencidas. El domingo, el salón está cerrado por mantenimiento. El sábado siguiente hay un pedido de A-102 que espera aprobación.
+- **Datos:** la demo trae el salón de eventos, el parrillero y la cancha. El salón cuesta Bs. 500 (Bs. 200 al reservar) con Bs. 300 de garantía; el parrillero, Bs. 100 al reservar con Bs. 100 de garantía; la cancha es gratis. El sábado que viene, el salón está reservado de 18:00 a 23:00 y el parrillero de 12:00 a 16:00, los dos esperando pago, con sus cargos en la cuenta de cada departamento. A-101 y A-102 tienen expensas vencidas. El domingo, el salón está cerrado por mantenimiento. El sábado siguiente hay un pedido de A-102 que espera aprobación. En las últimas semanas se usó la cancha varias veces: se ve en **Reservas → Reporte de uso**.
 
 ## 1. Las áreas (administración)
 

@@ -35,6 +35,8 @@ export type ExpenseTemplateRow = {
     description: string;
     account: string;
     supplier: string | null;
+    /** RE5 (PER-10): de quién es el sueldo. */
+    staff_member: string | null;
     amount: number;
     method_label: string;
     day: number;

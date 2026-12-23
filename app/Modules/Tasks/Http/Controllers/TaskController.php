@@ -6,6 +6,7 @@ namespace App\Modules\Tasks\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Modules\Billing\Actions\ListTaskExpenses;
 use App\Modules\Tasks\Actions\ArchiveTask;
 use App\Modules\Tasks\Actions\ChangeTaskStatus;
 use App\Modules\Tasks\Actions\ConvertRequest;
@@ -102,7 +103,7 @@ final class TaskController extends Controller
         return $this->toTask($task, __('Tarea :number creada.', ['number' => $task->label()]));
     }
 
-    public function show(Task $task, DescribeActiveCondominium $condominium): Response
+    public function show(Task $task, DescribeActiveCondominium $condominium, ListTaskExpenses $expenses): Response
     {
         $task->load(['category', 'location', 'assignee:id,name', 'creator:id,name', 'attachments.user:id,name', 'comments.user:id,name', 'requests.user:id,name', 'requests.attachments']);
         $manages = Gate::allows('update', $task);
@@ -125,6 +126,8 @@ final class TaskController extends Controller
             ],
             'statuses' => array_map(fn (TaskStatus $status): array => ['value' => $status->value, 'label' => $status->label()], $statuses),
             'attachments' => Entries::attachments($task),
+            // RE5 (EGR-06): lo gastado en la tarea, para quien ve los egresos.
+            'expenses' => $expenses->handle($task->id),
             'comments' => Entries::comments($task),
             'requests' => $task->requests->map(fn (ResidentRequest $own): array => [
                 'id' => $own->id,

@@ -45,6 +45,7 @@ final class ConfirmFixedExpenses
                     $expenses[] = $this->register->handle([
                         'account_id' => $template->account_id,
                         'supplier_id' => $template->supplier_id,
+                        'staff_member_id' => $template->staff_member_id,
                         'template_id' => $template->id,
                         'period' => $month,
                         'spent_on' => $item['spent_on'],

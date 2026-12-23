@@ -13,10 +13,12 @@ type Option = { value: string; label: string };
 export default function FixedExpensesCreate({
     accounts,
     suppliers,
+    staff,
     methods,
 }: {
     accounts: NumberOption[];
     suppliers: NumberOption[];
+    staff: NumberOption[];
     methods: Option[];
 }) {
     return (
@@ -50,6 +52,7 @@ export default function FixedExpensesCreate({
                                 <FixedExpenseFields
                                     accounts={accounts}
                                     suppliers={suppliers}
+                                    staff={staff}
                                     methods={methods}
                                     errors={errors}
                                 />

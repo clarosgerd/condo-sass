@@ -5,10 +5,11 @@ declare(strict_types=1);
 namespace App\Modules\Billing\Listings;
 
 use App\Modules\Billing\Models\Expense;
-use App\Modules\Billing\Support\ReportRange;
+use App\Modules\Tenancy\Actions\DescribeActiveCondominium;
 use App\Shared\Export\ColumnType;
 use App\Shared\Export\Exportable;
 use App\Shared\Export\ExportColumn;
+use App\Shared\Reports\ReportRange;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 
@@ -22,7 +23,7 @@ final class PurchaseBookList implements Exportable
 
     public function __construct(Request $request)
     {
-        $this->range = ReportRange::fromRequest($request);
+        $this->range = ReportRange::fromRequest($request, app(DescribeActiveCondominium::class)->handle()['current_month']);
     }
 
     /**

@@ -15,6 +15,9 @@ type Option = { value: string; label: string };
 export default function ExpensesCreate({
     accounts,
     suppliers,
+    tasks,
+    staff,
+    task_id,
     methods,
     today,
     receipt_max_kb,
@@ -22,6 +25,9 @@ export default function ExpensesCreate({
 }: {
     accounts: NumberOption[];
     suppliers: NumberOption[];
+    tasks: NumberOption[];
+    staff: NumberOption[];
+    task_id: number | null;
     methods: Option[];
     today: string;
     receipt_max_kb: number;
@@ -30,6 +36,8 @@ export default function ExpensesCreate({
     const form = useForm<{
         account_id: string;
         supplier_id: string;
+        task_id: string;
+        staff_member_id: string;
         spent_on: string;
         description: string;
         amount: string;
@@ -42,6 +50,8 @@ export default function ExpensesCreate({
     }>({
         account_id: accounts.length === 1 ? String(accounts[0].value) : '',
         supplier_id: '',
+        task_id: task_id === null ? '' : String(task_id),
+        staff_member_id: '',
         spent_on: today,
         description: '',
         amount: '',
@@ -168,6 +178,69 @@ export default function ExpensesCreate({
                         </div>
                     </Field>
                 </div>
+
+                {(tasks.length > 0 || staff.length > 0) && (
+                    <div className="grid gap-6 sm:grid-cols-2">
+                        {tasks.length > 0 && (
+                            <Field
+                                id="task_id"
+                                label="Tarea de mantenimiento"
+                                hint="Opcional: si el gasto es de una tarea, suma a su costo."
+                                error={form.errors.task_id}
+                            >
+                                <NativeSelect
+                                    id="task_id"
+                                    value={form.data.task_id}
+                                    onChange={(event) =>
+                                        form.setData(
+                                            'task_id',
+                                            event.target.value,
+                                        )
+                                    }
+                                >
+                                    <option value="">Sin tarea</option>
+                                    {tasks.map((task) => (
+                                        <option
+                                            key={task.value}
+                                            value={task.value}
+                                        >
+                                            {task.label}
+                                        </option>
+                                    ))}
+                                </NativeSelect>
+                            </Field>
+                        )}
+                        {staff.length > 0 && (
+                            <Field
+                                id="staff_member_id"
+                                label="Sueldo de"
+                                hint="Opcional: si es el pago a una persona del personal."
+                                error={form.errors.staff_member_id}
+                            >
+                                <NativeSelect
+                                    id="staff_member_id"
+                                    value={form.data.staff_member_id}
+                                    onChange={(event) =>
+                                        form.setData(
+                                            'staff_member_id',
+                                            event.target.value,
+                                        )
+                                    }
+                                >
+                                    <option value="">Nadie</option>
+                                    {staff.map((member) => (
+                                        <option
+                                            key={member.value}
+                                            value={member.value}
+                                        >
+                                            {member.label}
+                                        </option>
+                                    ))}
+                                </NativeSelect>
+                            </Field>
+                        )}
+                    </div>
+                )}
 
                 <Field
                     id="description"

@@ -9,6 +9,7 @@ use App\Modules\Access\Http\Controllers\Api\GuardOfflineController;
 use App\Modules\Access\Http\Controllers\Api\VisitSyncController;
 use App\Modules\Access\Http\Controllers\AuthorizedVisitorController;
 use App\Modules\Access\Http\Controllers\GateController;
+use App\Modules\Access\Http\Controllers\GateReportController;
 use App\Modules\Access\Http\Controllers\PublicInvitationController;
 use App\Modules\Access\Http\Controllers\ResidentVisitController;
 use App\Modules\Access\Http\Controllers\RestrictedPersonController;
@@ -85,6 +86,9 @@ Route::middleware(['auth', 'verified', 'condominium'])->prefix('condominio/porte
     // M1: la bitácora (administración y directorio).
     Route::get('bitacora', [VisitLogController::class, 'index'])
         ->name('log')->can('viewAny', Visit::class);
+    // RE5 (REP-10): el reporte de portería de un rango.
+    Route::get('reporte', [GateReportController::class, 'index'])
+        ->name('report')->can('viewAny', Visit::class);
 
     // O3: las invitaciones vigentes de todo el condominio y las que hace la administración.
     Route::get('invitaciones', [AdministrationInvitationController::class, 'index'])

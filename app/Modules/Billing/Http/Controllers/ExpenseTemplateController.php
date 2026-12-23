@@ -11,6 +11,7 @@ use App\Modules\Billing\Models\Expense;
 use App\Modules\Billing\Models\ExpenseTemplate;
 use App\Modules\Billing\Support\ExpenseOptions;
 use App\Modules\Billing\Support\FixedExpenses;
+use App\Modules\Staff\Actions\ListCondominiumStaff;
 use App\Modules\Tenancy\Actions\DescribeActiveCondominium;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
@@ -28,6 +29,7 @@ final class ExpenseTemplateController extends Controller
     {
         $month = CarbonImmutable::now($condominium->handle()['timezone'])->startOfMonth();
 
+        $staff = app(ListCondominiumStaff::class)->handle(activeOnly: false);
         $templates = ExpenseTemplate::query()
             ->with(['account:id,code,name', 'supplier:id,name'])
             ->withCount(['expenses' => fn ($query) => $query->whereNull('voided_at')])
@@ -40,6 +42,7 @@ final class ExpenseTemplateController extends Controller
                 'description' => $template->description,
                 'account' => $template->account->code.' · '.$template->account->name,
                 'supplier' => $template->supplier?->name,
+                'staff_member' => $template->staff_member_id === null ? null : ($staff[$template->staff_member_id] ?? null),
                 'amount' => $template->amount,
                 'method_label' => $template->method->label(),
                 'day' => $template->day,
@@ -78,6 +81,7 @@ final class ExpenseTemplateController extends Controller
                 'id' => $template->id,
                 'account_id' => $template->account_id,
                 'supplier_id' => $template->supplier_id,
+                'staff_member_id' => $template->staff_member_id,
                 'description' => $template->description,
                 'amount' => $template->amount,
                 'method' => $template->method->value,
@@ -111,7 +115,7 @@ final class ExpenseTemplateController extends Controller
      * Opciones del formulario. Al editar, la cuenta y el proveedor actuales siguen en la lista aunque
      * se hayan desactivado, para no perderlos al guardar otro cambio.
      *
-     * @return array{accounts: list<array{value: int, label: string}>, suppliers: list<array{value: int, label: string}>, methods: list<array{value: string, label: string}>}
+     * @return array{accounts: list<array{value: int, label: string}>, suppliers: list<array{value: int, label: string}>, staff: list<array{value: int, label: string}>, methods: list<array{value: string, label: string}>}
      */
     private function formOptions(?ExpenseTemplate $template = null): array
     {
@@ -122,6 +126,6 @@ final class ExpenseTemplateController extends Controller
         $accounts = $keep(ExpenseOptions::accounts(onlyActive: false), ExpenseOptions::accounts(onlyActive: true), $template?->account_id);
         $suppliers = $keep(ExpenseOptions::suppliers(onlyActive: false), ExpenseOptions::suppliers(onlyActive: true), $template?->supplier_id);
 
-        return ['accounts' => $accounts, 'suppliers' => $suppliers, 'methods' => ExpenseOptions::methods()];
+        return ['accounts' => $accounts, 'suppliers' => $suppliers, 'staff' => ExpenseOptions::staff($template?->staff_member_id), 'methods' => ExpenseOptions::methods()];
     }
 }

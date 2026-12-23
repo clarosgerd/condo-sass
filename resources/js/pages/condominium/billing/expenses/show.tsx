@@ -14,10 +14,19 @@ import {
     show,
     voidMethod,
 } from '@/routes/condominium/billing/expenses';
+import { show as showTask } from '@/routes/condominium/tasks';
 import type { ExpenseRow } from '@/types';
 
 type ExpenseDetail = ExpenseRow & {
     supplier_nit: string | null;
+    task: {
+        id: number;
+        label: string;
+        title: string;
+        status_label: string;
+        can_view: boolean;
+    } | null;
+    staff_member: string | null;
     invoice_number: string | null;
     invoice_nit: string | null;
     invoice_authorization: string | null;
@@ -94,6 +103,27 @@ export default function ExpenseShow({
                             </span>
                         )}
                     </Item>
+                    {expense.task && (
+                        <Item label="Tarea">
+                            {expense.task.can_view ? (
+                                <Link
+                                    href={showTask(expense.task.id)}
+                                    className="hover:underline"
+                                >
+                                    {expense.task.label} · {expense.task.title}
+                                </Link>
+                            ) : (
+                                `${expense.task.label} · ${expense.task.title}`
+                            )}
+                            <span className="font-normal text-muted-foreground">
+                                {' '}
+                                · {expense.task.status_label}
+                            </span>
+                        </Item>
+                    )}
+                    {expense.staff_member && (
+                        <Item label="Sueldo de">{expense.staff_member}</Item>
+                    )}
                     <Item label="Forma de pago">{expense.method_label}</Item>
                     <Item label="Referencia">{expense.reference ?? '—'}</Item>
                     <Item label="Comprobante">

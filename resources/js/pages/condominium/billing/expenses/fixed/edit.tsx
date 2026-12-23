@@ -18,12 +18,14 @@ export default function FixedExpensesEdit({
     template,
     accounts,
     suppliers,
+    staff,
     methods,
     can,
 }: {
     template: FixedExpenseTemplate;
     accounts: NumberOption[];
     suppliers: NumberOption[];
+    staff: NumberOption[];
     methods: Option[];
     can: { delete: boolean };
 }) {
@@ -53,6 +55,7 @@ export default function FixedExpensesEdit({
                                 template={template}
                                 accounts={accounts}
                                 suppliers={suppliers}
+                                staff={staff}
                                 methods={methods}
                                 errors={errors}
                             />

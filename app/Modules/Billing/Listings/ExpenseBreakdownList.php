@@ -5,10 +5,11 @@ declare(strict_types=1);
 namespace App\Modules\Billing\Listings;
 
 use App\Modules\Billing\Support\ExpenseBreakdown;
-use App\Modules\Billing\Support\ReportRange;
+use App\Modules\Tenancy\Actions\DescribeActiveCondominium;
 use App\Shared\Export\ColumnType;
 use App\Shared\Export\Exportable;
 use App\Shared\Export\ExportColumn;
+use App\Shared\Reports\ReportRange;
 use Illuminate\Http\Request;
 
 /**
@@ -23,7 +24,7 @@ final class ExpenseBreakdownList implements Exportable
 
     public function __construct(Request $request)
     {
-        $this->range = ReportRange::fromRequest($request);
+        $this->range = ReportRange::fromRequest($request, app(DescribeActiveCondominium::class)->handle()['current_month']);
         $this->by = $request->query('by') === 'account' ? 'account' : 'supplier';
     }
 
