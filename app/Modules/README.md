@@ -217,6 +217,18 @@ Modelo de referencia: `Tenancy` (administradoras).
   saldo libre: `Funds::condominiumBalance` (el de la rendición, desde la primera, sin custodia y sin
   depender de los cierres) menos los fondos; en negativo se avisa. La rendición guarda cada fondo y
   el saldo libre (`snapshot.funds`), también en el PDF para residentes. Excel `billing.fund-movements`.
+- **Extracto del banco (CO1):** solo de una cuenta bancaria activa, en dos pasos. `UploadStatementFile`
+  guarda el archivo en `statements/{condominio}/pending` (lo de más de un día se borra) y
+  `StatementController::create` muestra la grilla y la vista previa con un `StatementMapping` (qué
+  columna es fecha, descripción, referencia, débito y crédito o un monto con signo, saldo; fila del
+  primer movimiento; coma o punto decimal). `StatementFile::parse` saltea las filas sin fecha o sin
+  montos (títulos, totales) y las de monto cero; una fecha o un monto que no se lee es un error con
+  la fila. `ImportStatement` es todo o nada: los saldos salen de la columna de saldo (en cualquier
+  orden de fechas) o se cargan; con la cuenta bloqueada, cada línea lleva una huella (fecha, monto,
+  descripción y referencia normalizadas) y su número de aparición, y las que ya estaban no se
+  repiten (`unique(treasury_id, fingerprint, occurrence)`). El mapeo queda en
+  `treasuries.statement_mapping` para la próxima. Un extracto se borra solo si todas sus líneas
+  siguen `pending`; el cruce (`status`) es de CO2.
 - **Avisos (J2):** una notificación a personas extiende `App\Notifications\UserNotification` y
   dice su `type()` (`App\Enums\NotificationType`): `via()` respeta lo que cada uno eligió por tipo
   y canal (`Notifications\Preferences`; sin fila, todo prendido). Con `HasPush` también va por

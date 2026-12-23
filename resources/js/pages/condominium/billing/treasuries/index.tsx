@@ -19,6 +19,7 @@ import {
     store,
     update,
 } from '@/routes/condominium/billing/treasuries';
+import { index as statements } from '@/routes/condominium/billing/treasuries/statements';
 import {
     receipt,
     store as transferStore,
@@ -150,6 +151,16 @@ export default function TreasuriesIndex({
                                                 {treasury.collection &&
                                                     ' · la que ven los residentes'}
                                             </span>
+                                            {treasury.kind === 'bank' && (
+                                                <Link
+                                                    href={statements(
+                                                        treasury.id,
+                                                    )}
+                                                    className="block text-xs text-primary underline underline-offset-2"
+                                                >
+                                                    Extractos
+                                                </Link>
+                                            )}
                                             {!treasury.is_active && (
                                                 <Badge variant="outline">
                                                     Desactivada

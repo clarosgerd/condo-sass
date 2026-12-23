@@ -10,6 +10,7 @@ import { cn } from '@/lib/utils';
 import { show as expenseShow } from '@/routes/condominium/billing/expenses';
 import { show as paymentShow } from '@/routes/condominium/billing/payments';
 import { index, show } from '@/routes/condominium/billing/treasuries';
+import { index as statements } from '@/routes/condominium/billing/treasuries/statements';
 
 type Row = {
     date: string;
@@ -33,6 +34,7 @@ export default function TreasuryShow({
     treasury: {
         id: number;
         name: string;
+        kind: 'cash' | 'bank';
         kind_label: string;
         collection: boolean;
         is_active: boolean;
@@ -144,9 +146,21 @@ export default function TreasuryShow({
                     Saldo al empezar el rango: {money(opening)}.
                 </p>
 
-                <Button variant="outline" asChild>
-                    <Link href={index()}>Volver a las cajas</Link>
-                </Button>
+                <div className="flex flex-wrap gap-3">
+                    <Button variant="outline" asChild>
+                        <Link href={index()}>Volver a las cajas</Link>
+                    </Button>
+                    {treasury.kind === 'bank' && (
+                        <Button variant="outline" asChild>
+                            <Link
+                                href={statements(treasury.id)}
+                                data-statements
+                            >
+                                Extractos del banco
+                            </Link>
+                        </Button>
+                    )}
+                </div>
             </div>
         </>
     );

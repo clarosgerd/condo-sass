@@ -29,6 +29,7 @@ use App\Modules\Billing\Http\Controllers\QrReviewController;
 use App\Modules\Billing\Http\Controllers\RefundController;
 use App\Modules\Billing\Http\Controllers\ReportController;
 use App\Modules\Billing\Http\Controllers\SignedDocumentController;
+use App\Modules\Billing\Http\Controllers\StatementController;
 use App\Modules\Billing\Http\Controllers\SupplierController;
 use App\Modules\Billing\Http\Controllers\TreasuryController;
 use App\Modules\Billing\Http\Controllers\UnitChargeController;
@@ -246,6 +247,21 @@ Route::middleware(['auth', 'verified', 'condominium'])->prefix('condominio/cobra
         ->name('treasuries.transfers.void')->can('void', 'transfer')->whereNumber('transfer');
     Route::get('cajas/traspasos/{transfer}/comprobante', [TreasuryController::class, 'transferReceipt'])
         ->name('treasuries.transfers.receipt')->can('view', 'transfer')->whereNumber('transfer');
+    // CO1: los extractos del banco de una cuenta bancaria.
+    Route::get('cajas/{treasury}/extractos', [StatementController::class, 'index'])
+        ->name('treasuries.statements.index')->can('view', 'treasury')->whereNumber('treasury');
+    Route::post('cajas/{treasury}/extractos/archivo', [StatementController::class, 'upload'])
+        ->name('treasuries.statements.upload')->can('update', 'treasury')->whereNumber('treasury');
+    Route::get('cajas/{treasury}/extractos/nuevo', [StatementController::class, 'create'])
+        ->name('treasuries.statements.create')->can('update', 'treasury')->whereNumber('treasury');
+    Route::post('cajas/{treasury}/extractos', [StatementController::class, 'store'])
+        ->name('treasuries.statements.store')->can('update', 'treasury')->whereNumber('treasury');
+    Route::get('cajas/extractos/{statement}', [StatementController::class, 'show'])
+        ->name('treasuries.statements.show')->can('view', 'statement')->whereNumber('statement');
+    Route::get('cajas/extractos/{statement}/archivo', [StatementController::class, 'download'])
+        ->name('treasuries.statements.download')->can('view', 'statement')->whereNumber('statement');
+    Route::delete('cajas/extractos/{statement}', [StatementController::class, 'destroy'])
+        ->name('treasuries.statements.destroy')->can('delete', 'statement')->whereNumber('statement');
     Route::get('cajas/{treasury}', [TreasuryController::class, 'show'])
         ->name('treasuries.show')->can('view', 'treasury')->whereNumber('treasury');
     Route::put('cajas/{treasury}', [TreasuryController::class, 'update'])

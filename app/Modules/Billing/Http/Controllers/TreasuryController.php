@@ -82,7 +82,7 @@ final class TreasuryController extends Controller
         $list = new TreasuryMovementsList($request->merge(['treasury' => $treasury->id]));
 
         return Inertia::render('condominium/billing/treasuries/show', [
-            'treasury' => ['id' => $treasury->id, 'name' => $treasury->name, 'kind_label' => $treasury->kind->label(), 'collection' => $treasury->isCollection(),
+            'treasury' => ['id' => $treasury->id, 'name' => $treasury->name, 'kind' => $treasury->kind->value, 'kind_label' => $treasury->kind->label(), 'collection' => $treasury->isCollection(),
                 'is_active' => $treasury->is_active, 'opening_balance' => $treasury->opening_balance, 'opening_on' => $treasury->opening_on?->toDateString()],
             'filters' => $list->range->filters(),
             ...TreasuryBalances::ledger($treasury, $list->range->from, $list->range->to),
