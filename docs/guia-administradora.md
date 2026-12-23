@@ -110,6 +110,18 @@ Arriba ves el **saldo libre**: el saldo del condominio menos lo que está en los
 
 La rendición muestra cada fondo (saldo inicial, lo que entró, lo que se gastó, lo apartado y el saldo final) y el saldo libre, también en el PDF para residentes. Con la rendición de un mes cerrada no se aparta ni se cambia el fondo de un egreso en ese mes. Un fondo se desactiva cuando queda en cero.
 
+## Extracto del banco
+
+En **Cobranza → Cajas**, cada cuenta bancaria tiene sus **Extractos**. Bajá el extracto del banco en Excel o CSV y subilo:
+
+1. **Subí el archivo.** Se ve tal como vino, con el número de cada fila y la letra de cada columna.
+2. **Elegí las columnas:** la fila del primer movimiento, cuál es la fecha, la descripción, la referencia, y si los montos vienen en dos columnas (débito y crédito) o en una con signo. Si hay columna de saldo, elegila también. Con **Ver cómo queda** revisás los movimientos antes de importar.
+3. **Importá.** Si el archivo no trae la columna de saldo, copiá el saldo inicial y el final del extracto.
+
+La próxima vez que subas un extracto de esa cuenta ya están elegidas las columnas. Si un movimiento ya estaba en otro extracto (porque los períodos se pisan), no se repite. Si una fila no se puede leer, no se importa nada y te decimos cuál es.
+
+En el extracto importado ves si cuadra (saldo inicial más movimientos igual al saldo final) y la diferencia entre el saldo del banco y el de la cuenta en el sistema. Mientras ninguna línea esté cruzada, el extracto se puede borrar e importar de nuevo.
+
 ## Tu personal
 
 En **Administradora → Personal** cargás a la gente que trabaja para vos (limpieza, guardias, mantenimiento, jardinería):
