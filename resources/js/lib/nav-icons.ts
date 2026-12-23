@@ -1,6 +1,7 @@
 import type { LucideIcon } from 'lucide-react';
 import {
     Banknote,
+    FileCheck,
     BookOpen,
     CalendarCheck,
     CalendarDays,
@@ -73,6 +74,7 @@ const icons: Record<string, LucideIcon> = {
     users: Users,
     wallet: Wallet,
     banknote: Banknote,
+    'file-check': FileCheck,
     truck: Truck,
 };
 

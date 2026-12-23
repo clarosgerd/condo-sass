@@ -18,6 +18,7 @@ use App\Modules\Billing\Http\Controllers\FinanceReportController;
 use App\Modules\Billing\Http\Controllers\FixedExpenseLoadController;
 use App\Modules\Billing\Http\Controllers\IndicatorController;
 use App\Modules\Billing\Http\Controllers\LateFeeRuleController;
+use App\Modules\Billing\Http\Controllers\MonthlyReportController;
 use App\Modules\Billing\Http\Controllers\MyPaymentsController;
 use App\Modules\Billing\Http\Controllers\PaymentController;
 use App\Modules\Billing\Http\Controllers\PaymentRequestController;
@@ -36,6 +37,7 @@ use App\Modules\Billing\Models\ChargeBatch;
 use App\Modules\Billing\Models\Expense;
 use App\Modules\Billing\Models\ExpenseTemplate;
 use App\Modules\Billing\Models\LateFeeRule;
+use App\Modules\Billing\Models\MonthlyReport;
 use App\Modules\Billing\Models\Payment;
 use App\Modules\Billing\Models\PaymentRequest;
 use App\Modules\Billing\Models\Refund;
@@ -184,6 +186,24 @@ Route::middleware(['auth', 'verified', 'condominium'])->prefix('condominio/cobra
         ->name('reports.aging')->can('viewAny', Payment::class);
     Route::get('reportes/cobranza-del-mes', [ReportController::class, 'collection'])
         ->name('reports.collection')->can('viewAny', Charge::class)->can('viewAny', Payment::class);
+
+    // RE4: rendiciones de cuentas mensuales. Cada acción revisa su habilidad en el controlador
+    // (armar y cerrar: billing.manage; aprobar u observar: billing.approve), porque la rendición de un
+    // mes puede no existir todavía.
+    Route::get('rendiciones', [MonthlyReportController::class, 'index'])
+        ->name('monthly-reports.index')->can('viewAny', MonthlyReport::class);
+    Route::get('rendiciones/{period}', [MonthlyReportController::class, 'show'])
+        ->name('monthly-reports.show')->can('viewAny', MonthlyReport::class)->where('period', '\d{4}-\d{2}');
+    Route::put('rendiciones/{period}', [MonthlyReportController::class, 'update'])
+        ->name('monthly-reports.update')->can('viewAny', MonthlyReport::class)->where('period', '\d{4}-\d{2}');
+    Route::post('rendiciones/{period}/cerrar', [MonthlyReportController::class, 'close'])
+        ->name('monthly-reports.close')->can('viewAny', MonthlyReport::class)->where('period', '\d{4}-\d{2}');
+    Route::post('rendiciones/{period}/observar', [MonthlyReportController::class, 'observe'])
+        ->name('monthly-reports.observe')->can('viewAny', MonthlyReport::class)->where('period', '\d{4}-\d{2}');
+    Route::post('rendiciones/{period}/aprobar', [MonthlyReportController::class, 'approve'])
+        ->name('monthly-reports.approve')->can('viewAny', MonthlyReport::class)->where('period', '\d{4}-\d{2}');
+    Route::get('rendiciones/{period}/pdf', [MonthlyReportController::class, 'pdf'])
+        ->name('monthly-reports.pdf')->can('viewAny', MonthlyReport::class)->where('period', '\d{4}-\d{2}');
 
     // RE3: reportes con los egresos (ingresos y egresos, gastos, libro por cuenta).
     Route::get('reportes/ingresos-y-egresos', [FinanceReportController::class, 'incomeExpenses'])

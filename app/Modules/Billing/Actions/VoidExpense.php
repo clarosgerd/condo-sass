@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Billing\Actions;
 
 use App\Modules\Billing\Models\Expense;
+use App\Modules\Billing\Support\MonthlyReports;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -30,6 +31,9 @@ final class VoidExpense
             if ($expense->isVoid()) {
                 throw ValidationException::withMessages(['reason' => __('El egreso ya está anulado.')]);
             }
+
+            // RE4: con la rendición del mes cerrada, sus números no cambian.
+            MonthlyReports::assertOpen($expense->spent_on, 'reason');
 
             $expense->update([
                 'voided_at' => CarbonImmutable::now(),

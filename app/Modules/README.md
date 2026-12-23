@@ -109,6 +109,16 @@ Modelo de referencia: `Tenancy` (administradoras).
   los reintegros; las cuentas de custodia van aparte. Ingresos + custodia = abonos − reintegros.
   `ExpenseBreakdown` agrupa los egresos por proveedor y por cuenta; `AccountBook` es el libro por
   cuenta (cobros aplicados y egresos) y `PurchaseBookList`, el libro de compras.
+- **Rendición de cuentas (RE4):** `Billing\Models\MonthlyReport`, una por mes y en orden.
+  `MonthlyReportBuilder` arma los números por caja (sobre `IncomeAndExpenses`): saldo inicial (el
+  final de la anterior, o el cargado en la primera), ingresos, lo registrado tarde (abonos y
+  reintegros con fecha anterior al mes creados después del cierre anterior), egresos con su detalle y
+  saldo final. `CloseMonthlyReport` los guarda en `snapshot` y el mes queda bloqueado para egresos
+  (`MonthlyReports::assertOpen` en `RegisterExpense` y `VoidExpense`). La aprueba el directorio
+  (`billing.approve`, que la administración no tiene): `ApproveMonthlyReport` sube el PDF para
+  residentes (`forResidents`: solo totales) a Documentos y publica un comunicado;
+  `ObserveMonthlyReport` la devuelve con el motivo. El mes siguiente se cierra solo con el anterior
+  aprobado.
 - **Avisos (J2):** una notificación a personas extiende `App\Notifications\UserNotification` y
   dice su `type()` (`App\Enums\NotificationType`): `via()` respeta lo que cada uno eligió por tipo
   y canal (`Notifications\Preferences`; sin fila, todo prendido). Con `HasPush` también va por
