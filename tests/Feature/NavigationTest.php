@@ -37,7 +37,7 @@ dataset('roles', [
     'administración' => [CondominiumRole::Admin, [
         'general' => ['/dashboard', '/condominio/exportaciones'],
         'condominium' => ['/condominio/viviendas', '/condominio/residentes'],
-        'billing' => ['/condominio/cobranza/cuentas', '/condominio/cobranza/tarifas', '/condominio/cobranza/cargos/resumen', '/condominio/cobranza/abonos/estado-de-deudas', '/condominio/cobranza/egresos', '/condominio/cobranza/proveedores', '/condominio/cobranza/cajas', '/condominio/cobranza/rendiciones', '/condominio/cobranza/presupuestos'],
+        'billing' => ['/condominio/cobranza/cuentas', '/condominio/cobranza/tarifas', '/condominio/cobranza/cargos/resumen', '/condominio/cobranza/abonos/estado-de-deudas', '/condominio/cobranza/egresos', '/condominio/cobranza/proveedores', '/condominio/cobranza/cajas', '/condominio/cobranza/fondos', '/condominio/cobranza/rendiciones', '/condominio/cobranza/presupuestos'],
         'access' => ['/condominio/porteria', '/condominio/porteria/bitacora', '/condominio/porteria/reporte', '/condominio/porteria/invitaciones', '/condominio/porteria/frecuentes', '/condominio/porteria/restringidos', '/condominio/porteria/puntos-de-acceso'],
         'tasks' => ['/condominio/tareas/tablero', '/condominio/tareas/reporte', '/condominio/tareas/catalogos'],
         'reservations' => ['/condominio/reservas/calendario', '/condominio/reservas/reporte', '/condominio/reservas/areas'],
@@ -47,7 +47,7 @@ dataset('roles', [
     'directorio' => [CondominiumRole::Board, [
         'general' => ['/dashboard', '/condominio/exportaciones'],
         'condominium' => ['/condominio/viviendas', '/condominio/residentes'],
-        'billing' => ['/condominio/cobranza/cuentas', '/condominio/cobranza/tarifas', '/condominio/cobranza/cargos/resumen', '/condominio/cobranza/abonos/estado-de-deudas', '/condominio/cobranza/egresos', '/condominio/cobranza/proveedores', '/condominio/cobranza/cajas', '/condominio/cobranza/rendiciones', '/condominio/cobranza/presupuestos'],
+        'billing' => ['/condominio/cobranza/cuentas', '/condominio/cobranza/tarifas', '/condominio/cobranza/cargos/resumen', '/condominio/cobranza/abonos/estado-de-deudas', '/condominio/cobranza/egresos', '/condominio/cobranza/proveedores', '/condominio/cobranza/cajas', '/condominio/cobranza/fondos', '/condominio/cobranza/rendiciones', '/condominio/cobranza/presupuestos'],
         'access' => ['/condominio/porteria/bitacora', '/condominio/porteria/reporte'],
         'tasks' => ['/condominio/tareas/tablero', '/condominio/tareas/reporte'],
         'reservations' => ['/condominio/reservas/calendario', '/condominio/reservas/reporte', '/condominio/reservas/areas'],
@@ -57,7 +57,7 @@ dataset('roles', [
     'contador' => [CondominiumRole::Accountant, [
         'general' => ['/dashboard', '/condominio/exportaciones'],
         'condominium' => ['/condominio/viviendas', '/condominio/residentes'],
-        'billing' => ['/condominio/cobranza/cuentas', '/condominio/cobranza/tarifas', '/condominio/cobranza/cargos/resumen', '/condominio/cobranza/abonos/estado-de-deudas', '/condominio/cobranza/egresos', '/condominio/cobranza/proveedores', '/condominio/cobranza/cajas', '/condominio/cobranza/rendiciones', '/condominio/cobranza/presupuestos'],
+        'billing' => ['/condominio/cobranza/cuentas', '/condominio/cobranza/tarifas', '/condominio/cobranza/cargos/resumen', '/condominio/cobranza/abonos/estado-de-deudas', '/condominio/cobranza/egresos', '/condominio/cobranza/proveedores', '/condominio/cobranza/cajas', '/condominio/cobranza/fondos', '/condominio/cobranza/rendiciones', '/condominio/cobranza/presupuestos'],
         'community' => ['/condominio/comunicados', '/condominio/documentos'],
     ]],
     'mantenimiento' => [CondominiumRole::Maintenance, ['general' => ['/dashboard'], 'tasks' => ['/condominio/tareas/tablero']]],

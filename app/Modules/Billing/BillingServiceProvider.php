@@ -24,6 +24,7 @@ use App\Modules\Billing\Listings\DebtAgingList;
 use App\Modules\Billing\Listings\DebtList;
 use App\Modules\Billing\Listings\ExpenseBreakdownList;
 use App\Modules\Billing\Listings\ExpenseList;
+use App\Modules\Billing\Listings\FundMovementsList;
 use App\Modules\Billing\Listings\IncomeAndExpensesList;
 use App\Modules\Billing\Listings\PaymentList;
 use App\Modules\Billing\Listings\PaymentRequestList;
@@ -41,6 +42,8 @@ use App\Modules\Billing\Models\Charge;
 use App\Modules\Billing\Models\ChargeBatch;
 use App\Modules\Billing\Models\Expense;
 use App\Modules\Billing\Models\ExpenseTemplate;
+use App\Modules\Billing\Models\Fund;
+use App\Modules\Billing\Models\FundTransfer;
 use App\Modules\Billing\Models\LateFeeRule;
 use App\Modules\Billing\Models\MonthlyReport;
 use App\Modules\Billing\Models\Payment;
@@ -57,6 +60,8 @@ use App\Modules\Billing\Policies\ChargeBatchPolicy;
 use App\Modules\Billing\Policies\ChargePolicy;
 use App\Modules\Billing\Policies\ExpensePolicy;
 use App\Modules\Billing\Policies\ExpenseTemplatePolicy;
+use App\Modules\Billing\Policies\FundPolicy;
+use App\Modules\Billing\Policies\FundTransferPolicy;
 use App\Modules\Billing\Policies\LateFeeRulePolicy;
 use App\Modules\Billing\Policies\MonthlyReportPolicy;
 use App\Modules\Billing\Policies\PaymentPolicy;
@@ -111,6 +116,8 @@ final class BillingServiceProvider extends ServiceProvider
         Gate::policy(Budget::class, BudgetPolicy::class);
         Gate::policy(Treasury::class, TreasuryPolicy::class);
         Gate::policy(TreasuryTransfer::class, TreasuryTransferPolicy::class);
+        Gate::policy(Fund::class, FundPolicy::class);
+        Gate::policy(FundTransfer::class, FundTransferPolicy::class);
         Gate::policy(BillingSettings::class, BillingSettingsPolicy::class);
         Gate::policy(LateFeeRule::class, LateFeeRulePolicy::class);
         Gate::define(ResidentAccessPolicy::RESIDENT, [ResidentAccessPolicy::class, 'resident']);
@@ -182,6 +189,7 @@ final class BillingServiceProvider extends ServiceProvider
         $navigation->add(new NavigationItem('billing', __('Rendiciones'), 'condominium.billing.monthly-reports.index', 'file-check', order: 70));
         $navigation->add(new NavigationItem('billing', __('Presupuesto'), 'condominium.billing.budgets.index', 'piggy-bank', order: 75));
         $navigation->add(new NavigationItem('billing', __('Cajas'), 'condominium.billing.treasuries.index', 'landmark', order: 65));
+        $navigation->add(new NavigationItem('billing', __('Fondos'), 'condominium.billing.funds.index', 'vault', order: 67));
         $navigation->add(new NavigationItem('billing', __('Mis pagos'), 'condominium.billing.my-payments.index', 'hand-coins', order: 90));
     }
 
@@ -226,6 +234,13 @@ final class BillingServiceProvider extends ServiceProvider
             'billing.treasury-movements',
             fn (User $user): bool => Gate::forUser($user)->allows('viewAny', Treasury::class),
             fn (array $params) => new TreasuryMovementsList(Request::create('/', 'GET', $params)),
+        );
+
+        // FO1: los movimientos de un fondo.
+        $registry->register(
+            'billing.fund-movements',
+            fn (User $user): bool => Gate::forUser($user)->allows('viewAny', Fund::class),
+            fn (array $params) => new FundMovementsList(Request::create('/', 'GET', $params)),
         );
 
         // PR2: la ejecución del presupuesto, para quien ve la cobranza.

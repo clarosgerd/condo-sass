@@ -97,6 +97,19 @@ En cada caja ves sus movimientos con el saldo después de cada uno, del rango qu
 
 Con la rendición del mes ya cerrada, no se cargan traspasos ni se cambian cajas ni saldos iniciales en ese mes. Una cuenta bancaria se desactiva cuando queda en cero.
 
+## Fondos: la plata apartada
+
+En **Cobranza → Fondos** apartás parte del saldo para un fin: el fondo de reserva, el mantenimiento mayor, la pintura del edificio. Un fondo no es una cuenta bancaria: la plata sigue en las cajas, pero queda reservada.
+
+1. **Creá el fondo** con un nombre, la meta si la hay, el saldo que ya tenía apartado y desde qué fecha arranca.
+2. Elegí las **cuentas que lo alimentan**: lo que se cobre de esas cuentas entra solo al fondo. Por ejemplo, la cuota de reserva que se cobra con la expensa. Una cuenta alimenta a un solo fondo; si la sacás, lo que ya entró se queda.
+3. **Apartar o devolver:** pasa plata del saldo libre al fondo, o al revés, siempre con el motivo.
+4. Al registrar un egreso, **Pagado con un fondo** lo descuenta del fondo. Si el fondo no alcanza, no te deja. También lo podés poner o sacar desde el detalle del egreso.
+
+Arriba ves el **saldo libre**: el saldo del condominio menos lo que está en los fondos. Es lo que se puede gastar sin tocar los fondos; si queda en negativo, te avisamos. Cada fondo tiene sus movimientos con el saldo después de cada uno, y se bajan en Excel.
+
+La rendición muestra cada fondo (saldo inicial, lo que entró, lo que se gastó, lo apartado y el saldo final) y el saldo libre, también en el PDF para residentes. Con la rendición de un mes cerrada no se aparta ni se cambia el fondo de un egreso en ese mes. Un fondo se desactiva cuando queda en cero.
+
 ## Tu personal
 
 En **Administradora → Personal** cargás a la gente que trabaja para vos (limpieza, guardias, mantenimiento, jardinería):

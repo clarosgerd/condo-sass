@@ -19,6 +19,8 @@ use App\Modules\Billing\Models\Charge;
 use App\Modules\Billing\Models\ChargeBatch;
 use App\Modules\Billing\Models\Expense;
 use App\Modules\Billing\Models\ExpenseTemplate;
+use App\Modules\Billing\Models\Fund;
+use App\Modules\Billing\Models\FundTransfer;
 use App\Modules\Billing\Models\LateFee;
 use App\Modules\Billing\Models\LateFeeRule;
 use App\Modules\Billing\Models\LedgerEntry;
@@ -140,6 +142,10 @@ it('deja una demo completa', function () {
                 ->and(Treasury::query()->whereNotNull('opening_on')->count())->toBe(2)
                 ->and(Payment::query()->whereNull('treasury_id')->count())->toBe(0)
                 ->and(TreasuryTransfer::query()->count())->toBe(1)
+                // FO1: el fondo de reserva, alimentado por las cuotas extraordinarias, con un aporte a mano.
+                ->and(Fund::query()->pluck('name')->all())->toBe(['Fondo de reserva'])
+                ->and(Fund::query()->sole()->accounts()->whereNull('until')->with('account')->get()->pluck('account.code')->all())->toBe(['EXTRA'])
+                ->and(FundTransfer::query()->count())->toBe(1)
                 ->and(Account::query()->where('is_system', true)->orderBy('code')->pluck('code')->all())->toBe(['EXPEN', 'GARAN', 'RESER']);
 
             // E3: EXPEN con dos versiones por alícuota; EXTRA fija con un ajuste.

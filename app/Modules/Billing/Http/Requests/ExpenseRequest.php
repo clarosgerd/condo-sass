@@ -55,6 +55,7 @@ final class ExpenseRequest extends FormRequest
             'amount' => ['required', 'regex:'.Money::INPUT_PATTERN, 'not_regex:/^0+(\.0+)?$/'],
             'method' => ['required', Rule::enum(ExpenseMethod::class)],
             'treasury_id' => ['nullable', 'integer'],
+            'fund_id' => ['nullable', 'integer'],
             'reference' => ['nullable', 'string', 'max:100'],
             'invoice_number' => ['nullable', 'string', 'max:30'],
             'invoice_nit' => ['nullable', 'string', 'max:20', 'regex:/^\d+$/'],
@@ -78,6 +79,7 @@ final class ExpenseRequest extends FormRequest
             'amount' => __('monto'),
             'method' => __('forma de pago'),
             'treasury_id' => __('caja'),
+            'fund_id' => __('fondo'),
             'reference' => __('referencia'),
             'invoice_number' => __('número de factura'),
             'invoice_nit' => __('NIT'),
@@ -100,7 +102,7 @@ final class ExpenseRequest extends FormRequest
     }
 
     /**
-     * @return array{account_id: int, supplier_id: int|null, task_id: int|null, staff_member_id: int|null, spent_on: CarbonImmutable, description: string, amount: int, method: ExpenseMethod, treasury_id: int|null, reference: string|null, invoice_number: string|null, invoice_nit: string|null, invoice_authorization: string|null, receipt: UploadedFile|null, receipt_name: string|null}
+     * @return array{account_id: int, supplier_id: int|null, task_id: int|null, staff_member_id: int|null, spent_on: CarbonImmutable, description: string, amount: int, method: ExpenseMethod, treasury_id: int|null, fund_id: int|null, reference: string|null, invoice_number: string|null, invoice_nit: string|null, invoice_authorization: string|null, receipt: UploadedFile|null, receipt_name: string|null}
      */
     public function expenseData(): array
     {
@@ -117,6 +119,7 @@ final class ExpenseRequest extends FormRequest
             'amount' => Money::toMinor($this->string('amount')->toString()),
             'method' => ExpenseMethod::from($this->string('method')->toString()),
             'treasury_id' => $this->filled('treasury_id') ? $this->integer('treasury_id') : null,
+            'fund_id' => $this->filled('fund_id') ? $this->integer('fund_id') : null,
             'reference' => $text('reference'),
             'invoice_number' => $text('invoice_number'),
             'invoice_nit' => $text('invoice_nit'),

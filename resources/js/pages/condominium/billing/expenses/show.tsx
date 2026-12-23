@@ -1,5 +1,7 @@
 import { Head, Link, useForm } from '@inertiajs/react';
+import { FundMove } from '@/components/billing/fund-move';
 import { TreasuryMove } from '@/components/billing/treasury-move';
+import type { FundOption } from '@/lib/funds';
 import type { TreasuryForms } from '@/lib/treasuries';
 import type { FormEvent, ReactNode } from 'react';
 import Heading from '@/components/heading';
@@ -40,6 +42,8 @@ type ExpenseDetail = ExpenseRow & {
     void_reason: string | null;
     treasury_id: number;
     treasury: string;
+    fund_id: number | null;
+    fund: string | null;
 };
 
 function Item({ label, children }: { label: string; children: ReactNode }) {
@@ -54,10 +58,12 @@ function Item({ label, children }: { label: string; children: ReactNode }) {
 export default function ExpenseShow({
     expense,
     treasuries,
+    funds,
     can,
 }: {
     expense: ExpenseDetail;
     treasuries: TreasuryForms;
+    funds: FundOption[];
     can: { void: boolean; move: boolean };
 }) {
     const { tenant } = useTenant();
@@ -139,6 +145,15 @@ export default function ExpenseShow({
                             treasury={expense.treasury}
                             treasuries={treasuries}
                             canMove={can.move}
+                        />
+                    </Item>
+                    <Item label="Fondo">
+                        <FundMove
+                            expenseId={expense.id}
+                            fundId={expense.fund_id}
+                            fund={expense.fund}
+                            funds={funds}
+                            canChange={can.move}
                         />
                     </Item>
                     <Item label="Referencia">{expense.reference ?? '—'}</Item>

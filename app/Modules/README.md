@@ -204,6 +204,19 @@ Modelo de referencia: `Tenancy` (administradoras).
   las garantías en custodia. La rendición guarda el detalle por caja (`snapshot.treasuries`) solo
   si todas las cajas activas tienen saldo inicial, con la diferencia contra su saldo final; el PDF
   para residentes no lo muestra.
+- **Fondos (FO1):** `Fund` es una parte del saldo del condominio apartada para un fin; no es una
+  caja. Arranca en `starts_on` con su saldo inicial (no futura ni de un mes cerrado). Lo alimentan
+  las cuentas de ingreso de `fund_accounts` (no las de custodia; una cuenta, un fondo a la vez), con
+  `since`/`until`: sacar o agregar una cuenta no cambia lo que ya entró. `FundBalances` cuenta lo
+  que los abonos pagaron de los cargos de esas cuentas (por la fecha del abono, como
+  `IncomeAndExpenses`), los egresos con `fund_id` sin anular y `fund_transfers` (apartar del saldo
+  libre o devolver, con motivo; se anulan con motivo). Un egreso (`RegisterExpense`,
+  `ChangeExpenseFund`), devolver o anular lo apartado no dejan el fondo en negativo: bloquean la
+  fila del fondo y comparan con el saldo de hoy (`Funds::assertCovers`). Si se anula un cargo, lo que
+  entró por él sale del fondo y puede dejarlo en negativo: se ve, no se bloquea. `Funds::free` es el
+  saldo libre: `Funds::condominiumBalance` (el de la rendición, desde la primera, sin custodia y sin
+  depender de los cierres) menos los fondos; en negativo se avisa. La rendición guarda cada fondo y
+  el saldo libre (`snapshot.funds`), también en el PDF para residentes. Excel `billing.fund-movements`.
 - **Avisos (J2):** una notificación a personas extiende `App\Notifications\UserNotification` y
   dice su `type()` (`App\Enums\NotificationType`): `via()` respeta lo que cada uno eligió por tipo
   y canal (`Notifications\Preferences`; sin fila, todo prendido). Con `HasPush` también va por

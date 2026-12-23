@@ -9,11 +9,13 @@ use App\Modules\Billing\Enums\ExpenseMethod;
 use App\Modules\Billing\Models\Account;
 use App\Modules\Billing\Models\Expense;
 use App\Modules\Billing\Models\Supplier;
+use App\Modules\Billing\Support\Funds;
 use App\Modules\Billing\Support\MonthlyReports;
 use App\Modules\Billing\Support\ReceiptFiles;
 use App\Modules\Billing\Support\Treasuries;
 use App\Modules\Staff\Actions\ListCondominiumStaff;
 use App\Modules\Tasks\Actions\DescribeTasks;
+use App\Modules\Tenancy\Actions\DescribeActiveCondominium;
 use App\Shared\Tenancy\Sequences;
 use App\Shared\Tenancy\TenantContext;
 use Carbon\CarbonImmutable;
@@ -42,10 +44,11 @@ final class RegisterExpense
         private readonly TenantContext $tenant,
         private readonly DescribeTasks $tasks,
         private readonly ListCondominiumStaff $staff,
+        private readonly DescribeActiveCondominium $condominium,
     ) {}
 
     /**
-     * @param  array{account_id: int, supplier_id?: int|null, task_id?: int|null, staff_member_id?: int|null, spent_on: CarbonImmutable, description: string, amount: int, method: ExpenseMethod, reference?: string|null, invoice_number?: string|null, invoice_nit?: string|null, invoice_authorization?: string|null, receipt?: SplFileInfo|null, receipt_name?: string|null, template_id?: int|null, period?: CarbonImmutable|null, treasury_id?: int|null}  $data
+     * @param  array{account_id: int, supplier_id?: int|null, task_id?: int|null, staff_member_id?: int|null, spent_on: CarbonImmutable, description: string, amount: int, method: ExpenseMethod, reference?: string|null, invoice_number?: string|null, invoice_nit?: string|null, invoice_authorization?: string|null, receipt?: SplFileInfo|null, receipt_name?: string|null, template_id?: int|null, period?: CarbonImmutable|null, treasury_id?: int|null, fund_id?: int|null}  $data
      */
     public function handle(array $data, ?int $recordedBy = null): Expense
     {
@@ -85,27 +88,38 @@ final class RegisterExpense
         $path = $receipt === null ? null : ReceiptFiles::store($receipt, (string) $name, 'expenses/'.$this->tenant->idOrFail());
 
         try {
-            return DB::transaction(fn (): Expense => Expense::query()->create([
-                'number' => $this->sequences->next('expenses'),
-                'account_id' => $account->id,
-                'supplier_id' => $supplierId,
-                'template_id' => $data['template_id'] ?? null,
-                'period' => isset($data['period']) ? $data['period']->startOfMonth()->toDateString() : null,
-                'task_id' => $taskId,
-                'staff_member_id' => $staffId,
-                'spent_on' => $data['spent_on']->toDateString(),
-                'description' => $data['description'],
-                'amount' => $data['amount'],
-                'method' => $data['method'],
-                'treasury_id' => Treasuries::resolve($data['treasury_id'] ?? null, $data['method']->value)->id,
-                'reference' => $data['reference'] ?? null,
-                'invoice_number' => $data['invoice_number'] ?? null,
-                'invoice_nit' => $data['invoice_nit'] ?? null,
-                'invoice_authorization' => $data['invoice_authorization'] ?? null,
-                'receipt_path' => $path,
-                'receipt_name' => $name,
-                'recorded_by' => $recordedBy,
-            ]));
+            return DB::transaction(function () use ($data, $account, $supplierId, $taskId, $staffId, $path, $name, $recordedBy): Expense {
+                // FO1: pagado con un fondo, que tiene que alcanzar; bloqueado hasta guardar.
+                $fundId = $data['fund_id'] ?? null;
+
+                if ($fundId !== null) {
+                    $fund = Funds::lockForSpending($fundId, $data['spent_on'], 'fund_id');
+                    Funds::assertCovers($fund, $data['amount'], CarbonImmutable::now($this->condominium->handle()['timezone'])->startOfDay(), 'fund_id');
+                }
+
+                return Expense::query()->create([
+                    'number' => $this->sequences->next('expenses'),
+                    'account_id' => $account->id,
+                    'supplier_id' => $supplierId,
+                    'template_id' => $data['template_id'] ?? null,
+                    'period' => isset($data['period']) ? $data['period']->startOfMonth()->toDateString() : null,
+                    'task_id' => $taskId,
+                    'staff_member_id' => $staffId,
+                    'spent_on' => $data['spent_on']->toDateString(),
+                    'description' => $data['description'],
+                    'amount' => $data['amount'],
+                    'method' => $data['method'],
+                    'treasury_id' => Treasuries::resolve($data['treasury_id'] ?? null, $data['method']->value)->id,
+                    'fund_id' => $fundId,
+                    'reference' => $data['reference'] ?? null,
+                    'invoice_number' => $data['invoice_number'] ?? null,
+                    'invoice_nit' => $data['invoice_nit'] ?? null,
+                    'invoice_authorization' => $data['invoice_authorization'] ?? null,
+                    'receipt_path' => $path,
+                    'receipt_name' => $name,
+                    'recorded_by' => $recordedBy,
+                ]);
+            });
         } catch (Throwable $e) {
             // Sin egreso no queda comprobante suelto.
             ReceiptFiles::delete($path);
