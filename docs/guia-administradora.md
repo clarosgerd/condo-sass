@@ -66,8 +66,10 @@ En **Administradora → Personal** cargás a la gente que trabaja para vos (limp
 2. En su ficha, **Agregar un documento:** contrato, antecedentes o certificados, en PDF o imagen. Si tiene vencimiento, la ficha y la lista avisan desde 30 días antes.
 3. **Asignar a un condominio:** con el puesto y desde cuándo. Una persona puede trabajar en varios condominios a la vez. Cuando deja uno, ponele fecha de fin: borrar es para lo cargado por error.
 4. Si alguien deja de trabajar con vos, desactivalo desde **Editar ficha**: sus asignaciones abiertas terminan ese día. La ficha y sus documentos quedan.
+5. En cada asignación, **Agregar turno:** los días, la entrada, la salida y cuántos minutos de tolerancia tiene para llegar. Un turno de noche puede terminar al día siguiente (22:00 a 06:00). Si trabaja distinto el sábado, cargale otro turno.
+6. **Cargar una ausencia:** permiso, vacaciones o baja médica, con sus fechas. Vale en todos los condominios donde trabaja.
 
-La administración de cada condominio ve en **Administración → Personal** quién trabaja en el suyo. Los datos personales no los ven ni el directorio ni los residentes.
+La administración de cada condominio ve en **Administración → Personal** quién trabaja en el suyo y los **turnos de la semana**, con quién falta. Ahí también carga las ausencias de su gente y elige quién la cubre en ese condominio. Los datos personales no los ven ni el directorio ni los residentes.
 
 ## Tu plan
 

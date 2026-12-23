@@ -3,9 +3,11 @@
 declare(strict_types=1);
 
 use App\Modules\Staff\Http\Controllers\CondominiumStaffController;
+use App\Modules\Staff\Http\Controllers\StaffAbsenceController;
 use App\Modules\Staff\Http\Controllers\StaffAssignmentController;
 use App\Modules\Staff\Http\Controllers\StaffDocumentController;
 use App\Modules\Staff\Http\Controllers\StaffMemberController;
+use App\Modules\Staff\Http\Controllers\StaffShiftController;
 use App\Modules\Staff\Models\StaffAssignment;
 use App\Modules\Tenancy\Models\Organization;
 use Illuminate\Support\Facades\Route;
@@ -51,10 +53,31 @@ Route::middleware(['auth', 'verified', 'condominium:optional'])->prefix('mi-admi
             ->name('assignments.update')->can('manage', 'organization')->whereNumber(['staffMember', 'assignment']);
         Route::delete('{staffMember}/asignaciones/{assignment}', [StaffAssignmentController::class, 'destroy'])
             ->name('assignments.destroy')->can('manage', 'organization')->whereNumber(['staffMember', 'assignment']);
+
+        // PE2: turnos de cada asignación y ausencias de la persona.
+        Route::post('{staffMember}/asignaciones/{assignment}/turnos', [StaffShiftController::class, 'store'])
+            ->name('shifts.store')->can('manage', 'organization')->whereNumber(['staffMember', 'assignment']);
+        Route::put('{staffMember}/asignaciones/{assignment}/turnos/{shift}', [StaffShiftController::class, 'update'])
+            ->name('shifts.update')->can('manage', 'organization')->whereNumber(['staffMember', 'assignment', 'shift']);
+        Route::delete('{staffMember}/asignaciones/{assignment}/turnos/{shift}', [StaffShiftController::class, 'destroy'])
+            ->name('shifts.destroy')->can('manage', 'organization')->whereNumber(['staffMember', 'assignment', 'shift']);
+        Route::post('{staffMember}/ausencias', [StaffAbsenceController::class, 'store'])
+            ->name('absences.store')->can('manage', 'organization')->whereNumber('staffMember');
+        Route::delete('{staffMember}/ausencias/{staffAbsence}', [StaffAbsenceController::class, 'destroy'])
+            ->name('absences.destroy')->can('manage', 'organization')->whereNumber(['staffMember', 'staffAbsence']);
     });
 });
 
 Route::middleware(['auth', 'verified', 'condominium'])->prefix('condominio')->name('condominium.')->group(function () {
     Route::get('personal', [CondominiumStaffController::class, 'index'])
         ->name('staff.index')->can('viewAny', StaffAssignment::class);
+    // PE2: la grilla semanal, y las ausencias con quién las cubre en el condominio.
+    Route::get('personal/semana', [CondominiumStaffController::class, 'week'])
+        ->name('staff.week')->can('viewAny', StaffAssignment::class);
+    Route::post('personal/ausencias', [CondominiumStaffController::class, 'storeAbsence'])
+        ->name('staff.absences.store')->can('manage', StaffAssignment::class);
+    Route::put('personal/ausencias/{absence}/reemplazo', [CondominiumStaffController::class, 'replacement'])
+        ->name('staff.absences.replacement')->can('manage', StaffAssignment::class)->whereNumber('absence');
+    Route::delete('personal/ausencias/{absence}', [CondominiumStaffController::class, 'destroyAbsence'])
+        ->name('staff.absences.destroy')->can('manage', StaffAssignment::class)->whereNumber('absence');
 });

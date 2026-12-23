@@ -7,17 +7,22 @@ namespace App\Modules\Staff\Http\Controllers;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Modules\Staff\Actions\SaveStaffMember;
+use App\Modules\Staff\Enums\StaffAbsenceKind;
 use App\Modules\Staff\Enums\StaffDocumentKind;
 use App\Modules\Staff\Enums\StaffPosition;
 use App\Modules\Staff\Http\Requests\StaffMemberRequest;
+use App\Modules\Staff\Models\StaffAbsence;
 use App\Modules\Staff\Models\StaffAssignment;
 use App\Modules\Staff\Models\StaffDocument;
 use App\Modules\Staff\Models\StaffMember;
+use App\Modules\Staff\Models\StaffReplacement;
+use App\Modules\Staff\Models\StaffShift;
 use App\Modules\Staff\Support\StaffCalendar;
 use App\Modules\Staff\Support\StaffFiles;
 use App\Modules\Tenancy\Actions\ListManagedOrganizations;
 use App\Modules\Tenancy\Actions\ListOrganizationCondominiums;
 use App\Modules\Tenancy\Models\Organization;
+use App\Shared\Tenancy\CondominiumScope;
 use Illuminate\Container\Attributes\CurrentUser;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
@@ -112,6 +117,13 @@ final class StaffMemberController extends Controller
         $today = StaffCalendar::today();
         $condominiums = $this->condominiums->handle($organization->id);
         $names = array_column($condominiums, 'name', 'id');
+        $assignments = StaffAssignment::forOrganization($organization->id)->where('staff_member_id', $staffMember->id)
+            ->orderByRaw('ends_on is not null')->orderByDesc('starts_on')->orderByDesc('id')->get();
+        $shifts = StaffShift::forOrganization($organization->id)->whereIn('staff_assignment_id', $assignments->modelKeys())
+            ->orderBy('starts_at')->get()->groupBy('staff_assignment_id');
+        $replacements = StaffReplacement::query()->withoutGlobalScope(CondominiumScope::class)->with('replacement')
+            ->whereHas('absence', fn (Builder $query) => $query->where('staff_member_id', $staffMember->id))
+            ->get()->groupBy('staff_absence_id');
 
         return Inertia::render('organization/staff/show', [
             'organization' => ['id' => $organization->id, 'name' => $organization->name],
@@ -126,19 +138,38 @@ final class StaffMemberController extends Controller
                     'file_name' => $document->file_name,
                     'file_size' => $document->file_size,
                 ])->values()->all(),
-            'assignments' => StaffAssignment::forOrganization($organization->id)->where('staff_member_id', $staffMember->id)
-                ->orderByRaw('ends_on is not null')->orderByDesc('starts_on')->orderByDesc('id')->get()
-                ->map(fn (StaffAssignment $assignment): array => [
-                    'id' => $assignment->id,
-                    'condominium_id' => $assignment->condominium_id,
-                    'condominium' => $names[$assignment->condominium_id] ?? '—',
-                    'position' => $assignment->position->value,
-                    'position_label' => $assignment->position->label(),
-                    'starts_on' => $assignment->starts_on->toDateString(),
-                    'ends_on' => $assignment->ends_on?->toDateString(),
-                    'notes' => $assignment->notes,
-                    'state' => $assignment->state($today),
+            'assignments' => $assignments->map(fn (StaffAssignment $assignment): array => [
+                'id' => $assignment->id,
+                'condominium_id' => $assignment->condominium_id,
+                'condominium' => $names[$assignment->condominium_id] ?? '—',
+                'position' => $assignment->position->value,
+                'position_label' => $assignment->position->label(),
+                'starts_on' => $assignment->starts_on->toDateString(),
+                'ends_on' => $assignment->ends_on?->toDateString(),
+                'notes' => $assignment->notes,
+                'state' => $assignment->state($today),
+                'shifts' => $shifts->get($assignment->id, collect())->map(fn (StaffShift $shift): array => [
+                    'id' => $shift->id,
+                    'days' => $shift->days,
+                    'starts_at' => $shift->start(),
+                    'ends_at' => $shift->end(),
+                    'overnight' => $shift->overnight(),
+                    'tolerance_minutes' => $shift->tolerance_minutes,
                 ])->values()->all(),
+            ])->values()->all(),
+            'absences' => StaffAbsence::query()->where('staff_member_id', $staffMember->id)
+                ->orderByDesc('starts_on')->orderByDesc('id')->limit(30)->get()
+                ->map(fn (StaffAbsence $absence): array => [
+                    'id' => $absence->id,
+                    'kind_label' => $absence->kind->label(),
+                    'starts_on' => $absence->starts_on->toDateString(),
+                    'ends_on' => $absence->ends_on->toDateString(),
+                    'notes' => $absence->notes,
+                    'replacements' => $replacements->get($absence->id, collect())
+                        ->map(fn (StaffReplacement $replacement): string => ($names[$replacement->condominium_id] ?? '—').': '.$replacement->replacement->name)
+                        ->values()->all(),
+                ])->values()->all(),
+            'absence_kinds' => StaffAbsenceKind::options(),
             'condominiums' => $condominiums,
             'today' => $today->toDateString(),
             ...$this->formOptions(),

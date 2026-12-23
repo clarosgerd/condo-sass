@@ -46,4 +46,7 @@ enum Permission: string
 
     /** PE1 (Personal): ver el personal de la administradora asignado al condominio. */
     case StaffView = 'staff.view';
+
+    /** PE2: cargar las ausencias y los reemplazos del personal del condominio. */
+    case StaffManage = 'staff.manage';
 }

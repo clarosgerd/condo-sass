@@ -127,6 +127,14 @@ Modelo de referencia: `Tenancy` (administradoras).
   persona ahí. La administradora las lee con `StaffAssignment::forOrganization`; la administración
   del condominio, con `staff.view`. Desactivar a alguien termina hoy sus asignaciones abiertas.
   "Hoy" es `StaffCalendar::today()` (fecha de pared de Bolivia).
+- **Turnos y ausencias (PE2):** `StaffShift` es el turno tipo de una asignación (días ISO, entrada y
+  salida en la hora del condominio; si la salida es antes que la entrada, cruza la medianoche) y es
+  del condominio, como la asignación. `SaveStaffShift` no deja que dos turnos de la misma asignación
+  se pisen en la semana, contando el que pasa del domingo al lunes. `StaffAbsence` es de la persona
+  (vale en todos sus condominios); `StaffReplacement` dice quién la cubre en un condominio: otra
+  persona activa de la administradora que no falte ni cubra a otra ahí en esas fechas.
+  `StaffWeek::build` arma la grilla del condominio activo. La administración carga ausencias y
+  reemplazos con `staff.manage`; los turnos los define la administradora.
 - **Avisos (J2):** una notificación a personas extiende `App\Notifications\UserNotification` y
   dice su `type()` (`App\Enums\NotificationType`): `via()` respeta lo que cada uno eligió por tipo
   y canal (`Notifications\Preferences`; sin fila, todo prendido). Con `HasPush` también va por

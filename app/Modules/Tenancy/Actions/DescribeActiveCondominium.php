@@ -17,7 +17,7 @@ final class DescribeActiveCondominium
     public function __construct(private readonly TenantContext $tenant) {}
 
     /**
-     * @return array{id: int, name: string, address: string|null, currency: string, timezone: string, current_month: CarbonImmutable}
+     * @return array{id: int, organization_id: int, name: string, address: string|null, currency: string, timezone: string, current_month: CarbonImmutable}
      */
     public function handle(): array
     {
@@ -25,6 +25,7 @@ final class DescribeActiveCondominium
 
         return [
             'id' => $condominium->id,
+            'organization_id' => $condominium->organization_id,
             'name' => $condominium->name,
             'address' => $condominium->address,
             'currency' => $condominium->currency,

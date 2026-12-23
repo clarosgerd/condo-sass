@@ -22,3 +22,13 @@ export type StaffMember = {
     notes: string | null;
     photo_url: string | null;
 };
+
+/** PE2: el turno tipo de una asignación. */
+export type StaffShift = {
+    id: number;
+    days: number[];
+    starts_at: string;
+    ends_at: string;
+    overnight: boolean;
+    tolerance_minutes: number;
+};
