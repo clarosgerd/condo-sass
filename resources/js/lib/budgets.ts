@@ -25,3 +25,27 @@ export function spread(total: number): number[] {
         month === 11 ? total - base * 11 : base,
     );
 }
+
+/** PR2: una cuenta en la ejecución del presupuesto (mes elegido y acumulado de enero a ese mes). */
+export type BudgetLine = {
+    account: string;
+    budgeted: boolean;
+    month_budget: number;
+    month_actual: number;
+    ytd_budget: number;
+    ytd_actual: number;
+    year_budget: number;
+    difference: number;
+    percent: number | null;
+};
+
+export type BudgetExecution = {
+    year: number;
+    month: number;
+    version: number;
+    income: BudgetLine[];
+    expenses: BudgetLine[];
+    income_total: BudgetLine;
+    expense_total: BudgetLine;
+    result: BudgetLine;
+};

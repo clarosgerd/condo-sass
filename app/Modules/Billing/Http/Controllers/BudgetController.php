@@ -8,6 +8,7 @@ use App\Http\Controllers\Controller;
 use App\Modules\Billing\Actions\ApproveBudget;
 use App\Modules\Billing\Actions\DiscardBudget;
 use App\Modules\Billing\Actions\ObserveBudget;
+use App\Modules\Billing\Actions\PublishBudget;
 use App\Modules\Billing\Actions\ReformulateBudget;
 use App\Modules\Billing\Actions\SaveBudget;
 use App\Modules\Billing\Actions\SubmitBudget;
@@ -15,8 +16,10 @@ use App\Modules\Billing\Enums\AccountType;
 use App\Modules\Billing\Enums\BudgetStatus;
 use App\Modules\Billing\Http\Requests\BudgetRequest;
 use App\Modules\Billing\Http\Requests\VoidChargeRequest;
+use App\Modules\Billing\Listings\BudgetExecutionList;
 use App\Modules\Billing\Models\Account;
 use App\Modules\Billing\Models\Budget;
+use App\Modules\Billing\Support\BudgetExecution;
 use App\Modules\Billing\Support\Budgets;
 use App\Modules\Billing\Support\BudgetSuggestions;
 use Illuminate\Http\RedirectResponse;
@@ -29,6 +32,7 @@ use Inertia\Response;
  * PR1 (PRE-01, PRE-02): el presupuesto anual. La administración lo carga y lo manda; el directorio lo
  * aprueba u observa; uno aprobado se reformula como versión nueva. La ruta pide ver la cobranza; cada
  * acción revisa su habilidad acá, porque el presupuesto de un año puede no existir todavía.
+ * PR2 (PRE-03, PRE-05): la ejecución del aprobado y su publicación para residentes.
  */
 final class BudgetController extends Controller
 {
@@ -90,6 +94,7 @@ final class BudgetController extends Controller
                 'discard' => $manage && $open !== null && $open->status->isEditable(),
                 'reformulate' => $manage && $approved !== null && $open === null && in_array($year, Budgets::editableYears(), true),
                 'review' => $open !== null && Gate::allows('review', $open),
+                'publish' => $approved !== null && Gate::allows('publish', $approved),
             ],
         ]);
     }
@@ -161,6 +166,33 @@ final class BudgetController extends Controller
             : to_route('condominium.billing.budgets.show', $year);
     }
 
+    public function execution(Request $request, int $year): Response
+    {
+        $list = new BudgetExecutionList($request->merge(['year' => $year]));
+        $approved = Budgets::approved($list->year);
+        abort_if($list->year !== $year || $approved === null, 404);
+        $execution = BudgetExecution::for($year, $list->month, $approved);
+
+        return Inertia::render('condominium/billing/budgets/execution', [
+            'year' => $year,
+            'month' => $list->month,
+            'execution' => $execution === null ? null : BudgetExecution::summary($execution),
+            'years' => Budget::query()->where('status', BudgetStatus::Approved)->orderByDesc('year')->pluck('year')->map(fn (mixed $value): int => (int) $value)->values(),
+        ]);
+    }
+
+    public function publish(Request $request, int $year, PublishBudget $publish): RedirectResponse
+    {
+        $budget = Budgets::approved($year);
+        abort_if($budget === null, 404);
+        Gate::authorize('publish', $budget);
+        $publish->handle($budget, $request->user()?->id);
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('Presupuesto publicado en Documentos, con aviso a los residentes.')]);
+
+        return to_route('condominium.billing.budgets.show', $year);
+    }
+
     private function openOrFail(int $year): Budget
     {
         $budget = Budgets::open($year);
@@ -170,7 +202,7 @@ final class BudgetController extends Controller
     }
 
     /**
-     * @return array{version: int, status: string, status_label: string, notes: string|null, amounts: array<int, list<int>>, submitted_at: string|null, observation: string|null, observed_at: string|null, observed_by: string|null, approved_at: string|null, approved_by: string|null}
+     * @return array{version: int, status: string, status_label: string, notes: string|null, amounts: array<int, list<int>>, submitted_at: string|null, observation: string|null, observed_at: string|null, observed_by: string|null, approved_at: string|null, approved_by: string|null, published_at: string|null}
      */
     private function present(Budget $budget): array
     {
@@ -188,6 +220,7 @@ final class BudgetController extends Controller
             'observed_by' => $budget->observer?->name,
             'approved_at' => $budget->approved_at?->toIso8601String(),
             'approved_by' => $budget->approver?->name,
+            'published_at' => $budget->published_at?->toIso8601String(),
         ];
     }
 }

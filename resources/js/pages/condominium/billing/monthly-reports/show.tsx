@@ -1,6 +1,7 @@
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import { Download } from 'lucide-react';
 import type { FormEvent } from 'react';
+import { BudgetComparison } from '@/components/billing/budget-comparison';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
 import { Field } from '@/components/tenancy/field';
@@ -272,6 +273,24 @@ export default function MonthlyReportShow({
                         </table>
                     </div>
                 </section>
+
+                {data.budget && (
+                    <section className="space-y-2" data-budget>
+                        <h2 className="font-medium">
+                            Comparación con el presupuesto
+                        </h2>
+                        <BudgetComparison
+                            execution={data.budget}
+                            currency={tenant?.currency}
+                        />
+                        <p className="text-xs text-muted-foreground">
+                            Presupuesto {data.budget.year}, versión{' '}
+                            {data.budget.version}. El acumulado va de enero a
+                            este mes; lo real, por caja, como en Ingresos y
+                            egresos.
+                        </p>
+                    </section>
+                )}
 
                 {data.custody.length > 0 && (
                     <section className="space-y-2">

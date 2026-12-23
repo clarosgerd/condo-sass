@@ -26,6 +26,8 @@ use Carbon\CarbonImmutable;
  *   egresos (MonthlyReports::assertOpen), así que no hay egresos atrasados.
  * - Custodia (garantías) aparte; no suma al saldo.
  * - Cobranza de los cargos del mes y deuda vencida al momento de armarla.
+ * - PR2 (PRE-04): con presupuesto aprobado del año, la comparación del mes y del acumulado
+ *   (`BudgetExecution`). Lo real es el de Ingresos y egresos: lo registrado tarde cuenta en su mes.
  */
 final class MonthlyReportBuilder
 {
@@ -51,7 +53,8 @@ final class MonthlyReportBuilder
      *     custody: list<array{account: string, amount: int}>,
      *     collection: array{issued: int, collected: int, rate: int|null},
      *     debt: array{overdue: int, in_arrears: int, units: int, as_of: string},
-     *     notes: string|null
+     *     notes: string|null,
+     *     budget: array<string, mixed>|null
      * }
      */
     public function build(MonthlyReport $report): array
@@ -101,6 +104,7 @@ final class MonthlyReportBuilder
             'collection' => ['issued' => $issued, 'collected' => $collected, 'rate' => MonthlyCollection::rate($collected, $issued)],
             'debt' => ['overdue' => $debt['overdue'], 'in_arrears' => $debt['in_arrears'], 'units' => $debt['units'], 'as_of' => $today->toDateString()],
             'notes' => $report->notes,
+            'budget' => ($execution = BudgetExecution::for($month->year, $month->month)) === null ? null : BudgetExecution::summary($execution),
         ];
     }
 

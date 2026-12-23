@@ -14,6 +14,7 @@ use App\Modules\Billing\Listeners\NotifyQrPaymentInReview;
 use App\Modules\Billing\Listeners\RegisterQrPayment;
 use App\Modules\Billing\Listings\AccountBookList;
 use App\Modules\Billing\Listings\AccountList;
+use App\Modules\Billing\Listings\BudgetExecutionList;
 use App\Modules\Billing\Listings\ChargeBatchList;
 use App\Modules\Billing\Listings\ChargeList;
 use App\Modules\Billing\Listings\ChargeSummaryList;
@@ -211,6 +212,13 @@ final class BillingServiceProvider extends ServiceProvider
                 fn (array $params) => new $list(Request::create('/', 'GET', $params)),
             );
         }
+
+        // PR2: la ejecución del presupuesto, para quien ve la cobranza.
+        $registry->register(
+            'billing.budget-execution',
+            fn (User $user): bool => Gate::forUser($user)->allows('viewAny', Budget::class),
+            fn (array $params) => new BudgetExecutionList(Request::create('/', 'GET', $params)),
+        );
 
         foreach ($lists as $type => [$model, $list]) {
             $registry->register(

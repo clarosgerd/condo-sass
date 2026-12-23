@@ -1,4 +1,5 @@
 import type { ImportRowError } from './tenancy';
+import type { BudgetExecution } from '@/lib/budgets';
 
 /** EG1: un egreso en el listado. */
 export type ExpenseRow = {
@@ -96,6 +97,8 @@ export type MonthlyReportData = {
     collection: { issued: number; collected: number; rate: number | null };
     debt: { overdue: number; in_arrears: number; units: number; as_of: string };
     notes: string | null;
+    /** PR2: con presupuesto aprobado del año; las rendiciones anteriores no lo tienen. */
+    budget?: BudgetExecution | null;
 };
 
 export type MonthlyReportStatus = 'draft' | 'closed' | 'observed' | 'approved';

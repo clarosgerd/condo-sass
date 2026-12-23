@@ -25,6 +25,7 @@
         .lines .item td { color: #4b5563; font-size: 9px; }
         .lines .item td.first { padding-left: 16px; }
         .notes { white-space: pre-line; }
+        .lines.budget td.money, .lines.budget th.money { width: 78px; font-size: 9px; }
         .notice { margin-top: 20px; font-size: 9px; color: #6b7280; }
     </style>
 </head>
@@ -101,6 +102,25 @@
             <tr class="total"><td>{{ __('Resultado del mes') }}</td><td class="money">{{ $money($data['result']) }}</td></tr>
         </tbody>
     </table>
+
+    @if (! empty($data['budget']))
+        <h2>{{ __('Comparación con el presupuesto') }}</h2>
+        <table class="lines budget">
+            <thead><tr><th>{{ __('Cuenta') }}</th><th class="money">{{ __('Presupuesto del mes') }}</th><th class="money">{{ __('Real del mes') }}</th><th class="money">{{ __('Presupuesto acumulado') }}</th><th class="money">{{ __('Real acumulado') }}</th></tr></thead>
+            <tbody>
+                @foreach ($data['budget']['income'] as $line)
+                    @include('billing::reports.budget-row', ['line' => $line, 'total' => false])
+                @endforeach
+                @include('billing::reports.budget-row', ['line' => $data['budget']['income_total'], 'total' => true])
+                @foreach ($data['budget']['expenses'] as $line)
+                    @include('billing::reports.budget-row', ['line' => $line, 'total' => false])
+                @endforeach
+                @include('billing::reports.budget-row', ['line' => $data['budget']['expense_total'], 'total' => true])
+                @include('billing::reports.budget-row', ['line' => $data['budget']['result'], 'total' => true])
+            </tbody>
+        </table>
+        <div class="muted">{{ __('Presupuesto :year, versión :version. Acumulado de enero a este mes; lo real, por caja, como Ingresos y egresos.', ['year' => $data['budget']['year'], 'version' => $data['budget']['version']]) }}</div>
+    @endif
 
     @if ($data['custody'] !== [])
         <h2>{{ __('En custodia') }}</h2>

@@ -78,6 +78,13 @@ En **Cobranza → Presupuesto** cargás cuánto esperás cobrar y gastar cada me
 
 El directorio lo aprueba o lo observa con un comentario; si lo observa, lo corregís y lo volvés a enviar. Ya aprobado, si hace falta cambiarlo, **Reformular** crea una nueva versión con los mismos montos; mientras el directorio no la apruebe, sigue valiendo la anterior. Las versiones quedan en la lista, al pie.
 
+Con el presupuesto aprobado:
+
+- **Ver la ejecución:** lo presupuestado contra lo real de cada cuenta, del mes que elijas y de lo que va del año, con la diferencia y el porcentaje. Lo real es lo que entró y salió de caja: lo cobrado y lo pagado. En rojo, un ingreso por debajo o un egreso por encima de lo previsto. Se baja en Excel.
+- **La rendición del mes** suma la comparación con el presupuesto, también en el PDF para residentes.
+- **En el panel** te avisamos cuando una cuenta de egreso pasó lo presupuestado en lo que va del año.
+- **Publicar para residentes:** lo hace el directorio. Queda en Documentos un PDF con los totales por cuenta y por mes, sin las notas, y les llega un comunicado. Si después se aprueba una reformulación, se puede publicar la versión nueva.
+
 ## Tu personal
 
 En **Administradora → Personal** cargás a la gente que trabaja para vos (limpieza, guardias, mantenimiento, jardinería):
