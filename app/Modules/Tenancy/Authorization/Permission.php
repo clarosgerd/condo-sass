@@ -49,4 +49,7 @@ enum Permission: string
 
     /** PE2: cargar las ausencias y los reemplazos del personal del condominio. */
     case StaffManage = 'staff.manage';
+
+    /** PE4: la cobertura y la asistencia resumida, sin datos personales (el directorio). */
+    case StaffSummary = 'staff.summary';
 }

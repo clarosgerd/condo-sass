@@ -1,5 +1,5 @@
 import { Head, Link, router, useForm } from '@inertiajs/react';
-import { ChevronLeft, ChevronRight, QrCode } from 'lucide-react';
+import { BarChart3, ChevronLeft, ChevronRight, QrCode } from 'lucide-react';
 import type { FormEvent } from 'react';
 import { useState } from 'react';
 import Heading from '@/components/heading';
@@ -9,7 +9,13 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { formatDate, formatTime } from '@/lib/format';
-import { attendance, index, siteCode } from '@/routes/condominium/staff';
+import { formatWorked } from '@/lib/staff';
+import {
+    attendance,
+    index,
+    report,
+    siteCode,
+} from '@/routes/condominium/staff';
 import {
     store,
     voidMethod as voidMark,
@@ -68,10 +74,6 @@ function shiftDay(day: string, offset: number): string {
     return date.toISOString().slice(0, 10);
 }
 
-function hours(minutes: number): string {
-    return `${Math.floor(minutes / 60)} h ${String(minutes % 60).padStart(2, '0')} min`;
-}
-
 /**
  * PE3 (PER-07): la asistencia del día comparada con los turnos. La administración agrega marcas a mano
  * o anula las equivocadas, siempre con motivo; no se borra nada.
@@ -108,14 +110,22 @@ export default function StaffAttendance({
                         title="Asistencia del personal"
                         description="Las marcas de portería y del propio personal, comparadas con los turnos."
                     />
-                    {can.manage && (
+                    <div className="flex flex-wrap gap-2">
                         <Button variant="outline" asChild>
-                            <Link href={siteCode()}>
-                                <QrCode />
-                                QR del condominio
+                            <Link href={report()}>
+                                <BarChart3 />
+                                Reporte del período
                             </Link>
                         </Button>
-                    )}
+                        {can.manage && (
+                            <Button variant="outline" asChild>
+                                <Link href={siteCode()}>
+                                    <QrCode />
+                                    QR del condominio
+                                </Link>
+                            </Button>
+                        )}
+                    </div>
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2">
@@ -212,7 +222,7 @@ export default function StaffAttendance({
                                             {row.entry ?? '—'} →{' '}
                                             {row.exit ?? '—'}
                                             {row.worked_minutes !== null &&
-                                                ` · ${hours(row.worked_minutes)}`}
+                                                ` · ${formatWorked(row.worked_minutes)}`}
                                         </p>
                                     </div>
                                 </li>

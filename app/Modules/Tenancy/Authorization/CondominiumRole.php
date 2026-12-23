@@ -48,7 +48,7 @@ enum CondominiumRole: string
         return match ($this) {
             // Todo menos aprobar la rendición: la cierra la administración y la aprueba el directorio (RE4).
             self::Admin => array_values(array_filter(Permission::cases(), fn (Permission $permission) => $permission !== Permission::BillingApprove)),
-            self::Board => [Permission::UnitsView, Permission::ResidentsView, Permission::AuditView, Permission::BillingView, Permission::BillingApprove, Permission::AccessView, Permission::TasksView, Permission::ReservationsView],
+            self::Board => [Permission::UnitsView, Permission::ResidentsView, Permission::AuditView, Permission::BillingView, Permission::BillingApprove, Permission::AccessView, Permission::TasksView, Permission::ReservationsView, Permission::StaffSummary],
             self::Accountant => [Permission::UnitsView, Permission::ResidentsView, Permission::BillingView, Permission::BillingManage],
             self::Guard => [Permission::AccessRegister, Permission::TasksRequest],
             self::Maintenance => [Permission::TasksWork],

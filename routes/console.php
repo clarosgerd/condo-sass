@@ -33,3 +33,7 @@ Schedule::command('plataforma:vencer-solicitudes')->dailyAt('07:00')->timezone('
 
 // J1: borra las exportaciones de la cola con más de 7 días (y sus archivos).
 Schedule::command('exportaciones:limpiar')->dailyAt('03:00')->timezone('America/La_Paz')->withoutOverlapping();
+
+// PE4: documentos del personal por vencer, a la administradora; turnos sin cubrir, cada 15 minutos.
+Schedule::command('personal:avisar-documentos')->dailyAt('07:00')->timezone('America/La_Paz')->withoutOverlapping();
+Schedule::command('personal:avisar-turnos')->everyFifteenMinutes()->withoutOverlapping(10);

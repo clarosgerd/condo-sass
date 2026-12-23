@@ -21,9 +21,11 @@ use App\Modules\Staff\Enums\StaffAbsenceKind;
 use App\Modules\Staff\Enums\StaffDocumentKind;
 use App\Modules\Staff\Enums\StaffPosition;
 use App\Modules\Staff\Models\StaffAssignment;
+use App\Modules\Staff\Models\StaffAttendance;
 use App\Modules\Staff\Models\StaffMember;
 use App\Modules\Staff\Models\StaffShift;
 use App\Modules\Staff\Models\StaffSiteCode;
+use App\Modules\Staff\Support\AttendanceDay;
 use App\Modules\Staff\Support\StaffCalendar;
 use App\Modules\Tenancy\Actions\ListOrganizationCondominiums;
 use App\Modules\Tenancy\Models\Organization;
@@ -41,6 +43,8 @@ use SplFileInfo;
  */
 final class StaffDemoSeeder extends Seeder
 {
+    private const int HISTORY_DAYS = 21;
+
     public function run(SaveStaffMember $save, SaveStaffAssignment $assign, AddStaffDocument $documents, ListOrganizationCondominiums $condominiums): void
     {
         $organization = Organization::query()->where('name', 'Gestora Andina')->first();
@@ -61,6 +65,53 @@ final class StaffDemoSeeder extends Seeder
         // PE3: credenciales, QR de los condominios, la cuenta del guardia y marcas de los dos días pasados.
         if (! StaffSiteCode::query()->withoutGlobalScope(CondominiumScope::class)->whereIn('condominium_id', array_column($condominiums->handle($organization->id), 'id'))->exists()) {
             $this->attendance($organization, $condominiums);
+        }
+
+        // PE4: tres semanas de historia, para que el reporte del período tenga qué mostrar.
+        $oldest = StaffCalendar::today()->subDays(self::HISTORY_DAYS);
+
+        if (! StaffAttendance::query()->withoutGlobalScope(CondominiumScope::class)->where('organization_id', $organization->id)
+            ->where('marked_at', '<', CarbonImmutable::parse($oldest->addDays(3)->toDateString(), StaffCalendar::TIMEZONE)->utc())->exists()) {
+            $this->history($organization, $condominiums);
+        }
+    }
+
+    /**
+     * Marcas de los últimos HISTORY_DAYS días, salvo los que ya tienen: casi todos puntuales, algunas
+     * tardanzas, alguna salida antes y alguna falta. Siempre las mismas para el mismo día y persona.
+     */
+    private function history(Organization $organization, ListOrganizationCondominiums $condominiums): void
+    {
+        $tenant = app(TenantContext::class);
+        $today = StaffCalendar::today();
+
+        foreach ($condominiums->handle($organization->id) as $condominium) {
+            $tenant->run($condominium['id'], function () use ($today, $organization): void {
+                for ($day = $today->subDays(self::HISTORY_DAYS); $day->lessThan($today); $day = $day->addDay()) {
+                    $midnight = CarbonImmutable::parse($day->toDateString(), StaffCalendar::TIMEZONE);
+
+                    foreach (AttendanceDay::build($day)['rows'] as $row) {
+                        $memberId = (int) $row['member_id'];
+                        $roll = crc32($memberId.'|'.$day->toDateString()) % 20;
+                        [$start, $end] = [StaffShift::minutes($row['starts_at']), StaffShift::minutes($row['ends_at'])];
+                        $end = $end <= $start ? $end + 1440 : $end;
+                        $already = StaffAttendance::query()->where('staff_member_id', $memberId)
+                            ->whereBetween('marked_at', [$midnight->addMinutes($start - 180)->utc(), $midnight->addMinutes($end + 180)->utc()])->exists();
+
+                        if ($row['status'] === 'excused' || $roll === 0 || $already) {
+                            continue;
+                        }
+
+                        $in = $start + ($roll <= 3 ? 5 + $roll * 7 : -($roll % 6));
+                        $out = $end + ($roll === 19 ? -25 : $roll % 9);
+
+                        foreach ([[AttendanceKind::In, $in], [AttendanceKind::Out, $out]] as [$kind, $minutes]) {
+                            $mark = new StaffAttendance(['kind' => $kind, 'marked_at' => $midnight->addMinutes($minutes)->utc(), 'method' => AttendanceMethod::Gate]);
+                            $mark->forceFill(['staff_member_id' => $memberId, 'organization_id' => $organization->id])->save();
+                        }
+                    }
+                }
+            });
         }
     }
 

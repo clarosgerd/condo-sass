@@ -11,6 +11,7 @@ use App\Modules\Staff\Http\Controllers\StaffCredentialController;
 use App\Modules\Staff\Http\Controllers\StaffDocumentController;
 use App\Modules\Staff\Http\Controllers\StaffGateController;
 use App\Modules\Staff\Http\Controllers\StaffMemberController;
+use App\Modules\Staff\Http\Controllers\StaffReportController;
 use App\Modules\Staff\Http\Controllers\StaffShiftController;
 use App\Modules\Staff\Models\StaffAssignment;
 use App\Modules\Staff\Models\StaffAttendance;
@@ -30,10 +31,15 @@ use Illuminate\Support\Facades\Route;
 Route::middleware(['auth', 'verified', 'condominium:optional'])->prefix('mi-administradora')->name('organization.staff.')->group(function () {
     Route::get('personal', [StaffMemberController::class, 'start'])
         ->name('start')->can('manageAny', Organization::class);
+    // PE4: el menú lleva a la asistencia de la primera administradora que maneja.
+    Route::get('asistencia', [StaffMemberController::class, 'reportStart'])
+        ->name('report-start')->can('manageAny', Organization::class);
 
     Route::prefix('{organization}/personal')->whereNumber('organization')->group(function () {
         Route::get('/', [StaffMemberController::class, 'index'])
             ->name('index')->can('manage', 'organization');
+        Route::get('reporte', [StaffReportController::class, 'show'])
+            ->name('report')->can('manage', 'organization');
         Route::get('nueva', [StaffMemberController::class, 'create'])
             ->name('create')->can('manage', 'organization');
         Route::post('/', [StaffMemberController::class, 'store'])
@@ -103,6 +109,9 @@ Route::middleware(['auth', 'verified', 'condominium'])->prefix('condominio')->na
         ->name('staff.attendance.store')->can('manage', StaffAttendance::class);
     Route::post('personal/asistencia/{attendance}/anular', [StaffAttendanceController::class, 'void'])
         ->name('staff.attendance.void')->can('manage', StaffAttendance::class)->whereNumber('attendance');
+    // PE4: el período, para la administración y el directorio (sin nombres).
+    Route::get('personal/reporte', [StaffAttendanceController::class, 'report'])
+        ->name('staff.report')->can('summary', StaffAttendance::class);
     Route::get('personal/qr', [StaffAttendanceController::class, 'siteCode'])
         ->name('staff.site-code')->can('manage', StaffAttendance::class);
     Route::post('personal/qr', [StaffAttendanceController::class, 'renewSiteCode'])

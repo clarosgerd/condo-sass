@@ -24,3 +24,31 @@ export function formatShiftHours(shift: {
 }): string {
     return `${shift.starts_at} a ${shift.ends_at}${shift.overnight ? ' (+1)' : ''}`;
 }
+
+/** PE3: 425 → "7 h 05 min". */
+export function formatWorked(minutes: number): string {
+    return `${Math.floor(minutes / 60)} h ${String(minutes % 60).padStart(2, '0')} min`;
+}
+
+/** PE4: lo que cuenta el reporte de asistencia, por persona, puesto o condominio. */
+export type AttendanceCounts = {
+    shifts: number;
+    covered: number;
+    present: number;
+    late: number;
+    absent: number;
+    excused: number;
+    early: number;
+    late_minutes: number;
+    worked_minutes: number;
+};
+
+/** PE4: el porcentaje cubierto, sin decimales; null si no hubo turnos. */
+export function coverage(counts: {
+    shifts: number;
+    covered: number;
+}): number | null {
+    return counts.shifts === 0
+        ? null
+        : Math.round((counts.covered / counts.shifts) * 100);
+}

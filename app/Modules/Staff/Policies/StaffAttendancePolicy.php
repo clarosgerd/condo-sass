@@ -15,6 +15,8 @@ use App\Modules\Tenancy\Policies\TenantPolicy;
  * - Portería (quien registra visitas) escanea la credencial y marca entradas y salidas.
  * - La administración del condominio la ve (StaffView) y la corrige (StaffManage).
  * - Quien tiene la cuenta vinculada a una ficha activa marca la suya, sin condominio activo.
+ * - PE4: el reporte del período lo ve quien tiene staff.summary (directorio y administración); los
+ *   nombres, solo con staff.view.
  */
 final class StaffAttendancePolicy extends TenantPolicy
 {
@@ -31,6 +33,11 @@ final class StaffAttendancePolicy extends TenantPolicy
     public function manage(User $user): bool
     {
         return $this->allows($user, Permission::StaffManage);
+    }
+
+    public function summary(User $user): bool
+    {
+        return $this->allows($user, Permission::StaffSummary);
     }
 
     public function markOwn(User $user): bool

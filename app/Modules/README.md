@@ -145,6 +145,16 @@ Modelo de referencia: `Tenancy` (administradoras).
   tiene la cuenta vinculada a su ficha marca en `/mi-asistencia` escaneando el QR fijo del
   condominio (`StaffSiteCode`, `condo-sitio:`), sin ubicación (D-05). `AttendanceDay::build` compara
   las marcas con los turnos: presente, tarde, ausente, por llegar o justificada, y si salió antes.
+- **Reportes y avisos del personal (PE4):** `AttendanceReport::build` suma `AttendanceDay` día por
+  día (hasta 62): cubiertos, tardanzas, ausencias, faltas sin reemplazo y horas, por persona, por
+  puesto y por día. En el condominio lo ve quien tiene `staff.summary` (directorio y administración);
+  los nombres, solo con `staff.view`. La administradora ve todos sus condominios en
+  `mi-administradora/{id}/personal/reporte`, con la cobertura de hoy (`StaffCoverage`). Avisos
+  (`NotificationType::Staff`): `personal:avisar-documentos` (diario, 07:00) a quienes responden por la
+  administradora, una vez por fecha de vencimiento (`expiry_notified_for`); `personal:avisar-turnos`
+  (cada 15 min) a la administración y a la administradora, una vez por turno (`staff_alerts`): el
+  ausente pasada la tolerancia y la falta sin reemplazo una hora antes. En el panel, «Turnos sin
+  cubrir hoy».
 - **Avisos (J2):** una notificación a personas extiende `App\Notifications\UserNotification` y
   dice su `type()` (`App\Enums\NotificationType`): `via()` respeta lo que cada uno eligió por tipo
   y canal (`Notifications\Preferences`; sin fila, todo prendido). Con `HasPush` también va por

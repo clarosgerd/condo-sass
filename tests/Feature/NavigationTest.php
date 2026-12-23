@@ -42,7 +42,7 @@ dataset('roles', [
         'tasks' => ['/condominio/tareas/tablero', '/condominio/tareas/catalogos'],
         'reservations' => ['/condominio/reservas/calendario', '/condominio/reservas/areas'],
         'community' => ['/condominio/comunicados', '/condominio/documentos', '/condominio/mensajes'],
-        'administration' => ['/condominio/personal', '/condominio/invitaciones', '/condominio/auditoria', '/condominio/ajustes'],
+        'administration' => ['/condominio/personal', '/condominio/personal/reporte', '/condominio/invitaciones', '/condominio/auditoria', '/condominio/ajustes'],
     ]],
     'directorio' => [CondominiumRole::Board, [
         'general' => ['/dashboard', '/condominio/exportaciones'],
@@ -52,7 +52,7 @@ dataset('roles', [
         'tasks' => ['/condominio/tareas/tablero'],
         'reservations' => ['/condominio/reservas/calendario', '/condominio/reservas/areas'],
         'community' => ['/condominio/comunicados', '/condominio/documentos'],
-        'administration' => ['/condominio/auditoria'],
+        'administration' => ['/condominio/personal/reporte', '/condominio/auditoria'],
     ]],
     'contador' => [CondominiumRole::Accountant, [
         'general' => ['/dashboard', '/condominio/exportaciones'],
