@@ -119,6 +119,14 @@ Modelo de referencia: `Tenancy` (administradoras).
   residentes (`forResidents`: solo totales) a Documentos y publica un comunicado;
   `ObserveMonthlyReport` la devuelve con el motivo. El mes siguiente se cierra solo con el anterior
   aprobado.
+- **Personal (PE1):** módulo `Staff`. `StaffMember` y `StaffDocument` son de la administradora
+  (`organization_id`), no de un condominio: no usan el scope del condominio ni van a su auditoría.
+  `StaffAssignment` sí es de un condominio (`BelongsToCondominium`): `SaveStaffAssignment` la crea
+  dentro de él con `TenantContext::run`, revisa que el condominio sea de la administradora
+  (`Tenancy\Actions\ListOrganizationCondominiums`) y que no se pise en fechas con otra de la misma
+  persona ahí. La administradora las lee con `StaffAssignment::forOrganization`; la administración
+  del condominio, con `staff.view`. Desactivar a alguien termina hoy sus asignaciones abiertas.
+  "Hoy" es `StaffCalendar::today()` (fecha de pared de Bolivia).
 - **Avisos (J2):** una notificación a personas extiende `App\Notifications\UserNotification` y
   dice su `type()` (`App\Enums\NotificationType`): `via()` respeta lo que cada uno eligió por tipo
   y canal (`Notifications\Preferences`; sin fila, todo prendido). Con `HasPush` también va por
