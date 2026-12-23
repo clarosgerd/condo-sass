@@ -75,6 +75,19 @@ final class ReservationsDemoSeeder extends Seeder
                 'balance_due_days' => $salon->balance_due_days,
                 'refund_notice_days' => $salon->refund_notice_days,
             ]);
+
+            // RE5: uso pasado para el reporte, sin cargos: la cancha, que es gratis y sin límite por mes (así no
+            // le quita cupo a la demo del salón).
+            $today = CarbonImmutable::now($condominium->handle()['timezone'])->startOfDay();
+            $court = Amenity::query()->where('name', 'Cancha de fútbol')->sole();
+
+            foreach ([3, 6, 10, 13, 17, 20] as $i => $daysAgo) {
+                $from = $today->subDays($daysAgo)->setTime(18, 0);
+                Reservation::query()->create([
+                    'amenity_id' => $court->id, 'unit_id' => $unitIds[$i % 2], 'status' => ReservationStatus::Approved,
+                    'starts_at' => $from->utc(), 'ends_at' => $from->addHours($i % 3 === 0 ? 2 : 1)->utc(), 'decided_at' => $from->utc(),
+                ]);
+            }
         });
     }
 

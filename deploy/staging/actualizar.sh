@@ -54,6 +54,7 @@ echo "==> Servicios"
 sudo systemctl reload php8.4-fpm
 php artisan queue:restart
 
-code=$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8080/login)
+# Por HTTPS, validando con la CA de staging (certificados.sh).
+code=$(curl -s -o /dev/null -w '%{http_code}' --cacert /var/www/condo-staging-ca/condo-staging-ca.crt https://192.168.0.12:8443/login)
 echo "==> /login responde $code"
 [[ "$code" == "200" ]]

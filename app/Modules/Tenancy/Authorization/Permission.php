@@ -23,6 +23,8 @@ enum Permission: string
     // E1: cobranza (cuentas, tarifas, cargos y abonos).
     case BillingView = 'billing.view';
     case BillingManage = 'billing.manage';
+    /** RE4: aprobar la rendición de cuentas del mes (el directorio). */
+    case BillingApprove = 'billing.approve';
     // I2: comunicados (publicar, editar y ver las lecturas). Leerlos depende de la audiencia.
     case CommunityManage = 'community.manage';
     // K1: portería. Registrar ingresos y salidas (guardia), ver la bitácora y configurar los puntos
@@ -41,4 +43,13 @@ enum Permission: string
     case ReservationsView = 'reservations.view';
     case ReservationsManage = 'reservations.manage';
     case ReservationsRequest = 'reservations.request';
+
+    /** PE1 (Personal): ver el personal de la administradora asignado al condominio. */
+    case StaffView = 'staff.view';
+
+    /** PE2: cargar las ausencias y los reemplazos del personal del condominio. */
+    case StaffManage = 'staff.manage';
+
+    /** PE4: la cobertura y la asistencia resumida, sin datos personales (el directorio). */
+    case StaffSummary = 'staff.summary';
 }

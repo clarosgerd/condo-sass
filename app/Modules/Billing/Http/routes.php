@@ -11,25 +11,37 @@ use App\Modules\Billing\Http\Controllers\ChargeController;
 use App\Modules\Billing\Http\Controllers\ChargeSummaryController;
 use App\Modules\Billing\Http\Controllers\ConsumptionImportController;
 use App\Modules\Billing\Http\Controllers\DebtStatusController;
+use App\Modules\Billing\Http\Controllers\ExpenseController;
+use App\Modules\Billing\Http\Controllers\ExpenseImportController;
+use App\Modules\Billing\Http\Controllers\ExpenseTemplateController;
+use App\Modules\Billing\Http\Controllers\FinanceReportController;
+use App\Modules\Billing\Http\Controllers\FixedExpenseLoadController;
 use App\Modules\Billing\Http\Controllers\IndicatorController;
 use App\Modules\Billing\Http\Controllers\LateFeeRuleController;
+use App\Modules\Billing\Http\Controllers\MonthlyReportController;
 use App\Modules\Billing\Http\Controllers\MyPaymentsController;
 use App\Modules\Billing\Http\Controllers\PaymentController;
 use App\Modules\Billing\Http\Controllers\PaymentRequestController;
 use App\Modules\Billing\Http\Controllers\QrPaymentController;
 use App\Modules\Billing\Http\Controllers\QrReviewController;
 use App\Modules\Billing\Http\Controllers\RefundController;
+use App\Modules\Billing\Http\Controllers\ReportController;
 use App\Modules\Billing\Http\Controllers\SignedDocumentController;
+use App\Modules\Billing\Http\Controllers\SupplierController;
 use App\Modules\Billing\Http\Controllers\UnitChargeController;
 use App\Modules\Billing\Models\Account;
 use App\Modules\Billing\Models\BankAccount;
 use App\Modules\Billing\Models\BillingSettings;
 use App\Modules\Billing\Models\Charge;
 use App\Modules\Billing\Models\ChargeBatch;
+use App\Modules\Billing\Models\Expense;
+use App\Modules\Billing\Models\ExpenseTemplate;
 use App\Modules\Billing\Models\LateFeeRule;
+use App\Modules\Billing\Models\MonthlyReport;
 use App\Modules\Billing\Models\Payment;
 use App\Modules\Billing\Models\PaymentRequest;
 use App\Modules\Billing\Models\Refund;
+use App\Modules\Billing\Models\Supplier;
 use App\Modules\Billing\Policies\ResidentAccessPolicy;
 use App\Modules\Payments\Models\PaymentIntent;
 use Illuminate\Support\Facades\Route;
@@ -115,6 +127,91 @@ Route::middleware(['auth', 'verified', 'condominium'])->prefix('condominio/cobra
     // H3: indicadores de cobranza (los del resumen de cargos y los del estado de deudas).
     Route::get('indicadores', IndicatorController::class)
         ->name('indicators')->can('viewAny', Charge::class)->can('viewAny', Payment::class);
+
+    // EG1: egresos del condominio y su directorio de proveedores.
+    Route::get('egresos', [ExpenseController::class, 'index'])
+        ->name('expenses.index')->can('viewAny', Expense::class);
+    Route::get('egresos/nuevo', [ExpenseController::class, 'create'])
+        ->name('expenses.create')->can('create', Expense::class);
+    Route::post('egresos', [ExpenseController::class, 'store'])
+        ->name('expenses.store')->can('create', Expense::class);
+    // EG2: gastos fijos y carga por plantilla. Antes de {expense}, para que "fijos" o "importar" no
+    // se lean como egreso.
+    Route::get('egresos/fijos', [ExpenseTemplateController::class, 'index'])
+        ->name('fixed-expenses.index')->can('viewAny', ExpenseTemplate::class);
+    Route::get('egresos/fijos/nuevo', [ExpenseTemplateController::class, 'create'])
+        ->name('fixed-expenses.create')->can('create', ExpenseTemplate::class);
+    Route::post('egresos/fijos', [ExpenseTemplateController::class, 'store'])
+        ->name('fixed-expenses.store')->can('create', ExpenseTemplate::class);
+    Route::get('egresos/fijos/{template}/editar', [ExpenseTemplateController::class, 'edit'])
+        ->name('fixed-expenses.edit')->can('update', 'template')->whereNumber('template');
+    Route::put('egresos/fijos/{template}', [ExpenseTemplateController::class, 'update'])
+        ->name('fixed-expenses.update')->can('update', 'template')->whereNumber('template');
+    Route::delete('egresos/fijos/{template}', [ExpenseTemplateController::class, 'destroy'])
+        ->name('fixed-expenses.destroy')->can('delete', 'template')->whereNumber('template');
+    Route::get('egresos/fijos/cargar', [FixedExpenseLoadController::class, 'show'])
+        ->name('fixed-expenses.load')->can('create', Expense::class);
+    Route::post('egresos/fijos/cargar', [FixedExpenseLoadController::class, 'store'])
+        ->name('fixed-expenses.confirm')->can('create', Expense::class);
+    Route::get('egresos/importar', [ExpenseImportController::class, 'show'])
+        ->name('expenses.import')->can('import', Expense::class);
+    Route::get('egresos/importar/plantilla', [ExpenseImportController::class, 'template'])
+        ->name('expenses.import.template')->can('import', Expense::class);
+    Route::post('egresos/importar', [ExpenseImportController::class, 'store'])
+        ->name('expenses.import.store')->can('import', Expense::class);
+    Route::get('egresos/importar/errores/{report}', [ExpenseImportController::class, 'errors'])
+        ->name('expenses.import.errors')->can('import', Expense::class)->whereUuid('report');
+    Route::get('egresos/{expense}', [ExpenseController::class, 'show'])
+        ->name('expenses.show')->can('view', 'expense')->whereNumber('expense');
+    Route::get('egresos/{expense}/comprobante', [ExpenseController::class, 'receipt'])
+        ->name('expenses.receipt')->can('view', 'expense')->whereNumber('expense');
+    Route::post('egresos/{expense}/anular', [ExpenseController::class, 'void'])
+        ->name('expenses.void')->can('void', 'expense')->whereNumber('expense');
+
+    Route::get('proveedores', [SupplierController::class, 'index'])
+        ->name('suppliers.index')->can('viewAny', Supplier::class);
+    Route::get('proveedores/nuevo', [SupplierController::class, 'create'])
+        ->name('suppliers.create')->can('create', Supplier::class);
+    Route::post('proveedores', [SupplierController::class, 'store'])
+        ->name('suppliers.store')->can('create', Supplier::class);
+    Route::get('proveedores/{supplier}/editar', [SupplierController::class, 'edit'])
+        ->name('suppliers.edit')->can('update', 'supplier')->whereNumber('supplier');
+    Route::put('proveedores/{supplier}', [SupplierController::class, 'update'])
+        ->name('suppliers.update')->can('update', 'supplier')->whereNumber('supplier');
+    Route::delete('proveedores/{supplier}', [SupplierController::class, 'destroy'])
+        ->name('suppliers.destroy')->can('delete', 'supplier')->whereNumber('supplier');
+
+    // RE2: antigüedad de la deuda por vivienda (como el estado de deudas) y cobranza del mes (como los indicadores).
+    Route::get('reportes/antiguedad', [ReportController::class, 'aging'])
+        ->name('reports.aging')->can('viewAny', Payment::class);
+    Route::get('reportes/cobranza-del-mes', [ReportController::class, 'collection'])
+        ->name('reports.collection')->can('viewAny', Charge::class)->can('viewAny', Payment::class);
+
+    // RE4: rendiciones de cuentas mensuales. Cada acción revisa su habilidad en el controlador
+    // (armar y cerrar: billing.manage; aprobar u observar: billing.approve), porque la rendición de un
+    // mes puede no existir todavía.
+    Route::get('rendiciones', [MonthlyReportController::class, 'index'])
+        ->name('monthly-reports.index')->can('viewAny', MonthlyReport::class);
+    Route::get('rendiciones/{period}', [MonthlyReportController::class, 'show'])
+        ->name('monthly-reports.show')->can('viewAny', MonthlyReport::class)->where('period', '\d{4}-\d{2}');
+    Route::put('rendiciones/{period}', [MonthlyReportController::class, 'update'])
+        ->name('monthly-reports.update')->can('viewAny', MonthlyReport::class)->where('period', '\d{4}-\d{2}');
+    Route::post('rendiciones/{period}/cerrar', [MonthlyReportController::class, 'close'])
+        ->name('monthly-reports.close')->can('viewAny', MonthlyReport::class)->where('period', '\d{4}-\d{2}');
+    Route::post('rendiciones/{period}/observar', [MonthlyReportController::class, 'observe'])
+        ->name('monthly-reports.observe')->can('viewAny', MonthlyReport::class)->where('period', '\d{4}-\d{2}');
+    Route::post('rendiciones/{period}/aprobar', [MonthlyReportController::class, 'approve'])
+        ->name('monthly-reports.approve')->can('viewAny', MonthlyReport::class)->where('period', '\d{4}-\d{2}');
+    Route::get('rendiciones/{period}/pdf', [MonthlyReportController::class, 'pdf'])
+        ->name('monthly-reports.pdf')->can('viewAny', MonthlyReport::class)->where('period', '\d{4}-\d{2}');
+
+    // RE3: reportes con los egresos (ingresos y egresos, gastos, libro por cuenta).
+    Route::get('reportes/ingresos-y-egresos', [FinanceReportController::class, 'incomeExpenses'])
+        ->name('reports.income-expenses')->can('viewAny', Payment::class)->can('viewAny', Expense::class);
+    Route::get('reportes/gastos', [FinanceReportController::class, 'expenses'])
+        ->name('reports.expenses')->can('viewAny', Expense::class);
+    Route::get('reportes/libro-por-cuenta', [FinanceReportController::class, 'accountBook'])
+        ->name('reports.account-book')->can('viewAny', Payment::class)->can('viewAny', Expense::class);
 
     // F3: todos los cargos, cargos individuales y anulación.
     Route::get('cargos/todos', [UnitChargeController::class, 'index'])

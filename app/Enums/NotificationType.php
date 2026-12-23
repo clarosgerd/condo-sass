@@ -19,6 +19,7 @@ enum NotificationType: string
     case Tasks = 'tasks';
     case Reservations = 'reservations';
     case Exports = 'exports';
+    case Staff = 'staff';
 
     public function label(): string
     {
@@ -32,6 +33,7 @@ enum NotificationType: string
             self::Tasks => __('Tareas y solicitudes'),
             self::Reservations => __('Reservas'),
             self::Exports => __('Exportaciones listas'),
+            self::Staff => __('Personal'),
         };
     }
 
@@ -47,6 +49,7 @@ enum NotificationType: string
             self::Tasks => __('La respuesta a las solicitudes que enviás y, si trabajás en las tareas, las que te asignan, sus comentarios y vencimientos.'),
             self::Reservations => __('La respuesta a las reservas que pedís y si la administración cancela una tuya; si administrás, los pedidos nuevos y las cancelaciones de los residentes.'),
             self::Exports => __('Cuando una exportación grande está lista para bajar.'),
+            self::Staff => __('Si administrás el personal: documentos por vencer y turnos que quedan sin cubrir.'),
         };
     }
 

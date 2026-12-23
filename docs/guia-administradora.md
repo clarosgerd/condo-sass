@@ -56,7 +56,40 @@ Las personas que cargaste en la importación no reciben nada hasta que las invit
 8. Después del uso, revisá **Garantías por cerrar** y tocá **Cerrar garantía**. Si todo quedó bien, devolvela: queda a favor de la vivienda y la devolvés en efectivo o transferencia con **Registrar reintegro** desde su abono. Si se rompió algo o el área quedó sin limpiar, retenela entera y escribí el motivo: le avisamos al residente. Solo se retiene una garantía pagada entera.
 9. Cada mañana el sistema recuerda a los residentes sus reservas del día siguiente y el saldo o la garantía por vencer. Si mañana se usa una reserva que sigue esperando pago, también te avisa a vos: no vence sola, así que decidí si la cancelás.
 
+En **Reservas → Reporte de uso** ves, por área y para el período que elijas, cuántas reservas aprobadas hubo, cuántas horas se usó, lo que se cobró y las garantías: las que siguen en custodia, las devueltas y las retenidas. Las garantías no son ingreso. Se baja en Excel.
+
 La demo completa está en [demo de reservas](demo-reservas.md).
+
+## Reportes de mantenimiento y portería
+
+- **Tareas → Reporte de mantenimiento:** las tareas creadas en el período, por categoría y por ubicación: cuántas se terminaron, cuántas siguen abiertas o vencidas, cuánto tardaron en promedio y lo gastado en ellas. Para que un gasto sume al costo de una tarea, al registrar el egreso elegí la **Tarea de mantenimiento**, o entrá desde la tarea con **Registrar un gasto**. En la tarea ves sus gastos y el total.
+- **Portería → Reporte de ingresos:** los ingresos del período por día, por hora, por tipo (personas, deliveries, proveedores) y las viviendas con más visitas, y cuántas veces se detectó a una persona restringida.
+
+Los dos se bajan en Excel. El directorio también los ve.
+
+## Tu personal
+
+En **Administradora → Personal** cargás a la gente que trabaja para vos (limpieza, guardias, mantenimiento, jardinería):
+
+1. **Nueva persona:** nombre, CI, teléfono, puesto y foto. La foto sirve para reconocerla en portería.
+2. En su ficha, **Agregar un documento:** contrato, antecedentes o certificados, en PDF o imagen. Si tiene vencimiento, la ficha y la lista avisan desde 30 días antes.
+3. **Asignar a un condominio:** con el puesto y desde cuándo. Una persona puede trabajar en varios condominios a la vez. Cuando deja uno, ponele fecha de fin: borrar es para lo cargado por error.
+4. Si alguien deja de trabajar con vos, desactivalo desde **Editar ficha**: sus asignaciones abiertas terminan ese día. La ficha y sus documentos quedan.
+5. En cada asignación, **Agregar turno:** los días, la entrada, la salida y cuántos minutos de tolerancia tiene para llegar. Un turno de noche puede terminar al día siguiente (22:00 a 06:00). Si trabaja distinto el sábado, cargale otro turno.
+6. **Cargar una ausencia:** permiso, vacaciones o baja médica, con sus fechas. Vale en todos los condominios donde trabaja.
+7. **Generar credencial:** en la ficha, sección Asistencia. Imprimila con **Ver e imprimir**; portería la escanea para marcar la entrada y la salida. Si se pierde, **Renovar**: la anterior deja de servir.
+8. Si la persona tiene cuenta en el sistema, anotá su correo en **Cuenta para marcar su asistencia**. Así marca la suya desde **Mi asistencia**, escaneando el QR del condominio.
+
+La administración de cada condominio ve en **Administración → Personal** quién trabaja en el suyo y los **turnos de la semana**, con quién falta. Ahí también carga las ausencias de su gente y elige quién la cubre en ese condominio. En **Asistencia** ve, día por día, quién llegó a tiempo, tarde o no vino, y a qué hora salió. Si una marca está mal, la anula con el motivo y agrega la correcta a mano. En **QR del condominio** imprime el código que se pega en portería para que el personal con cuenta marque el suyo. En **Asistencia del personal** ve el período: cobertura, tardanzas, ausencias y horas, por persona, por puesto y por día. El directorio ve ese mismo reporte sin nombres. Los datos personales no los ven ni el directorio ni los residentes.
+
+En **Administradora → Asistencia** ves todos tus condominios juntos: cómo viene hoy cada uno, con los turnos que quedaron sin cubrir, y el período por condominio y por persona.
+
+Te avisamos por correo y en el teléfono (se apaga en Ajustes → Notificaciones → Personal):
+
+- Cada mañana, de los documentos del personal que vencen en 30 días o ya vencieron. Una vez por vencimiento.
+- De los turnos sin cubrir: cuando alguien no marcó la entrada pasada la tolerancia, y una hora antes del turno de quien falta sin reemplazo. También le llega a la administración del condominio.
+
+El sueldo de cada persona se carga como **gasto fijo** del condominio (Cobranza → Egresos → Gastos fijos), con un monto por mes: elegí la persona en **Sueldo de**. Cada mes, al cargar los gastos fijos, el egreso queda a su nombre. El sistema no calcula sueldos por horas.
 
 ## Tu plan
 

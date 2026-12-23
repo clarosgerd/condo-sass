@@ -8,6 +8,7 @@ use App\Modules\Tasks\Http\Controllers\RequestInboxController;
 use App\Modules\Tasks\Http\Controllers\SignedAttachmentController;
 use App\Modules\Tasks\Http\Controllers\TaskController;
 use App\Modules\Tasks\Http\Controllers\TaskEntryController;
+use App\Modules\Tasks\Http\Controllers\TaskReportController;
 use App\Modules\Tasks\Models\Location;
 use App\Modules\Tasks\Models\ResidentRequest;
 use App\Modules\Tasks\Models\Task;
@@ -47,6 +48,9 @@ Route::middleware(['auth', 'verified', 'condominium'])->prefix('condominio/tarea
     // R3: el tablero.
     Route::get('tablero', [TaskController::class, 'board'])
         ->name('board')->can('viewAny', Task::class);
+    // RE5 (REP-10): el reporte de mantenimiento.
+    Route::get('reporte', [TaskReportController::class, 'index'])
+        ->name('report')->can('viewAll', Task::class);
     Route::get('crear', [TaskController::class, 'create'])
         ->name('create')->can('create', Task::class);
     Route::post('/', [TaskController::class, 'store'])

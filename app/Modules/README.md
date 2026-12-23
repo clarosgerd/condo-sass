@@ -92,6 +92,83 @@ Modelo de referencia: `Tenancy` (administradoras).
   módulo lo registra en `ExportRegistry` con un tipo y la habilidad de su listado, y la tabla pasa
   `exportType` a `DataTable`. Hasta 1000 filas se baja en el momento; más, lo arma la cola
   (`exports`) y avisa por correo; se borran a los 7 días (`exportaciones:limpiar`). PDF hasta 5000.
+- **Egresos (EG1):** `Billing\Models\Expense`, un gasto del condominio (no de una vivienda: no pasa
+  por el libro por vivienda) en una cuenta de tipo egreso, con proveedor opcional
+  (`Billing\Models\Supplier`). El número sale de `Sequences::next('expenses')`. No se edita ni se
+  borra: `VoidExpense` lo anula con motivo y deja de sumar (los totales filtran `voided_at`). El
+  comprobante va al disco privado con `ReceiptFiles`, como el de los abonos.
+- **Gastos fijos e importación de egresos (EG2):** `Billing\Models\ExpenseTemplate` propone un
+  egreso por mes (cuenta, proveedor, monto, día). Nada se registra solo: `FixedExpenses::proposals`
+  arma la carga del mes y `ConfirmFixedExpenses` registra los elegidos, todo o nada, con
+  `RegisterExpense` y `template_id` + `period`. Un índice único parcial (sin los anulados) impide
+  cargar dos veces el mismo gasto fijo en un mes. `ImportExpenses` carga egresos desde la
+  plantilla, fila por fila, y rechaza las iguales (fecha, cuenta, monto y detalle) a un egreso
+  activo o a otra fila del archivo.
+- **Reportes financieros (RE3):** por caja, no por lo emitido. `IncomeAndExpenses::year` reparte lo
+  que los abonos de cada mes pagaron por cuenta (vía `payment_allocations`), lo que quedó a cuenta y
+  los reintegros; las cuentas de custodia van aparte. Ingresos + custodia = abonos − reintegros.
+  `ExpenseBreakdown` agrupa los egresos por proveedor y por cuenta; `AccountBook` es el libro por
+  cuenta (cobros aplicados y egresos) y `PurchaseBookList`, el libro de compras.
+- **Rendición de cuentas (RE4):** `Billing\Models\MonthlyReport`, una por mes y en orden.
+  `MonthlyReportBuilder` arma los números por caja (sobre `IncomeAndExpenses`): saldo inicial (el
+  final de la anterior, o el cargado en la primera), ingresos, lo registrado tarde (abonos y
+  reintegros con fecha anterior al mes creados después del cierre anterior), egresos con su detalle y
+  saldo final. `CloseMonthlyReport` los guarda en `snapshot` y el mes queda bloqueado para egresos
+  (`MonthlyReports::assertOpen` en `RegisterExpense` y `VoidExpense`). La aprueba el directorio
+  (`billing.approve`, que la administración no tiene): `ApproveMonthlyReport` sube el PDF para
+  residentes (`forResidents`: solo totales) a Documentos y publica un comunicado;
+  `ObserveMonthlyReport` la devuelve con el motivo. El mes siguiente se cierra solo con el anterior
+  aprobado.
+- **Personal (PE1):** módulo `Staff`. `StaffMember` y `StaffDocument` son de la administradora
+  (`organization_id`), no de un condominio: no usan el scope del condominio ni van a su auditoría.
+  `StaffAssignment` sí es de un condominio (`BelongsToCondominium`): `SaveStaffAssignment` la crea
+  dentro de él con `TenantContext::run`, revisa que el condominio sea de la administradora
+  (`Tenancy\Actions\ListOrganizationCondominiums`) y que no se pise en fechas con otra de la misma
+  persona ahí. La administradora las lee con `StaffAssignment::forOrganization`; la administración
+  del condominio, con `staff.view`. Desactivar a alguien termina hoy sus asignaciones abiertas.
+  "Hoy" es `StaffCalendar::today()` (fecha de pared de Bolivia).
+- **Turnos y ausencias (PE2):** `StaffShift` es el turno tipo de una asignación (días ISO, entrada y
+  salida en la hora del condominio; si la salida es antes que la entrada, cruza la medianoche) y es
+  del condominio, como la asignación. `SaveStaffShift` no deja que dos turnos de la misma asignación
+  se pisen en la semana, contando el que pasa del domingo al lunes. `StaffAbsence` es de la persona
+  (vale en todos sus condominios); `StaffReplacement` dice quién la cubre en un condominio: otra
+  persona activa de la administradora que no falte ni cubra a otra ahí en esas fechas.
+  `StaffWeek::build` arma la grilla del condominio activo. La administración carga ausencias y
+  reemplazos con `staff.manage`; los turnos los define la administradora.
+- **Asistencia (PE3):** `StaffAttendance` es cada marca de entrada o salida en un condominio, con
+  cómo se marcó (`gate`, `self`, `manual`). No se borra: se anula con motivo; las manuales llevan
+  motivo. `RecordStaffAttendance` exige que la persona trabaje ahí ese día (asignación abierta o
+  cubriendo a alguien; una salida también vale con el día anterior) y es idempotente por
+  `client_uuid`. Portería (`access.register`) escanea la credencial (`condo-personal:` + token; se
+  guarda cifrado y se busca por SHA-256) y, sin conexión, usa `porteria/personal/paquete` y manda el
+  lote a `porteria/personal/sincronizar` (`lib/offline-staff.ts`, base IndexedDB aparte). Quien
+  tiene la cuenta vinculada a su ficha marca en `/mi-asistencia` escaneando el QR fijo del
+  condominio (`StaffSiteCode`, `condo-sitio:`), sin ubicación (D-05). `AttendanceDay::build` compara
+  las marcas con los turnos: presente, tarde, ausente, por llegar o justificada, y si salió antes.
+- **Reportes y avisos del personal (PE4):** `AttendanceReport::build` suma `AttendanceDay` día por
+  día (hasta 62): cubiertos, tardanzas, ausencias, faltas sin reemplazo y horas, por persona, por
+  puesto y por día. En el condominio lo ve quien tiene `staff.summary` (directorio y administración);
+  los nombres, solo con `staff.view`. La administradora ve todos sus condominios en
+  `mi-administradora/{id}/personal/reporte`, con la cobertura de hoy (`StaffCoverage`). Avisos
+  (`NotificationType::Staff`): `personal:avisar-documentos` (diario, 07:00) a quienes responden por la
+  administradora, una vez por fecha de vencimiento (`expiry_notified_for`); `personal:avisar-turnos`
+  (cada 15 min) a la administración y a la administradora, una vez por turno (`staff_alerts`): el
+  ausente pasada la tolerancia y la falta sin reemplazo una hora antes. En el panel, «Turnos sin
+  cubrir hoy».
+- **Reportes de operación y egresos aplicados (RE5):** `App\Shared\Reports\ReportRange` es el rango
+  de fechas de todos los reportes (antes en Billing); quien lo usa pasa el mes en curso del
+  condominio, y `instants()` da los límites en UTC para columnas con hora. `GateReport` (Access)
+  cuenta los ingresos por día y hora del condominio, por tipo y por vivienda, con los restringidos;
+  `ReservationReport` (Reservations), las aprobadas por área: horas, ingresos (sin las sin cargo) y
+  garantías en custodia, devueltas y retenidas; `TaskReport` (Tasks), las tareas creadas en el
+  rango por categoría y ubicación, con el tiempo medio de resolución y el costo
+  (`Billing\Actions\SumExpensesByTask`). Cada uno tiene su Excel (`access.report`,
+  `reservations.report`, `tasks.report`). Un egreso puede llevar `task_id` (EGR-06; FK compuesta
+  con la tarea del mismo condominio, `ON DELETE SET NULL (task_id)`) y `staff_member_id` (PER-10,
+  el sueldo: D-01, monto fijo mensual por el gasto fijo, que lo copia a cada egreso).
+  `RegisterExpense` valida la tarea con `Tasks\Actions\DescribeTasks` y la persona con
+  `Staff\Actions\ListCondominiumStaff`. La ficha de la tarea muestra sus egresos
+  (`Billing\Actions\ListTaskExpenses`) solo a quien ve los egresos.
 - **Avisos (J2):** una notificación a personas extiende `App\Notifications\UserNotification` y
   dice su `type()` (`App\Enums\NotificationType`): `via()` respeta lo que cada uno eligió por tipo
   y canal (`Notifications\Preferences`; sin fila, todo prendido). Con `HasPush` también va por
@@ -365,6 +442,13 @@ Modelo de referencia: `Tenancy` (administradoras).
   `Navigation::add(new NavigationItem(sección, título, ruta, ícono))` (secciones: `general`,
   `condominium`, `administration`, `platform`). Un ítem aparece solo si su ruta deja entrar al
   usuario (mismo `can:` y condominio activo). El ícono se mapea en `resources/js/lib/nav-icons.ts`.
+- **Panel** (RE1): cada módulo registra sus indicadores en su provider con
+  `Dashboard::register(autorizar, fn () => [new Indicator(...)])`; `autorizar` recibe al usuario
+  y usa la misma habilidad del listado al que lleva el indicador (`href`). Grupos: `money`
+  (Cobranza), `today` (Hoy) y `pending` (Pendientes); `order` ordena entre módulos. Las consultas
+  corren en el condominio activo y toman "hoy" y "este mes" de `DescribeActiveCondominium`. El
+  resumen por condominio (`Reports\Http\Controllers\DashboardController`) repite los mismos
+  indicadores en cada condominio del usuario, con `TenantContext::run`, y llega diferido.
 - **Listados** (C8): en el controlador `App\Shared\Http\Listing::fromRequest($request, [clave => columna])`
   lee `q`, `sort`, `direction` y `per_page` (10/25/50/100); `search()`, `sort()` y `paginate()`
   sobre la query y `filters()` para la página. Solo se ordena por las claves declaradas. En el

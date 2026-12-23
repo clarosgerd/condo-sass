@@ -7,6 +7,7 @@ use App\Modules\Reservations\Http\Controllers\AmenityController;
 use App\Modules\Reservations\Http\Controllers\CalendarController;
 use App\Modules\Reservations\Http\Controllers\MyReservationController;
 use App\Modules\Reservations\Http\Controllers\ReservationController;
+use App\Modules\Reservations\Http\Controllers\ReservationReportController;
 use App\Modules\Reservations\Http\Controllers\SignedPhotoController;
 use App\Modules\Reservations\Models\Amenity;
 use App\Modules\Reservations\Models\Reservation;
@@ -45,6 +46,9 @@ Route::middleware(['auth', 'verified', 'condominium'])->prefix('condominio/reser
     // RS3: calendario de un área (día, semana, mes).
     Route::get('calendario', [CalendarController::class, 'show'])
         ->name('calendar')->can('viewAny', Reservation::class);
+    // RE5 (REP-10): uso de las áreas, ingresos y garantías de un rango.
+    Route::get('reporte', [ReservationReportController::class, 'index'])
+        ->name('report')->can('viewAny', Reservation::class);
     Route::get('nueva', [ReservationController::class, 'create'])
         ->name('create')->can('create', Reservation::class);
     Route::post('/', [ReservationController::class, 'store'])

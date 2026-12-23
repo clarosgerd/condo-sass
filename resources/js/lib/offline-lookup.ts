@@ -38,7 +38,7 @@ const TOKEN = /(?:^|\/visita\/)([A-Za-z0-9_-]{43})(?:$|[?#/])/;
 const compactCode = (value: string) =>
     value.replace(/[^A-Za-z0-9]+/g, '').toUpperCase();
 
-async function sha256(text: string): Promise<string | null> {
+export async function sha256(text: string): Promise<string | null> {
     // Sin HTTPS no hay crypto.subtle: queda el código escrito.
     if (!globalThis.crypto?.subtle) {
         return null;

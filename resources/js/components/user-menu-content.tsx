@@ -9,6 +9,7 @@ import {
 import { UserInfo } from '@/components/user-info';
 import { useMobileNavigation } from '@/hooks/use-mobile-navigation';
 import { clearOfflineGate, pendingCount } from '@/lib/offline-gate';
+import { clearOfflineStaff, pendingMarksCount } from '@/lib/offline-staff';
 import { logout } from '@/routes';
 import { edit } from '@/routes/profile';
 import type { User } from '@/types';
@@ -23,7 +24,9 @@ export function UserMenuContent({ user }: Props) {
     // Z3: cerrar sesión borra lo que portería guardó en el teléfono. Si quedó algo sin enviar,
     // se avisa antes, porque se perdería.
     const handleLogout = async () => {
-        const waiting = await pendingCount().catch(() => 0);
+        const waiting =
+            (await pendingCount().catch(() => 0)) +
+            (await pendingMarksCount().catch(() => 0));
 
         if (
             waiting > 0 &&
@@ -35,6 +38,7 @@ export function UserMenuContent({ user }: Props) {
         }
 
         await clearOfflineGate();
+        await clearOfflineStaff();
         cleanup();
         router.flushAll();
         router.visit(logout());

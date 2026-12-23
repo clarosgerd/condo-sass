@@ -12,35 +12,55 @@ use App\Modules\Billing\Listeners\BlockUnitDeletionWithMovements;
 use App\Modules\Billing\Listeners\CreateSystemAccounts;
 use App\Modules\Billing\Listeners\NotifyQrPaymentInReview;
 use App\Modules\Billing\Listeners\RegisterQrPayment;
+use App\Modules\Billing\Listings\AccountBookList;
 use App\Modules\Billing\Listings\AccountList;
 use App\Modules\Billing\Listings\ChargeBatchList;
 use App\Modules\Billing\Listings\ChargeList;
 use App\Modules\Billing\Listings\ChargeSummaryList;
+use App\Modules\Billing\Listings\CollectionByAccountList;
+use App\Modules\Billing\Listings\CollectionByMethodList;
+use App\Modules\Billing\Listings\DebtAgingList;
 use App\Modules\Billing\Listings\DebtList;
+use App\Modules\Billing\Listings\ExpenseBreakdownList;
+use App\Modules\Billing\Listings\ExpenseList;
+use App\Modules\Billing\Listings\IncomeAndExpensesList;
 use App\Modules\Billing\Listings\PaymentList;
 use App\Modules\Billing\Listings\PaymentRequestList;
+use App\Modules\Billing\Listings\PurchaseBookList;
 use App\Modules\Billing\Listings\QrDailyReport;
 use App\Modules\Billing\Listings\QrPaymentList;
 use App\Modules\Billing\Listings\RefundList;
+use App\Modules\Billing\Listings\SupplierList;
 use App\Modules\Billing\Models\Account;
 use App\Modules\Billing\Models\BankAccount;
 use App\Modules\Billing\Models\BillingSettings;
 use App\Modules\Billing\Models\Charge;
 use App\Modules\Billing\Models\ChargeBatch;
+use App\Modules\Billing\Models\Expense;
+use App\Modules\Billing\Models\ExpenseTemplate;
 use App\Modules\Billing\Models\LateFeeRule;
+use App\Modules\Billing\Models\MonthlyReport;
 use App\Modules\Billing\Models\Payment;
 use App\Modules\Billing\Models\PaymentRequest;
 use App\Modules\Billing\Models\Refund;
+use App\Modules\Billing\Models\Supplier;
 use App\Modules\Billing\Policies\AccountPolicy;
 use App\Modules\Billing\Policies\BankAccountPolicy;
 use App\Modules\Billing\Policies\BillingSettingsPolicy;
 use App\Modules\Billing\Policies\ChargeBatchPolicy;
 use App\Modules\Billing\Policies\ChargePolicy;
+use App\Modules\Billing\Policies\ExpensePolicy;
+use App\Modules\Billing\Policies\ExpenseTemplatePolicy;
 use App\Modules\Billing\Policies\LateFeeRulePolicy;
+use App\Modules\Billing\Policies\MonthlyReportPolicy;
 use App\Modules\Billing\Policies\PaymentPolicy;
 use App\Modules\Billing\Policies\PaymentRequestPolicy;
 use App\Modules\Billing\Policies\RefundPolicy;
 use App\Modules\Billing\Policies\ResidentAccessPolicy;
+use App\Modules\Billing\Policies\SupplierPolicy;
+use App\Modules\Billing\Support\BillingIndicators;
+use App\Modules\Billing\Support\FixedExpenseIndicators;
+use App\Modules\Billing\Support\MonthlyReportIndicators;
 use App\Modules\Payments\Events\PaymentConfirmed;
 use App\Modules\Payments\Events\PaymentNeedsReview;
 use App\Modules\Payments\Models\PaymentIntent;
@@ -48,6 +68,7 @@ use App\Modules\Payments\Support\PaymentPurposes;
 use App\Modules\Tenancy\Actions\DescribeUnits;
 use App\Modules\Tenancy\Events\CondominiumCreated;
 use App\Modules\Tenancy\Events\UnitDeleting;
+use App\Shared\Dashboard\Dashboard;
 use App\Shared\Export\ExportRegistry;
 use App\Shared\Navigation\Navigation;
 use App\Shared\Navigation\NavigationItem;
@@ -74,6 +95,10 @@ final class BillingServiceProvider extends ServiceProvider
         Gate::policy(PaymentRequest::class, PaymentRequestPolicy::class);
         Gate::policy(BankAccount::class, BankAccountPolicy::class);
         Gate::policy(Refund::class, RefundPolicy::class);
+        Gate::policy(Expense::class, ExpensePolicy::class);
+        Gate::policy(Supplier::class, SupplierPolicy::class);
+        Gate::policy(ExpenseTemplate::class, ExpenseTemplatePolicy::class);
+        Gate::policy(MonthlyReport::class, MonthlyReportPolicy::class);
         Gate::policy(BillingSettings::class, BillingSettingsPolicy::class);
         Gate::policy(LateFeeRule::class, LateFeeRulePolicy::class);
         Gate::define(ResidentAccessPolicy::RESIDENT, [ResidentAccessPolicy::class, 'resident']);
@@ -84,6 +109,24 @@ final class BillingServiceProvider extends ServiceProvider
         }
 
         $this->registerExports();
+
+        // RE1: la cobranza en el panel, para quien ve los abonos.
+        $this->app->make(Dashboard::class)->register(
+            fn (User $user): bool => Gate::forUser($user)->allows('viewAny', Payment::class),
+            fn (): array => $this->app->make(BillingIndicators::class)->handle(),
+        );
+
+        // RE4: la rendición que espera al directorio, o que la administración tiene que cerrar o corregir.
+        $this->app->make(Dashboard::class)->register(
+            fn (User $user): bool => Gate::forUser($user)->allows('viewAny', MonthlyReport::class),
+            fn (): array => $this->app->make(MonthlyReportIndicators::class)->handle(),
+        );
+
+        // EG2: los gastos fijos del mes que faltan cargar, para quien registra egresos.
+        $this->app->make(Dashboard::class)->register(
+            fn (User $user): bool => Gate::forUser($user)->allows('create', Expense::class),
+            fn (): array => $this->app->make(FixedExpenseIndicators::class)->handle(),
+        );
 
         Event::listen(CondominiumCreated::class, CreateSystemAccounts::class);
         Event::listen(UnitDeleting::class, BlockUnitDeletionWithMovements::class);
@@ -117,6 +160,9 @@ final class BillingServiceProvider extends ServiceProvider
         $navigation->add(new NavigationItem('billing', __('Tarifas'), 'condominium.billing.rates.index', 'calculator', order: 20));
         $navigation->add(new NavigationItem('billing', __('Cargos'), 'condominium.billing.charges.summary', 'receipt', order: 30));
         $navigation->add(new NavigationItem('billing', __('Abonos'), 'condominium.billing.debts.index', 'wallet', order: 40));
+        $navigation->add(new NavigationItem('billing', __('Egresos'), 'condominium.billing.expenses.index', 'banknote', order: 50));
+        $navigation->add(new NavigationItem('billing', __('Proveedores'), 'condominium.billing.suppliers.index', 'truck', order: 60));
+        $navigation->add(new NavigationItem('billing', __('Rendiciones'), 'condominium.billing.monthly-reports.index', 'file-check', order: 70));
         $navigation->add(new NavigationItem('billing', __('Mis pagos'), 'condominium.billing.my-payments.index', 'hand-coins', order: 90));
     }
 
@@ -133,12 +179,28 @@ final class BillingServiceProvider extends ServiceProvider
             'billing.charges' => [Charge::class, ChargeList::class],
             'billing.charge-summary' => [Charge::class, ChargeSummaryList::class],
             'billing.debts' => [Payment::class, DebtList::class],
+            'billing.debt-aging' => [Payment::class, DebtAgingList::class],
+            'billing.expenses' => [Expense::class, ExpenseList::class],
+            'billing.suppliers' => [Supplier::class, SupplierList::class],
+            'billing.expense-breakdown' => [Expense::class, ExpenseBreakdownList::class],
+            'billing.purchase-book' => [Expense::class, PurchaseBookList::class],
+            'billing.collection-accounts' => [Charge::class, CollectionByAccountList::class],
+            'billing.collection-methods' => [Payment::class, CollectionByMethodList::class],
             'billing.payment-requests' => [PaymentRequest::class, PaymentRequestList::class],
             'billing.refunds' => [Refund::class, RefundList::class],
             'billing.payments' => [Payment::class, PaymentList::class],
             'billing.qr-payments' => [PaymentIntent::class, QrPaymentList::class],
             'billing.qr-daily' => [PaymentIntent::class, QrDailyReport::class],
         ];
+
+        // RE3: los que mezclan cobros y egresos piden las dos habilidades.
+        foreach (['billing.income-expenses' => IncomeAndExpensesList::class, 'billing.account-book' => AccountBookList::class] as $type => $list) {
+            $registry->register(
+                $type,
+                fn (User $user): bool => Gate::forUser($user)->allows('viewAny', Payment::class) && Gate::forUser($user)->allows('viewAny', Expense::class),
+                fn (array $params) => new $list(Request::create('/', 'GET', $params)),
+            );
+        }
 
         foreach ($lists as $type => [$model, $list]) {
             $registry->register(

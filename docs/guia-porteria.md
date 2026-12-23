@@ -60,6 +60,14 @@ Si una visita muestra la fecha en color, entró otro día y nadie anotó su sali
 
 Tocá el **lápiz** de la visita, escribí la observación y guardá. Se puede con las visitas que están adentro y con las que salieron hoy. Para cualquier otra corrección, avisá a la administración.
 
+## Cuando entra o sale alguien del personal
+
+1. Tocá **Personal: entrada o salida** y apuntá al QR de su credencial.
+2. Fijate que la foto y el nombre sean de esa persona.
+3. Tocá **Entrada** o **Salida**. El sistema propone la que corresponde y pone la hora.
+
+Si no trae la credencial, avisá a la administración: ella carga la marca a mano. Sin internet funciona igual: la marca queda en el teléfono y se envía al volver la señal.
+
 ## Si no hay internet
 
 Seguí registrando igual. Arriba aparece el aviso amarillo **«Sin conexión»**.

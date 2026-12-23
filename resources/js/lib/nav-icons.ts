@@ -1,5 +1,9 @@
 import type { LucideIcon } from 'lucide-react';
 import {
+    Banknote,
+    BarChart3,
+    FileCheck,
+    IdCard,
     BookOpen,
     CalendarCheck,
     CalendarDays,
@@ -7,6 +11,7 @@ import {
     Building2,
     Calculator,
     Circle,
+    Clock,
     CreditCard,
     DoorOpen,
     Download,
@@ -31,6 +36,7 @@ import {
     Ticket,
     UserCheck,
     Users,
+    Truck,
     Wallet,
 } from 'lucide-react';
 
@@ -39,12 +45,14 @@ import {
  * nuevo suma acá el suyo.
  */
 const icons: Record<string, LucideIcon> = {
+    'bar-chart': BarChart3,
     'book-open': BookOpen,
     'calendar-check': CalendarCheck,
     'calendar-days': CalendarDays,
     'calendar-plus': CalendarPlus,
     building: Building2,
     calculator: Calculator,
+    clock: Clock,
     'credit-card': CreditCard,
     'door-open': DoorOpen,
     download: Download,
@@ -70,6 +78,10 @@ const icons: Record<string, LucideIcon> = {
     'user-check': UserCheck,
     users: Users,
     wallet: Wallet,
+    banknote: Banknote,
+    'file-check': FileCheck,
+    'id-card': IdCard,
+    truck: Truck,
 };
 
 export function navIcon(name: string): LucideIcon {
