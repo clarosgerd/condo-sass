@@ -32,17 +32,24 @@ use Illuminate\Support\Carbon;
  * @property int $rows_read
  * @property int $duplicates
  * @property int|null $imported_by
+ * @property CarbonImmutable|null $closed_at
+ * @property int|null $closed_by
+ * @property array<string, mixed>|null $reconciliation
+ * @property CarbonImmutable|null $reopened_at
+ * @property int|null $reopened_by
+ * @property string|null $reopen_reason
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  * @property-read Treasury $treasury
  * @property-read User|null $importer
+ * @property-read User|null $closer
  * @property-read Collection<int, BankStatementLine> $lines
  */
 class BankStatement extends Model
 {
     use Audited, BelongsToCondominium;
 
-    protected $fillable = ['treasury_id', 'period_from', 'period_to', 'opening_balance', 'closing_balance', 'movements_total', 'file_path', 'file_name', 'rows_read', 'duplicates', 'imported_by'];
+    protected $fillable = ['treasury_id', 'period_from', 'period_to', 'opening_balance', 'closing_balance', 'movements_total', 'file_path', 'file_name', 'rows_read', 'duplicates', 'imported_by', 'closed_at', 'closed_by', 'reconciliation', 'reopened_at', 'reopened_by', 'reopen_reason'];
 
     /**
      * @return array<string, string>
@@ -57,6 +64,9 @@ class BankStatement extends Model
             'movements_total' => 'integer',
             'rows_read' => 'integer',
             'duplicates' => 'integer',
+            'closed_at' => 'immutable_datetime',
+            'reconciliation' => 'array',
+            'reopened_at' => 'immutable_datetime',
         ];
     }
 
@@ -74,6 +84,19 @@ class BankStatement extends Model
     public function importer(): BelongsTo
     {
         return $this->belongsTo(User::class, 'imported_by');
+    }
+
+    /**
+     * @return BelongsTo<User, $this>
+     */
+    public function closer(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'closed_by');
+    }
+
+    public function isClosed(): bool
+    {
+        return $this->closed_at !== null;
     }
 
     /**

@@ -73,6 +73,7 @@ final class ResolveStatementLine
         return DB::transaction(function () use ($line, $statuses, $change): BankStatementLine {
             $line = BankStatementLine::query()->lockForUpdate()->findOrFail($line->id);
             StatementMatches::assertStatus($line, $statuses);
+            StatementMatches::assertEditable($line->bank_statement_id);
             $change($line);
 
             return $line;

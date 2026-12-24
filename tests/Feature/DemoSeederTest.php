@@ -13,6 +13,8 @@ use App\Modules\Billing\Enums\BudgetStatus;
 use App\Modules\Billing\Models\Account;
 use App\Modules\Billing\Models\AccountRate;
 use App\Modules\Billing\Models\BankAccount;
+use App\Modules\Billing\Models\BankStatement;
+use App\Modules\Billing\Models\BankStatementLine;
 use App\Modules\Billing\Models\BillingSettings;
 use App\Modules\Billing\Models\Budget;
 use App\Modules\Billing\Models\Charge;
@@ -146,6 +148,12 @@ it('deja una demo completa', function () {
                 ->and(Fund::query()->pluck('name')->all())->toBe(['Fondo de reserva'])
                 ->and(Fund::query()->sole()->accounts()->whereNull('until')->with('account')->get()->pluck('account.code')->all())->toBe(['EXTRA'])
                 ->and(FundTransfer::query()->count())->toBe(1)
+                // CO2: el extracto del mes de la cuenta de cobro, con su archivo, sin cruzar y con propuestas.
+                ->and(BankStatement::query()->count())->toBe(1)
+                ->and(BankStatement::query()->sole()->file_path)->not->toBe('')
+                ->and(BankStatementLine::query()->where('status', 'proposed')->count())->toBeGreaterThan(0)
+                ->and(BankStatementLine::query()->whereNotIn('status', ['pending', 'proposed'])->count())->toBe(0)
+                ->and(BankStatementLine::query()->where('description', 'Comisión mantenimiento de cuenta')->count())->toBe(1)
                 ->and(Account::query()->where('is_system', true)->orderBy('code')->pluck('code')->all())->toBe(['EXPEN', 'GARAN', 'RESER']);
 
             // E3: EXPEN con dos versiones por alícuota; EXTRA fija con un ajuste.
