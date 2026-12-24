@@ -108,7 +108,8 @@ Modelo de referencia: `Tenancy` (administradoras).
   que los abonos de cada mes pagaron por cuenta (vía `payment_allocations`), lo que quedó a cuenta y
   los reintegros; las cuentas de custodia van aparte. Ingresos + custodia = abonos − reintegros.
   `ExpenseBreakdown` agrupa los egresos por proveedor y por cuenta; `AccountBook` es el libro por
-  cuenta (cobros aplicados y egresos) y `PurchaseBookList`, el libro de compras.
+  cuenta (cobros aplicados y egresos) y `PurchaseBookList`, el libro de compras con las
+  columnas del Registro de Compras del SIAT (RE6); el PDF deja afuera las columnas `pdf: false`.
 - **Rendición de cuentas (RE4):** `Billing\Models\MonthlyReport`, una por mes y en orden.
   `MonthlyReportBuilder` arma los números por caja (sobre `IncomeAndExpenses`): saldo inicial (el
   final de la anterior, o el cargado en la primera), ingresos, lo registrado tarde (abonos y

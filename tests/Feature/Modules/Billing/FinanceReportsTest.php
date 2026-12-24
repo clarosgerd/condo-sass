@@ -21,8 +21,10 @@ use App\Modules\Tenancy\Authorization\CondominiumRole;
 use App\Modules\Tenancy\Http\Middleware\ResolveCondominium;
 use App\Modules\Tenancy\Models\Condominium;
 use App\Modules\Tenancy\Models\Unit;
+use App\Shared\Export\ExportColumn;
 use App\Shared\Tenancy\TenantContext;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\View;
 use Illuminate\Testing\TestResponse;
 use Inertia\Testing\AssertableInertia as Assert;
 use PhpOffice\PhpSpreadsheet\IOFactory;
@@ -218,11 +220,40 @@ describe('gastos por proveedor y por cuenta', function () {
             ->and($suppliers['rows'][0][3])->toBe('89,53 %')
             ->and($accounts['header'][0])->toBe('Cuenta')
             ->and($book['filters'])->toContain('Del 01/11/2026 al 31/12/2026')
-            ->and($book['header'])->toBe(['N.º', 'Fecha de la factura', 'NIT del proveedor', 'Razón social', 'N.º de factura', 'Autorización o CUF', 'Importe total', 'Egreso', 'Detalle'])
+            // RE6: las columnas del Registro de Compras del SIAT, en su orden; al final, el egreso.
+            ->and($book['header'])->toBe([
+                'N.º', 'Especificación', 'NIT del proveedor', 'Razón social del proveedor', 'Código de autorización', 'Número de factura',
+                'Número DUI/DIM', 'Fecha de la factura', 'Importe total de la compra', 'Importe ICE', 'Importe IEHD', 'Importe IPJ', 'Tasas',
+                'Otros no sujetos a crédito fiscal', 'Importes exentos', 'Compras gravadas a tasa cero', 'Subtotal',
+                'Descuentos, bonificaciones y rebajas', 'Importe gift card', 'Importe base para crédito fiscal', 'Crédito fiscal',
+                'Tipo de compra', 'Código de control', 'Egreso', 'Detalle',
+            ])
             // Solo con factura y sin el anulado; sin NIT en la factura, el del proveedor.
-            ->and(array_column($book['rows'], 4))->toBe(['F-11', 'F-12', null])
+            ->and(array_column($book['rows'], 5))->toBe(['F-11', 'F-12', null])
             ->and($book['rows'][0][2])->toBe('1000000017')
-            ->and($book['rows'][1][5])->toBe('CUF-12');
+            ->and($book['rows'][1][4])->toBe('CUF-12')
+            ->and(array_slice($book['rows'][1], 0, 2))->toBe([2, 1])
+            ->and($book['rows'][1][6])->toBe('0')
+            // Bs. 385: sin importes que restar, la base es el total y el crédito fiscal, el 13 %.
+            ->and(array_slice($book['rows'][1], 8, 13))->toBe([385, 0, 0, 0, 0, 0, 0, 0, 385, 0, 0, 385, 50.05])
+            ->and(array_slice($book['rows'][1], 21, 2))->toBe([1, '0'])
+            // El total suma el importe, el subtotal, la base y el crédito fiscal.
+            ->and([$book['rows'][2][8], $book['rows'][2][16], $book['rows'][2][19], $book['rows'][2][20]])->toBe(['=SUM(I6:I7)', '=SUM(Q6:Q7)', '=SUM(T6:T7)', '=SUM(U6:U7)']);
+    });
+
+    it('el libro de compras en PDF lleva solo las columnas con datos', function () {
+        $seen = [];
+        View::composer('exports::table', function ($view) use (&$seen) {
+            $seen = ['columns' => array_map(fn (ExportColumn $column) => $column->label, $view->getData()['columns']), 'footer' => $view->getData()['footer']];
+        });
+
+        ($this->as)(CondominiumRole::Accountant)->get('/condominio/exportaciones/nueva/billing.purchase-book?format=pdf&from=2026-11-01&to=2026-12-31')->assertOk();
+
+        expect($seen['columns'])->toBe([
+            'N.º', 'NIT del proveedor', 'Razón social del proveedor', 'Código de autorización', 'Número de factura', 'Fecha de la factura',
+            'Importe total de la compra', 'Importe base para crédito fiscal', 'Crédito fiscal', 'Egreso',
+        ])
+            ->and(array_slice($seen['footer'], 6, 3))->toBe(['Bs. 770,00', 'Bs. 770,00', 'Bs. 100,10']);
     });
 });
 

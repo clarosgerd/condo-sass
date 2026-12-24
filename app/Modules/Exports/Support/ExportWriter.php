@@ -133,12 +133,14 @@ final class ExportWriter
      */
     private function pdf(Exportable $export, array $columns, string $path, array $condominium, CarbonImmutable $generatedAt): int
     {
+        // Las columnas solo para Excel no entran; los índices siguen siendo los de la fila completa.
+        $shown = array_filter($columns, fn (ExportColumn $column): bool => $column->pdf);
         $rows = [];
         $totals = array_fill(0, count($columns), 0);
 
         foreach ($export->exportRows() as $values) {
             $line = [];
-            foreach ($columns as $index => $column) {
+            foreach ($shown as $index => $column) {
                 $value = $values[$index] ?? null;
 
                 if ($column->total && $value !== null) {
@@ -149,6 +151,9 @@ final class ExportWriter
             }
             $rows[] = $line;
         }
+
+        $columns = array_values($shown);
+        $totals = array_values(array_intersect_key($totals, $shown));
 
         $footer = self::hasTotals($columns) && $rows !== []
             ? array_map(fn (ExportColumn $column, int $index): string => $column->total
