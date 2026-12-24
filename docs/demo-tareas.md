@@ -44,6 +44,13 @@ Si varios avisan de lo mismo, cada solicitud se une a la misma tarea y todos rec
 2. A Patricia le llega «se resolvió tu solicitud», y en **Solicitudes** dice **Resuelta**.
 3. En la tarea, **Historial** muestra quién hizo cada cambio y cuándo.
 
+## 5. Lo que se repite (administración)
+
+1. **Mantenimiento → Tareas → Recurrentes.** La demo trae cuatro: barrer el ingreso de lunes a viernes, revisar las bombas cada 2 semanas, limpiar los tanques cada 6 meses y fumigar cada 3 meses. Cada una muestra su próxima fecha.
+2. Las que ya tocaban se crearon solas: en el **Tablero** está la del día, con su responsable.
+3. Tocá **Nueva recurrente** y cargá «Revisar extintores», mensual, el día 31, con 5 días de anticipación. La próxima fecha cae el último día del mes.
+4. **Pausar** una: deja de crear tareas hasta que la reactives.
+
 ## Para el piloto
 
 1. **Revisar las categorías y ubicaciones** en **Mantenimiento → Categorías y ubicaciones**, con las del condominio.

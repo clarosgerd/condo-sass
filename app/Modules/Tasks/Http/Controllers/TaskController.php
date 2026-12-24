@@ -105,7 +105,8 @@ final class TaskController extends Controller
 
     public function show(Task $task, DescribeActiveCondominium $condominium, ListTaskExpenses $expenses): Response
     {
-        $task->load(['category', 'location', 'assignee:id,name', 'creator:id,name', 'attachments.user:id,name', 'comments.user:id,name', 'requests.user:id,name', 'requests.attachments']);
+        $task->load(['category', 'location', 'assignee:id,name', 'creator:id,name', 'attachments.user:id,name', 'comments.user:id,name', 'requests.user:id,name', 'requests.attachments', 'recurringRun.recurringTask']);
+        $recurring = $task->recurringRun?->recurringTask;
         $manages = Gate::allows('update', $task);
         $statuses = match (true) {
             ! Gate::allows('changeStatus', $task) => [],
@@ -123,6 +124,11 @@ final class TaskController extends Controller
                 'creator' => $task->creator?->name,
                 'completed_at' => $task->completed_at?->toIso8601String(),
                 'archived_at' => $task->archived_at?->toIso8601String(),
+                // RC2: la recurrente de la que salió; el enlace, para quien la puede editar.
+                'recurring' => $recurring === null ? null : [
+                    'label' => $recurring->label().' · '.$recurring->title,
+                    'id' => Gate::allows('update', $recurring) ? $recurring->id : null,
+                ],
             ],
             'statuses' => array_map(fn (TaskStatus $status): array => ['value' => $status->value, 'label' => $status->label()], $statuses),
             'attachments' => Entries::attachments($task),
