@@ -12,11 +12,17 @@ use App\Modules\Billing\Enums\TreasuryKind;
 use App\Modules\Billing\Http\Requests\StatementImportRequest;
 use App\Modules\Billing\Models\BankStatement;
 use App\Modules\Billing\Models\BankStatementLine;
+use App\Modules\Billing\Models\BankStatementMatch;
 use App\Modules\Billing\Models\Treasury;
+use App\Modules\Billing\Support\ExpenseOptions;
 use App\Modules\Billing\Support\ReceiptFiles;
 use App\Modules\Billing\Support\StatementFile;
 use App\Modules\Billing\Support\StatementMapping;
+use App\Modules\Billing\Support\StatementMatches;
+use App\Modules\Billing\Support\StatementMovements;
+use App\Modules\Billing\Support\Treasuries;
 use App\Modules\Billing\Support\TreasuryBalances;
+use App\Modules\Tenancy\Actions\ListBillableUnits;
 use App\Shared\Http\ImportFileRequest;
 use App\Shared\Import\Cells;
 use App\Shared\Tenancy\TenantContext;
@@ -133,14 +139,18 @@ final class StatementController extends Controller
         return to_route('condominium.billing.treasuries.statements.show', $statement);
     }
 
-    public function show(BankStatement $statement): Response
+    public function show(BankStatement $statement, ListBillableUnits $units): Response
     {
         $statement->load(['treasury', 'importer:id,name']);
         $treasury = $statement->treasury;
         $system = $treasury->opening_on !== null && $treasury->opening_on->lessThanOrEqualTo($statement->period_to)
             ? (TreasuryBalances::current($statement->period_to)[$treasury->id] ?? 0)
             : null;
-        $lines = $statement->lines()->orderBy('posted_on')->orderBy('row')->get();
+        $lines = $statement->lines()->with('matches')->orderBy('posted_on')->orderBy('row')->get();
+        $manage = Gate::allows('update', $statement);
+        // CO2: cada movimiento de la cuenta, para mostrar lo cruzado y elegir lo que falta.
+        $movements = collect(StatementMovements::all($treasury))->keyBy(fn (array $movement): string => StatementMovements::key($movement['type'], $movement['id']));
+        $window = [$statement->period_from->subDays(31)->toDateString(), $statement->period_to->addDays(31)->toDateString()];
 
         return Inertia::render('condominium/billing/bank-statements/show', [
             'treasury' => ['id' => $treasury->id, 'name' => $treasury->name],
@@ -170,8 +180,30 @@ final class StatementController extends Controller
                 'amount' => $line->amount,
                 'balance' => $line->balance,
                 'status' => $line->status,
+                'note' => $line->note,
+                'matches' => $line->matches->map(fn (BankStatementMatch $match): array => [
+                    'type' => $match->movement_type,
+                    'id' => $match->movement_id,
+                    'amount' => $match->amount,
+                    'date' => $movements->get(StatementMovements::key($match->movement_type, $match->movement_id))['date'] ?? null,
+                    'label' => $movements->get(StatementMovements::key($match->movement_type, $match->movement_id))['label'] ?? __('Movimiento ya no está en la cuenta'),
+                ])->values(),
             ])->values(),
-            'can' => ['delete' => Gate::allows('delete', $statement) && $lines->every(fn (BankStatementLine $line): bool => $line->status === 'pending')],
+            'counts' => collect(['pending', 'proposed', 'matched', 'registered', 'ignored'])->mapWithKeys(fn (string $status): array => [$status => $lines->where('status', $status)->count()]),
+            // Lo que se puede cruzar a mano: sin línea, de un mes antes a un mes después del extracto.
+            'candidates' => $manage ? $movements->filter(fn (array $movement): bool => $movement['line_id'] === null && $movement['date'] >= $window[0] && $movement['date'] <= $window[1])
+                ->map(fn (array $movement): array => ['type' => $movement['type'], 'id' => $movement['id'], 'date' => $movement['date'], 'amount' => $movement['amount'], 'label' => $movement['label'], 'detail' => $movement['detail'], 'reference' => $movement['reference']])
+                ->values() : [],
+            'options' => $manage ? [
+                'accounts' => ExpenseOptions::accounts(onlyActive: true),
+                'suppliers' => ExpenseOptions::suppliers(onlyActive: true),
+                'units' => array_map(fn (array $unit): array => ['value' => $unit['id'], 'label' => $unit['code']], $units->handle()),
+                'treasuries' => array_values(array_filter(Treasuries::forForms()['options'], fn (array $option): bool => $option['id'] !== $treasury->id)),
+            ] : null,
+            'can' => [
+                'manage' => $manage,
+                'delete' => Gate::allows('delete', $statement) && $lines->every(fn (BankStatementLine $line): bool => in_array($line->status, StatementMatches::OPEN, true)),
+            ],
         ]);
     }
 

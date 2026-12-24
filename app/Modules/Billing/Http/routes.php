@@ -30,6 +30,7 @@ use App\Modules\Billing\Http\Controllers\RefundController;
 use App\Modules\Billing\Http\Controllers\ReportController;
 use App\Modules\Billing\Http\Controllers\SignedDocumentController;
 use App\Modules\Billing\Http\Controllers\StatementController;
+use App\Modules\Billing\Http\Controllers\StatementLineController;
 use App\Modules\Billing\Http\Controllers\SupplierController;
 use App\Modules\Billing\Http\Controllers\TreasuryController;
 use App\Modules\Billing\Http\Controllers\UnitChargeController;
@@ -262,6 +263,15 @@ Route::middleware(['auth', 'verified', 'condominium'])->prefix('condominio/cobra
         ->name('treasuries.statements.download')->can('view', 'statement')->whereNumber('statement');
     Route::delete('cajas/extractos/{statement}', [StatementController::class, 'destroy'])
         ->name('treasuries.statements.destroy')->can('delete', 'statement')->whereNumber('statement');
+    // CO2: el cruce de las líneas del extracto con los movimientos de la cuenta.
+    Route::post('cajas/extractos/{statement}/proponer', [StatementLineController::class, 'propose'])
+        ->name('treasuries.statements.propose')->can('update', 'statement')->whereNumber('statement');
+    Route::scopeBindings()->group(function () {
+        foreach (['match' => 'cruzar', 'confirm' => 'confirmar', 'reject' => 'rechazar', 'ignore' => 'no-corresponde', 'register' => 'registrar', 'undo' => 'deshacer'] as $action => $path) {
+            Route::post('cajas/extractos/{statement}/lineas/{line}/'.$path, [StatementLineController::class, $action])
+                ->name('treasuries.statements.lines.'.$action)->can('update', 'statement')->whereNumber(['statement', 'line']);
+        }
+    });
     Route::get('cajas/{treasury}', [TreasuryController::class, 'show'])
         ->name('treasuries.show')->can('view', 'treasury')->whereNumber('treasury');
     Route::put('cajas/{treasury}', [TreasuryController::class, 'update'])

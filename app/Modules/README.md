@@ -229,6 +229,18 @@ Modelo de referencia: `Tenancy` (administradoras).
   repiten (`unique(treasury_id, fingerprint, occurrence)`). El mapeo queda en
   `treasuries.statement_mapping` para la próxima. Un extracto se borra solo si todas sus líneas
   siguen `pending`; el cruce (`status`) es de CO2.
+- **Cruce del extracto (CO2):** `StatementMovements` son los movimientos del libro de la caja
+  (`TreasuryBalances::ledger`: abonos, reintegros, egresos y traspasos sin anular) con el monto con
+  signo visto desde la cuenta y la línea que los explica (`bank_statement_matches`, único por
+  cuenta y movimiento: un traspaso entre dos cuentas bancarias va a una línea en cada una).
+  `ProposeMatches` (al importar y con «Buscar coincidencias») propone para cada línea `pending` el
+  único movimiento libre con el mismo monto y sentido a ±3 días; con varios, desempata la
+  referencia; si no, nada. `MatchLine` une una línea con uno o varios movimientos que suman su
+  monto; `ResolveStatementLine` confirma o descarta la propuesta, marca «no corresponde» (con nota)
+  y deshace; `RegisterFromStatementLine` carga el egreso, el abono o el traspaso con la fecha, el
+  monto y la referencia de la línea, con las reglas de siempre. Anular un egreso o un traspaso, o
+  cambiar de caja un movimiento (`StatementMatches::release`), devuelve su línea a `pending`. Un
+  extracto se borra mientras sus líneas estén `pending` o `proposed`.
 - **Avisos (J2):** una notificación a personas extiende `App\Notifications\UserNotification` y
   dice su `type()` (`App\Enums\NotificationType`): `via()` respeta lo que cada uno eligió por tipo
   y canal (`Notifications\Preferences`; sin fila, todo prendido). Con `HasPush` también va por

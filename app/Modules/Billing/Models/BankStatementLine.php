@@ -6,13 +6,17 @@ namespace App\Modules\Billing\Models;
 
 use App\Shared\Tenancy\BelongsToCondominium;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
 
 /**
  * CO1 (CON-01): un movimiento del extracto del banco. `amount` con signo: crédito (entra) positivo,
- * débito (sale) negativo. `status` es para el cruce (CO2): por ahora, por revisar.
+ * débito (sale) negativo. `status`: pending (por revisar), proposed (el sistema propone un
+ * movimiento), matched (conciliada), registered (el movimiento se cargó desde la línea) o ignored
+ * (no corresponde, con `note`).
  *
  * @property int $id
  * @property int $condominium_id
@@ -27,15 +31,19 @@ use Illuminate\Support\Carbon;
  * @property string $fingerprint
  * @property int $occurrence
  * @property string $status
+ * @property string|null $note
+ * @property int|null $resolved_by
+ * @property CarbonImmutable|null $resolved_at
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  * @property-read BankStatement $statement
+ * @property-read Collection<int, BankStatementMatch> $matches
  */
 class BankStatementLine extends Model
 {
     use BelongsToCondominium;
 
-    protected $fillable = ['treasury_id', 'bank_statement_id', 'row', 'posted_on', 'description', 'reference', 'amount', 'balance', 'fingerprint', 'occurrence', 'status'];
+    protected $fillable = ['treasury_id', 'bank_statement_id', 'row', 'posted_on', 'description', 'reference', 'amount', 'balance', 'fingerprint', 'occurrence', 'status', 'note', 'resolved_by', 'resolved_at'];
 
     /**
      * @return array<string, string>
@@ -48,6 +56,7 @@ class BankStatementLine extends Model
             'amount' => 'integer',
             'balance' => 'integer',
             'occurrence' => 'integer',
+            'resolved_at' => 'immutable_datetime',
         ];
     }
 
@@ -57,5 +66,13 @@ class BankStatementLine extends Model
     public function statement(): BelongsTo
     {
         return $this->belongsTo(BankStatement::class, 'bank_statement_id');
+    }
+
+    /**
+     * @return HasMany<BankStatementMatch, $this>
+     */
+    public function matches(): HasMany
+    {
+        return $this->hasMany(BankStatementMatch::class, 'bank_statement_line_id');
     }
 }

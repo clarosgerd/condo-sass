@@ -122,6 +122,20 @@ La próxima vez que subas un extracto de esa cuenta ya están elegidas las colum
 
 En el extracto importado ves si cuadra (saldo inicial más movimientos igual al saldo final) y la diferencia entre el saldo del banco y el de la cuenta en el sistema. Mientras ninguna línea esté cruzada, el extracto se puede borrar e importar de nuevo.
 
+### Cruzar el extracto con el sistema
+
+Al importar, el sistema busca para cada línea el movimiento que calza: de la misma cuenta, con el mismo monto y hasta 3 días antes o después. Si hay más de uno, elige el de la misma referencia; si igual no sabe cuál es, no propone nada.
+
+- **Propuesta:** confirmala o descartala. Si es otro, descartala y elegilo con **Resolver**.
+- **Resolver** una línea por revisar:
+    - **Cruzar con movimientos:** marcá uno o varios que sumen el monto de la línea (por ejemplo, varios pagos por QR que el banco acreditó juntos).
+    - **Registrar lo que falta:** una comisión del banco como egreso, un depósito sin aviso como abono de la vivienda, o un traspaso con la caja de efectivo. Se carga con la fecha, el monto y la referencia del banco.
+    - **No corresponde:** con una nota, por ejemplo un error del banco que se revirtió.
+- **Deshacer** vuelve la línea a por revisar. Si la habías registrado, el movimiento queda cargado.
+- **Buscar coincidencias** vuelve a proponer, por ejemplo después de cargar abonos que faltaban.
+
+Si anulás un egreso o un traspaso que estaba cruzado, o lo cambiás de caja, su línea vuelve a por revisar.
+
 ## Tu personal
 
 En **Administradora → Personal** cargás a la gente que trabaja para vos (limpieza, guardias, mantenimiento, jardinería):
