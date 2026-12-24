@@ -37,6 +37,7 @@ final class RegisterFromStatementLine
             $treasury = Treasury::query()->lockForUpdate()->findOrFail($line->treasury_id);
             $line = BankStatementLine::query()->lockForUpdate()->findOrFail($line->id);
             StatementMatches::assertStatus($line, StatementMatches::OPEN);
+            StatementMatches::assertEditable($line->bank_statement_id);
             $amount = abs($line->amount);
             $reference = $line->reference === null ? null : mb_substr($line->reference, 0, 100);
 

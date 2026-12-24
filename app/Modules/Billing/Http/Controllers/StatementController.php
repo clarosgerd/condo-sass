@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace App\Modules\Billing\Http\Controllers;
 
 use App\Http\Controllers\Controller;
+use App\Modules\Billing\Actions\CloseStatement;
 use App\Modules\Billing\Actions\DeleteStatement;
 use App\Modules\Billing\Actions\ImportStatement;
+use App\Modules\Billing\Actions\ReopenStatement;
 use App\Modules\Billing\Actions\UploadStatementFile;
 use App\Modules\Billing\Enums\TreasuryKind;
 use App\Modules\Billing\Http\Requests\StatementImportRequest;
@@ -20,6 +22,7 @@ use App\Modules\Billing\Support\StatementFile;
 use App\Modules\Billing\Support\StatementMapping;
 use App\Modules\Billing\Support\StatementMatches;
 use App\Modules\Billing\Support\StatementMovements;
+use App\Modules\Billing\Support\StatementReconciliation;
 use App\Modules\Billing\Support\Treasuries;
 use App\Modules\Billing\Support\TreasuryBalances;
 use App\Modules\Tenancy\Actions\ListBillableUnits;
@@ -61,6 +64,7 @@ final class StatementController extends Controller
                     'file_name' => $statement->file_name,
                     'imported_by' => $statement->importer?->name,
                     'created_at' => $statement->created_at?->toIso8601String(),
+                    'closed_at' => $statement->closed_at?->toIso8601String(),
                 ])->values(),
             'can' => ['import' => $treasury->is_active && Gate::allows('update', $treasury)],
         ]);
@@ -141,13 +145,13 @@ final class StatementController extends Controller
 
     public function show(BankStatement $statement, ListBillableUnits $units): Response
     {
-        $statement->load(['treasury', 'importer:id,name']);
+        $statement->load(['treasury', 'importer:id,name', 'closer:id,name']);
         $treasury = $statement->treasury;
         $system = $treasury->opening_on !== null && $treasury->opening_on->lessThanOrEqualTo($statement->period_to)
             ? (TreasuryBalances::current($statement->period_to)[$treasury->id] ?? 0)
             : null;
         $lines = $statement->lines()->with('matches')->orderBy('posted_on')->orderBy('row')->get();
-        $manage = Gate::allows('update', $statement);
+        $manage = Gate::allows('update', $statement) && ! $statement->isClosed();
         // CO2: cada movimiento de la cuenta, para mostrar lo cruzado y elegir lo que falta.
         $movements = collect(StatementMovements::all($treasury))->keyBy(fn (array $movement): string => StatementMovements::key($movement['type'], $movement['id']));
         $window = [$statement->period_from->subDays(31)->toDateString(), $statement->period_to->addDays(31)->toDateString()];
@@ -170,7 +174,13 @@ final class StatementController extends Controller
                 'created_at' => $statement->created_at?->toIso8601String(),
                 // El saldo de la cuenta en el sistema a la última fecha del extracto (sin cajas sin saldo inicial).
                 'system_balance' => $system,
+                'closed_at' => $statement->closed_at?->toIso8601String(),
+                'closed_by' => $statement->closer?->name,
+                'reopened_at' => $statement->reopened_at?->toIso8601String(),
+                'reopen_reason' => $statement->reopen_reason,
             ],
+            // CO2b: si cuadra con el sistema (la del cierre, si está cerrado).
+            'reconciliation' => StatementReconciliation::current($statement),
             'lines' => $lines->map(fn (BankStatementLine $line): array => [
                 'id' => $line->id,
                 'row' => $line->row,
@@ -202,9 +212,28 @@ final class StatementController extends Controller
             ] : null,
             'can' => [
                 'manage' => $manage,
-                'delete' => Gate::allows('delete', $statement) && $lines->every(fn (BankStatementLine $line): bool => in_array($line->status, StatementMatches::OPEN, true)),
+                'close' => $manage,
+                'reopen' => $statement->isClosed() && Gate::allows('update', $statement),
+                'delete' => Gate::allows('delete', $statement) && ! $statement->isClosed() && $lines->every(fn (BankStatementLine $line): bool => in_array($line->status, StatementMatches::OPEN, true)),
             ],
         ]);
+    }
+
+    public function close(Request $request, BankStatement $statement, CloseStatement $close): RedirectResponse
+    {
+        $close->handle($statement, $request->user()?->id);
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('Conciliación cerrada.')]);
+
+        return back();
+    }
+
+    public function reopen(Request $request, BankStatement $statement, ReopenStatement $reopen): RedirectResponse
+    {
+        $data = $request->validate(['reason' => ['required', 'string', 'max:255']], ['reason.required' => __('Contá por qué se reabre.')]);
+        $reopen->handle($statement, (string) $data['reason'], $request->user()?->id);
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('Conciliación reabierta.')]);
+
+        return back();
     }
 
     public function destroy(BankStatement $statement, DeleteStatement $delete): RedirectResponse

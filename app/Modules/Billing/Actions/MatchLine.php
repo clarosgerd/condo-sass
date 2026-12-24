@@ -29,6 +29,7 @@ final class MatchLine
             $treasury = Treasury::query()->lockForUpdate()->findOrFail($line->treasury_id);
             $line = BankStatementLine::query()->lockForUpdate()->findOrFail($line->id);
             StatementMatches::assertStatus($line, StatementMatches::OPEN);
+            StatementMatches::assertEditable($line->bank_statement_id);
 
             if ($movements === []) {
                 throw ValidationException::withMessages(['movements' => __('Elegí al menos un movimiento.')]);

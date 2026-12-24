@@ -21,6 +21,7 @@ final class DeleteStatement
     {
         DB::transaction(function () use ($statement): void {
             $statement = BankStatement::query()->lockForUpdate()->findOrFail($statement->id);
+            StatementMatches::assertEditable($statement->id);
 
             if ($statement->lines()->whereNotIn('status', StatementMatches::OPEN)->exists()) {
                 throw ValidationException::withMessages(['statement' => __('Este extracto ya tiene líneas cruzadas: no se borra.')]);

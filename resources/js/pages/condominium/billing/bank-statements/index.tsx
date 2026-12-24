@@ -2,6 +2,7 @@ import { Head, Link, useForm } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 import Heading from '@/components/heading';
 import { Field } from '@/components/tenancy/field';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useTenant } from '@/hooks/use-tenant';
@@ -23,6 +24,7 @@ type Statement = {
     file_name: string;
     imported_by: string | null;
     created_at: string | null;
+    closed_at: string | null;
 };
 
 /** CO1 (CON-01): los extractos importados de una cuenta bancaria y la subida de uno nuevo. */
@@ -132,6 +134,14 @@ export default function StatementsIndex({
                                             {formatDate(statement.period_from)}{' '}
                                             al {formatDate(statement.period_to)}
                                         </Link>
+                                        {statement.closed_at && (
+                                            <Badge
+                                                variant="outline"
+                                                className="ml-2"
+                                            >
+                                                Conciliado
+                                            </Badge>
+                                        )}
                                         <span className="block text-xs text-muted-foreground">
                                             {statement.imported_by
                                                 ? `Lo importó ${statement.imported_by}`

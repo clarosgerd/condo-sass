@@ -241,6 +241,16 @@ Modelo de referencia: `Tenancy` (administradoras).
   monto y la referencia de la línea, con las reglas de siempre. Anular un egreso o un traspaso, o
   cambiar de caja un movimiento (`StatementMatches::release`), devuelve su línea a `pending`. Un
   extracto se borra mientras sus líneas estén `pending` o `proposed`.
+- **Cierre de la conciliación (CO2b):** `StatementReconciliation::for` compara a la última fecha
+  del extracto el saldo del banco con el de la cuenta en el sistema: más lo que está en tránsito
+  (movimientos hasta esa fecha sin línea, desde el primer extracto de la cuenta, o cruzados con una
+  línea posterior), menos lo que el banco ya tiene y el sistema registró después y menos las líneas
+  que no corresponden. `CloseStatement` exige saldo inicial en la caja, ninguna línea de la cuenta
+  por revisar hasta esa fecha y diferencia cero, y guarda los números en
+  `bank_statements.reconciliation` (el reporte de un extracto cerrado no cambia). Cerrado, sus
+  líneas no se tocan (`StatementMatches::assertEditable`) y lo conciliado no se anula ni cambia de
+  caja (`release` lo rechaza). `ReopenStatement` pide motivo y empieza por el último extracto
+  cerrado de la cuenta. Excel y PDF `billing.bank-reconciliation`. Demo: `StatementsDemoSeeder`.
 - **Avisos (J2):** una notificación a personas extiende `App\Notifications\UserNotification` y
   dice su `type()` (`App\Enums\NotificationType`): `via()` respeta lo que cada uno eligió por tipo
   y canal (`Notifications\Preferences`; sin fila, todo prendido). Con `HasPush` también va por

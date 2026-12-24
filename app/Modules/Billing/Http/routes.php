@@ -266,6 +266,11 @@ Route::middleware(['auth', 'verified', 'condominium'])->prefix('condominio/cobra
     // CO2: el cruce de las líneas del extracto con los movimientos de la cuenta.
     Route::post('cajas/extractos/{statement}/proponer', [StatementLineController::class, 'propose'])
         ->name('treasuries.statements.propose')->can('update', 'statement')->whereNumber('statement');
+    // CO2b: cerrar y reabrir la conciliación.
+    Route::post('cajas/extractos/{statement}/cerrar', [StatementController::class, 'close'])
+        ->name('treasuries.statements.close')->can('update', 'statement')->whereNumber('statement');
+    Route::post('cajas/extractos/{statement}/reabrir', [StatementController::class, 'reopen'])
+        ->name('treasuries.statements.reopen')->can('update', 'statement')->whereNumber('statement');
     Route::scopeBindings()->group(function () {
         foreach (['match' => 'cruzar', 'confirm' => 'confirmar', 'reject' => 'rechazar', 'ignore' => 'no-corresponde', 'register' => 'registrar', 'undo' => 'deshacer'] as $action => $path) {
             Route::post('cajas/extractos/{statement}/lineas/{line}/'.$path, [StatementLineController::class, $action])

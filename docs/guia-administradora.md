@@ -136,6 +136,18 @@ Al importar, el sistema busca para cada línea el movimiento que calza: de la mi
 
 Si anulás un egreso o un traspaso que estaba cruzado, o lo cambiás de caja, su línea vuelve a por revisar.
 
+### Cerrar la conciliación
+
+Abajo del extracto ves la **conciliación**: parte del saldo del banco y llega al del sistema.
+
+- **En tránsito:** lo que está en el sistema y el banco todavía no muestra, por ejemplo un cheque que no se cobró. Queda para el extracto siguiente.
+- **Registrado después:** el banco ya lo tiene, pero en el sistema tiene una fecha posterior.
+- **No corresponde:** las líneas que marcaste, como un error del banco y su reversión.
+
+Cuando no quedan líneas por revisar y la diferencia es cero, **Cerrar conciliación**. Cerrada, lo conciliado no se anula ni se cambia de caja; si hace falta, **Reabrir** con el motivo (empezando por el último extracto cerrado).
+
+El reporte de la conciliación se baja en Excel o PDF desde **Exportar**: el resumen, lo que está en tránsito y cada línea del extracto con lo que la explica. Lo ven y lo bajan también el directorio y el contador.
+
 ## Tu personal
 
 En **Administradora → Personal** cargás a la gente que trabaja para vos (limpieza, guardias, mantenimiento, jardinería):

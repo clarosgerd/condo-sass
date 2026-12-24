@@ -44,7 +44,7 @@ final class MoveToTreasury
                     $movement instanceof Payment => 'payment',
                     $movement instanceof Expense => 'expense',
                     default => 'refund',
-                }, $movement->id);
+                }, $movement->id, 'treasury_id');
             }
 
             $movement->forceFill(['treasury_id' => $treasury->id])->save();

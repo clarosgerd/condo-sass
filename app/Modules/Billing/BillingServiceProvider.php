@@ -14,6 +14,7 @@ use App\Modules\Billing\Listeners\NotifyQrPaymentInReview;
 use App\Modules\Billing\Listeners\RegisterQrPayment;
 use App\Modules\Billing\Listings\AccountBookList;
 use App\Modules\Billing\Listings\AccountList;
+use App\Modules\Billing\Listings\BankReconciliationList;
 use App\Modules\Billing\Listings\BudgetExecutionList;
 use App\Modules\Billing\Listings\ChargeBatchList;
 use App\Modules\Billing\Listings\ChargeList;
@@ -244,6 +245,13 @@ final class BillingServiceProvider extends ServiceProvider
             'billing.fund-movements',
             fn (User $user): bool => Gate::forUser($user)->allows('viewAny', Fund::class),
             fn (array $params) => new FundMovementsList(Request::create('/', 'GET', $params)),
+        );
+
+        // CO2b: el reporte de conciliación de un extracto.
+        $registry->register(
+            'billing.bank-reconciliation',
+            fn (User $user): bool => Gate::forUser($user)->allows('viewAny', Treasury::class),
+            fn (array $params) => new BankReconciliationList(Request::create('/', 'GET', $params)),
         );
 
         // PR2: la ejecución del presupuesto, para quien ve la cobranza.

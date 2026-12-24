@@ -5,6 +5,8 @@ import type {
     RegisterOptions,
 } from '@/components/billing/statement-line-panel';
 import { StatementLinePanel } from '@/components/billing/statement-line-panel';
+import type { Reconciliation } from '@/components/billing/statement-reconciliation';
+import { StatementReconciliation } from '@/components/billing/statement-reconciliation';
 import Heading from '@/components/heading';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
@@ -57,12 +59,13 @@ const STATUS: Record<Status, string> = {
     ignored: 'No corresponde',
 };
 
-/** CO1, CO2 (CON-01 … CON-04): un extracto importado, si cuadra, y el cruce de sus líneas. */
+/** CO1, CO2 (CON-01 … CON-05): un extracto importado, el cruce de sus líneas y el cierre. */
 export default function BankStatementShow({
     treasury,
     statement,
     lines,
     counts,
+    reconciliation,
     candidates,
     options,
     can,
@@ -82,20 +85,21 @@ export default function BankStatementShow({
         imported_by: string | null;
         created_at: string | null;
         system_balance: number | null;
+        closed_at: string | null;
+        closed_by: string | null;
+        reopened_at: string | null;
+        reopen_reason: string | null;
     };
+    reconciliation: Reconciliation;
     lines: Line[];
     counts: Record<Status, number>;
     candidates: Candidate[];
     options: RegisterOptions | null;
-    can: { manage: boolean; delete: boolean };
+    can: { manage: boolean; delete: boolean; close: boolean; reopen: boolean };
 }) {
     const { tenant } = useTenant();
     const money = (amount: number) => formatMoney(amount, tenant?.currency);
     const [open, setOpen] = useState<number | null>(null);
-    const systemDifference =
-        statement.system_balance === null
-            ? null
-            : statement.closing_balance - statement.system_balance;
     const keep = { preserveScroll: true, onSuccess: () => setOpen(null) };
     const post = (url: string) => router.post(url, {}, keep);
     const route = (line: Line) => ({ statement: statement.id, line: line.id });
@@ -174,19 +178,6 @@ export default function BankStatementShow({
                             {money(statement.closing_balance)}. Puede faltar una
                             fila o estar mal un saldo: revisá el archivo, borrá
                             este extracto e importalo de nuevo.
-                        </AlertDescription>
-                    </Alert>
-                )}
-                {systemDifference !== null && systemDifference !== 0 && (
-                    <Alert data-system-difference>
-                        <AlertTitle>
-                            Diferencia con el sistema: {money(systemDifference)}
-                        </AlertTitle>
-                        <AlertDescription>
-                            Lo que el banco tiene de más (o de menos, si es
-                            negativo) frente a lo registrado en la cuenta.
-                            Cruzar las líneas con los movimientos explica la
-                            diferencia.
                         </AlertDescription>
                     </Alert>
                 )}
@@ -427,6 +418,13 @@ export default function BankStatementShow({
                         </tbody>
                     </table>
                 </div>
+
+                <StatementReconciliation
+                    statement={statement}
+                    result={reconciliation}
+                    money={money}
+                    can={can}
+                />
 
                 <div className="flex flex-wrap gap-3">
                     <Button variant="outline" asChild>

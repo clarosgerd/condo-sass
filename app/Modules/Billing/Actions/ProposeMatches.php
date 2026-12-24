@@ -26,6 +26,7 @@ final class ProposeMatches
     {
         return DB::transaction(function () use ($statement): int {
             $treasury = Treasury::query()->lockForUpdate()->findOrFail($statement->treasury_id);
+            StatementMatches::assertEditable($statement->id);
             $lines = $statement->lines()->where('status', 'pending')->orderBy('posted_on')->orderBy('row')->get();
 
             if ($lines->isEmpty()) {
