@@ -67,6 +67,10 @@ La demo completa está en [demo de reservas](demo-reservas.md).
 
 Los dos se bajan en Excel. El directorio también los ve.
 
+## Libro de compras
+
+En **Cobranza → Reportes → Gastos**, al pie, está el **libro de compras** del rango: los egresos con número de factura, sin los anulados. El Excel trae las columnas del Registro de Compras del SIAT en su orden, para que el contador las copie al Registro Masivo; al final van el número de egreso y el detalle, que no se copian. Los importes que el egreso no guarda (ICE, IEHD, IPJ, tasas, exentos, tasa cero, descuentos y gift card) van en 0: la base es el total y el crédito fiscal, el 13 %. El PDF trae solo las columnas con datos, para leerlo. Lo baja también el contador.
+
 ## Presupuesto del año
 
 En **Cobranza → Presupuesto** cargás cuánto esperás cobrar y gastar cada mes, por cuenta:

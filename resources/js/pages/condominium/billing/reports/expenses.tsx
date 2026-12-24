@@ -191,8 +191,9 @@ export default function ExpensesReport({
                     </div>
                     <p className="text-sm text-muted-foreground">
                         Para el contador: los egresos del rango con número de
-                        factura, con el NIT, la razón social y la autorización o
-                        CUF.
+                        factura, con las columnas del Registro de Compras del
+                        SIAT. Los importes que no se cargan van en 0 y el
+                        crédito fiscal es el 13 % del total.
                     </p>
                 </section>
             </div>
