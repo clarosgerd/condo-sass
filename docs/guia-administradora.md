@@ -67,6 +67,95 @@ La demo completa está en [demo de reservas](demo-reservas.md).
 
 Los dos se bajan en Excel. El directorio también los ve.
 
+## Libro de compras
+
+En **Cobranza → Reportes → Gastos**, al pie, está el **libro de compras** del rango: los egresos con número de factura, sin los anulados. El Excel trae las columnas del Registro de Compras del SIAT en su orden, para que el contador las copie al Registro Masivo; al final van el número de egreso y el detalle, que no se copian. Los importes que el egreso no guarda (ICE, IEHD, IPJ, tasas, exentos, tasa cero, descuentos y gift card) van en 0: la base es el total y el crédito fiscal, el 13 %. El PDF trae solo las columnas con datos, para leerlo. Lo baja también el contador.
+
+## Presupuesto del año
+
+En **Cobranza → Presupuesto** cargás cuánto esperás cobrar y gastar cada mes, por cuenta:
+
+1. Elegí el año. Podés cargar el anterior, el actual y el próximo.
+2. Escribí los montos de cada mes, o el total del año en la última columna: se reparte en los 12 meses.
+3. Para no empezar de cero, **Completar con:** el presupuesto del año anterior, lo que pasó el año anterior o lo que emiten las tarifas de expensas.
+4. **Guardar borrador** cuantas veces quieras y, cuando esté listo, **Enviar al directorio**.
+
+El directorio lo aprueba o lo observa con un comentario; si lo observa, lo corregís y lo volvés a enviar. Ya aprobado, si hace falta cambiarlo, **Reformular** crea una nueva versión con los mismos montos; mientras el directorio no la apruebe, sigue valiendo la anterior. Las versiones quedan en la lista, al pie.
+
+Con el presupuesto aprobado:
+
+- **Ver la ejecución:** lo presupuestado contra lo real de cada cuenta, del mes que elijas y de lo que va del año, con la diferencia y el porcentaje. Lo real es lo que entró y salió de caja: lo cobrado y lo pagado. En rojo, un ingreso por debajo o un egreso por encima de lo previsto. Se baja en Excel.
+- **La rendición del mes** suma la comparación con el presupuesto, también en el PDF para residentes.
+- **En el panel** te avisamos cuando una cuenta de egreso pasó lo presupuestado en lo que va del año.
+- **Publicar para residentes:** lo hace el directorio. Queda en Documentos un PDF con los totales por cuenta y por mes, sin las notas, y les llega un comunicado. Si después se aprueba una reformulación, se puede publicar la versión nueva.
+
+## Cajas: dónde está la plata
+
+En **Cobranza → Cajas** ves cuánto hay hoy en la caja de efectivo, en la cuenta de cobro (la que ven los residentes para pagar) y en las otras cuentas bancarias que agregues.
+
+1. **Cargá el saldo inicial** de cada caja, con su fecha: el arqueo del efectivo y el saldo del extracto del banco ese día. Desde ese mes, la rendición muestra el detalle por caja; los meses anteriores quedan como estaban.
+2. Al registrar un abono, un egreso o un reintegro, elegís la **Caja**. Si no la tocás, el efectivo va a la caja de efectivo y lo demás a la cuenta de cobro. Si te equivocaste, **Cambiar** en el detalle del movimiento.
+3. **Traspaso entre cajas:** cuando depositás el efectivo en el banco o retirás para la caja chica. No cambia el saldo del condominio. Podés adjuntar la boleta. Un traspaso mal cargado se anula con el motivo.
+
+En cada caja ves sus movimientos con el saldo después de cada uno, del rango que elijas, y se bajan en Excel para compararlos con el extracto del banco. El saldo de las cajas incluye las garantías que están en custodia, por eso puede no coincidir con el saldo final de la rendición: la rendición lo indica.
+
+Con la rendición del mes ya cerrada, no se cargan traspasos ni se cambian cajas ni saldos iniciales en ese mes. Una cuenta bancaria se desactiva cuando queda en cero.
+
+## Fondos: la plata apartada
+
+En **Cobranza → Fondos** apartás parte del saldo para un fin: el fondo de reserva, el mantenimiento mayor, la pintura del edificio. Un fondo no es una cuenta bancaria: la plata sigue en las cajas, pero queda reservada.
+
+1. **Creá el fondo** con un nombre, la meta si la hay, el saldo que ya tenía apartado y desde qué fecha arranca.
+2. Elegí las **cuentas que lo alimentan**: lo que se cobre de esas cuentas entra solo al fondo. Por ejemplo, la cuota de reserva que se cobra con la expensa. Una cuenta alimenta a un solo fondo; si la sacás, lo que ya entró se queda.
+3. **Apartar o devolver:** pasa plata del saldo libre al fondo, o al revés, siempre con el motivo.
+4. Al registrar un egreso, **Pagado con un fondo** lo descuenta del fondo. Si el fondo no alcanza, no te deja. También lo podés poner o sacar desde el detalle del egreso.
+
+Arriba ves el **saldo libre**: el saldo del condominio menos lo que está en los fondos. Es lo que se puede gastar sin tocar los fondos; si queda en negativo, te avisamos. Cada fondo tiene sus movimientos con el saldo después de cada uno, y se bajan en Excel.
+
+La rendición muestra cada fondo (saldo inicial, lo que entró, lo que se gastó, lo apartado y el saldo final) y el saldo libre, también en el PDF para residentes. Con la rendición de un mes cerrada no se aparta ni se cambia el fondo de un egreso en ese mes. Un fondo se desactiva cuando queda en cero.
+
+## Extracto del banco
+
+En **Cobranza → Cajas**, cada cuenta bancaria tiene sus **Extractos**. Bajá el extracto del banco en Excel o CSV y subilo:
+
+1. **Subí el archivo.** Se ve tal como vino, con el número de cada fila y la letra de cada columna.
+2. **Elegí las columnas:** la fila del primer movimiento, cuál es la fecha, la descripción, la referencia, y si los montos vienen en dos columnas (débito y crédito) o en una con signo. Si hay columna de saldo, elegila también. Con **Ver cómo queda** revisás los movimientos antes de importar.
+3. **Importá.** Si el archivo no trae la columna de saldo, copiá el saldo inicial y el final del extracto.
+
+La próxima vez que subas un extracto de esa cuenta ya están elegidas las columnas. Si un movimiento ya estaba en otro extracto (porque los períodos se pisan), no se repite. Si una fila no se puede leer, no se importa nada y te decimos cuál es.
+
+En el extracto importado ves si cuadra (saldo inicial más movimientos igual al saldo final) y la diferencia entre el saldo del banco y el de la cuenta en el sistema. Mientras ninguna línea esté cruzada, el extracto se puede borrar e importar de nuevo.
+
+### Cruzar el extracto con el sistema
+
+Al importar, el sistema busca para cada línea el movimiento que calza: de la misma cuenta, con el mismo monto y hasta 3 días antes o después. Si hay más de uno, elige el de la misma referencia; si igual no sabe cuál es, no propone nada.
+
+Los pagos por QR el banco los acredita juntos, en una línea por día. Si una acreditación no calza con un solo abono, el sistema prueba con los abonos por QR de un mismo día (el de la línea o hasta 3 días antes): si suman justo el monto, los propone juntos. Si calzan dos días, no propone y elegís vos.
+
+**Gastos bancarios:** al importar, los débitos que el banco cobra (comisiones, ITF, mantenimiento de la cuenta) se cargan solos como egreso en la cuenta **Gastos bancarios**, con la fecha, el monto y la referencia de la línea. Si el gasto ya estaba cargado, se propone ese y no se repite. Si la rendición de ese mes está cerrada, la línea queda por revisar. Abajo de la lista de extractos elegís las palabras que los reconocen y la cuenta de egreso; sin palabras, no se carga nada solo.
+
+- **Propuesta:** confirmala o descartala. Si es otro, descartala y elegilo con **Resolver**.
+- **Resolver** una línea por revisar:
+    - **Cruzar con movimientos:** marcá uno o varios que sumen el monto de la línea (por ejemplo, varios pagos por QR que el banco acreditó juntos).
+    - **Registrar lo que falta:** una comisión del banco como egreso, un depósito sin aviso como abono de la vivienda, o un traspaso con la caja de efectivo. Se carga con la fecha, el monto y la referencia del banco.
+    - **No corresponde:** con una nota, por ejemplo un error del banco que se revirtió.
+- **Deshacer** vuelve la línea a por revisar. Si la habías registrado, el movimiento queda cargado.
+- **Buscar coincidencias** vuelve a proponer, por ejemplo después de cargar abonos que faltaban.
+
+Si anulás un egreso o un traspaso que estaba cruzado, o lo cambiás de caja, su línea vuelve a por revisar.
+
+### Cerrar la conciliación
+
+Abajo del extracto ves la **conciliación**: parte del saldo del banco y llega al del sistema.
+
+- **En tránsito:** lo que está en el sistema y el banco todavía no muestra, por ejemplo un cheque que no se cobró. Queda para el extracto siguiente.
+- **Registrado después:** el banco ya lo tiene, pero en el sistema tiene una fecha posterior.
+- **No corresponde:** las líneas que marcaste, como un error del banco y su reversión.
+
+Cuando no quedan líneas por revisar y la diferencia es cero, **Cerrar conciliación**. Cerrada, lo conciliado no se anula ni se cambia de caja; si hace falta, **Reabrir** con el motivo (empezando por el último extracto cerrado).
+
+El reporte de la conciliación se baja en Excel o PDF desde **Exportar**: el resumen, lo que está en tránsito y cada línea del extracto con lo que la explica. Lo ven y lo bajan también el directorio y el contador.
+
 ## Tu personal
 
 En **Administradora → Personal** cargás a la gente que trabaja para vos (limpieza, guardias, mantenimiento, jardinería):
@@ -80,9 +169,9 @@ En **Administradora → Personal** cargás a la gente que trabaja para vos (limp
 7. **Generar credencial:** en la ficha, sección Asistencia. Imprimila con **Ver e imprimir**; portería la escanea para marcar la entrada y la salida. Si se pierde, **Renovar**: la anterior deja de servir.
 8. Si la persona tiene cuenta en el sistema, anotá su correo en **Cuenta para marcar su asistencia**. Así marca la suya desde **Mi asistencia**, escaneando el QR del condominio.
 
-La administración de cada condominio ve en **Administración → Personal** quién trabaja en el suyo y los **turnos de la semana**, con quién falta. Ahí también carga las ausencias de su gente y elige quién la cubre en ese condominio. En **Asistencia** ve, día por día, quién llegó a tiempo, tarde o no vino, y a qué hora salió. Si una marca está mal, la anula con el motivo y agrega la correcta a mano. En **QR del condominio** imprime el código que se pega en portería para que el personal con cuenta marque el suyo. En **Asistencia del personal** ve el período: cobertura, tardanzas, ausencias y horas, por persona, por puesto y por día. El directorio ve ese mismo reporte sin nombres. Los datos personales no los ven ni el directorio ni los residentes.
+La administración de cada condominio ve en **Administración → Personal** quién trabaja en el suyo y los **turnos de la semana**, con quién falta. Ahí también carga las ausencias de su gente y elige quién la cubre en ese condominio. En **Asistencia** ve, día por día, quién llegó a tiempo, tarde o no vino, y a qué hora salió. Si una marca está mal, la anula con el motivo y agrega la correcta a mano. En **QR del condominio** imprime el código que se pega en portería para que el personal con cuenta marque el suyo. En **Asistencia del personal** ve el período: cobertura, tardanzas, ausencias y horas, por persona, por puesto y por día. Con **Exportar** lo baja en Excel o PDF. El directorio ve ese mismo reporte sin nombres, también al exportarlo. Los datos personales no los ven ni el directorio ni los residentes.
 
-En **Administradora → Asistencia** ves todos tus condominios juntos: cómo viene hoy cada uno, con los turnos que quedaron sin cubrir, y el período por condominio y por persona.
+En **Administradora → Asistencia** ves todos tus condominios juntos: cómo viene hoy cada uno, con los turnos que quedaron sin cubrir, y el período por condominio y por persona. Con **Exportar** bajás el período en Excel o PDF: el total de cada condominio y las horas de cada persona en cada uno, para repartir el costo del personal entre los condominios.
 
 Te avisamos por correo y en el teléfono (se apaga en Ajustes → Notificaciones → Personal):
 

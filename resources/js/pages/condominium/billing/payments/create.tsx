@@ -2,10 +2,12 @@ import { Head, router, useForm } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 import Heading from '@/components/heading';
 import { Field } from '@/components/tenancy/field';
+import { TreasuryField } from '@/components/billing/treasury-field';
 import { NativeSelect } from '@/components/tenancy/native-select';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useTenant } from '@/hooks/use-tenant';
+import type { TreasuryForms } from '@/lib/treasuries';
 import { formatDate, formatMoney } from '@/lib/format';
 import { toMinor } from '@/lib/rates';
 import { create, index, store } from '@/routes/condominium/billing/payments';
@@ -30,6 +32,7 @@ function plan(charges: OpenCharge[], amount: number) {
 export default function PaymentsCreate({
     units,
     methods,
+    treasuries,
     unit_id,
     today,
     open_charges,
@@ -38,6 +41,7 @@ export default function PaymentsCreate({
 }: {
     units: NumberOption[];
     methods: Option[];
+    treasuries: TreasuryForms;
     unit_id: number | null;
     today: string;
     open_charges: OpenCharge[];
@@ -49,6 +53,7 @@ export default function PaymentsCreate({
     const form = useForm<{
         unit_id: string;
         method: string;
+        treasury_id: string;
         amount: string;
         paid_on: string;
         reference: string;
@@ -57,6 +62,7 @@ export default function PaymentsCreate({
     }>({
         unit_id: unit_id ? String(unit_id) : '',
         method: methods[0]?.value ?? 'cash',
+        treasury_id: '',
         amount: '',
         paid_on: today,
         reference: '',
@@ -133,6 +139,13 @@ export default function PaymentsCreate({
                             ))}
                         </NativeSelect>
                     </Field>
+                    <TreasuryField
+                        treasuries={treasuries}
+                        method={form.data.method}
+                        value={form.data.treasury_id}
+                        onChange={(value) => form.setData('treasury_id', value)}
+                        error={form.errors.treasury_id}
+                    />
                 </div>
 
                 {unit_id !== null && (

@@ -33,6 +33,7 @@ final class RefundRequest extends FormRequest
     {
         return [
             'method' => ['required', Rule::enum(PaymentMethod::class)],
+            'treasury_id' => ['nullable', 'integer'],
             'amount' => ['required', 'regex:'.Money::INPUT_PATTERN, 'not_regex:/^0+(\.0+)?$/'],
             'refunded_on' => ['required', 'date_format:Y-m-d'],
             'reason' => ['required', 'string', 'max:255'],
@@ -47,6 +48,7 @@ final class RefundRequest extends FormRequest
     {
         return [
             'method' => __('forma de devolución'),
+            'treasury_id' => __('caja'),
             'amount' => __('monto'),
             'refunded_on' => __('fecha'),
             'reason' => __('motivo'),
@@ -66,12 +68,13 @@ final class RefundRequest extends FormRequest
     }
 
     /**
-     * @return array{method: PaymentMethod, amount: int, refunded_on: CarbonImmutable, reason: string, reference: string|null}
+     * @return array{method: PaymentMethod, treasury_id: int|null, amount: int, refunded_on: CarbonImmutable, reason: string, reference: string|null}
      */
     public function refundData(): array
     {
         return [
             'method' => PaymentMethod::from($this->string('method')->toString()),
+            'treasury_id' => $this->filled('treasury_id') ? $this->integer('treasury_id') : null,
             'amount' => Money::toMinor($this->string('amount')->toString()),
             'refunded_on' => CarbonImmutable::createFromFormat('!Y-m-d', $this->string('refunded_on')->toString()) ?: CarbonImmutable::today(),
             'reason' => $this->string('reason')->toString(),

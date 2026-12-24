@@ -108,7 +108,8 @@ Modelo de referencia: `Tenancy` (administradoras).
   que los abonos de cada mes pagaron por cuenta (vía `payment_allocations`), lo que quedó a cuenta y
   los reintegros; las cuentas de custodia van aparte. Ingresos + custodia = abonos − reintegros.
   `ExpenseBreakdown` agrupa los egresos por proveedor y por cuenta; `AccountBook` es el libro por
-  cuenta (cobros aplicados y egresos) y `PurchaseBookList`, el libro de compras.
+  cuenta (cobros aplicados y egresos) y `PurchaseBookList`, el libro de compras con las
+  columnas del Registro de Compras del SIAT (RE6); el PDF deja afuera las columnas `pdf: false`.
 - **Rendición de cuentas (RE4):** `Billing\Models\MonthlyReport`, una por mes y en orden.
   `MonthlyReportBuilder` arma los números por caja (sobre `IncomeAndExpenses`): saldo inicial (el
   final de la anterior, o el cargado en la primera), ingresos, lo registrado tarde (abonos y
@@ -169,6 +170,88 @@ Modelo de referencia: `Tenancy` (administradoras).
   `RegisterExpense` valida la tarea con `Tasks\Actions\DescribeTasks` y la persona con
   `Staff\Actions\ListCondominiumStaff`. La ficha de la tarea muestra sus egresos
   (`Billing\Actions\ListTaskExpenses`) solo a quien ve los egresos.
+- **Presupuesto (PR1):** `Budget` es el presupuesto anual del condominio, por versiones
+  (`budgets`, único por condominio, año y versión) con montos por cuenta y mes (`budget_lines`,
+  solo ingresos y egresos, sin ceros). Estados (`BudgetStatus`): borrador → esperando aprobación →
+  aprobado, u observado y de nuevo al directorio; al aprobar una reformulación, la anterior queda
+  reemplazada. Índices parciales: una sola versión aprobada y una sola abierta por año. Carga y
+  envía quien tiene `billing.manage` (`SaveBudget`, `SubmitBudget`, `ReformulateBudget`,
+  `DiscardBudget`), solo para el año anterior, el actual y el próximo (`Budgets::editableYears`);
+  aprueba u observa quien tiene `billing.approve` (`ApproveBudget`, `ObserveBudget`;
+  `BudgetPolicy::review`). `BudgetSuggestions` propone montos: el presupuesto del año anterior,
+  lo realizado (`IncomeAndExpenses`) y lo que emiten las tarifas vigentes (`RateSchedule`). En el
+  panel, «Presupuesto para aprobar» y «Presupuesto observado».
+- **Ejecución del presupuesto (PR2):** `BudgetExecution` cruza el aprobado con lo real de
+  `IncomeAndExpenses` (por caja: ingresos por lo cobrado, egresos por lo pagado sin anular), por
+  cuenta, para un mes y el acumulado de enero a ese mes. Las cuentas con movimiento y sin
+  presupuesto entran con `budgeted` en false; a cuenta y reintegros, como ingresos sin presupuesto.
+  Pantalla `presupuestos/{year}/ejecucion` y Excel `billing.budget-execution`. La rendición guarda la
+  comparación del mes en su foto (`snapshot.budget`; las anteriores no la tienen). En el panel,
+  «Egresos sobre el presupuesto» (`BudgetExecution::overspent`: con presupuesto y el acumulado real
+  por encima). El directorio publica el aprobado para residentes (`PublishBudget`,
+  `BudgetPolicy::publish`, una vez por versión): un PDF con los totales por cuenta y por mes, sin
+  notas, en Documentos (financiera), y un comunicado, como la rendición.
+- **Cajas (CJ1):** `Treasury` es dónde está la plata: una caja de efectivo por condominio, la
+  cuenta de cobro (ligada a `bank_accounts`, la única que ven los residentes; `SaveBankAccount` la
+  sincroniza con `Treasuries::syncCollection`) y las cuentas bancarias que agregue la
+  administración. Cada abono, egreso y reintegro lleva `treasury_id` (FK compuesta con el
+  condominio); si no se elige, `Treasuries::propose` usa la de efectivo para el efectivo y la de
+  cobro para lo demás. La migración 100080 completa los que ya había con la misma regla.
+  `treasury_transfers` son los traspasos entre cajas (`RegisterTreasuryTransfer`, se anulan con
+  motivo, no se borran); `MoveToTreasury` corrige la caja de un movimiento. El saldo inicial va con
+  su fecha (D-07, `SaveTreasury`), que no puede ser futura ni de un mes con la rendición cerrada;
+  lo anterior a esa fecha no cuenta para la caja. `TreasuryBalances` da el saldo de hoy, el de un
+  período y el libro de una caja (Excel `billing.treasury-movements`). El saldo es el real: incluye
+  las garantías en custodia. La rendición guarda el detalle por caja (`snapshot.treasuries`) solo
+  si todas las cajas activas tienen saldo inicial, con la diferencia contra su saldo final; el PDF
+  para residentes no lo muestra.
+- **Fondos (FO1):** `Fund` es una parte del saldo del condominio apartada para un fin; no es una
+  caja. Arranca en `starts_on` con su saldo inicial (no futura ni de un mes cerrado). Lo alimentan
+  las cuentas de ingreso de `fund_accounts` (no las de custodia; una cuenta, un fondo a la vez), con
+  `since`/`until`: sacar o agregar una cuenta no cambia lo que ya entró. `FundBalances` cuenta lo
+  que los abonos pagaron de los cargos de esas cuentas (por la fecha del abono, como
+  `IncomeAndExpenses`), los egresos con `fund_id` sin anular y `fund_transfers` (apartar del saldo
+  libre o devolver, con motivo; se anulan con motivo). Un egreso (`RegisterExpense`,
+  `ChangeExpenseFund`), devolver o anular lo apartado no dejan el fondo en negativo: bloquean la
+  fila del fondo y comparan con el saldo de hoy (`Funds::assertCovers`). Si se anula un cargo, lo que
+  entró por él sale del fondo y puede dejarlo en negativo: se ve, no se bloquea. `Funds::free` es el
+  saldo libre: `Funds::condominiumBalance` (el de la rendición, desde la primera, sin custodia y sin
+  depender de los cierres) menos los fondos; en negativo se avisa. La rendición guarda cada fondo y
+  el saldo libre (`snapshot.funds`), también en el PDF para residentes. Excel `billing.fund-movements`.
+- **Extracto del banco (CO1):** solo de una cuenta bancaria activa, en dos pasos. `UploadStatementFile`
+  guarda el archivo en `statements/{condominio}/pending` (lo de más de un día se borra) y
+  `StatementController::create` muestra la grilla y la vista previa con un `StatementMapping` (qué
+  columna es fecha, descripción, referencia, débito y crédito o un monto con signo, saldo; fila del
+  primer movimiento; coma o punto decimal). `StatementFile::parse` saltea las filas sin fecha o sin
+  montos (títulos, totales) y las de monto cero; una fecha o un monto que no se lee es un error con
+  la fila. `ImportStatement` es todo o nada: los saldos salen de la columna de saldo (en cualquier
+  orden de fechas) o se cargan; con la cuenta bloqueada, cada línea lleva una huella (fecha, monto,
+  descripción y referencia normalizadas) y su número de aparición, y las que ya estaban no se
+  repiten (`unique(treasury_id, fingerprint, occurrence)`). El mapeo queda en
+  `treasuries.statement_mapping` para la próxima. Un extracto se borra solo si todas sus líneas
+  siguen `pending`; el cruce (`status`) es de CO2.
+- **Cruce del extracto (CO2):** `StatementMovements` son los movimientos del libro de la caja
+  (`TreasuryBalances::ledger`: abonos, reintegros, egresos y traspasos sin anular) con el monto con
+  signo visto desde la cuenta y la línea que los explica (`bank_statement_matches`, único por
+  cuenta y movimiento: un traspaso entre dos cuentas bancarias va a una línea en cada una).
+  `ProposeMatches` (al importar y con «Buscar coincidencias») propone para cada línea `pending` el
+  único movimiento libre con el mismo monto y sentido a ±3 días; con varios, desempata la
+  referencia; si no, nada. `MatchLine` une una línea con uno o varios movimientos que suman su
+  monto; `ResolveStatementLine` confirma o descarta la propuesta, marca «no corresponde» (con nota)
+  y deshace; `RegisterFromStatementLine` carga el egreso, el abono o el traspaso con la fecha, el
+  monto y la referencia de la línea, con las reglas de siempre. Anular un egreso o un traspaso, o
+  cambiar de caja un movimiento (`StatementMatches::release`), devuelve su línea a `pending`. Un
+  extracto se borra mientras sus líneas estén `pending` o `proposed`.
+- **Cierre de la conciliación (CO2b):** `StatementReconciliation::for` compara a la última fecha
+  del extracto el saldo del banco con el de la cuenta en el sistema: más lo que está en tránsito
+  (movimientos hasta esa fecha sin línea, desde el primer extracto de la cuenta, o cruzados con una
+  línea posterior), menos lo que el banco ya tiene y el sistema registró después y menos las líneas
+  que no corresponden. `CloseStatement` exige saldo inicial en la caja, ninguna línea de la cuenta
+  por revisar hasta esa fecha y diferencia cero, y guarda los números en
+  `bank_statements.reconciliation` (el reporte de un extracto cerrado no cambia). Cerrado, sus
+  líneas no se tocan (`StatementMatches::assertEditable`) y lo conciliado no se anula ni cambia de
+  caja (`release` lo rechaza). `ReopenStatement` pide motivo y empieza por el último extracto
+  cerrado de la cuenta. Excel y PDF `billing.bank-reconciliation`. Demo: `StatementsDemoSeeder`.
 - **Avisos (J2):** una notificación a personas extiende `App\Notifications\UserNotification` y
   dice su `type()` (`App\Enums\NotificationType`): `via()` respeta lo que cada uno eligió por tipo
   y canal (`Notifications\Preferences`; sin fila, todo prendido). Con `HasPush` también va por

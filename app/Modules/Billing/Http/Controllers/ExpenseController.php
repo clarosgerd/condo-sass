@@ -14,8 +14,11 @@ use App\Modules\Billing\Models\Account;
 use App\Modules\Billing\Models\Expense;
 use App\Modules\Billing\Models\ExpenseTemplate;
 use App\Modules\Billing\Models\Supplier;
+use App\Modules\Billing\Models\Treasury;
 use App\Modules\Billing\Support\ExpenseOptions;
+use App\Modules\Billing\Support\Funds;
 use App\Modules\Billing\Support\ReceiptFiles;
+use App\Modules\Billing\Support\Treasuries;
 use App\Modules\Staff\Actions\ListCondominiumStaff;
 use App\Modules\Tasks\Actions\DescribeTasks;
 use App\Modules\Tenancy\Actions\DescribeActiveCondominium;
@@ -66,6 +69,8 @@ final class ExpenseController extends Controller
             'task_id' => in_array($task, array_column($tasks, 'value'), true) ? $task : null,
             'staff' => ExpenseOptions::staff(),
             'methods' => ExpenseOptions::methods(),
+            'treasuries' => Treasuries::forForms(),
+            'funds' => Funds::forForms(CarbonImmutable::now($condominium->handle()['timezone'])->startOfDay()),
             'today' => CarbonImmutable::now($condominium->handle()['timezone'])->toDateString(),
             'receipt_max_kb' => ExpenseRequest::RECEIPT_MAX_KB,
             'can' => [
@@ -84,9 +89,9 @@ final class ExpenseController extends Controller
         return to_route('condominium.billing.expenses.show', $expense);
     }
 
-    public function show(Expense $expense, DescribeTasks $tasks, ListCondominiumStaff $staff): Response
+    public function show(Expense $expense, DescribeTasks $tasks, ListCondominiumStaff $staff, DescribeActiveCondominium $condominium): Response
     {
-        $expense->load(['account:id,code,name', 'supplier:id,name,nit', 'recorder:id,name', 'voider:id,name']);
+        $expense->load(['account:id,code,name', 'supplier:id,name,nit', 'recorder:id,name', 'voider:id,name', 'treasury:id,name', 'fund:id,name']);
         $task = $expense->task_id === null ? null : ($tasks->handle([$expense->task_id])[$expense->task_id] ?? null);
 
         return Inertia::render('condominium/billing/expenses/show', [
@@ -105,8 +110,14 @@ final class ExpenseController extends Controller
                 'voided_at' => $expense->voided_at?->toIso8601String(),
                 'voided_by' => $expense->voider?->name,
                 'void_reason' => $expense->void_reason,
+                'treasury_id' => $expense->treasury_id,
+                'treasury' => $expense->treasury->name,
+                'fund_id' => $expense->fund_id,
+                'fund' => $expense->fund?->name,
             ],
-            'can' => ['void' => Gate::allows('void', $expense)],
+            'treasuries' => Treasuries::forForms(),
+            'funds' => Funds::forForms(CarbonImmutable::now($condominium->handle()['timezone'])->startOfDay()),
+            'can' => ['void' => Gate::allows('void', $expense), 'move' => $expense->voided_at === null && Gate::allows('create', Treasury::class)],
         ]);
     }
 

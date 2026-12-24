@@ -7,6 +7,7 @@ use App\Modules\Billing\Http\Controllers\AccountImportController;
 use App\Modules\Billing\Http\Controllers\AccountRateController;
 use App\Modules\Billing\Http\Controllers\AccountStatementController;
 use App\Modules\Billing\Http\Controllers\BankAccountController;
+use App\Modules\Billing\Http\Controllers\BudgetController;
 use App\Modules\Billing\Http\Controllers\ChargeController;
 use App\Modules\Billing\Http\Controllers\ChargeSummaryController;
 use App\Modules\Billing\Http\Controllers\ConsumptionImportController;
@@ -16,6 +17,7 @@ use App\Modules\Billing\Http\Controllers\ExpenseImportController;
 use App\Modules\Billing\Http\Controllers\ExpenseTemplateController;
 use App\Modules\Billing\Http\Controllers\FinanceReportController;
 use App\Modules\Billing\Http\Controllers\FixedExpenseLoadController;
+use App\Modules\Billing\Http\Controllers\FundController;
 use App\Modules\Billing\Http\Controllers\IndicatorController;
 use App\Modules\Billing\Http\Controllers\LateFeeRuleController;
 use App\Modules\Billing\Http\Controllers\MonthlyReportController;
@@ -27,21 +29,27 @@ use App\Modules\Billing\Http\Controllers\QrReviewController;
 use App\Modules\Billing\Http\Controllers\RefundController;
 use App\Modules\Billing\Http\Controllers\ReportController;
 use App\Modules\Billing\Http\Controllers\SignedDocumentController;
+use App\Modules\Billing\Http\Controllers\StatementController;
+use App\Modules\Billing\Http\Controllers\StatementLineController;
 use App\Modules\Billing\Http\Controllers\SupplierController;
+use App\Modules\Billing\Http\Controllers\TreasuryController;
 use App\Modules\Billing\Http\Controllers\UnitChargeController;
 use App\Modules\Billing\Models\Account;
 use App\Modules\Billing\Models\BankAccount;
 use App\Modules\Billing\Models\BillingSettings;
+use App\Modules\Billing\Models\Budget;
 use App\Modules\Billing\Models\Charge;
 use App\Modules\Billing\Models\ChargeBatch;
 use App\Modules\Billing\Models\Expense;
 use App\Modules\Billing\Models\ExpenseTemplate;
+use App\Modules\Billing\Models\Fund;
 use App\Modules\Billing\Models\LateFeeRule;
 use App\Modules\Billing\Models\MonthlyReport;
 use App\Modules\Billing\Models\Payment;
 use App\Modules\Billing\Models\PaymentRequest;
 use App\Modules\Billing\Models\Refund;
 use App\Modules\Billing\Models\Supplier;
+use App\Modules\Billing\Models\Treasury;
 use App\Modules\Billing\Policies\ResidentAccessPolicy;
 use App\Modules\Payments\Models\PaymentIntent;
 use Illuminate\Support\Facades\Route;
@@ -204,6 +212,94 @@ Route::middleware(['auth', 'verified', 'condominium'])->prefix('condominio/cobra
         ->name('monthly-reports.approve')->can('viewAny', MonthlyReport::class)->where('period', '\d{4}-\d{2}');
     Route::get('rendiciones/{period}/pdf', [MonthlyReportController::class, 'pdf'])
         ->name('monthly-reports.pdf')->can('viewAny', MonthlyReport::class)->where('period', '\d{4}-\d{2}');
+
+    // PR1 (PRE-01, PRE-02): el presupuesto anual; cada acción revisa su habilidad en el controlador.
+    Route::get('presupuestos', [BudgetController::class, 'index'])
+        ->name('budgets.index')->can('viewAny', Budget::class);
+    Route::get('presupuestos/{year}', [BudgetController::class, 'show'])
+        ->name('budgets.show')->can('viewAny', Budget::class)->whereNumber('year');
+    Route::put('presupuestos/{year}', [BudgetController::class, 'update'])
+        ->name('budgets.update')->can('viewAny', Budget::class)->whereNumber('year');
+    Route::post('presupuestos/{year}/enviar', [BudgetController::class, 'submit'])
+        ->name('budgets.submit')->can('viewAny', Budget::class)->whereNumber('year');
+    Route::post('presupuestos/{year}/observar', [BudgetController::class, 'observe'])
+        ->name('budgets.observe')->can('viewAny', Budget::class)->whereNumber('year');
+    Route::post('presupuestos/{year}/aprobar', [BudgetController::class, 'approve'])
+        ->name('budgets.approve')->can('viewAny', Budget::class)->whereNumber('year');
+    Route::post('presupuestos/{year}/reformular', [BudgetController::class, 'reformulate'])
+        ->name('budgets.reformulate')->can('viewAny', Budget::class)->whereNumber('year');
+    Route::delete('presupuestos/{year}/borrador', [BudgetController::class, 'discard'])
+        ->name('budgets.discard')->can('viewAny', Budget::class)->whereNumber('year');
+    Route::get('presupuestos/{year}/ejecucion', [BudgetController::class, 'execution'])
+        ->name('budgets.execution')->can('viewAny', Budget::class)->whereNumber('year');
+    Route::post('presupuestos/{year}/publicar', [BudgetController::class, 'publish'])
+        ->name('budgets.publish')->can('viewAny', Budget::class)->whereNumber('year');
+
+    // CJ1: las cajas (efectivo y cuentas bancarias), sus movimientos y los traspasos.
+    Route::get('cajas', [TreasuryController::class, 'index'])
+        ->name('treasuries.index')->can('viewAny', Treasury::class);
+    Route::post('cajas', [TreasuryController::class, 'store'])
+        ->name('treasuries.store')->can('viewAny', Treasury::class);
+    Route::post('cajas/mover', [TreasuryController::class, 'move'])
+        ->name('treasuries.move')->can('viewAny', Treasury::class);
+    Route::post('cajas/traspasos', [TreasuryController::class, 'transfer'])
+        ->name('treasuries.transfers.store')->can('viewAny', Treasury::class);
+    Route::post('cajas/traspasos/{transfer}/anular', [TreasuryController::class, 'voidTransfer'])
+        ->name('treasuries.transfers.void')->can('void', 'transfer')->whereNumber('transfer');
+    Route::get('cajas/traspasos/{transfer}/comprobante', [TreasuryController::class, 'transferReceipt'])
+        ->name('treasuries.transfers.receipt')->can('view', 'transfer')->whereNumber('transfer');
+    // CO1: los extractos del banco de una cuenta bancaria.
+    Route::get('cajas/{treasury}/extractos', [StatementController::class, 'index'])
+        ->name('treasuries.statements.index')->can('view', 'treasury')->whereNumber('treasury');
+    Route::post('cajas/{treasury}/extractos/archivo', [StatementController::class, 'upload'])
+        ->name('treasuries.statements.upload')->can('update', 'treasury')->whereNumber('treasury');
+    Route::get('cajas/{treasury}/extractos/nuevo', [StatementController::class, 'create'])
+        ->name('treasuries.statements.create')->can('update', 'treasury')->whereNumber('treasury');
+    Route::post('cajas/{treasury}/extractos', [StatementController::class, 'store'])
+        ->name('treasuries.statements.store')->can('update', 'treasury')->whereNumber('treasury');
+    // CO3: la regla de los gastos bancarios que se cargan solos.
+    Route::put('cajas/{treasury}/extractos/gastos-bancarios', [StatementController::class, 'bankFees'])
+        ->name('treasuries.statements.bank-fees')->can('update', 'treasury')->whereNumber('treasury');
+    Route::get('cajas/extractos/{statement}', [StatementController::class, 'show'])
+        ->name('treasuries.statements.show')->can('view', 'statement')->whereNumber('statement');
+    Route::get('cajas/extractos/{statement}/archivo', [StatementController::class, 'download'])
+        ->name('treasuries.statements.download')->can('view', 'statement')->whereNumber('statement');
+    Route::delete('cajas/extractos/{statement}', [StatementController::class, 'destroy'])
+        ->name('treasuries.statements.destroy')->can('delete', 'statement')->whereNumber('statement');
+    // CO2: el cruce de las líneas del extracto con los movimientos de la cuenta.
+    Route::post('cajas/extractos/{statement}/proponer', [StatementLineController::class, 'propose'])
+        ->name('treasuries.statements.propose')->can('update', 'statement')->whereNumber('statement');
+    // CO2b: cerrar y reabrir la conciliación.
+    Route::post('cajas/extractos/{statement}/cerrar', [StatementController::class, 'close'])
+        ->name('treasuries.statements.close')->can('update', 'statement')->whereNumber('statement');
+    Route::post('cajas/extractos/{statement}/reabrir', [StatementController::class, 'reopen'])
+        ->name('treasuries.statements.reopen')->can('update', 'statement')->whereNumber('statement');
+    Route::scopeBindings()->group(function () {
+        foreach (['match' => 'cruzar', 'confirm' => 'confirmar', 'reject' => 'rechazar', 'ignore' => 'no-corresponde', 'register' => 'registrar', 'undo' => 'deshacer'] as $action => $path) {
+            Route::post('cajas/extractos/{statement}/lineas/{line}/'.$path, [StatementLineController::class, $action])
+                ->name('treasuries.statements.lines.'.$action)->can('update', 'statement')->whereNumber(['statement', 'line']);
+        }
+    });
+    Route::get('cajas/{treasury}', [TreasuryController::class, 'show'])
+        ->name('treasuries.show')->can('view', 'treasury')->whereNumber('treasury');
+    Route::put('cajas/{treasury}', [TreasuryController::class, 'update'])
+        ->name('treasuries.update')->can('update', 'treasury')->whereNumber('treasury');
+
+    // FO1: los fondos, lo que se aparta del saldo libre y el fondo de un egreso.
+    Route::get('fondos', [FundController::class, 'index'])
+        ->name('funds.index')->can('viewAny', Fund::class);
+    Route::post('fondos', [FundController::class, 'store'])
+        ->name('funds.store')->can('viewAny', Fund::class);
+    Route::post('fondos/movimientos', [FundController::class, 'transfer'])
+        ->name('funds.transfers.store')->can('viewAny', Fund::class);
+    Route::post('fondos/movimientos/{transfer}/anular', [FundController::class, 'voidTransfer'])
+        ->name('funds.transfers.void')->can('void', 'transfer')->whereNumber('transfer');
+    Route::post('fondos/egresos/{expense}', [FundController::class, 'expense'])
+        ->name('funds.expense')->can('viewAny', Fund::class)->whereNumber('expense');
+    Route::get('fondos/{fund}', [FundController::class, 'show'])
+        ->name('funds.show')->can('view', 'fund')->whereNumber('fund');
+    Route::put('fondos/{fund}', [FundController::class, 'update'])
+        ->name('funds.update')->can('update', 'fund')->whereNumber('fund');
 
     // RE3: reportes con los egresos (ingresos y egresos, gastos, libro por cuenta).
     Route::get('reportes/ingresos-y-egresos', [FinanceReportController::class, 'incomeExpenses'])

@@ -1,4 +1,5 @@
 import { Head } from '@inertiajs/react';
+import { ExportMenu } from '@/components/export-menu';
 import Heading from '@/components/heading';
 import {
     CountsTable,
@@ -49,13 +50,23 @@ export default function StaffReport({
                     description="Cuántos turnos se cubrieron, las tardanzas, las ausencias y las horas trabajadas."
                 />
 
-                <ReportPeriod
-                    url={report().url}
-                    from={from}
-                    to={to}
-                    today={today}
-                    maxDays={max_days}
-                />
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                    <ReportPeriod
+                        url={report().url}
+                        from={from}
+                        to={to}
+                        today={today}
+                        maxDays={max_days}
+                    />
+                    <ExportMenu
+                        type={
+                            people === null
+                                ? 'staff.attendance'
+                                : 'staff.attendance-people'
+                        }
+                        filters={{ desde: from, hasta: to }}
+                    />
+                </div>
 
                 {totals.shifts === 0 ? (
                     <p className="rounded-lg border p-6 text-sm text-muted-foreground">

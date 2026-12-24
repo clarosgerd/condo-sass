@@ -9,14 +9,20 @@ use App\Modules\Access\Models\RestrictedPerson;
 use App\Modules\Access\Models\Visit;
 use App\Modules\Access\Models\VisitInvitation;
 use App\Modules\Billing\Enums\AccountType;
+use App\Modules\Billing\Enums\BudgetStatus;
 use App\Modules\Billing\Models\Account;
 use App\Modules\Billing\Models\AccountRate;
 use App\Modules\Billing\Models\BankAccount;
+use App\Modules\Billing\Models\BankStatement;
+use App\Modules\Billing\Models\BankStatementLine;
 use App\Modules\Billing\Models\BillingSettings;
+use App\Modules\Billing\Models\Budget;
 use App\Modules\Billing\Models\Charge;
 use App\Modules\Billing\Models\ChargeBatch;
 use App\Modules\Billing\Models\Expense;
 use App\Modules\Billing\Models\ExpenseTemplate;
+use App\Modules\Billing\Models\Fund;
+use App\Modules\Billing\Models\FundTransfer;
 use App\Modules\Billing\Models\LateFee;
 use App\Modules\Billing\Models\LateFeeRule;
 use App\Modules\Billing\Models\LedgerEntry;
@@ -25,6 +31,8 @@ use App\Modules\Billing\Models\PaymentAllocation;
 use App\Modules\Billing\Models\PaymentRequest;
 use App\Modules\Billing\Models\Refund;
 use App\Modules\Billing\Models\Supplier;
+use App\Modules\Billing\Models\Treasury;
+use App\Modules\Billing\Models\TreasuryTransfer;
 use App\Modules\Billing\Support\ChargeSummary;
 use App\Modules\Billing\Support\DebtStatus;
 use App\Modules\Community\Models\Announcement;
@@ -121,16 +129,35 @@ it('deja una demo completa', function () {
     foreach (Condominium::all() as $condominium) {
         $salary = $condominium->name === 'Torres del Sur' ? 1 : 0;
         $this->tenant->run($condominium->id, function () use ($salary) {
-            expect(Account::query()->orderBy('code')->pluck('code')->all())->toBe(['AGUA', 'EXPEN', 'EXTRA', 'GARAN', 'LIMP', 'MANT', 'MORA', 'RESER', 'SEGU', 'SERV'])
-                ->and(Account::query()->where('type', AccountType::Expense)->orderBy('code')->pluck('code')->all())->toBe(['LIMP', 'MANT', 'SEGU', 'SERV'])
-                ->and(Expense::query()->count())->toBe(14 + $salary)
+            expect(Account::query()->orderBy('code')->pluck('code')->all())->toBe(['AGUA', 'BANC', 'EXPEN', 'EXTRA', 'GARAN', 'LIMP', 'MANT', 'MORA', 'RESER', 'SEGU', 'SERV'])
+                ->and(Account::query()->where('type', AccountType::Expense)->orderBy('code')->pluck('code')->all())->toBe(['BANC', 'LIMP', 'MANT', 'SEGU', 'SERV'])
+                ->and(Expense::query()->count())->toBe(15 + $salary) // CO3: con la comisión del extracto, que se carga sola
                 ->and(Expense::query()->whereNotNull('voided_at')->count())->toBe(1)
                 ->and(Supplier::query()->count())->toBe(3)
                 ->and(ExpenseTemplate::query()->count())->toBe(3 + $salary)
                 ->and(Expense::query()->whereNotNull('template_id')->count())->toBe(9 + $salary)
                 ->and(Expense::query()->whereNotNull('task_id')->count())->toBe(3)
                 ->and(Expense::query()->whereNotNull('staff_member_id')->count())->toBe($salary)
-                ->and(Account::query()->where('is_system', true)->orderBy('code')->pluck('code')->all())->toBe(['EXPEN', 'GARAN', 'RESER']);
+                // PR1: el presupuesto de este año aprobado y el del próximo esperando al directorio.
+                ->and(Budget::query()->orderBy('year')->pluck('status')->all())->toBe([BudgetStatus::Approved, BudgetStatus::Submitted])
+                // CJ1: efectivo y cuenta de cobro con saldo inicial, todo movimiento en una caja, un depósito.
+                ->and(Treasury::query()->whereNotNull('opening_on')->count())->toBe(2)
+                ->and(Payment::query()->whereNull('treasury_id')->count())->toBe(0)
+                ->and(TreasuryTransfer::query()->count())->toBe(1)
+                // FO1: el fondo de reserva, alimentado por las cuotas extraordinarias, con un aporte a mano.
+                ->and(Fund::query()->pluck('name')->all())->toBe(['Fondo de reserva'])
+                ->and(Fund::query()->sole()->accounts()->whereNull('until')->with('account')->get()->pluck('account.code')->all())->toBe(['EXTRA'])
+                ->and(FundTransfer::query()->count())->toBe(1)
+                // CO2: el extracto del mes de la cuenta de cobro, con su archivo, sin cruzar y con propuestas.
+                ->and(BankStatement::query()->count())->toBe(1)
+                ->and(BankStatement::query()->sole()->file_path)->not->toBe('')
+                ->and(BankStatementLine::query()->where('status', 'proposed')->count())->toBeGreaterThan(0)
+                // CO3: la comisión se cargó sola como gasto bancario; lo demás queda para cruzar.
+                ->and(BankStatementLine::query()->whereNotIn('status', ['pending', 'proposed'])->pluck('description')->all())->toBe(['Comisión mantenimiento de cuenta'])
+                ->and(BankStatementLine::query()->where('description', 'Comisión mantenimiento de cuenta')->sole()->status)->toBe('registered')
+                // CO3: los abonos por QR del día, propuestos juntos.
+                ->and(BankStatementLine::query()->where('description', 'Abonos QR del día')->get()->every(fn (BankStatementLine $line): bool => $line->status === 'proposed' && $line->matches()->count() > 1))->toBeTrue()
+                ->and(Account::query()->where('is_system', true)->orderBy('code')->pluck('code')->all())->toBe(['BANC', 'EXPEN', 'GARAN', 'RESER']);
 
             // E3: EXPEN con dos versiones por alícuota; EXTRA fija con un ajuste.
             $expen = Account::query()->where('code', 'EXPEN')->sole();
@@ -158,10 +185,10 @@ it('deja una demo completa', function () {
             expect(Payment::query()->count())->toBeGreaterThan(0)
                 ->and($summary->sum(fn (object $row): int => (int) $row->collected))->toBe((int) PaymentAllocation::query()->sum('amount'))
                 ->and($summary->sum(fn (object $row): int => (int) $row->collected))->toBeGreaterThan(0)
-                // G4: de esos Bs. 100 a favor por abono se reintegraron Bs. 50 en uno; el agua de
+                // G4: de esos Bs. 100 a favor por abono (CO3: por QR) se reintegraron Bs. 50 en uno; el agua de
                 // diciembre (F4, creada después) usó otra parte del saldo a favor.
                 ->and((int) Payment::query()->sum('amount') - (int) PaymentAllocation::query()->sum('amount') - (int) Refund::query()->sum('amount'))
-                ->toBeGreaterThanOrEqual(0)->toBeLessThan(10_000 * Payment::query()->where('method', 'transfer')->count() - 5_000)
+                ->toBeGreaterThanOrEqual(0)->toBeLessThan(10_000 * Payment::query()->where('method', 'qr')->count() - 5_000)
                 ->and(Refund::query()->count())->toBe(1)
                 ->and(Charge::query()->where('status', 'pending')->count())->toBeGreaterThan(0)
                 // G2: los recibos del condominio van de 1 en adelante, sin saltos.
@@ -249,8 +276,8 @@ it('deja una demo completa', function () {
 
     expect(User::query()->count())->toBe($before)
         ->and(Organization::query()->count())->toBe(1)
-        ->and(Account::query()->withoutGlobalScopes()->count())->toBe(20) // RP2: RESER y GARAN; EG1: cuatro de egreso, en los dos condominios
-        ->and(Expense::query()->withoutGlobalScopes()->count())->toBe(29)
+        ->and(Account::query()->withoutGlobalScopes()->count())->toBe(22) // RP2: RESER y GARAN; EG1: cuatro de egreso; CO3: BANC; en los dos condominios
+        ->and(Expense::query()->withoutGlobalScopes()->count())->toBe(31) // CO3: la comisión del extracto en cada condominio
         ->and(Supplier::query()->withoutGlobalScopes()->count())->toBe(6)
         ->and(ExpenseTemplate::query()->withoutGlobalScopes()->count())->toBe(7)
         ->and(AccountRate::query()->withoutGlobalScopes()->count())->toBe(6)

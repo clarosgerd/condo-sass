@@ -8,6 +8,7 @@ use App\Modules\Billing\Enums\PaymentMethod;
 use App\Modules\Billing\Models\Payment;
 use App\Modules\Billing\Support\ReceiptFiles;
 use App\Modules\Billing\Support\ReceiptNumber;
+use App\Modules\Billing\Support\Treasuries;
 use App\Modules\Tenancy\Actions\ListBillableUnits;
 use App\Shared\Tenancy\TenantContext;
 use Carbon\CarbonImmutable;
@@ -36,7 +37,7 @@ final class RegisterPayment
     ) {}
 
     /**
-     * @param  array{unit_id: int, method: PaymentMethod, amount: int, paid_on: CarbonImmutable, reference?: string|null, notes?: string|null, receipt?: SplFileInfo|null, receipt_name?: string|null, payment_intent_id?: int|null}  $data
+     * @param  array{unit_id: int, method: PaymentMethod, amount: int, paid_on: CarbonImmutable, reference?: string|null, notes?: string|null, receipt?: SplFileInfo|null, receipt_name?: string|null, payment_intent_id?: int|null, treasury_id?: int|null}  $data
      */
     public function handle(array $data, ?int $recordedBy = null): Payment
     {
@@ -59,6 +60,7 @@ final class RegisterPayment
                     'receipt_number' => ReceiptNumber::next($this->tenant->idOrFail()),
                     'unit_id' => $data['unit_id'],
                     'method' => $data['method'],
+                    'treasury_id' => Treasuries::resolve($data['treasury_id'] ?? null, $data['method']->value)->id,
                     'amount' => $data['amount'],
                     'paid_on' => $data['paid_on']->toDateString(),
                     'reference' => $data['reference'] ?? null,

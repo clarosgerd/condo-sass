@@ -67,6 +67,9 @@ final class RefundController extends Controller
             'reason' => $refund->reason,
             'reference' => $refund->reference,
             'recorded_by' => $refund->recorder?->name,
+            // CJ1: por qué caja salió.
+            'treasury_id' => $refund->treasury_id,
+            'treasury' => $refund->treasury->name,
         ];
     }
 }

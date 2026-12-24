@@ -54,7 +54,7 @@ Si se corre dos veces el mismo día, no repite multas.
 4. **Egresos → Gastos fijos:** luz, limpieza y portería se repiten cada mes. En «Cargar» se elige el mes, se revisan el monto y la fecha de cada uno y se confirman: quedan como egresos. Un mes ya cargado no se vuelve a cargar. Si en el mes en curso faltan, el panel avisa **gastos fijos sin cargar**.
 5. **Proveedores:** los tres de la demo, con cuántos egresos tiene cada uno. Uno con egresos no se borra: se desactiva.
 6. **Indicadores → Ingresos y egresos:** el año mes a mes, por cuenta, contra el año anterior. Cuenta lo que entró y salió de caja: un abono de diciembre que paga octubre cuenta en diciembre. Las garantías van aparte, porque no son ingreso.
-7. **Egresos → Gastos por proveedor:** el mes por proveedor y por cuenta; cada fila abre sus egresos. Al pie está el **libro de compras** en Excel, para el contador.
+7. **Egresos → Gastos por proveedor:** el mes por proveedor y por cuenta; cada fila abre sus egresos. Al pie está el **libro de compras** con las columnas del Registro de Compras del SIAT, en Excel, para el contador.
 8. **Indicadores → Libro por cuenta:** cada cobro y cada egreso de una cuenta, con su recibo o número de egreso.
 9. **Exportaciones:** el estado de deudas (y los demás reportes) en Excel. El archivo se arma en segundo plano y llega un aviso cuando está listo.
 10. **Rendiciones:** la rendición de cuentas del mes, una por mes y en orden. La demo no trae ninguna: elegí el mes pasado para empezar.

@@ -1,4 +1,5 @@
 import type { ImportRowError } from './tenancy';
+import type { BudgetExecution } from '@/lib/budgets';
 
 /** EG1: un egreso en el listado. */
 export type ExpenseRow = {
@@ -96,6 +97,36 @@ export type MonthlyReportData = {
     collection: { issued: number; collected: number; rate: number | null };
     debt: { overdue: number; in_arrears: number; units: number; as_of: string };
     notes: string | null;
+    /** PR2: con presupuesto aprobado del año; las rendiciones anteriores no lo tienen. */
+    budget?: BudgetExecution | null;
+    /** FO1: por fondo y el saldo libre; las rendiciones anteriores no lo tienen. */
+    funds?: {
+        lines: {
+            name: string;
+            target: number | null;
+            opening: number;
+            income: number;
+            expenses: number;
+            transfers: number;
+            closing: number;
+        }[];
+        total: number;
+        free: number;
+    } | null;
+    /** CJ1: por caja, con el saldo inicial de todas cargado; las anteriores no lo tienen. */
+    treasuries?: {
+        lines: {
+            name: string;
+            opening: number;
+            in: number;
+            out: number;
+            transfers_in: number;
+            transfers_out: number;
+            closing: number;
+        }[];
+        total: { opening: number; in: number; out: number; closing: number };
+        difference: number;
+    } | null;
 };
 
 export type MonthlyReportStatus = 'draft' | 'closed' | 'observed' | 'approved';

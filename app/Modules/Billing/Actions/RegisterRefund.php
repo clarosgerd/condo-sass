@@ -11,6 +11,7 @@ use App\Modules\Billing\Models\Account;
 use App\Modules\Billing\Models\Payment;
 use App\Modules\Billing\Models\Refund;
 use App\Modules\Billing\Support\SystemAccounts;
+use App\Modules\Billing\Support\Treasuries;
 use App\Modules\Billing\Support\UnitBillingLock;
 use App\Modules\Tenancy\Actions\DescribeActiveCondominium;
 use App\Shared\Money\Money;
@@ -36,7 +37,7 @@ final class RegisterRefund
     ) {}
 
     /**
-     * @param  array{method: PaymentMethod, amount: int, refunded_on: CarbonImmutable, reason: string, reference?: string|null}  $data
+     * @param  array{method: PaymentMethod, amount: int, refunded_on: CarbonImmutable, reason: string, reference?: string|null, treasury_id?: int|null}  $data
      */
     public function handle(Payment $payment, array $data, ?int $recordedBy = null): Refund
     {
@@ -77,6 +78,7 @@ final class RegisterRefund
                 'unit_id' => $payment->unit_id,
                 'payment_id' => $payment->id,
                 'method' => $data['method'],
+                'treasury_id' => Treasuries::resolve($data['treasury_id'] ?? null, $data['method']->value)->id,
                 'amount' => $data['amount'],
                 'refunded_on' => $data['refunded_on']->toDateString(),
                 'reason' => $reason,

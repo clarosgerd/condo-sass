@@ -1,6 +1,7 @@
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import { Download } from 'lucide-react';
 import type { FormEvent } from 'react';
+import { BudgetComparison } from '@/components/billing/budget-comparison';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
 import { Field } from '@/components/tenancy/field';
@@ -272,6 +273,195 @@ export default function MonthlyReportShow({
                         </table>
                     </div>
                 </section>
+
+                {data.budget && (
+                    <section className="space-y-2" data-budget>
+                        <h2 className="font-medium">
+                            Comparación con el presupuesto
+                        </h2>
+                        <BudgetComparison
+                            execution={data.budget}
+                            currency={tenant?.currency}
+                        />
+                        <p className="text-xs text-muted-foreground">
+                            Presupuesto {data.budget.year}, versión{' '}
+                            {data.budget.version}. El acumulado va de enero a
+                            este mes; lo real, por caja, como en Ingresos y
+                            egresos.
+                        </p>
+                    </section>
+                )}
+
+                {data.funds && (
+                    <section className="space-y-2" data-funds>
+                        <h2 className="font-medium">Fondos</h2>
+                        <div className="overflow-x-auto rounded-lg border">
+                            <table className="w-full text-sm">
+                                <thead className="bg-muted/50 text-muted-foreground">
+                                    <tr>
+                                        {[
+                                            'Fondo',
+                                            'Saldo inicial',
+                                            'Entró',
+                                            'Se gastó',
+                                            'Apartado',
+                                            'Saldo final',
+                                        ].map((label, i) => (
+                                            <th
+                                                key={label}
+                                                className={`px-4 py-2 font-medium ${i === 0 ? 'text-left' : 'text-right'}`}
+                                            >
+                                                {label}
+                                            </th>
+                                        ))}
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {data.funds.lines.map((line) => (
+                                        <tr
+                                            key={line.name}
+                                            className="border-t"
+                                            data-fund-line={line.name}
+                                        >
+                                            <td className="px-4 py-2">
+                                                {line.name}
+                                                {line.target !== null && (
+                                                    <span className="block text-xs text-muted-foreground">
+                                                        Meta{' '}
+                                                        {money(line.target)}
+                                                    </span>
+                                                )}
+                                            </td>
+                                            {[
+                                                line.opening,
+                                                line.income,
+                                                line.expenses,
+                                                line.transfers,
+                                                line.closing,
+                                            ].map((amount, i) => (
+                                                <td
+                                                    key={i}
+                                                    className="px-4 py-2 text-right whitespace-nowrap"
+                                                >
+                                                    {money(amount)}
+                                                </td>
+                                            ))}
+                                        </tr>
+                                    ))}
+                                    <tr className="border-t font-medium">
+                                        <td className="px-4 py-2" colSpan={5}>
+                                            En fondos
+                                        </td>
+                                        <td className="px-4 py-2 text-right whitespace-nowrap">
+                                            {money(data.funds.total)}
+                                        </td>
+                                    </tr>
+                                    <tr
+                                        className="border-t font-medium"
+                                        data-free
+                                    >
+                                        <td className="px-4 py-2" colSpan={5}>
+                                            Saldo libre (saldo final − fondos)
+                                        </td>
+                                        <td
+                                            className={`px-4 py-2 text-right whitespace-nowrap ${data.funds.free < 0 ? 'text-destructive' : ''}`}
+                                        >
+                                            {money(data.funds.free)}
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </section>
+                )}
+
+                {data.treasuries && (
+                    <section className="space-y-2" data-treasuries>
+                        <h2 className="font-medium">Por caja</h2>
+                        <div className="overflow-x-auto rounded-lg border">
+                            <table className="w-full text-sm">
+                                <thead className="bg-muted/50 text-muted-foreground">
+                                    <tr>
+                                        {[
+                                            'Caja',
+                                            'Saldo inicial',
+                                            'Entró',
+                                            'Salió',
+                                            'Traspasos',
+                                            'Saldo final',
+                                        ].map((label, i) => (
+                                            <th
+                                                key={label}
+                                                className={`px-4 py-2 font-medium ${i === 0 ? 'text-left' : 'text-right'}`}
+                                            >
+                                                {label}
+                                            </th>
+                                        ))}
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {data.treasuries.lines.map((line) => (
+                                        <tr
+                                            key={line.name}
+                                            className="border-t"
+                                            data-treasury-line={line.name}
+                                        >
+                                            <td className="px-4 py-2">
+                                                {line.name}
+                                            </td>
+                                            {[
+                                                line.opening,
+                                                line.in,
+                                                line.out,
+                                                line.transfers_in -
+                                                    line.transfers_out,
+                                                line.closing,
+                                            ].map((amount, i) => (
+                                                <td
+                                                    key={i}
+                                                    className="px-4 py-2 text-right whitespace-nowrap"
+                                                >
+                                                    {money(amount)}
+                                                </td>
+                                            ))}
+                                        </tr>
+                                    ))}
+                                    <tr className="border-t font-medium">
+                                        <td className="px-4 py-2">
+                                            Total en cajas
+                                        </td>
+                                        {[
+                                            data.treasuries.total.opening,
+                                            data.treasuries.total.in,
+                                            data.treasuries.total.out,
+                                            0,
+                                            data.treasuries.total.closing,
+                                        ].map((amount, i) => (
+                                            <td
+                                                key={i}
+                                                className="px-4 py-2 text-right whitespace-nowrap"
+                                            >
+                                                {money(amount)}
+                                            </td>
+                                        ))}
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        {data.treasuries.difference !== 0 && (
+                            <p
+                                className="text-xs text-muted-foreground"
+                                data-treasury-difference
+                            >
+                                Lo que hay en las cajas difiere del saldo final
+                                en {money(data.treasuries.difference)}: son las
+                                garantías en custodia y lo que haya quedado
+                                distinto entre el saldo inicial de las cajas y
+                                el de la rendición.
+                            </p>
+                        )}
+                    </section>
+                )}
 
                 {data.custody.length > 0 && (
                     <section className="space-y-2">

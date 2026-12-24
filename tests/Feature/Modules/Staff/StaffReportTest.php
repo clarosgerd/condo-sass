@@ -20,6 +20,7 @@ use App\Shared\Tenancy\TenantContext;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Notification;
 use Inertia\Testing\AssertableInertia as Assert;
+use PhpOffice\PhpSpreadsheet\IOFactory;
 
 /*
  * PE4 (PER-08, PER-09): el reporte de asistencia del período (condominio y administradora) y los
@@ -178,4 +179,47 @@ it('avisa de los turnos sin cubrir a la administración y a la administradora, u
     $this->artisan('personal:avisar-turnos');
     Notification::assertSentTo($this->admin, StaffNotice::class, fn (StaffNotice $notice) => $notice->lines === ['Juan Quispe falta (baja médica) y nadie cubre su turno de 22:00 a 06:00.']);
     Notification::assertSentTimes(StaffNotice::class, 4);
+});
+
+it('baja la asistencia del condominio en Excel y PDF, sin nombres para el directorio', function () {
+    ($this->mark)($this->rosa, 'in', '2026-12-22 07:20');
+    ($this->mark)($this->rosa, 'out', '2026-12-22 14:30');
+    $rows = fn ($response) => array_slice(IOFactory::load($response->baseResponse->getFile()->getPathname())->getActiveSheet()->toArray(null, false, false), 5);
+    $url = '/condominio/exportaciones/nueva/%s?format=xlsx&desde=2026-12-21&hasta=2026-12-22';
+
+    $people = $rows(($this->asAdmin)()->get(sprintf($url, 'staff.attendance-people'))->assertOk());
+    $rosa = collect($people)->first(fn (array $row) => $row[1] === 'Rosa Mamani');
+    // Sección, detalle, turnos, cubiertos, presentes, tardanza, ausencias, justificadas, salidas antes,
+    // tardanza en horas y horas trabajadas (430 minutos).
+    expect($people[0][0])->toBe('Total')->and($people[0][1])->toBe('Del 21/12/2026 al 22/12/2026')
+        ->and($rosa[0])->toBe('Por persona')
+        ->and(array_slice($rosa, 2))->toEqual([2, 1, 0, 1, 1, 0, 1, round(20 / 60, 2), round(430 / 60, 2)])
+        ->and(array_column($people, 1))->toContain('Guardia', 'Limpieza', '21/12/2026');
+
+    $board = $rows(($this->as)(CondominiumRole::Board)->get(sprintf($url, 'staff.attendance'))->assertOk());
+    expect(array_column($board, 0))->not->toContain('Por persona')->toContain('Por puesto', 'Por día')
+        ->and(array_column($board, 1))->not->toContain('Rosa Mamani');
+    ($this->as)(CondominiumRole::Board)->get(sprintf($url, 'staff.attendance-people'))->assertForbidden();
+    ($this->as)(CondominiumRole::Guard)->get(sprintf($url, 'staff.attendance'))->assertForbidden();
+    ($this->asAdmin)()->get('/condominio/exportaciones/nueva/staff.attendance-people?format=pdf')->assertOk();
+});
+
+it('baja la asistencia de la administradora por condominio y por persona, con las horas para repartir el costo', function () {
+    ($this->mark)($this->rosa, 'in', '2026-12-22 06:55');
+    ($this->mark)($this->rosa, 'out', '2026-12-22 15:05');
+
+    $response = $this->actingAs($this->manager)->get($this->base.'/reporte/exportar?format=xlsx&desde=2026-12-22&hasta=2026-12-23')->assertOk();
+    expect($response->headers->get('content-disposition'))->toContain('.xlsx');
+    $rows = array_slice(IOFactory::load($response->baseResponse->getFile()->getPathname())->getActiveSheet()->toArray(null, false, false), 5);
+    $rosa = collect($rows)->first(fn (array $row) => $row[2] === 'Rosa Mamani');
+
+    expect($rows[0][0])->toBe('Por condominio')->and($rows[0][1])->toBe('Torres del Sur')->and($rows[0][3])->toBe(3)
+        ->and($rosa[0])->toBe('Por persona')->and($rosa[1])->toBe('Torres del Sur')
+        ->and($rosa[11])->toEqual(round(490 / 60, 2));
+
+    $this->actingAs($this->manager)->get($this->base.'/reporte/exportar?format=pdf')->assertOk()
+        ->assertHeader('content-type', 'application/pdf');
+    config(['exports.pdf_max_rows' => 2]);
+    $this->actingAs($this->manager)->from($this->base.'/reporte')->get($this->base.'/reporte/exportar?format=pdf')->assertRedirect($this->base.'/reporte');
+    ($this->asAdmin)()->get($this->base.'/reporte/exportar?format=xlsx')->assertForbidden();
 });

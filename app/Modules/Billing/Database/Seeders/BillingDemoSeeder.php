@@ -135,6 +135,13 @@ final class BillingDemoSeeder extends Seeder
                 }
             }
 
+            // CJ1: antes de los abonos, para que las transferencias vayan a la cuenta de cobro.
+            $bankAccount = BankAccount::query()->firstOrCreate([], [
+                'bank_name' => 'Banco de Ejemplo', 'account_type' => 'Caja de ahorro en bolivianos',
+                'account_number' => '1000-'.str_pad((string) app(TenantContext::class)->idOrFail(), 4, '0', STR_PAD_LEFT).'-01',
+                'holder_name' => 'Condominio de ejemplo', 'instructions' => 'Poné el código de tu unidad en la glosa.',
+            ]);
+
             if (! Payment::query()->exists()) {
                 $this->seedPayments($pay, $units);
             }
@@ -142,12 +149,6 @@ final class BillingDemoSeeder extends Seeder
             if (! Refund::query()->exists()) {
                 $this->seedRefund($refund);
             }
-
-            $bankAccount = BankAccount::query()->firstOrCreate([], [
-                'bank_name' => 'Banco de Ejemplo', 'account_type' => 'Caja de ahorro en bolivianos',
-                'account_number' => '1000-'.str_pad((string) app(TenantContext::class)->idOrFail(), 4, '0', STR_PAD_LEFT).'-01',
-                'holder_name' => 'Condominio de ejemplo', 'instructions' => 'Poné el código de tu unidad en la glosa.',
-            ]);
 
             if ($bankAccount->qr_path === null) {
                 $this->seedQr($bankAccount);
@@ -236,7 +237,8 @@ final class BillingDemoSeeder extends Seeder
                 ->sum('amount');
 
             [$amount, $paidOn, $method] = match ($i % 4) {
-                0 => [$owed(self::CHARGE_MONTHS) + 10_000, '2026-12-05', PaymentMethod::Transfer],
+                // CO3: por QR, así el extracto de la demo los trae juntos en una acreditación del día.
+                0 => [$owed(self::CHARGE_MONTHS) + 10_000, '2026-12-05', PaymentMethod::Qr],
                 1 => [$owed(['2026-10', '2026-11']), '2026-11-28', PaymentMethod::Cash],
                 2 => [$owed(['2026-10']), '2026-10-20', PaymentMethod::Deposit],
                 default => [0, '', PaymentMethod::Cash],
@@ -267,7 +269,7 @@ final class BillingDemoSeeder extends Seeder
 
     private function seedRefund(RegisterRefund $refund): void
     {
-        $payment = Payment::query()->where('method', PaymentMethod::Transfer)->orderBy('id')->get()
+        $payment = Payment::query()->whereIn('method', [PaymentMethod::Transfer, PaymentMethod::Qr])->orderBy('id')->get()
             ->first(fn (Payment $payment): bool => $payment->unallocated() >= 5_000);
 
         if ($payment !== null) {

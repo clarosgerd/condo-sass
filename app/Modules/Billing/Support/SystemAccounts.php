@@ -28,6 +28,9 @@ final class SystemAccounts
     /** RP2: garantías de las reservas, en custodia hasta que se devuelven o se retienen. */
     public const string DEPOSITS = 'GARAN';
 
+    /** CO3: comisiones, ITF y mantenimiento de cuenta que el banco cobra, cargados desde el extracto. */
+    public const string BANK_FEES = 'BANC';
+
     /**
      * RP2: cuentas de sistema que se crean recién cuando se usan, así un condominio sin áreas pagas no las ve.
      *
@@ -36,5 +39,6 @@ final class SystemAccounts
     public const array ON_DEMAND = [
         self::RESERVATIONS => ['Reservas de áreas', AccountType::Income],
         self::DEPOSITS => ['Garantías de reservas', AccountType::Custody],
+        self::BANK_FEES => ['Gastos bancarios', AccountType::Expense],
     ];
 }

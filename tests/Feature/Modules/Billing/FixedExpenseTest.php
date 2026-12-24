@@ -12,6 +12,7 @@ use App\Modules\Billing\Models\Account;
 use App\Modules\Billing\Models\Expense;
 use App\Modules\Billing\Models\ExpenseTemplate;
 use App\Modules\Billing\Models\Supplier;
+use App\Modules\Billing\Support\Treasuries;
 use App\Modules\Tenancy\Actions\AddMember;
 use App\Modules\Tenancy\Authorization\CondominiumRole;
 use App\Modules\Tenancy\Http\Middleware\ResolveCondominium;
@@ -226,6 +227,7 @@ describe('carga del mes', function () {
         expect(fn () => ($this->inCondo)(fn () => Expense::query()->create([
             'number' => 99, 'account_id' => $this->staff->id, 'template_id' => $staff->id, 'period' => '2026-12-01',
             'spent_on' => '2026-12-05', 'description' => 'Duplicado', 'amount' => 1, 'method' => ExpenseMethod::Cash,
+            'treasury_id' => Treasuries::cash()->id,
         ])))->toThrow(UniqueConstraintViolationException::class);
     });
 

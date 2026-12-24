@@ -6,6 +6,7 @@ namespace App\Modules\Billing\Actions;
 
 use App\Modules\Billing\Models\Expense;
 use App\Modules\Billing\Support\MonthlyReports;
+use App\Modules\Billing\Support\StatementMatches;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -40,6 +41,8 @@ final class VoidExpense
                 'voided_by' => $voidedBy,
                 'void_reason' => $reason,
             ]);
+            // CO2: anulado, ya no explica la línea del extracto con que estaba cruzado.
+            StatementMatches::release('expense', $expense->id);
 
             return $expense;
         });

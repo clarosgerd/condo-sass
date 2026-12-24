@@ -244,6 +244,9 @@ export type PaymentDetail = PaymentRow & {
     receipt_name: string | null;
     recorded_by: string | null;
     created_at: string | null;
+    /** CJ1: por qué caja entró. */
+    treasury_id: number;
+    treasury: string;
 };
 
 /** G1: qué parte de un abono cubrió un cargo. */
@@ -345,6 +348,8 @@ export type RefundRow = {
     reason: string;
     reference: string | null;
     recorded_by: string | null;
+    treasury_id: number;
+    treasury: string;
 };
 
 /** G4: fila de la lista de reintegros, con su abono. */
