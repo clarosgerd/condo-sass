@@ -1,4 +1,5 @@
 import { Head, Link } from '@inertiajs/react';
+import { ExportMenu } from '@/components/export-menu';
 import Heading from '@/components/heading';
 import {
     CountsTable,
@@ -11,6 +12,7 @@ import { formatDate } from '@/lib/format';
 import type { AttendanceCounts } from '@/lib/staff';
 import { formatWorked } from '@/lib/staff';
 import { report, start } from '@/routes/organization/staff';
+import { exportMethod } from '@/routes/organization/staff/report';
 
 type Uncovered = {
     key: string;
@@ -150,7 +152,17 @@ export default function OrganizationStaffReport({
                         </section>
 
                         <section className="space-y-4">
-                            <h2 className="font-medium">Período</h2>
+                            <div className="flex flex-wrap items-center justify-between gap-3">
+                                <h2 className="font-medium">Período</h2>
+                                <ExportMenu
+                                    filters={{ desde: from, hasta: to }}
+                                    url={(query) =>
+                                        exportMethod.url(organization.id, {
+                                            query,
+                                        })
+                                    }
+                                />
+                            </div>
                             <ReportPeriod
                                 url={report(organization.id).url}
                                 from={from}

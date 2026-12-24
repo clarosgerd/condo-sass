@@ -83,6 +83,7 @@ final class ExportWriter
                 match ($column->type) {
                     ColumnType::Money => $value === null ? null : $cell->setValue(self::number($value) / 100),
                     ColumnType::Integer => $value === null ? null : $cell->setValue(self::number($value)),
+                    ColumnType::Hours => $value === null ? null : $cell->setValue(round(self::number($value) / 60, 2)),
                     ColumnType::Date, ColumnType::DateTime => ($date = self::date($value, $column->type, $condominium['timezone'])) === null
                         ? null
                         : $cell->setValue(ExcelDate::PHPToExcel($date->format('Y-m-d H:i:s'))),
@@ -97,6 +98,7 @@ final class ExportWriter
             $format = match ($column->type) {
                 ColumnType::Money => '#,##0.00',
                 ColumnType::Integer => '0',
+                ColumnType::Hours => '0.00',
                 ColumnType::Date => 'dd/mm/yyyy',
                 ColumnType::DateTime => 'dd/mm/yyyy hh:mm',
                 ColumnType::Text => NumberFormat::FORMAT_TEXT,
@@ -179,6 +181,7 @@ final class ExportWriter
         return match ($column->type) {
             ColumnType::Money => Money::format(self::number($value), $condominium['currency']),
             ColumnType::Integer => (string) self::number($value),
+            ColumnType::Hours => sprintf('%d:%02d', intdiv(self::number($value), 60), abs(self::number($value)) % 60),
             ColumnType::Date => self::date($value, $column->type, $condominium['timezone'])?->format('d/m/Y') ?? '',
             ColumnType::DateTime => self::date($value, $column->type, $condominium['timezone'])?->format('d/m/Y H:i') ?? '',
             ColumnType::Text => (string) $value,

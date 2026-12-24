@@ -22,6 +22,6 @@ final readonly class ExportColumn
 
     public function isNumeric(): bool
     {
-        return in_array($this->type, [ColumnType::Integer, ColumnType::Money], true);
+        return in_array($this->type, [ColumnType::Integer, ColumnType::Money, ColumnType::Hours], true);
     }
 }
