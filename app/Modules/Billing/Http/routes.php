@@ -257,6 +257,9 @@ Route::middleware(['auth', 'verified', 'condominium'])->prefix('condominio/cobra
         ->name('treasuries.statements.create')->can('update', 'treasury')->whereNumber('treasury');
     Route::post('cajas/{treasury}/extractos', [StatementController::class, 'store'])
         ->name('treasuries.statements.store')->can('update', 'treasury')->whereNumber('treasury');
+    // CO3: la regla de los gastos bancarios que se cargan solos.
+    Route::put('cajas/{treasury}/extractos/gastos-bancarios', [StatementController::class, 'bankFees'])
+        ->name('treasuries.statements.bank-fees')->can('update', 'treasury')->whereNumber('treasury');
     Route::get('cajas/extractos/{statement}', [StatementController::class, 'show'])
         ->name('treasuries.statements.show')->can('view', 'statement')->whereNumber('statement');
     Route::get('cajas/extractos/{statement}/archivo', [StatementController::class, 'download'])

@@ -48,7 +48,8 @@ beforeEach(function () {
     $this->in = fn (Closure $callback) => app(TenantContext::class)->run($this->condominium->id, $callback);
 
     [$this->bank, $this->cash, $this->a101, $this->b202, $this->fees] = ($this->in)(fn () => [
-        Treasury::query()->create(['kind' => 'bank', 'name' => 'Banco Unión', 'is_active' => true, 'opening_balance' => 100_000, 'opening_on' => '2026-12-01']),
+        // CO3: sin la regla de los gastos bancarios, que se prueba en BankFeesTest.
+        Treasury::query()->create(['kind' => 'bank', 'name' => 'Banco Unión', 'is_active' => true, 'opening_balance' => 100_000, 'opening_on' => '2026-12-01', 'bank_fee_words' => []]),
         Treasuries::cash(),
         Unit::factory()->create(['code' => 'A-101']),
         Unit::factory()->create(['code' => 'B-202']),

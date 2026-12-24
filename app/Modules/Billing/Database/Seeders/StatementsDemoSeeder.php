@@ -23,9 +23,10 @@ use RuntimeException;
  * CO2: en la demo, el extracto del mes de la cuenta de cobro, importado como desde la pantalla (con
  * su archivo y las propuestas del sistema), para cruzarlo y cerrarlo. Lo arma con los movimientos
  * del mes de la cuenta, con lo que pasa en la vida real:
- * - los abonos del mismo día llegan juntos, en una acreditación QR (se cruzan a mano con varios);
+ * - los abonos del mismo día llegan juntos, en una acreditación QR (CO3: si son por QR, se proponen
+ *   juntos; si no, se cruzan a mano con varios);
  * - el último egreso todavía no lo cobró el banco (queda en tránsito);
- * - una comisión del banco que no está en el sistema (se registra desde la línea);
+ * - una comisión del banco que no está en el sistema (CO3: se carga sola como gasto bancario);
  * - un débito por error y su reversión (no corresponden).
  * No repite si ya hay extractos.
  */

@@ -9,6 +9,7 @@ use App\Modules\Billing\Actions\CloseStatement;
 use App\Modules\Billing\Actions\DeleteStatement;
 use App\Modules\Billing\Actions\ImportStatement;
 use App\Modules\Billing\Actions\ReopenStatement;
+use App\Modules\Billing\Actions\SaveBankFeeRule;
 use App\Modules\Billing\Actions\UploadStatementFile;
 use App\Modules\Billing\Enums\TreasuryKind;
 use App\Modules\Billing\Http\Requests\StatementImportRequest;
@@ -16,6 +17,7 @@ use App\Modules\Billing\Models\BankStatement;
 use App\Modules\Billing\Models\BankStatementLine;
 use App\Modules\Billing\Models\BankStatementMatch;
 use App\Modules\Billing\Models\Treasury;
+use App\Modules\Billing\Support\BankFees;
 use App\Modules\Billing\Support\ExpenseOptions;
 use App\Modules\Billing\Support\ReceiptFiles;
 use App\Modules\Billing\Support\StatementFile;
@@ -23,6 +25,7 @@ use App\Modules\Billing\Support\StatementMapping;
 use App\Modules\Billing\Support\StatementMatches;
 use App\Modules\Billing\Support\StatementMovements;
 use App\Modules\Billing\Support\StatementReconciliation;
+use App\Modules\Billing\Support\SystemAccounts;
 use App\Modules\Billing\Support\Treasuries;
 use App\Modules\Billing\Support\TreasuryBalances;
 use App\Modules\Tenancy\Actions\ListBillableUnits;
@@ -66,8 +69,27 @@ final class StatementController extends Controller
                     'created_at' => $statement->created_at?->toIso8601String(),
                     'closed_at' => $statement->closed_at?->toIso8601String(),
                 ])->values(),
-            'can' => ['import' => $treasury->is_active && Gate::allows('update', $treasury)],
+            'can' => ['import' => $treasury->is_active && Gate::allows('update', $treasury), 'update' => Gate::allows('update', $treasury)],
+            'bank_fees' => [
+                'account_id' => $treasury->bank_fee_account_id,
+                'words' => BankFees::words($treasury),
+                // «Gastos bancarios» es la opción sin elegir: no se repite en la lista.
+                'accounts' => array_values(array_filter(ExpenseOptions::accounts(onlyActive: true), fn (array $option): bool => ! str_starts_with($option['label'], SystemAccounts::BANK_FEES.' · '))),
+            ],
         ]);
+    }
+
+    /** CO3: la cuenta de egreso y las palabras de los gastos bancarios de esta cuenta. */
+    public function bankFees(Request $request, Treasury $treasury, SaveBankFeeRule $save): RedirectResponse
+    {
+        $data = $request->validate([
+            'account_id' => ['nullable', 'integer'],
+            'words' => ['nullable', 'string', 'max:1000'],
+        ]);
+        $save->handle($treasury, isset($data['account_id']) ? (int) $data['account_id'] : null, (string) ($data['words'] ?? ''));
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('Guardamos la regla de los gastos bancarios.')]);
+
+        return back();
     }
 
     /** Primer paso: el archivo queda guardado y se pasa a elegir las columnas. */
@@ -138,7 +160,14 @@ final class StatementController extends Controller
             $request->string('file_name')->toString() ?: null,
         );
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => trans_choice('{1} Extracto importado: :count línea nueva.|[2,*] Extracto importado: :count líneas nuevas.', $statement->rows_read - $statement->duplicates, ['count' => $statement->rows_read - $statement->duplicates])]);
+        $message = trans_choice('{1} Extracto importado: :count línea nueva.|[2,*] Extracto importado: :count líneas nuevas.', $statement->rows_read - $statement->duplicates, ['count' => $statement->rows_read - $statement->duplicates]);
+        $fees = $statement->lines()->where('status', 'registered')->count();
+
+        if ($fees > 0) {
+            $message .= ' '.trans_choice('{1} Un gasto bancario se cargó solo.|[2,*] :count gastos bancarios se cargaron solos.', $fees, ['count' => $fees]);
+        }
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => $message]);
 
         return to_route('condominium.billing.treasuries.statements.show', $statement);
     }

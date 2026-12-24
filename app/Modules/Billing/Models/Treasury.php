@@ -26,6 +26,8 @@ use Illuminate\Support\Carbon;
  * @property CarbonImmutable|null $opening_on
  * @property bool $is_active
  * @property array<string, mixed>|null $statement_mapping CO1: las columnas del extracto, para la próxima vez
+ * @property int|null $bank_fee_account_id CO3: la cuenta de egreso de los gastos bancarios (null: «Gastos bancarios»)
+ * @property list<string>|null $bank_fee_words CO3: las palabras que los reconocen (null: las de siempre)
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  * @property-read BankAccount|null $bankAccount
@@ -34,7 +36,7 @@ class Treasury extends Model
 {
     use Audited, BelongsToCondominium;
 
-    protected $fillable = ['kind', 'name', 'bank_account_id', 'opening_balance', 'opening_on', 'is_active', 'statement_mapping'];
+    protected $fillable = ['kind', 'name', 'bank_account_id', 'opening_balance', 'opening_on', 'is_active', 'statement_mapping', 'bank_fee_account_id', 'bank_fee_words'];
 
     /**
      * @return array<string, string>
@@ -47,6 +49,8 @@ class Treasury extends Model
             'opening_on' => 'immutable_date',
             'is_active' => 'boolean',
             'statement_mapping' => 'array',
+            'bank_fee_account_id' => 'integer',
+            'bank_fee_words' => 'array',
         ];
     }
 
