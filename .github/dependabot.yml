@@ -2,6 +2,8 @@ version: 2
 updates:
   - package-ecosystem: "github-actions"
     directory: "/"
+    # Los PRs van a dev, como el resto (feat → dev → main).
+    target-branch: "dev"
     schedule:
       interval: "weekly"
     cooldown:
