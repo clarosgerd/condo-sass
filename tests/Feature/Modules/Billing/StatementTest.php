@@ -33,7 +33,8 @@ beforeEach(function () {
     $this->condominium = Condominium::factory()->create(['timezone' => 'America/La_Paz']);
     app(EnsureSystemAccounts::class)->handle($this->condominium->id);
     $this->in = fn (Closure $callback) => app(TenantContext::class)->run($this->condominium->id, $callback);
-    $this->bank = ($this->in)(fn () => Treasury::query()->create(['kind' => 'bank', 'name' => 'Banco Unión', 'is_active' => true]));
+    // CO3: sin la regla de los gastos bancarios, que se prueba en BankFeesTest.
+    $this->bank = ($this->in)(fn () => Treasury::query()->create(['kind' => 'bank', 'name' => 'Banco Unión', 'is_active' => true, 'bank_fee_words' => []]));
 
     $this->users = [];
     $this->as = function (CondominiumRole $role = CondominiumRole::Accountant) {

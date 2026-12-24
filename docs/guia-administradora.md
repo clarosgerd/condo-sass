@@ -126,6 +126,10 @@ En el extracto importado ves si cuadra (saldo inicial más movimientos igual al 
 
 Al importar, el sistema busca para cada línea el movimiento que calza: de la misma cuenta, con el mismo monto y hasta 3 días antes o después. Si hay más de uno, elige el de la misma referencia; si igual no sabe cuál es, no propone nada.
 
+Los pagos por QR el banco los acredita juntos, en una línea por día. Si una acreditación no calza con un solo abono, el sistema prueba con los abonos por QR de un mismo día (el de la línea o hasta 3 días antes): si suman justo el monto, los propone juntos. Si calzan dos días, no propone y elegís vos.
+
+**Gastos bancarios:** al importar, los débitos que el banco cobra (comisiones, ITF, mantenimiento de la cuenta) se cargan solos como egreso en la cuenta **Gastos bancarios**, con la fecha, el monto y la referencia de la línea. Si el gasto ya estaba cargado, se propone ese y no se repite. Si la rendición de ese mes está cerrada, la línea queda por revisar. Abajo de la lista de extractos elegís las palabras que los reconocen y la cuenta de egreso; sin palabras, no se carga nada solo.
+
 - **Propuesta:** confirmala o descartala. Si es otro, descartala y elegilo con **Resolver**.
 - **Resolver** una línea por revisar:
     - **Cruzar con movimientos:** marcá uno o varios que sumen el monto de la línea (por ejemplo, varios pagos por QR que el banco acreditó juntos).

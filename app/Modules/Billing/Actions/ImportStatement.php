@@ -31,7 +31,11 @@ use Illuminate\Validation\ValidationException;
  */
 final class ImportStatement
 {
-    public function __construct(private readonly TenantContext $tenant, private readonly ProposeMatches $propose) {}
+    public function __construct(
+        private readonly TenantContext $tenant,
+        private readonly ProposeMatches $propose,
+        private readonly RegisterBankFees $fees,
+    ) {}
 
     /**
      * @param  array<string, mixed>  $mapping
@@ -107,8 +111,10 @@ final class ImportStatement
             $disk->move($pending, $path);
             $statement->forceFill(['file_path' => $path])->save();
             $treasury->forceFill(['statement_mapping' => $map->toArray()])->save();
-            // CO2: de entrada, lo que calza solo queda propuesto.
+            // CO2: de entrada, lo que calza solo queda propuesto. CO3: después, los gastos del banco
+            // que no estaban cargados se registran solos.
             $this->propose->handle($statement);
+            $this->fees->handle($statement, $importedBy);
 
             return $statement;
         });
