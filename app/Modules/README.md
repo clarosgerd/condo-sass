@@ -79,6 +79,12 @@ Modelo de referencia: `Tenancy` (administradoras).
   El historial de la tarea (S2) sale de la auditoría (`Support\TaskHistory`), no tiene tabla propia.
   Las solicitudes (T1, `ResidentRequest`) no se auditan a propósito: quién las envió lo ve solo la
   administración. Tampoco se muestra al directorio ni a quien tiene la tarea, ni lo dicen los avisos (`Support\TaskNotices`).
+- **Tareas recurrentes (RC1, RC2, TAR-12):** `RecurringTask`, con número R (`Sequences::next('recurring_tasks')`).
+  La próxima fecha no se guarda: sale de la regla con `Support\Recurrence`, que trabaja con días de
+  calendario. `tareas:generar-recurrentes` (06:00 La Paz) llama a `Actions\GenerateRecurringTasks`:
+  crea las tareas con la anticipación de cada regla y anota cada ocurrencia en `recurring_task_runs`,
+  única por regla y fecha, para no repetirla aunque la tarea se borre. De lo que no corrió, solo la
+  última; nada de antes de `active_since` (creación o reactivación).
 - **Mensajes para WhatsApp:** `message_templates`, los mensajes comunes de cada condominio (arranca con
   `Community\Support\DefaultMessageTemplates`). Lo que va entre corchetes se completa en la pantalla;
   `MessageData` pone lo que el sistema ya sabe, nunca datos de una persona. No usa la API de WhatsApp:

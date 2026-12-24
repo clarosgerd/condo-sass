@@ -28,6 +28,8 @@ export type TaskDetail = TaskRow & {
     is_public: boolean;
     completed_at: string | null;
     archived_at: string | null;
+    /** RC2: la recurrente de la que salió; id solo si quien mira la puede editar. */
+    recurring: { label: string; id: number | null } | null;
 };
 
 type TaskEntry = {
@@ -133,4 +135,46 @@ export type LinkedRequest = {
     user: string | null;
     created_at: string | null;
     attachments: TaskAttachment[];
+};
+
+/** RC1 (TAR-12): una tarea recurrente en la lista, con su regla y la próxima fecha. */
+export type RecurringTaskRow = {
+    id: number;
+    number: string;
+    title: string;
+    category: string | null;
+    location: string | null;
+    assignee: string | null;
+    rule: string;
+    lead_days: number;
+    next: string | null;
+    ends_on: string | null;
+    is_active: boolean;
+    last: {
+        occurs_on: string;
+        task_id: number | null;
+        task_number: string | null;
+    } | null;
+};
+
+export type RecurrenceFrequency = 'daily' | 'weekly' | 'monthly';
+
+export type RecurringTaskFormData = {
+    id: number;
+    number: string;
+    title: string;
+    description: string | null;
+    priority: TaskPriority;
+    category_id: number;
+    location_id: number | null;
+    assignee_id: number | null;
+    notes: string | null;
+    is_public: boolean;
+    frequency: RecurrenceFrequency;
+    interval: number;
+    weekdays: number[];
+    month_day: number | null;
+    starts_on: string;
+    ends_on: string | null;
+    lead_days: number;
 };

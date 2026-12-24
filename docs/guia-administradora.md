@@ -60,6 +60,18 @@ En **Reservas → Reporte de uso** ves, por área y para el período que elijas,
 
 La demo completa está en [demo de reservas](demo-reservas.md).
 
+## Tareas recurrentes
+
+Lo que se repite (barrer el ingreso, revisar las bombas, limpiar los tanques, fumigar) se carga una vez en **Mantenimiento → Tareas → Recurrentes → Nueva recurrente**:
+
+- **Frecuencia:** diaria (todos los días o de lunes a viernes), semanal (los días que elijas, cada 1 a 12 semanas) o mensual (un día del mes, cada 1 a 12 meses). Si el mes no tiene ese día, va el último: el 31 en febrero cae el 28.
+- **Desde y hasta:** desde cuándo cuenta y, si querés, hasta cuándo. «Cada 6 meses» se cuenta desde el mes de arranque.
+- **Días de anticipación:** cuántos días antes aparece la tarea. La fecha límite es la del día que toca.
+
+Cada día, a las 6 de la mañana, se crean solas las tareas que tocan, con el título, la categoría, el responsable y lo demás de la recurrente. Al responsable le llega el aviso como con cualquier tarea. Se crean aunque la anterior siga abierta, así queda a la vista lo que no se hizo. En la lista ves la próxima fecha y la última tarea creada; en cada tarea, de qué recurrente salió.
+
+Cambiar una recurrente no toca las tareas que ya se crearon. **Pausar** la frena: al **Reactivar**, sigue desde ese día, sin crear lo que tocaba mientras estuvo pausada. El directorio ve las recurrentes, pero no las cambia.
+
 ## Reportes de mantenimiento y portería
 
 - **Tareas → Reporte de mantenimiento:** las tareas creadas en el período, por categoría y por ubicación: cuántas se terminaron, cuántas siguen abiertas o vencidas, cuánto tardaron en promedio y lo gastado en ellas. Para que un gasto sume al costo de una tarea, al registrar el egreso elegí la **Tarea de mantenimiento**, o entrá desde la tarea con **Registrar un gasto**. En la tarea ves sus gastos y el total.

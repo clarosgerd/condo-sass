@@ -14,6 +14,7 @@ use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 /**
  * R2 (TAR-02, TAR-03): una tarea del condominio, con su número correlativo. La ven la administración,
@@ -46,6 +47,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property-read Collection<int, TaskAttachment> $attachments
  * @property-read Collection<int, TaskComment> $comments
  * @property-read Collection<int, ResidentRequest> $requests
+ * @property-read RecurringTaskRun|null $recurringRun
  */
 final class Task extends Model
 {
@@ -161,6 +163,16 @@ final class Task extends Model
     public function requests(): HasMany
     {
         return $this->hasMany(ResidentRequest::class)->orderBy('id');
+    }
+
+    /**
+     * RC2 (TAR-12): la ocurrencia de la recurrente que la creó, si salió de una.
+     *
+     * @return HasOne<RecurringTaskRun, $this>
+     */
+    public function recurringRun(): HasOne
+    {
+        return $this->hasOne(RecurringTaskRun::class, 'task_id');
     }
 
     public function auditType(): string

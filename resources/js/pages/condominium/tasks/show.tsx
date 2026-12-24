@@ -25,6 +25,7 @@ import {
     show as showFile,
     store as storeFile,
 } from '@/routes/condominium/tasks/attachments';
+import { edit as editRecurring } from '@/routes/condominium/tasks/recurring';
 import type {
     FileLimits,
     LinkedRequest,
@@ -216,6 +217,20 @@ export default function TaskShow({
                         {formatDateTime(task.created_at, tenant?.timezone)}
                         {task.creator && ` · ${task.creator}`}
                     </Item>
+                    {task.recurring && (
+                        <Item label="Recurrente">
+                            {task.recurring.id === null ? (
+                                task.recurring.label
+                            ) : (
+                                <Link
+                                    href={editRecurring(task.recurring.id)}
+                                    className="hover:underline"
+                                >
+                                    {task.recurring.label}
+                                </Link>
+                            )}
+                        </Item>
+                    )}
                     <Item label="Visible para los residentes">
                         {task.is_public ? 'Sí' : 'No'}
                     </Item>
