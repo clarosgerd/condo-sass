@@ -7,14 +7,17 @@ namespace App\Modules\Staff;
 use App\Models\User;
 use App\Modules\Staff\Console\NotifyStaffDocumentsCommand;
 use App\Modules\Staff\Console\NotifyUncoveredShiftsCommand;
+use App\Modules\Staff\Listings\AttendanceList;
 use App\Modules\Staff\Models\StaffAssignment;
 use App\Modules\Staff\Models\StaffAttendance;
 use App\Modules\Staff\Policies\StaffAssignmentPolicy;
 use App\Modules\Staff\Policies\StaffAttendancePolicy;
 use App\Modules\Staff\Support\StaffIndicators;
 use App\Shared\Dashboard\Dashboard;
+use App\Shared\Export\ExportRegistry;
 use App\Shared\Navigation\Navigation;
 use App\Shared\Navigation\NavigationItem;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
@@ -44,6 +47,19 @@ final class StaffServiceProvider extends ServiceProvider
         $this->app->make(Dashboard::class)->register(
             fn (User $user): bool => Gate::forUser($user)->allows('viewAny', StaffAttendance::class),
             fn (): array => $this->app->make(StaffIndicators::class)->handle(),
+        );
+
+        // PE4: la asistencia del período en Excel y PDF; los nombres, solo para quien los ve.
+        $registry = $this->app->make(ExportRegistry::class);
+        $registry->register(
+            'staff.attendance',
+            fn (User $user): bool => Gate::forUser($user)->allows('summary', StaffAttendance::class),
+            fn (array $params) => new AttendanceList(Request::create('/', 'GET', $params), names: false),
+        );
+        $registry->register(
+            'staff.attendance-people',
+            fn (User $user): bool => Gate::forUser($user)->allows('viewAny', StaffAttendance::class),
+            fn (array $params) => new AttendanceList(Request::create('/', 'GET', $params), names: true),
         );
 
         $navigation = $this->app->make(Navigation::class);

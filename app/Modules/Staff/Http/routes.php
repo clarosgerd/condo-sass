@@ -40,6 +40,8 @@ Route::middleware(['auth', 'verified', 'condominium:optional'])->prefix('mi-admi
             ->name('index')->can('manage', 'organization');
         Route::get('reporte', [StaffReportController::class, 'show'])
             ->name('report')->can('manage', 'organization');
+        Route::get('reporte/exportar', [StaffReportController::class, 'export'])
+            ->name('report.export')->can('manage', 'organization');
         Route::get('nueva', [StaffMemberController::class, 'create'])
             ->name('create')->can('manage', 'organization');
         Route::post('/', [StaffMemberController::class, 'store'])

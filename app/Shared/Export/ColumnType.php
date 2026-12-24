@@ -6,7 +6,8 @@ namespace App\Shared\Export;
 
 /**
  * J1: cómo se escribe una columna. Money va en unidad menor y sale con dos decimales; Date es una
- * fecha sin hora; DateTime se muestra en la zona del condominio.
+ * fecha sin hora; DateTime se muestra en la zona del condominio. Hours va en minutos y sale en horas
+ * con decimales en Excel (para sumar y repartir) y como 7:30 en el PDF.
  */
 enum ColumnType
 {
@@ -15,4 +16,5 @@ enum ColumnType
     case Money;
     case Date;
     case DateTime;
+    case Hours;
 }
