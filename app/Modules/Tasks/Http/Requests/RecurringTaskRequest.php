@@ -42,6 +42,11 @@ final class RecurringTaskRequest extends FormRequest
             'assignee_id' => ['nullable', 'integer'],
             'notes' => ['nullable', 'string', 'max:5000'],
             'is_public' => ['boolean'],
+            // TV1 (TAR-13): quién más la ve si es privada.
+            'staff_ids' => ['array'],
+            'staff_ids.*' => ['integer'],
+            'unit_ids' => ['array'],
+            'unit_ids.*' => ['integer'],
             'frequency' => ['required', Rule::enum(RecurrenceFrequency::class)],
             // Diaria: solo de lunes a viernes.
             'workdays' => ['boolean'],
@@ -56,7 +61,7 @@ final class RecurringTaskRequest extends FormRequest
     }
 
     /**
-     * @return array{title: string, description: string|null, priority: TaskPriority, category_id: int, location_id: int|null, assignee_id: int|null, notes: string|null, is_public: bool, frequency: RecurrenceFrequency, interval: int, weekdays: list<int>, month_day: int|null, starts_on: CarbonImmutable, ends_on: CarbonImmutable|null, lead_days: int}
+     * @return array{title: string, description: string|null, priority: TaskPriority, category_id: int, location_id: int|null, assignee_id: int|null, notes: string|null, is_public: bool, frequency: RecurrenceFrequency, interval: int, weekdays: list<int>, month_day: int|null, starts_on: CarbonImmutable, ends_on: CarbonImmutable|null, lead_days: int, staff_ids: list<int>, unit_ids: list<int>}
      */
     public function recurringData(): array
     {
@@ -80,6 +85,17 @@ final class RecurringTaskRequest extends FormRequest
             'starts_on' => CarbonImmutable::parse($this->string('starts_on')->toString()),
             'ends_on' => $this->filled('ends_on') ? CarbonImmutable::parse($this->string('ends_on')->toString()) : null,
             'lead_days' => $this->integer('lead_days'),
+            'staff_ids' => self::ids($this->array('staff_ids')),
+            'unit_ids' => self::ids($this->array('unit_ids')),
         ];
+    }
+
+    /**
+     * @param  array<mixed>  $values
+     * @return list<int>
+     */
+    private static function ids(array $values): array
+    {
+        return array_values(array_unique(array_map(fn (mixed $id): int => is_numeric($id) ? (int) $id : 0, $values)));
     }
 }

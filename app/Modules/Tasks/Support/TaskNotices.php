@@ -46,10 +46,10 @@ final class TaskNotices
         ], __('Ver la tarea'), route('condominium.tasks.show', $task));
     }
 
-    /** A la administración y a quien tiene la tarea. */
+    /** A la administración, a quien tiene la tarea y al personal sumado a ella (TV1). */
     public function commented(Task $task, TaskComment $comment): void
     {
-        $this->send($this->managers()->merge($this->assignee($task)), $comment->user_id, __('comentario en la tarea :number', ['number' => $task->label()]), [
+        $this->send($this->managers()->merge($this->assignee($task))->merge($this->staff($task)), $comment->user_id, __('comentario en la tarea :number', ['number' => $task->label()]), [
             $task->title,
             __(':name: «:body»', [
                 'name' => User::query()->find($comment->user_id)->name ?? __('Alguien'),
@@ -136,6 +136,18 @@ final class TaskNotices
     private function assignee(Task $task): Collection
     {
         return $task->assignee_id === null ? collect() : $this->members->handle(Permission::TasksWork)->whereKey($task->assignee_id)->get()->toBase();
+    }
+
+    /**
+     * TV1: el personal sumado a una tarea privada que sigue haciendo tareas.
+     *
+     * @return Collection<int, User>
+     */
+    private function staff(Task $task): Collection
+    {
+        $ids = $task->is_public ? [] : TaskViewers::of($task)['staff'];
+
+        return $ids === [] ? collect() : $this->members->handle(Permission::TasksWork)->whereIn('users.id', $ids)->get()->toBase();
     }
 
     private function name(Task $task): string

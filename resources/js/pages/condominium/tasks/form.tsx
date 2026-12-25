@@ -1,6 +1,7 @@
 import { Head, Link, useForm } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 import Heading from '@/components/heading';
+import { TaskViewersFields } from '@/components/tasks/task-viewers-fields';
 import { Field } from '@/components/tenancy/field';
 import { NativeSelect } from '@/components/tenancy/native-select';
 import { Button } from '@/components/ui/button';
@@ -8,7 +9,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { index, show, store, update } from '@/routes/condominium/tasks';
-import type { Option, TaskFormData } from '@/types';
+import type { Option, TaskFormData, TaskViewersForm } from '@/types';
 
 export default function TaskForm({
     task,
@@ -17,6 +18,7 @@ export default function TaskForm({
     categories,
     locations,
     assignees,
+    viewers,
 }: {
     task: TaskFormData | null;
     /** T2: la solicitud que se convierte en esta tarea. */
@@ -31,6 +33,7 @@ export default function TaskForm({
     categories: Option[];
     locations: Option[];
     assignees: Option[];
+    viewers: TaskViewersForm;
 }) {
     const initial = task ?? request;
     const form = useForm({
@@ -45,6 +48,8 @@ export default function TaskForm({
         // Lo que avisó un residente se responde a la vista de todos, salvo que se cambie.
         is_public: task?.is_public ?? request !== null,
         request_id: request?.id ?? null,
+        staff_ids: viewers.staff_ids,
+        unit_ids: viewers.unit_ids,
     });
     const title = task === null ? 'Nueva tarea' : `Editar tarea ${task.number}`;
 
@@ -198,6 +203,22 @@ export default function TaskForm({
                         </p>
                     </div>
                 </div>
+
+                {!form.data.is_public && (
+                    <TaskViewersFields
+                        staff={assignees.filter(
+                            (person) => person.value !== form.data.assignee_id,
+                        )}
+                        units={viewers.units}
+                        staffIds={form.data.staff_ids}
+                        unitIds={form.data.unit_ids}
+                        onChange={(key, ids) => form.setData(key, ids)}
+                        errors={{
+                            staff_ids: form.errors.staff_ids,
+                            unit_ids: form.errors.unit_ids,
+                        }}
+                    />
+                )}
 
                 <div className="flex gap-2">
                     <Button type="submit" disabled={form.processing}>

@@ -10,6 +10,8 @@ use App\Modules\Tasks\Enums\TaskStatus;
 use App\Shared\Audit\Audited;
 use App\Shared\Tenancy\BelongsToCondominium;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -100,6 +102,19 @@ final class Task extends Model
     {
         return $this->status !== TaskStatus::Done && $this->due_date !== null && ! $this->isOverdue($today)
             && $this->due_date->toDateString() <= CarbonImmutable::parse($today)->addDays(self::DUE_SOON_DAYS)->toDateString();
+    }
+
+    /**
+     * Lo que ve quien hace tareas: las que tiene asignadas y las privadas a las que lo sumaron (TV1).
+     *
+     * @param  Builder<self>  $query
+     */
+    #[Scope]
+    protected function forWorker(Builder $query, int $userId): void
+    {
+        $query->where(fn (Builder $mine) => $mine->where('assignee_id', $userId)
+            ->orWhere(fn (Builder $added) => $added->where('is_public', false)->whereExists(fn ($staff) => $staff
+                ->from('task_staff')->whereColumn('task_staff.task_id', 'tasks.id')->where('task_staff.user_id', $userId))));
     }
 
     public function isArchived(): bool

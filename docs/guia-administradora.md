@@ -60,6 +60,15 @@ En **Reservas → Reporte de uso** ves, por área y para el período que elijas,
 
 La demo completa está en [demo de reservas](demo-reservas.md).
 
+## Quién ve una tarea
+
+Una tarea nace privada: la ven la administración, el directorio y el responsable. Marcada **Visible para los residentes**, la ven todos. Si es privada, en **Quién más la ve** podés sumar:
+
+- **Personal de mantenimiento:** la ve entera en su tablero, comenta y sube fotos. El estado lo sigue cambiando el responsable (o vos).
+- **Viviendas:** sus residentes la ven como una visible para todos (título, categoría, ubicación y en qué está), sin saber con qué otras viviendas se compartió. Sirve para una filtración que afecta a dos departamentos sin publicarla a todo el condominio. Hasta 50 viviendas; para más, hacela visible.
+
+En la tarea ves con quién se compartió. Las tareas recurrentes también tienen **Quién más la ve**, y lo copian a cada tarea que crean.
+
 ## Tareas recurrentes
 
 Lo que se repite (barrer el ingreso, revisar las bombas, limpiar los tanques, fumigar) se carga una vez en **Mantenimiento → Tareas → Recurrentes → Nueva recurrente**:

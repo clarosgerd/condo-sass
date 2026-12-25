@@ -78,7 +78,7 @@ En **Solicitudes** ves en qué está cada una:
 
 También te avisamos por correo cuando la aceptan, cuando se resuelve o si la cierran.
 
-Más abajo, en **Lo que se está atendiendo**, están los trabajos del condominio que la administración decidió mostrar.
+Más abajo, en **Lo que se está atendiendo**, están los trabajos del condominio que la administración decidió mostrar, y los que tocan a tu vivienda aunque no se muestren a todos (por ejemplo, una filtración entre tu departamento y el de al lado).
 
 ## Reservar un área común
 

@@ -37,12 +37,12 @@ final class RequestController extends Controller
             'requests' => ResidentRequest::query()->where('user_id', $request->user()?->id)
                 ->with(['category:id,name', 'location:id,name', 'task'])->orderByDesc('id')->paginate(20)
                 ->through(fn (ResidentRequest $own): array => self::present($own)),
-            'tasks' => PublicTasks::recent(),
+            'tasks' => PublicTasks::recent(units: PublicTasks::unitsOf($request->user()?->id)),
             'done_days' => TaskBoard::DONE_DAYS,
         ]);
     }
 
-    public function create(): Response
+    public function create(Request $request): Response
     {
         return Inertia::render('condominium/requests/form', [
             'categories' => TaskCategory::query()->where('is_active', true)->orderBy('name')->get()->map(fn (TaskCategory $category): array => [
@@ -52,7 +52,7 @@ final class RequestController extends Controller
             ])->values(),
             'locations' => Location::query()->where('is_active', true)->orderBy('name')->get()
                 ->map(fn (Location $location): array => ['value' => (string) $location->id, 'label' => $location->name])->values(),
-            'tasks' => PublicTasks::recent(onlyOpen: true),
+            'tasks' => PublicTasks::recent(onlyOpen: true, units: PublicTasks::unitsOf($request->user()?->id)),
             'limits' => Entries::limits(),
         ]);
     }

@@ -78,7 +78,7 @@ final class TaskList implements Exportable
     {
         return Task::query()
             ->with(['category:id,name', 'location:id,name', 'assignee:id,name'])
-            ->when($this->onlyAssignedTo !== null, fn ($query) => $query->where('assignee_id', $this->onlyAssignedTo))
+            ->when($this->onlyAssignedTo !== null, fn ($query) => $query->forWorker($this->onlyAssignedTo))
             ->when($this->categoryId !== null, fn ($query) => $query->where('category_id', $this->categoryId))
             ->when($this->priority !== null, fn ($query) => $query->where('priority', $this->priority))
             ->when($this->assignee === self::UNASSIGNED, fn ($query) => $query->whereNull('assignee_id'))

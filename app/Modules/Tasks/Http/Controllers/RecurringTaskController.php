@@ -16,6 +16,7 @@ use App\Modules\Tasks\Models\RecurringTask;
 use App\Modules\Tasks\Models\Task;
 use App\Modules\Tasks\Models\TaskCategory;
 use App\Modules\Tasks\Support\Recurrence;
+use App\Modules\Tasks\Support\TaskViewers;
 use App\Modules\Tenancy\Actions\DescribeActiveCondominium;
 use App\Modules\Tenancy\Actions\ListMembersWithPermission;
 use App\Modules\Tenancy\Authorization\Permission;
@@ -34,6 +35,7 @@ final class RecurringTaskController extends Controller
     public function __construct(
         private readonly ListMembersWithPermission $members,
         private readonly DescribeActiveCondominium $condominium,
+        private readonly TaskViewers $viewers,
     ) {}
 
     public function index(): Response
@@ -147,6 +149,8 @@ final class RecurringTaskController extends Controller
                 ->where(fn ($query) => $query->where('is_active', true)->orWhere('id', $recurring?->location_id))
                 ->orderBy('name')->get()->map(fn (Location $location): array => self::option($location->id, $location->name))->values(),
             'assignees' => $this->assignees($recurring),
+            // TV1: quién más ve las tareas que crea.
+            'viewers' => $this->viewers->form($recurring),
         ]);
     }
 

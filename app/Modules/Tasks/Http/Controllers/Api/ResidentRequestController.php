@@ -59,9 +59,10 @@ final class ResidentRequestController extends Controller
     }
 
     /**
-     * Tareas públicas: las abiertas y las terminadas hace poco.
+     * Tareas públicas: las abiertas y las terminadas hace poco. También las privadas que la
+     * administración compartió con una vivienda de quien pregunta.
      */
-    public function publicTasks(): JsonResponse
+    public function publicTasks(Request $request): JsonResponse
     {
         return response()->json(['data' => array_map(fn (array $task): array => [
             'id' => $task['id'],
@@ -71,7 +72,7 @@ final class ResidentRequestController extends Controller
             'location' => $task['location'],
             'status' => ['value' => $task['status'], 'label' => $task['status_label']],
             'created_at' => $task['created_at'],
-        ], PublicTasks::recent())]);
+        ], PublicTasks::recent(units: PublicTasks::unitsOf($request->user()?->id)))]);
     }
 
     /**

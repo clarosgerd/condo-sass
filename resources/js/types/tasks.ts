@@ -1,3 +1,5 @@
+import type { Option } from './tenancy';
+
 export type TaskStatus = 'new' | 'in_progress' | 'in_review' | 'done';
 
 export type TaskPriority = 'low' | 'medium' | 'high';
@@ -30,6 +32,8 @@ export type TaskDetail = TaskRow & {
     archived_at: string | null;
     /** RC2: la recurrente de la que salió; id solo si quien mira la puede editar. */
     recurring: { label: string; id: number | null } | null;
+    /** TV1: con quién más se compartió una privada; solo para quien ve todas. */
+    shared_with: { staff: string[]; units: string[] } | null;
 };
 
 type TaskEntry = {
@@ -177,4 +181,11 @@ export type RecurringTaskFormData = {
     starts_on: string;
     ends_on: string | null;
     lead_days: number;
+};
+
+/** TV1 (TAR-13): quién más ve una tarea privada, para el formulario. */
+export type TaskViewersForm = {
+    staff_ids: number[];
+    unit_ids: number[];
+    units: Option[];
 };

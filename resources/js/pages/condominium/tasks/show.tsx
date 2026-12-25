@@ -234,6 +234,20 @@ export default function TaskShow({
                     <Item label="Visible para los residentes">
                         {task.is_public ? 'Sí' : 'No'}
                     </Item>
+                    {task.shared_with &&
+                        (task.shared_with.staff.length > 0 ||
+                            task.shared_with.units.length > 0) && (
+                            <Item label="Compartida con">
+                                {[
+                                    ...task.shared_with.staff,
+                                    ...(task.shared_with.units.length > 0
+                                        ? [
+                                              `${task.shared_with.units.length === 1 ? 'la vivienda' : 'las viviendas'} ${task.shared_with.units.join(', ')}`,
+                                          ]
+                                        : []),
+                                ].join(' · ')}
+                            </Item>
+                        )}
                     {task.completed_at && (
                         <Item label="Finalizada">
                             {formatDateTime(
