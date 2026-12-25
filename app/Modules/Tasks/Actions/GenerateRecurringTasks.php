@@ -9,6 +9,7 @@ use App\Modules\Tasks\Models\RecurringTaskRun;
 use App\Modules\Tasks\Models\Task;
 use App\Modules\Tasks\Support\Recurrence;
 use App\Modules\Tasks\Support\TaskNotices;
+use App\Modules\Tasks\Support\TaskViewers;
 use App\Modules\Tenancy\Actions\DescribeActiveCondominium;
 use App\Modules\Tenancy\Actions\ListMembersWithPermission;
 use App\Modules\Tenancy\Authorization\Permission;
@@ -28,6 +29,7 @@ use Illuminate\Support\Facades\DB;
  *   reactivar la regla, nada.
  * - Copia la regla tal como está: con la categoría o la ubicación aunque se hayan desactivado. Si el
  *   responsable ya no hace tareas, queda sin responsable. Se le avisa como a cualquier asignación.
+ * - TV1 (TAR-13): también quién más la ve. Del personal, solo quienes siguen haciendo tareas.
  */
 final class GenerateRecurringTasks
 {
@@ -91,6 +93,8 @@ final class GenerateRecurringTasks
         }
 
         $tasks = [];
+        $viewers = TaskViewers::of($recurring);
+        $staff = array_values(array_intersect($viewers['staff'], $workers));
 
         foreach (self::due($recurring, $today) as $date) {
             $task = new Task([
@@ -106,6 +110,9 @@ final class GenerateRecurringTasks
             ]);
             $task->forceFill(['number' => $this->sequences->next('tasks')])->save();
             RecurringTaskRun::query()->create(['recurring_task_id' => $recurring->id, 'occurs_on' => $date->toDateString(), 'task_id' => $task->id]);
+            $row = ['condominium_id' => $task->condominium_id, 'task_id' => $task->id];
+            DB::table('task_staff')->insert(array_map(fn (int $id): array => [...$row, 'user_id' => $id], $staff));
+            DB::table('task_units')->insert(array_map(fn (int $id): array => [...$row, 'unit_id' => $id], $viewers['units']));
             $tasks[] = $task;
         }
 

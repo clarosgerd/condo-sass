@@ -85,6 +85,11 @@ Modelo de referencia: `Tenancy` (administradoras).
   crea las tareas con la anticipación de cada regla y anota cada ocurrencia en `recurring_task_runs`,
   única por regla y fecha, para no repetirla aunque la tarea se borre. De lo que no corrió, solo la
   última; nada de antes de `active_since` (creación o reactivación).
+- **Quién más ve una tarea privada (TV1, TAR-13):** `task_staff` y `task_units` (y sus pares
+  `recurring_task_*`, que se copian a cada tarea generada), vía `Support\TaskViewers`. El personal
+  (`tasks.work`) entra por `Task::forWorker` y `TaskPolicy` (ver, comentar, adjuntar; no el estado);
+  las viviendas, por `Support\PublicTasks` con las unidades de quien mira. Con la tarea pública no
+  cuentan.
 - **Mensajes para WhatsApp:** `message_templates`, los mensajes comunes de cada condominio (arranca con
   `Community\Support\DefaultMessageTemplates`). Lo que va entre corchetes se completa en la pantalla;
   `MessageData` pone lo que el sistema ya sabe, nunca datos de una persona. No usa la API de WhatsApp:

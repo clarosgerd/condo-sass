@@ -10,6 +10,7 @@ use App\Modules\Tasks\Models\Location;
 use App\Modules\Tasks\Models\RecurringTask;
 use App\Modules\Tasks\Models\TaskCategory;
 use App\Modules\Tasks\Support\Recurrence;
+use App\Modules\Tasks\Support\TaskViewers;
 use App\Modules\Tenancy\Actions\DescribeActiveCondominium;
 use App\Modules\Tenancy\Actions\ListMembersWithPermission;
 use App\Modules\Tenancy\Authorization\Permission;
@@ -32,10 +33,11 @@ final class SaveRecurringTask
         private readonly Sequences $sequences,
         private readonly ListMembersWithPermission $members,
         private readonly DescribeActiveCondominium $condominium,
+        private readonly TaskViewers $viewers,
     ) {}
 
     /**
-     * @param  array{title: string, description: string|null, priority: TaskPriority, category_id: int, location_id: int|null, assignee_id: int|null, notes: string|null, is_public: bool, frequency: RecurrenceFrequency, interval: int, weekdays: list<int>, month_day: int|null, starts_on: CarbonImmutable, ends_on: CarbonImmutable|null, lead_days: int}  $data
+     * @param  array{title: string, description: string|null, priority: TaskPriority, category_id: int, location_id: int|null, assignee_id: int|null, notes: string|null, is_public: bool, frequency: RecurrenceFrequency, interval: int, weekdays: list<int>, month_day: int|null, starts_on: CarbonImmutable, ends_on: CarbonImmutable|null, lead_days: int, staff_ids?: list<int>, unit_ids?: list<int>}  $data
      */
     public function handle(?RecurringTask $recurring, array $data, ?int $userId = null): RecurringTask
     {
@@ -46,22 +48,29 @@ final class SaveRecurringTask
         $this->check('assignee_id', $data['assignee_id'], $recurring?->assignee_id,
             fn (int $id): bool => $this->members->handle(Permission::TasksWork)->whereKey($id)->exists());
 
+        // TV1 (TAR-13): quién más ve las tareas que crea.
+        $viewers = array_key_exists('staff_ids', $data) || array_key_exists('unit_ids', $data)
+            ? [$data['staff_ids'] ?? [], $data['unit_ids'] ?? []]
+            : null;
+        unset($data['staff_ids'], $data['unit_ids']);
         $values = [...$data, ...self::rule($data), 'starts_on' => $data['starts_on']->toDateString(), 'ends_on' => $data['ends_on']?->toDateString()];
 
-        if ($recurring !== null) {
-            $recurring->fill($values)->save();
+        return DB::transaction(function () use ($recurring, $values, $userId, $viewers): RecurringTask {
+            if ($recurring === null) {
+                $recurring = new RecurringTask($values);
+                $recurring->forceFill([
+                    'number' => $this->sequences->next('recurring_tasks'),
+                    'created_by' => $userId,
+                    // RC2: lo que tocaba antes de hoy no se crea.
+                    'active_since' => CarbonImmutable::now($this->condominium->handle()['timezone'])->toDateString(),
+                ])->save();
+            } else {
+                $recurring->fill($values)->save();
+            }
 
-            return $recurring;
-        }
-
-        return DB::transaction(function () use ($values, $userId): RecurringTask {
-            $recurring = new RecurringTask($values);
-            $recurring->forceFill([
-                'number' => $this->sequences->next('recurring_tasks'),
-                'created_by' => $userId,
-                // RC2: lo que tocaba antes de hoy no se crea.
-                'active_since' => CarbonImmutable::now($this->condominium->handle()['timezone'])->toDateString(),
-            ])->save();
+            if ($viewers !== null) {
+                $this->viewers->sync($recurring, ...$viewers);
+            }
 
             return $recurring;
         });

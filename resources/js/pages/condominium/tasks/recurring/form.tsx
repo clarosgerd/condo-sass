@@ -1,6 +1,7 @@
 import { Head, Link, useForm } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 import Heading from '@/components/heading';
+import { TaskViewersFields } from '@/components/tasks/task-viewers-fields';
 import { Field } from '@/components/tenancy/field';
 import { NativeSelect } from '@/components/tenancy/native-select';
 import { Button } from '@/components/ui/button';
@@ -13,6 +14,7 @@ import type {
     Option,
     RecurrenceFrequency,
     RecurringTaskFormData,
+    TaskViewersForm,
 } from '@/types';
 
 /** RC1 (TAR-12): alta y edición de una tarea recurrente. */
@@ -26,6 +28,7 @@ export default function RecurringTaskForm({
     categories,
     locations,
     assignees,
+    viewers,
 }: {
     recurring: RecurringTaskFormData | null;
     today: string;
@@ -36,6 +39,7 @@ export default function RecurringTaskForm({
     categories: Option[];
     locations: Option[];
     assignees: Option[];
+    viewers: TaskViewersForm;
 }) {
     const form = useForm({
         title: recurring?.title ?? '',
@@ -56,6 +60,8 @@ export default function RecurringTaskForm({
         starts_on: recurring?.starts_on ?? today,
         ends_on: recurring?.ends_on ?? '',
         lead_days: String(recurring?.lead_days ?? 0),
+        staff_ids: viewers.staff_ids,
+        unit_ids: viewers.unit_ids,
     });
     const title =
         recurring === null
@@ -404,6 +410,22 @@ export default function RecurringTaskForm({
                         </p>
                     </div>
                 </div>
+
+                {!form.data.is_public && (
+                    <TaskViewersFields
+                        staff={assignees.filter(
+                            (person) => person.value !== form.data.assignee_id,
+                        )}
+                        units={viewers.units}
+                        staffIds={form.data.staff_ids}
+                        unitIds={form.data.unit_ids}
+                        onChange={(key, ids) => form.setData(key, ids)}
+                        errors={{
+                            staff_ids: form.errors.staff_ids,
+                            unit_ids: form.errors.unit_ids,
+                        }}
+                    />
+                )}
 
                 <div className="flex gap-2">
                     <Button type="submit" disabled={form.processing}>

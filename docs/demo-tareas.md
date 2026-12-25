@@ -51,6 +51,12 @@ Si varios avisan de lo mismo, cada solicitud se une a la misma tarea y todos rec
 3. Tocá **Nueva recurrente** y cargá «Revisar extintores», mensual, el día 31, con 5 días de anticipación. La próxima fecha cae el último día del mes.
 4. **Pausar** una: deja de crear tareas hasta que la reactives.
 
+## 6. Compartir una tarea privada (administración)
+
+1. Abrí una tarea privada y tocá **Editar**. En **Quién más la ve**, sumá a otra persona de mantenimiento y a dos viviendas.
+2. Esa persona la ve en su tablero y puede comentar, pero no tiene los botones de estado.
+3. Un residente de una de esas viviendas la ve en **Solicitudes → Lo que se está atendiendo**; uno de otra vivienda, no.
+
 ## Para el piloto
 
 1. **Revisar las categorías y ubicaciones** en **Mantenimiento → Categorías y ubicaciones**, con las del condominio.
