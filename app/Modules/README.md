@@ -112,6 +112,10 @@ Modelo de referencia: `Tenancy` (administradoras).
   qué ve (residente: las suyas; `household.view`/`household.manage`: todas, con buscador). Las fotos
   de Access van por `Support\PrivatePhotos`. Portería recibe las placas (`resident_plates`) para avisar
   de qué vivienda es; «Se perdió» abre perdidos y encontrados con `?mascota=` y copia la foto.
+- **Proveedores recomendados (SD1, ACC-21):** sobre el directorio de EG1 (`Billing\Models\Supplier`),
+  `category`, `recommended` y `public_note`. Un recomendado tiene teléfono y rubro (check en la base).
+  `Billing\Support\SupplierDirectory` arma la lista para residentes (`suppliers.directory`) sin NIT,
+  correo, notas internas ni egresos; el ítem de menú va en la sección Comunidad.
 - **Mensajes para WhatsApp:** `message_templates`, los mensajes comunes de cada condominio (arranca con
   `Community\Support\DefaultMessageTemplates`). Lo que va entre corchetes se completa en la pantalla;
   `MessageData` pone lo que el sistema ya sabe, nunca datos de una persona. No usa la API de WhatsApp:

@@ -135,6 +135,10 @@ En **Portería → Mascotas y vehículos** cargás los de tu vivienda: la placa,
 
 Si una mascota se pierde, tocá **Se perdió**: se abre el aviso de perdidos y encontrados ya completo, con su foto. Revisalo, agregá dónde se perdió y publicalo.
 
+## Proveedores recomendados
+
+En **Comunidad → Proveedores recomendados** están los plomeros, electricistas, cerrajeros y demás que recomienda la administración, por rubro. Tocá el teléfono para llamarlos. El trabajo y el precio los arreglás directamente con ellos.
+
 ## Quién ve qué
 
 - **Quién envió una solicitud** lo ve solo la administración. El directorio y quien hace el arreglo ven lo que escribiste y tus fotos, sin tu nombre. Los demás residentes no ven tu solicitud.

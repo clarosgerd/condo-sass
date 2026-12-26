@@ -25,6 +25,8 @@ enum Permission: string
     case BillingManage = 'billing.manage';
     /** RE4: aprobar la rendición de cuentas del mes (el directorio). */
     case BillingApprove = 'billing.approve';
+    /** SD1 (ACC-21): ver los proveedores que recomienda la administración (residentes). */
+    case SuppliersDirectory = 'suppliers.directory';
     // I2: comunicados (publicar, editar y ver las lecturas). Leerlos depende de la audiencia.
     case CommunityManage = 'community.manage';
     // K1: portería. Registrar ingresos y salidas (guardia), ver la bitácora y configurar los puntos

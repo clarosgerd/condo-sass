@@ -53,7 +53,7 @@ enum CondominiumRole: string
             self::Accountant => [Permission::UnitsView, Permission::ResidentsView, Permission::BillingView, Permission::BillingManage],
             self::Guard => [Permission::AccessRegister, Permission::AlarmsRespond, Permission::LostFoundPost, Permission::LostFoundManage, Permission::HouseholdView, Permission::TasksRequest],
             self::Maintenance => [Permission::TasksWork],
-            self::Owner, self::Tenant => [Permission::TasksRequest, Permission::ReservationsRequest, Permission::AlarmsRaise, Permission::LostFoundPost, Permission::HouseholdRegister],
+            self::Owner, self::Tenant => [Permission::TasksRequest, Permission::ReservationsRequest, Permission::AlarmsRaise, Permission::LostFoundPost, Permission::HouseholdRegister, Permission::SuppliersDirectory],
         };
     }
 }

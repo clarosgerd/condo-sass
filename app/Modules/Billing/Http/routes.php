@@ -26,6 +26,7 @@ use App\Modules\Billing\Http\Controllers\PaymentController;
 use App\Modules\Billing\Http\Controllers\PaymentRequestController;
 use App\Modules\Billing\Http\Controllers\QrPaymentController;
 use App\Modules\Billing\Http\Controllers\QrReviewController;
+use App\Modules\Billing\Http\Controllers\RecommendedSupplierController;
 use App\Modules\Billing\Http\Controllers\RefundController;
 use App\Modules\Billing\Http\Controllers\ReportController;
 use App\Modules\Billing\Http\Controllers\SignedDocumentController;
@@ -415,3 +416,7 @@ Route::middleware(['auth', 'verified', 'condominium'])->prefix('condominio/cobra
     Route::get('abonos/{payment}/recibo', [PaymentController::class, 'pdf'])
         ->name('payments.pdf')->can('view', 'payment')->whereNumber('payment');
 });
+
+// SD1 (ACC-21): los proveedores que recomienda la administración, para los residentes.
+Route::middleware(['auth', 'verified', 'condominium'])->get('condominio/proveedores-recomendados', [RecommendedSupplierController::class, 'index'])
+    ->name('condominium.suppliers.directory')->can('viewDirectory', Supplier::class);

@@ -133,7 +133,8 @@ it('deja una demo completa', function () {
                 ->and(Account::query()->where('type', AccountType::Expense)->orderBy('code')->pluck('code')->all())->toBe(['BANC', 'LIMP', 'MANT', 'SEGU', 'SERV'])
                 ->and(Expense::query()->count())->toBe(15 + $salary) // CO3: con la comisión del extracto, que se carga sola
                 ->and(Expense::query()->whereNotNull('voided_at')->count())->toBe(1)
-                ->and(Supplier::query()->count())->toBe(3)
+                ->and(Supplier::query()->count())->toBe(5) // SD1: dos recomendados a los residentes
+                ->and(Supplier::query()->where('recommended', true)->count())->toBe(3)
                 ->and(ExpenseTemplate::query()->count())->toBe(3 + $salary)
                 ->and(Expense::query()->whereNotNull('template_id')->count())->toBe(9 + $salary)
                 ->and(Expense::query()->whereNotNull('task_id')->count())->toBe(3)
@@ -278,7 +279,7 @@ it('deja una demo completa', function () {
         ->and(Organization::query()->count())->toBe(1)
         ->and(Account::query()->withoutGlobalScopes()->count())->toBe(22) // RP2: RESER y GARAN; EG1: cuatro de egreso; CO3: BANC; en los dos condominios
         ->and(Expense::query()->withoutGlobalScopes()->count())->toBe(31) // CO3: la comisión del extracto en cada condominio
-        ->and(Supplier::query()->withoutGlobalScopes()->count())->toBe(6)
+        ->and(Supplier::query()->withoutGlobalScopes()->count())->toBe(10)
         ->and(ExpenseTemplate::query()->withoutGlobalScopes()->count())->toBe(7)
         ->and(AccountRate::query()->withoutGlobalScopes()->count())->toBe(6)
         ->and(ChargeBatch::query()->withoutGlobalScopes()->count())->toBe(14)

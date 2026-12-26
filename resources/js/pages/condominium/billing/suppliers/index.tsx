@@ -70,8 +70,16 @@ export default function SuppliersIndex({
         {
             key: 'status',
             label: '',
-            render: (row) =>
-                !row.is_active && <Badge variant="outline">Inactivo</Badge>,
+            render: (row) => (
+                <div className="flex flex-wrap gap-1">
+                    {row.recommended && row.is_active && (
+                        <Badge variant="secondary">Recomendado</Badge>
+                    )}
+                    {!row.is_active && (
+                        <Badge variant="outline">Inactivo</Badge>
+                    )}
+                </div>
+            ),
         },
     ];
 
