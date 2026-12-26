@@ -139,6 +139,15 @@ Si una mascota se pierde, tocá **Se perdió**: se abre el aviso de perdidos y e
 
 En **Comunidad → Proveedores recomendados** están los plomeros, electricistas, cerrajeros y demás que recomienda la administración, por rubro. Tocá el teléfono para llamarlos. El trabajo y el precio los arreglás directamente con ellos.
 
+## Votaciones
+
+En **Comunidad → Votaciones** están las votaciones abiertas y las cerradas. Cuando se abre una en la que podés votar te llega un aviso, y otro el día antes del cierre si todavía no votaste.
+
+- En las votaciones **por vivienda** o **por alícuota** votan los propietarios, una vez por vivienda. Si tenés más de una, elegís por cuál votás.
+- En las **encuestas** vota cada residente, también los inquilinos.
+
+Tu voto es **secreto** y no se cambia una vez emitido. La administración ve que tu vivienda votó, pero no qué. El resultado se ve al cerrar.
+
 ## Quién ve qué
 
 - **Quién envió una solicitud** lo ve solo la administración. El directorio y quien hace el arreglo ven lo que escribiste y tus fotos, sin tu nombre. Los demás residentes no ven tu solicitud.

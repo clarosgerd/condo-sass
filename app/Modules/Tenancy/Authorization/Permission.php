@@ -29,6 +29,9 @@ enum Permission: string
     case SuppliersDirectory = 'suppliers.directory';
     // I2: comunicados (publicar, editar y ver las lecturas). Leerlos depende de la audiencia.
     case CommunityManage = 'community.manage';
+    // VT1 (COM-03): crear, abrir y cerrar votaciones (administración y directorio) y votar (residentes).
+    case PollsManage = 'polls.manage';
+    case PollsVote = 'polls.vote';
     // K1: portería. Registrar ingresos y salidas (guardia), ver la bitácora y configurar los puntos
     // de acceso y las personas restringidas.
     case AccessRegister = 'access.register';

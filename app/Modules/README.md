@@ -116,6 +116,14 @@ Modelo de referencia: `Tenancy` (administradoras).
   `category`, `recommended` y `public_note`. Un recomendado tiene teléfono y rubro (check en la base).
   `Billing\Support\SupplierDirectory` arma la lista para residentes (`suppliers.directory`) sin NIT,
   correo, notas internas ni egresos; el ítem de menú va en la sección Comunidad.
+- **Votaciones (VT1, COM-03):** `polls`, `poll_options`, `poll_ballots` (quién votó: vivienda o
+  persona, única por votación) y `poll_votes` (qué se votó y cuánto pesa, sin votante ni hora: el
+  voto es secreto). Modo por vivienda, por alícuota o encuesta (`PollMode`); al abrir (`OpenPoll`) se
+  guarda cuántos votan y cuánto pesan, de `Tenancy\Actions\ListPollElectorate` (unidades del plan,
+  propietarios y residentes vigentes). `CastVote` escribe boleta y voto en una transacción;
+  `ClosePoll` guarda el resultado en `results`. `votaciones:procesar` (cada 15 min) cierra las
+  vencidas y recuerda la víspera, de 8 a 21, a los que faltan. `polls.manage` (administración y
+  directorio) y `polls.vote` (propietarios e inquilinos).
 - **Mensajes para WhatsApp:** `message_templates`, los mensajes comunes de cada condominio (arranca con
   `Community\Support\DefaultMessageTemplates`). Lo que va entre corchetes se completa en la pantalla;
   `MessageData` pone lo que el sistema ya sabe, nunca datos de una persona. No usa la API de WhatsApp:
