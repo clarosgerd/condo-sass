@@ -47,6 +47,16 @@ Es una **persona restringida**. El cuadro dice el motivo.
 2. Si la autorizan, tocá **Registrar igual**. El ingreso queda marcado.
 3. Si no la autorizan, no registres nada.
 
+## Si aparece un aviso rojo arriba: una alarma
+
+Un residente activó la **alarma**. El aviso dice qué pasa (inseguridad, emergencia médica, incendio u otra), en qué vivienda y a qué hora. También te llega al teléfono, aunque tengas los avisos apagados.
+
+1. Tocá el aviso o andá a **Portería → Alarmas**.
+2. Tocá **La tomo**: el residente ve que vas en camino. Si la tomó otro, figura quien la tomó primero.
+3. Cuando se resuelva, tocá **Cerrar** y anotá qué pasó. El residente lo ve.
+
+Si el residente avisa que fue sin querer, te llega «Alarma cancelada» y sale de la lista. Con la alarma en atención, el aviso de arriba pasa a amarillo.
+
 ## Cuando sale una visita
 
 - **Una persona:** buscala en **Adentro ahora** y tocá **Salió**.

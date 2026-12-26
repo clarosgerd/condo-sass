@@ -5,6 +5,8 @@ declare(strict_types=1);
 use App\Modules\Access\Http\Controllers\AccessPointController;
 use App\Modules\Access\Http\Controllers\AdministrationAuthorizedVisitorController;
 use App\Modules\Access\Http\Controllers\AdministrationInvitationController;
+use App\Modules\Access\Http\Controllers\AlarmController;
+use App\Modules\Access\Http\Controllers\AlarmDeskController;
 use App\Modules\Access\Http\Controllers\Api\GuardOfflineController;
 use App\Modules\Access\Http\Controllers\Api\VisitSyncController;
 use App\Modules\Access\Http\Controllers\AuthorizedVisitorController;
@@ -17,6 +19,7 @@ use App\Modules\Access\Http\Controllers\VisitInvitationController;
 use App\Modules\Access\Http\Controllers\VisitLogController;
 use App\Modules\Access\Http\Controllers\VisitNotesController;
 use App\Modules\Access\Models\AccessPoint;
+use App\Modules\Access\Models\Alarm;
 use App\Modules\Access\Models\AuthorizedVisitor;
 use App\Modules\Access\Models\RestrictedPerson;
 use App\Modules\Access\Models\Visit;
@@ -79,6 +82,17 @@ Route::middleware(['auth', 'verified', 'condominium'])->prefix('condominio/porte
     Route::post('invitacion', [GateController::class, 'invitation'])
         ->middleware('throttle:60,1')->name('visits.invitation')->can('register', Visit::class);
 
+    // AL1 (ACC-18): las alarmas de los residentes. `abiertas` responde JSON: lo consulta el aviso en
+    // pantalla de portería y de la administración.
+    Route::get('alarmas', [AlarmDeskController::class, 'index'])
+        ->name('alarms.index')->can('viewAny', Alarm::class);
+    Route::get('alarmas/abiertas', [AlarmDeskController::class, 'open'])
+        ->name('alarms.open')->can('respond', Alarm::class);
+    Route::post('alarmas/{alarm}/tomar', [AlarmDeskController::class, 'attend'])
+        ->name('alarms.attend')->can('respond', 'alarm')->whereNumber('alarm');
+    Route::post('alarmas/{alarm}/cerrar', [AlarmDeskController::class, 'close'])
+        ->name('alarms.close')->can('respond', 'alarm')->whereNumber('alarm');
+
     // M2: editar las observaciones, desde portería y desde la bitácora.
     Route::put('visitas/{visit}/observaciones', [VisitNotesController::class, 'update'])
         ->name('visits.notes')->can('updateNotes', 'visit')->whereNumber('visit');
@@ -123,4 +137,14 @@ Route::middleware(['auth', 'verified', 'condominium'])->prefix('condominio/porte
         ->name('points.store')->can('create', AccessPoint::class);
     Route::put('puntos-de-acceso/{accessPoint}', [AccessPointController::class, 'update'])
         ->name('points.update')->can('update', 'accessPoint')->whereNumber('accessPoint');
+});
+
+// AL1 (ACC-18): la alarma del residente.
+Route::middleware(['auth', 'verified', 'condominium'])->prefix('condominio/alarma')->name('condominium.alarm.')->group(function () {
+    Route::get('/', [AlarmController::class, 'index'])
+        ->name('index')->can('raise', Alarm::class);
+    Route::post('/', [AlarmController::class, 'store'])
+        ->middleware('throttle:10,1')->name('store')->can('raise', Alarm::class);
+    Route::post('{alarm}/cancelar', [AlarmController::class, 'cancel'])
+        ->name('cancel')->can('cancel', 'alarm')->whereNumber('alarm');
 });
