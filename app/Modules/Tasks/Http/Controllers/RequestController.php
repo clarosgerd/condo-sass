@@ -39,6 +39,8 @@ final class RequestController extends Controller
                 ->through(fn (ResidentRequest $own): array => self::present($own)),
             'tasks' => PublicTasks::recent(units: PublicTasks::unitsOf($request->user()?->id)),
             'done_days' => TaskBoard::DONE_DAYS,
+            // TW2 (TAR-14): la tarea del enlace compartido por WhatsApp, para resaltarla.
+            'highlight' => $request->integer('tarea') ?: null,
         ]);
     }
 

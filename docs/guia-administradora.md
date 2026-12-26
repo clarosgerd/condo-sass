@@ -69,6 +69,12 @@ Una tarea nace privada: la ven la administración, el directorio y el responsabl
 
 En la tarea ves con quién se compartió. Las tareas recurrentes también tienen **Quién más la ve**, y lo copian a cada tarea que crean.
 
+## Avisar una tarea por WhatsApp
+
+En una tarea visible para los residentes, **Compartir por WhatsApp** arma el mensaje para el grupo con los mensajes de «Arreglos» de **Mensajes para WhatsApp**. Propone el que va con el estado: «Fuera de servicio» si es nueva, «Avance» si está en proceso o en revisión, «Solucionado» si está finalizada. Podés elegir otro o el **Texto simple** (título, estado y lugar).
+
+El equipo o lugar sale del título de la tarea; corregilo si queda largo. Lo que falta, como la hora, lo completás antes de abrir WhatsApp. Al final va un enlace a **Lo que se está atendiendo**: el residente entra con su cuenta y ve la tarea resaltada. Las tareas privadas no tienen el botón, aunque estén compartidas con algunas viviendas.
+
 ## Tareas recurrentes
 
 Lo que se repite (barrer el ingreso, revisar las bombas, limpiar los tanques, fumigar) se carga una vez en **Mantenimiento → Tareas → Recurrentes → Nueva recurrente**:
