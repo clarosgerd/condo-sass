@@ -9,12 +9,15 @@ use App\Modules\Access\Http\Controllers\Api\GuardOfflineController;
 use App\Modules\Access\Http\Controllers\Api\GuardRestrictedController;
 use App\Modules\Access\Http\Controllers\Api\GuardSetupController;
 use App\Modules\Access\Http\Controllers\Api\GuardVisitController;
+use App\Modules\Access\Http\Controllers\Api\HouseholdController;
 use App\Modules\Access\Http\Controllers\Api\InvitationController;
 use App\Modules\Access\Http\Controllers\Api\LostFoundController;
 use App\Modules\Access\Http\Controllers\Api\ResidentVisitController;
 use App\Modules\Access\Http\Controllers\Api\VisitSyncController;
 use App\Modules\Access\Models\Alarm;
 use App\Modules\Access\Models\LostFoundPost;
+use App\Modules\Access\Models\UnitPet;
+use App\Modules\Access\Models\UnitVehicle;
 use App\Modules\Access\Models\Visit;
 use App\Modules\Access\Models\VisitInvitation;
 use Illuminate\Support\Facades\Route;
@@ -90,3 +93,19 @@ Route::post('lost-found/{lostFoundPost}/resolve', [LostFoundController::class, '
     ->name('lost-found.resolve')->can('resolve', 'lostFoundPost')->whereNumber('lostFoundPost');
 Route::delete('lost-found/{lostFoundPost}', [LostFoundController::class, 'destroy'])
     ->name('lost-found.destroy')->can('remove', 'lostFoundPost')->whereNumber('lostFoundPost');
+
+// PV1 (ACC-20): mascotas y vehículos por vivienda.
+Route::get('household', [HouseholdController::class, 'index'])
+    ->name('household.index')->can('viewAny', UnitPet::class);
+Route::post('household/pets', [HouseholdController::class, 'storePet'])
+    ->middleware('throttle:30,1')->name('household.pets.store')->can('create', UnitPet::class);
+Route::post('household/pets/{unitPet}', [HouseholdController::class, 'updatePet'])
+    ->middleware('throttle:30,1')->name('household.pets.update')->can('update', 'unitPet')->whereNumber('unitPet');
+Route::delete('household/pets/{unitPet}', [HouseholdController::class, 'destroyPet'])
+    ->name('household.pets.destroy')->can('delete', 'unitPet')->whereNumber('unitPet');
+Route::post('household/vehicles', [HouseholdController::class, 'storeVehicle'])
+    ->name('household.vehicles.store')->can('create', UnitVehicle::class);
+Route::put('household/vehicles/{unitVehicle}', [HouseholdController::class, 'updateVehicle'])
+    ->name('household.vehicles.update')->can('update', 'unitVehicle')->whereNumber('unitVehicle');
+Route::delete('household/vehicles/{unitVehicle}', [HouseholdController::class, 'destroyVehicle'])
+    ->name('household.vehicles.destroy')->can('delete', 'unitVehicle')->whereNumber('unitVehicle');

@@ -6,9 +6,11 @@ namespace App\Modules\Access\Http\Requests;
 
 use App\Modules\Access\Enums\LostFoundKind;
 use App\Modules\Access\Enums\LostFoundSubject;
+use App\Modules\Access\Models\UnitPet;
 use App\Modules\Access\Support\LostFoundPhotos;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 
 /**
@@ -17,6 +19,12 @@ use Illuminate\Validation\Rule;
  */
 final class LostFoundRequest extends FormRequest
 {
+    /** PV1: con `pet_id`, el aviso sale de una mascota cargada, y hay que poder editarla. */
+    public function authorize(): bool
+    {
+        return ! $this->filled('pet_id') || ($this->pet() !== null && Gate::allows('update', $this->pet()));
+    }
+
     protected function prepareForValidation(): void
     {
         foreach (['title', 'description', 'place'] as $field) {
@@ -42,6 +50,7 @@ final class LostFoundRequest extends FormRequest
             'show_unit' => ['boolean'],
             'unit_id' => ['nullable', 'integer'],
             'photo' => ['nullable', 'image', 'mimes:'.LostFoundPhotos::MIMES, 'max:'.LostFoundPhotos::MAX_KB],
+            'pet_id' => ['nullable', 'integer'],
         ];
     }
 
@@ -91,6 +100,18 @@ final class LostFoundRequest extends FormRequest
         $photo = $this->file('photo');
 
         return $photo instanceof UploadedFile ? $photo : null;
+    }
+
+    /** PV1 (ACC-20): la mascota de la que sale el aviso, si la hay. */
+    public function pet(): ?UnitPet
+    {
+        return $this->filled('pet_id') ? UnitPet::query()->find($this->integer('pet_id')) : null;
+    }
+
+    /** Sin foto nueva, la de la mascota (se copia). */
+    public function photoToCopy(): ?string
+    {
+        return $this->photo() === null ? $this->pet()?->photo_path : null;
     }
 
     public function photoExtension(): string

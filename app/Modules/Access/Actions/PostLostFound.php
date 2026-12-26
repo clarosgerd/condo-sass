@@ -19,7 +19,7 @@ use Throwable;
 /**
  * LF1 (ACC-19): publica un aviso de perdidos y encontrados, con foto si la hay. La vivienda se guarda
  * solo si quien publica quiere mostrarla, y tiene que ser una de las suyas. Un menor avisa a todo el
- * condominio.
+ * condominio. PV1: si sale de una mascota cargada, usa una copia de su foto.
  */
 final class PostLostFound
 {
@@ -32,10 +32,15 @@ final class PostLostFound
     /**
      * @param  array{kind: LostFoundKind, subject: LostFoundSubject, title: string, description: string|null, place: string|null, show_unit: bool, unit_id: int|null}  $data
      */
-    public function handle(int $userId, array $data, ?SplFileInfo $photo = null, string $extension = 'jpg'): LostFoundPost
+    public function handle(int $userId, array $data, ?SplFileInfo $photo = null, string $extension = 'jpg', ?string $copyPhotoFrom = null): LostFoundPost
     {
         $unitId = $data['show_unit'] ? $this->unit($userId, $data['unit_id']) : null;
-        $stored = $photo === null ? null : LostFoundPhotos::store($photo, $extension, $this->tenant->idOrFail());
+        // PV1: desde una mascota, una copia de su foto, para que borrar una no borre la otra.
+        $stored = match (true) {
+            $photo !== null => LostFoundPhotos::store($photo, $extension, $this->tenant->idOrFail()),
+            $copyPhotoFrom !== null => LostFoundPhotos::copy($copyPhotoFrom, $this->tenant->idOrFail()),
+            default => null,
+        };
 
         try {
             return DB::transaction(function () use ($userId, $data, $unitId, $stored): LostFoundPost {

@@ -5,55 +5,40 @@ declare(strict_types=1);
 namespace App\Modules\Access\Support;
 
 use App\Modules\Access\Models\LostFoundPost;
-use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Str;
-use Illuminate\Validation\ValidationException;
 use SplFileInfo;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
- * LF1 (ACC-19): la foto de un aviso, en el disco privado y en la carpeta del condominio. Se sirve
- * solo con permiso (en la app, por URL firmada).
+ * LF1 (ACC-19): la foto de un aviso, en la carpeta lost-found del condominio (ver PrivatePhotos).
  */
 final class LostFoundPhotos
 {
-    public const string DISK = 'local';
+    public const string DISK = PrivatePhotos::DISK;
 
-    public const string MIMES = 'jpg,jpeg,png,webp';
+    public const string MIMES = PrivatePhotos::MIMES;
 
-    public const int MAX_KB = 5120;
+    public const int MAX_KB = PrivatePhotos::MAX_KB;
+
+    private const string FOLDER = 'lost-found';
 
     public static function store(SplFileInfo $photo, string $extension, int $condominiumId): string
     {
-        $path = "condominiums/{$condominiumId}/lost-found/".Str::uuid().'.'.$extension;
-        $stream = fopen($photo->getPathname(), 'r');
+        return PrivatePhotos::store($photo, $extension, $condominiumId, self::FOLDER);
+    }
 
-        if ($stream === false || ! Storage::disk(self::DISK)->writeStream($path, $stream)) {
-            throw ValidationException::withMessages(['photo' => __('No se pudo guardar la foto.')]);
-        }
-
-        if (is_resource($stream)) {
-            fclose($stream);
-        }
-
-        return $path;
+    /** PV1: la foto de la mascota, copiada para el aviso. */
+    public static function copy(string $from, int $condominiumId): ?string
+    {
+        return PrivatePhotos::copy($from, $condominiumId, self::FOLDER);
     }
 
     public static function delete(?string $path): void
     {
-        if ($path !== null) {
-            Storage::disk(self::DISK)->delete($path);
-        }
+        PrivatePhotos::delete($path);
     }
 
     public static function stream(LostFoundPost $post): StreamedResponse
     {
-        abort_if($post->photo_path === null || ! Storage::disk(self::DISK)->exists($post->photo_path), 404);
-
-        return Storage::disk(self::DISK)->response(
-            $post->photo_path,
-            null,
-            ['X-Content-Type-Options' => 'nosniff', 'Cache-Control' => 'private, max-age=3600'],
-        );
+        return PrivatePhotos::stream($post->photo_path);
     }
 }

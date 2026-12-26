@@ -14,11 +14,14 @@ use App\Modules\Access\Models\Alarm;
 use App\Modules\Access\Models\AuthorizedVisitor;
 use App\Modules\Access\Models\LostFoundPost;
 use App\Modules\Access\Models\RestrictedPerson;
+use App\Modules\Access\Models\UnitPet;
+use App\Modules\Access\Models\UnitVehicle;
 use App\Modules\Access\Models\Visit;
 use App\Modules\Access\Models\VisitInvitation;
 use App\Modules\Access\Policies\AccessPointPolicy;
 use App\Modules\Access\Policies\AlarmPolicy;
 use App\Modules\Access\Policies\AuthorizedVisitorPolicy;
+use App\Modules\Access\Policies\HouseholdPolicy;
 use App\Modules\Access\Policies\LostFoundPostPolicy;
 use App\Modules\Access\Policies\RestrictedPersonPolicy;
 use App\Modules\Access\Policies\VisitInvitationPolicy;
@@ -60,6 +63,8 @@ final class AccessServiceProvider extends ServiceProvider
         Gate::policy(AuthorizedVisitor::class, AuthorizedVisitorPolicy::class);
         Gate::policy(Alarm::class, AlarmPolicy::class);
         Gate::policy(LostFoundPost::class, LostFoundPostPolicy::class);
+        Gate::policy(UnitPet::class, HouseholdPolicy::class);
+        Gate::policy(UnitVehicle::class, HouseholdPolicy::class);
 
         Event::listen(CondominiumCreated::class, CreateDefaultAccessPoint::class);
         Event::listen(UnitDeleting::class, BlockUnitDeletionWithVisits::class);
@@ -82,6 +87,7 @@ final class AccessServiceProvider extends ServiceProvider
         $navigation->add(new NavigationItem('access', __('Mis visitas'), 'condominium.access.invitations.index', 'ticket', order: 30));
         $navigation->add(new NavigationItem('access', __('Mis visitas frecuentes'), 'condominium.access.frequent.mine.index', 'user-check', order: 35));
         $navigation->add(new NavigationItem('access', __('Perdidos y encontrados'), 'condominium.lost-found.index', 'search', order: 38));
+        $navigation->add(new NavigationItem('access', __('Mascotas y vehículos'), 'condominium.household.index', 'paw-print', order: 39));
         $navigation->add(new NavigationItem('access', __('Invitaciones'), 'condominium.access.guests.index', 'ticket', order: 40));
         $navigation->add(new NavigationItem('access', __('Visitas frecuentes'), 'condominium.access.frequent.index', 'user-check', order: 50));
         $navigation->add(new NavigationItem('access', __('Restringidos'), 'condominium.access.restricted.index', 'shield-alert', order: 80));

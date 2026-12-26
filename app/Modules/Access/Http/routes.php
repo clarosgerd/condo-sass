@@ -12,11 +12,13 @@ use App\Modules\Access\Http\Controllers\Api\VisitSyncController;
 use App\Modules\Access\Http\Controllers\AuthorizedVisitorController;
 use App\Modules\Access\Http\Controllers\GateController;
 use App\Modules\Access\Http\Controllers\GateReportController;
+use App\Modules\Access\Http\Controllers\HouseholdController;
 use App\Modules\Access\Http\Controllers\LostFoundController;
 use App\Modules\Access\Http\Controllers\PublicInvitationController;
 use App\Modules\Access\Http\Controllers\ResidentVisitController;
 use App\Modules\Access\Http\Controllers\RestrictedPersonController;
 use App\Modules\Access\Http\Controllers\SignedLostFoundPhotoController;
+use App\Modules\Access\Http\Controllers\SignedPetPhotoController;
 use App\Modules\Access\Http\Controllers\VisitInvitationController;
 use App\Modules\Access\Http\Controllers\VisitLogController;
 use App\Modules\Access\Http\Controllers\VisitNotesController;
@@ -25,6 +27,8 @@ use App\Modules\Access\Models\Alarm;
 use App\Modules\Access\Models\AuthorizedVisitor;
 use App\Modules\Access\Models\LostFoundPost;
 use App\Modules\Access\Models\RestrictedPerson;
+use App\Modules\Access\Models\UnitPet;
+use App\Modules\Access\Models\UnitVehicle;
 use App\Modules\Access\Models\Visit;
 use App\Modules\Access\Models\VisitInvitation;
 use Illuminate\Support\Facades\Route;
@@ -169,3 +173,27 @@ Route::middleware(['auth', 'verified', 'condominium'])->prefix('condominio/perdi
 // LF1: la foto para la app, por URL firmada (la firma es la autorización).
 Route::middleware('signed')->get('perdidos-y-encontrados/fotos/{condominium}/{post}', [SignedLostFoundPhotoController::class, 'photo'])
     ->name('condominium.lost-found.signed.photo')->whereNumber(['condominium', 'post']);
+
+// PV1 (ACC-20): mascotas y vehículos por vivienda.
+Route::middleware(['auth', 'verified', 'condominium'])->prefix('condominio/mascotas-y-vehiculos')->name('condominium.household.')->group(function () {
+    Route::get('/', [HouseholdController::class, 'index'])
+        ->name('index')->can('viewAny', UnitPet::class);
+    Route::post('mascotas', [HouseholdController::class, 'storePet'])
+        ->middleware('throttle:30,1')->name('pets.store')->can('create', UnitPet::class);
+    Route::post('mascotas/{unitPet}', [HouseholdController::class, 'updatePet'])
+        ->middleware('throttle:30,1')->name('pets.update')->can('update', 'unitPet')->whereNumber('unitPet');
+    Route::delete('mascotas/{unitPet}', [HouseholdController::class, 'destroyPet'])
+        ->name('pets.destroy')->can('delete', 'unitPet')->whereNumber('unitPet');
+    Route::get('mascotas/{unitPet}/foto', [HouseholdController::class, 'petPhoto'])
+        ->name('pets.photo')->can('view', 'unitPet')->whereNumber('unitPet');
+    Route::post('vehiculos', [HouseholdController::class, 'storeVehicle'])
+        ->name('vehicles.store')->can('create', UnitVehicle::class);
+    Route::put('vehiculos/{unitVehicle}', [HouseholdController::class, 'updateVehicle'])
+        ->name('vehicles.update')->can('update', 'unitVehicle')->whereNumber('unitVehicle');
+    Route::delete('vehiculos/{unitVehicle}', [HouseholdController::class, 'destroyVehicle'])
+        ->name('vehicles.destroy')->can('delete', 'unitVehicle')->whereNumber('unitVehicle');
+});
+
+// PV1: la foto de la mascota para la app, por URL firmada (la firma es la autorización).
+Route::middleware('signed')->get('mascotas-y-vehiculos/fotos/{condominium}/{pet}', [SignedPetPhotoController::class, 'photo'])
+    ->name('condominium.household.signed.photo')->whereNumber(['condominium', 'pet']);

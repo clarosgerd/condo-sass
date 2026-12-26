@@ -4,6 +4,7 @@ namespace Database\Seeders;
 
 use App\Modules\Access\Database\Seeders\AccessDemoSeeder;
 use App\Modules\Access\Database\Seeders\AlarmsDemoSeeder;
+use App\Modules\Access\Database\Seeders\HouseholdDemoSeeder;
 use App\Modules\Access\Database\Seeders\LostFoundDemoSeeder;
 use App\Modules\Billing\Database\Seeders\BillingDemoSeeder;
 use App\Modules\Billing\Database\Seeders\BudgetsDemoSeeder;
@@ -48,6 +49,7 @@ class DatabaseSeeder extends Seeder
             RecurringTasksDemoSeeder::class,
             AlarmsDemoSeeder::class,
             LostFoundDemoSeeder::class,
+            HouseholdDemoSeeder::class,
         ]);
     }
 }

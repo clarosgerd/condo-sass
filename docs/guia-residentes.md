@@ -129,6 +129,12 @@ Para publicar, tocá **Publicar**: elegí si se perdió o lo encontraste, qué e
 
 Si es un **menor**, se le avisa en el momento a todo el condominio. Si es una emergencia, activá también la alarma.
 
+## Tus mascotas y vehículos
+
+En **Portería → Mascotas y vehículos** cargás los de tu vivienda: la placa, qué es y una descripción del vehículo; el nombre, qué es, unas señas y una foto de la mascota. Portería usa la placa para saber de qué vivienda es un auto.
+
+Si una mascota se pierde, tocá **Se perdió**: se abre el aviso de perdidos y encontrados ya completo, con su foto. Revisalo, agregá dónde se perdió y publicalo.
+
 ## Quién ve qué
 
 - **Quién envió una solicitud** lo ve solo la administración. El directorio y quien hace el arreglo ven lo que escribiste y tus fotos, sin tu nombre. Los demás residentes no ven tu solicitud.
@@ -138,4 +144,5 @@ Si es un **menor**, se le avisa en el momento a todo el condominio. Si es una em
 - **Tus reservas** las ven quienes viven con vos y la administración. Los demás vecinos solo ven que el horario está ocupado.
 - **El CI, la placa y las notas** de las visitas no aparecen en tu lista: son para portería y la administración.
 - **Tus alarmas** las ven portería, la administración y el directorio, con tu nombre y tu vivienda. Los demás vecinos, no.
+- **Tus mascotas y vehículos** los ven portería y la administración. Los demás vecinos y el directorio, no.
 - **Lo que publicás en perdidos y encontrados** lo ven todos, sin tu nombre. Quién lo publicó lo ven portería y la administración.
