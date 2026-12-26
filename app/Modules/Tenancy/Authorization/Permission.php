@@ -32,6 +32,9 @@ enum Permission: string
     case AccessRegister = 'access.register';
     case AccessView = 'access.view';
     case AccessManage = 'access.manage';
+    // AL1 (ACC-18): activar la alarma (residentes) y atenderla (portería y administración).
+    case AlarmsRaise = 'alarms.raise';
+    case AlarmsRespond = 'alarms.respond';
     // R1: tareas. Ver todas, administrarlas, y trabajar en las que uno tiene asignadas.
     case TasksView = 'tasks.view';
     case TasksManage = 'tasks.manage';

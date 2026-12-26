@@ -113,6 +113,14 @@ Si dice **En revisión**, el dinero llegó y la administración tiene que revisa
 
 Si no ves el botón, tu condominio cobra de otra forma: en la misma pantalla están los datos para pagar y avisar.
 
+## Activar la alarma
+
+En **Portería → Alarma**, tocá lo que pasa: **Inseguridad**, **Emergencia médica**, **Incendio** u **Otra emergencia**. Te pide confirmar y, si querés, una nota corta («hay alguien en el techo»). Si vivís en más de una vivienda, elegí cuál.
+
+Le llega en el momento a portería y a la administración. En la misma pantalla ves cuando alguien la toma y, después, lo que anotaron al cerrarla. Si fue sin querer, tocá **Fue sin querer**: portería se entera.
+
+Mientras tengas una abierta no se activa otra: dos toques no son dos emergencias. Los vecinos no reciben el aviso.
+
 ## Quién ve qué
 
 - **Quién envió una solicitud** lo ve solo la administración. El directorio y quien hace el arreglo ven lo que escribiste y tus fotos, sin tu nombre. Los demás residentes no ven tu solicitud.
@@ -121,3 +129,4 @@ Si no ves el botón, tu condominio cobra de otra forma: en la misma pantalla est
 - **Si alquilás**, el propietario no ve tus visitas.
 - **Tus reservas** las ven quienes viven con vos y la administración. Los demás vecinos solo ven que el horario está ocupado.
 - **El CI, la placa y las notas** de las visitas no aparecen en tu lista: son para portería y la administración.
+- **Tus alarmas** las ven portería, la administración y el directorio, con tu nombre y tu vivienda. Los demás vecinos, no.

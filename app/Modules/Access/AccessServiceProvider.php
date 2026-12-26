@@ -10,11 +10,13 @@ use App\Modules\Access\Listeners\CreateDefaultAccessPoint;
 use App\Modules\Access\Listings\GateReportList;
 use App\Modules\Access\Listings\VisitLog;
 use App\Modules\Access\Models\AccessPoint;
+use App\Modules\Access\Models\Alarm;
 use App\Modules\Access\Models\AuthorizedVisitor;
 use App\Modules\Access\Models\RestrictedPerson;
 use App\Modules\Access\Models\Visit;
 use App\Modules\Access\Models\VisitInvitation;
 use App\Modules\Access\Policies\AccessPointPolicy;
+use App\Modules\Access\Policies\AlarmPolicy;
 use App\Modules\Access\Policies\AuthorizedVisitorPolicy;
 use App\Modules\Access\Policies\RestrictedPersonPolicy;
 use App\Modules\Access\Policies\VisitInvitationPolicy;
@@ -40,6 +42,7 @@ use Illuminate\Support\ServiceProvider;
  * O1: escanearlas en portería. O3: las de la administración.
  * P1 y P2: personal doméstico y visitas frecuentes, y cómo las reconoce portería.
  * Q1: aviso a quien espera la visita. Q2: las visitas que ve cada residente.
+ * AL1 (ACC-18): la alarma de los residentes, que atienden portería y la administración.
  */
 final class AccessServiceProvider extends ServiceProvider
 {
@@ -52,6 +55,7 @@ final class AccessServiceProvider extends ServiceProvider
         Gate::policy(RestrictedPerson::class, RestrictedPersonPolicy::class);
         Gate::policy(VisitInvitation::class, VisitInvitationPolicy::class);
         Gate::policy(AuthorizedVisitor::class, AuthorizedVisitorPolicy::class);
+        Gate::policy(Alarm::class, AlarmPolicy::class);
 
         Event::listen(CondominiumCreated::class, CreateDefaultAccessPoint::class);
         Event::listen(UnitDeleting::class, BlockUnitDeletionWithVisits::class);
@@ -66,7 +70,9 @@ final class AccessServiceProvider extends ServiceProvider
 
         $navigation = $this->app->make(Navigation::class);
         $navigation->section('access', __('Portería'), order: 25);
+        $navigation->add(new NavigationItem('access', __('Alarma'), 'condominium.alarm.index', 'siren', order: 5));
         $navigation->add(new NavigationItem('access', __('Registrar ingreso'), 'condominium.access.gate', 'log-in', order: 10));
+        $navigation->add(new NavigationItem('access', __('Alarmas'), 'condominium.access.alarms.index', 'siren', order: 15));
         $navigation->add(new NavigationItem('access', __('Bitácora'), 'condominium.access.log', 'notebook-pen', order: 20));
         $navigation->add(new NavigationItem('access', __('Reporte de ingresos'), 'condominium.access.report', 'bar-chart', order: 25));
         $navigation->add(new NavigationItem('access', __('Mis visitas'), 'condominium.access.invitations.index', 'ticket', order: 30));

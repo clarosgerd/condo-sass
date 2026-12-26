@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use App\Modules\Access\Http\Controllers\Api\AlarmController;
+use App\Modules\Access\Http\Controllers\Api\GuardAlarmController;
 use App\Modules\Access\Http\Controllers\Api\GuardInvitationController;
 use App\Modules\Access\Http\Controllers\Api\GuardOfflineController;
 use App\Modules\Access\Http\Controllers\Api\GuardRestrictedController;
@@ -10,6 +12,7 @@ use App\Modules\Access\Http\Controllers\Api\GuardVisitController;
 use App\Modules\Access\Http\Controllers\Api\InvitationController;
 use App\Modules\Access\Http\Controllers\Api\ResidentVisitController;
 use App\Modules\Access\Http\Controllers\Api\VisitSyncController;
+use App\Modules\Access\Models\Alarm;
 use App\Modules\Access\Models\Visit;
 use App\Modules\Access\Models\VisitInvitation;
 use Illuminate\Support\Facades\Route;
@@ -36,6 +39,13 @@ Route::prefix('guard')->name('guard.')->group(function () {
         ->middleware('throttle:60,1')->name('scan')->can('register', Visit::class);
     Route::get('invitations/today', [GuardInvitationController::class, 'today'])
         ->name('invitations.today')->can('register', Visit::class);
+    // AL1 (ACC-18): las alarmas abiertas, para portería y la administración (alarms.respond).
+    Route::get('alarms', [GuardAlarmController::class, 'index'])
+        ->name('alarms.index')->can('respond', Alarm::class);
+    Route::post('alarms/{alarm}/attend', [GuardAlarmController::class, 'attend'])
+        ->name('alarms.attend')->can('respond', 'alarm')->whereNumber('alarm');
+    Route::post('alarms/{alarm}/close', [GuardAlarmController::class, 'close'])
+        ->name('alarms.close')->can('respond', 'alarm')->whereNumber('alarm');
     // Z2: todo lo anterior junto, para trabajar sin conexión.
     Route::get('offline', [GuardOfflineController::class, 'show'])
         ->name('offline')->can('register', Visit::class);
@@ -60,3 +70,11 @@ Route::prefix('invitations')->name('invitations.')->group(function () {
     Route::delete('{visitInvitation}', [InvitationController::class, 'destroy'])
         ->name('destroy')->can('revoke', 'visitInvitation')->whereNumber('visitInvitation');
 });
+
+// AL1 (ACC-18): la alarma del residente.
+Route::get('alarms', [AlarmController::class, 'index'])
+    ->name('alarms.index')->can('raise', Alarm::class);
+Route::post('alarms', [AlarmController::class, 'store'])
+    ->middleware('throttle:10,1')->name('alarms.store')->can('raise', Alarm::class);
+Route::post('alarms/{alarm}/cancel', [AlarmController::class, 'cancel'])
+    ->name('alarms.cancel')->can('cancel', 'alarm')->whereNumber('alarm');

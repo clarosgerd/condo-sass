@@ -11,3 +11,4 @@ export type * from './payments';
 export type * from './reservations';
 export type * from './dashboard';
 export type * from './expenses';
+export type * from './alarms';

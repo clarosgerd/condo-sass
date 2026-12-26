@@ -87,6 +87,12 @@ Cada día, a las 6 de la mañana, se crean solas las tareas que tocan, con el t�
 
 Cambiar una recurrente no toca las tareas que ya se crearon. **Pausar** la frena: al **Reactivar**, sigue desde ese día, sin crear lo que tocaba mientras estuvo pausada. El directorio ve las recurrentes, pero no las cambia.
 
+## Alarmas de los residentes
+
+Los residentes activan la alarma desde **Portería → Alarma** (en la web o en la app). Te llega a vos y a portería por correo y por push, aunque tengan los avisos apagados, y aparece un aviso rojo arriba en todas las pantallas hasta que alguien la toma. En **Portería → Alarmas** están las abiertas, para tomarlas y cerrarlas con lo que pasó, y el historial. El directorio ve el historial pero no las atiende.
+
+El aviso en pantalla se revisa cada 15 segundos: aunque el push no llegue, se ve. Para que llegue al teléfono con la pantalla apagada, cada guardia tiene que activar los avisos en **Mi cuenta → Notificaciones**.
+
 ## Reportes de mantenimiento y portería
 
 - **Tareas → Reporte de mantenimiento:** las tareas creadas en el período, por categoría y por ubicación: cuántas se terminaron, cuántas siguen abiertas o vencidas, cuánto tardaron en promedio y lo gastado en ellas. Para que un gasto sume al costo de una tarea, al registrar el egreso elegí la **Tarea de mantenimiento**, o entrá desde la tarea con **Registrar un gasto**. En la tarea ves sus gastos y el total.

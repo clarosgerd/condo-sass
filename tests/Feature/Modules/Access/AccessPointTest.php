@@ -55,7 +55,7 @@ it('los permisos de portería van al administrador, el directorio y el guardia',
     expect(CondominiumRole::Admin->permissions())->toContain(Permission::AccessRegister, Permission::AccessView, Permission::AccessManage)
         ->and(CondominiumRole::Board->permissions())->toContain(Permission::AccessView)
         ->and(CondominiumRole::Board->permissions())->not->toContain(Permission::AccessManage)
-        ->and(CondominiumRole::Guard->permissions())->toBe([Permission::AccessRegister, Permission::TasksRequest]);
+        ->and(CondominiumRole::Guard->permissions())->toBe([Permission::AccessRegister, Permission::AlarmsRespond, Permission::TasksRequest]);
 });
 
 it('la administración lista, crea y edita puntos de acceso', function () {
