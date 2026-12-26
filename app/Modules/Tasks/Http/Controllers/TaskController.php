@@ -24,6 +24,7 @@ use App\Modules\Tasks\Models\TaskCategory;
 use App\Modules\Tasks\Support\Entries;
 use App\Modules\Tasks\Support\TaskBoard;
 use App\Modules\Tasks\Support\TaskHistory;
+use App\Modules\Tasks\Support\TaskShare;
 use App\Modules\Tasks\Support\TaskViewers;
 use App\Modules\Tenancy\Actions\DescribeActiveCondominium;
 use App\Modules\Tenancy\Actions\ListMembersWithPermission;
@@ -107,7 +108,7 @@ final class TaskController extends Controller
         return $this->toTask($task, __('Tarea :number creada.', ['number' => $task->label()]));
     }
 
-    public function show(Task $task, DescribeActiveCondominium $condominium, ListTaskExpenses $expenses): Response
+    public function show(Task $task, DescribeActiveCondominium $condominium, ListTaskExpenses $expenses, TaskShare $share): Response
     {
         $task->load(['category', 'location', 'assignee:id,name', 'creator:id,name', 'attachments.user:id,name', 'comments.user:id,name', 'requests.user:id,name', 'requests.attachments', 'recurringRun.recurringTask']);
         $recurring = $task->recurringRun?->recurringTask;
@@ -151,6 +152,8 @@ final class TaskController extends Controller
             ])->values(),
             'history' => TaskHistory::of($task),
             'limits' => Entries::limits(),
+            // TW2 (TAR-14): compartirla por WhatsApp, solo si es pública y para quien la administra.
+            'share' => $task->is_public && $task->archived_at === null && $manages ? $share->of($task) : null,
             'can' => [
                 'update' => $manages,
                 'manage_archived' => Gate::allows('manageArchived', $task),

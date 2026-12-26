@@ -90,6 +90,10 @@ Modelo de referencia: `Tenancy` (administradoras).
   (`tasks.work`) entra por `Task::forWorker` y `TaskPolicy` (ver, comentar, adjuntar; no el estado);
   las viviendas, por `Support\PublicTasks` con las unidades de quien mira. Con la tarea pública no
   cuentan.
+- **Compartir una tarea por WhatsApp (TW2, TAR-14):** `Support\TaskShare`, solo para una tarea pública
+  sin archivar y para quien la administra. Lee los mensajes de «Arreglos» con
+  `Community\Actions\ListMessageTemplates` y los datos con `DescribeMessageData`; propone el del
+  estado. El enlace es `condominium.requests.index?tarea=N`, que resalta la tarea (con sesión).
 - **Mensajes para WhatsApp:** `message_templates`, los mensajes comunes de cada condominio (arranca con
   `Community\Support\DefaultMessageTemplates`). Lo que va entre corchetes se completa en la pantalla;
   `MessageData` pone lo que el sistema ya sabe, nunca datos de una persona. No usa la API de WhatsApp:

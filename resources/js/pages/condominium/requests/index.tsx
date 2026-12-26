@@ -1,4 +1,5 @@
 import { Head, Link } from '@inertiajs/react';
+import { useEffect } from 'react';
 import Heading from '@/components/heading';
 import { TaskStatusBadge } from '@/components/tasks/task-badges';
 import { Badge } from '@/components/ui/badge';
@@ -13,12 +14,24 @@ export default function RequestsIndex({
     requests,
     tasks,
     done_days,
+    highlight,
 }: {
     requests: Paginated<ResidentRequest>;
     tasks: PublicTask[];
     done_days: number;
+    /** TW2 (TAR-14): la tarea del enlace que compartió la administración. */
+    highlight: number | null;
 }) {
     const { tenant } = useTenant();
+    const shared = tasks.find((task) => task.id === highlight);
+
+    useEffect(() => {
+        if (shared) {
+            document
+                .getElementById(`tarea-${shared.id}`)
+                ?.scrollIntoView({ block: 'center' });
+        }
+    }, [shared]);
     const { current_page: page, last_page: last } = requests;
 
     return (
@@ -106,6 +119,13 @@ export default function RequestsIndex({
                             en los últimos {done_days} días.
                         </p>
                     </div>
+                    {highlight !== null && shared === undefined && (
+                        <p className="rounded-md border bg-muted/40 p-3 text-muted-foreground">
+                            La tarea del enlace ya no está en la lista: se
+                            terminó hace más de {done_days} días o ya no es
+                            pública.
+                        </p>
+                    )}
                     {tasks.length === 0 ? (
                         <p className="text-muted-foreground">
                             No hay ninguna para mostrar.
@@ -115,7 +135,11 @@ export default function RequestsIndex({
                             {tasks.map((task) => (
                                 <li
                                     key={task.id}
-                                    className="flex items-start justify-between gap-2 p-3"
+                                    id={`tarea-${task.id}`}
+                                    data-highlight={
+                                        task.id === highlight || undefined
+                                    }
+                                    className="flex items-start justify-between gap-2 p-3 data-highlight:bg-amber-50 data-highlight:ring-2 data-highlight:ring-amber-400 dark:data-highlight:bg-amber-950/40"
                                 >
                                     <div>
                                         <p className="font-medium">

@@ -6,10 +6,11 @@ namespace App\Modules\Community\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Modules\Community\Actions\DeleteMessageTemplate;
+use App\Modules\Community\Actions\DescribeMessageData;
+use App\Modules\Community\Actions\ListMessageTemplates;
 use App\Modules\Community\Actions\SaveMessageTemplate;
 use App\Modules\Community\Http\Requests\MessageTemplateRequest;
 use App\Modules\Community\Models\MessageTemplate;
-use App\Modules\Community\Support\MessageData;
 use App\Modules\Tenancy\Actions\ListBlocks;
 use Illuminate\Http\RedirectResponse;
 use Inertia\Inertia;
@@ -21,12 +22,11 @@ use Inertia\Response;
  */
 final class MessageTemplateController extends Controller
 {
-    public function index(MessageData $data, ListBlocks $blocks): Response
+    public function index(ListMessageTemplates $templates, DescribeMessageData $data, ListBlocks $blocks): Response
     {
         return Inertia::render('condominium/community/messages/index', [
-            'templates' => MessageTemplate::query()->orderBy('id')->get()
-                ->map(fn (MessageTemplate $template): array => $template->only(['id', 'topic', 'title', 'body']))->values(),
-            'known' => $data->known(),
+            'templates' => $templates->handle(),
+            'known' => $data->handle(),
             'blocks' => $blocks->handle(),
             'body_max' => MessageTemplateRequest::BODY_MAX,
         ]);

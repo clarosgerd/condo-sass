@@ -1,3 +1,4 @@
+import type { MessageTemplate } from './community';
 import type { Option } from './tenancy';
 
 export type TaskStatus = 'new' | 'in_progress' | 'in_review' | 'done';
@@ -188,4 +189,14 @@ export type TaskViewersForm = {
     staff_ids: number[];
     unit_ids: number[];
     units: Option[];
+};
+
+/** TW2 (TAR-14): compartir una tarea pública por WhatsApp. */
+export type TaskShare = {
+    /** «Lo que se está atendiendo», con la tarea resaltada. */
+    url: string;
+    templates: MessageTemplate[];
+    /** El mensaje que va con el estado de la tarea. */
+    suggested: number | null;
+    known: Record<string, string>;
 };

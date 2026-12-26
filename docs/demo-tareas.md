@@ -57,6 +57,12 @@ Si varios avisan de lo mismo, cada solicitud se une a la misma tarea y todos rec
 2. Esa persona la ve en su tablero y puede comentar, pero no tiene los botones de estado.
 3. Un residente de una de esas viviendas la ve en **Solicitudes → Lo que se está atendiendo**; uno de otra vivienda, no.
 
+## 7. Avisar por WhatsApp (administración)
+
+1. Abrí «El ascensor no funciona», que está visible para los residentes, y tocá **Compartir por WhatsApp**. Como está en proceso, propone «Avance».
+2. Completá la hora y mirá la vista previa: al final va el enlace a la lista. **Abrir WhatsApp** queda apagado mientras falte un dato.
+3. Entrá como `propietario@demo.test` con ese enlace: en **Lo que se está atendiendo** la tarea aparece resaltada.
+
 ## Para el piloto
 
 1. **Revisar las categorías y ubicaciones** en **Mantenimiento → Categorías y ubicaciones**, con las del condominio.
