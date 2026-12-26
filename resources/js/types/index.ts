@@ -12,4 +12,5 @@ export type * from './reservations';
 export type * from './dashboard';
 export type * from './expenses';
 export type * from './alarms';
+export type * from './household';
 export type * from './lost-found';

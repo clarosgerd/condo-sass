@@ -106,6 +106,12 @@ Modelo de referencia: `Tenancy` (administradoras).
   (abiertos y resueltos de los últimos 7 días) y esconde quién publicó salvo para `lost_found.manage`
   (portería y administración). Un menor avisa a todo el condominio con `AlarmNotice` vía
   `Support\LostFoundNotices`. En la app, la foto va por URL firmada.
+- **Mascotas y vehículos (PV1, ACC-20):** `unit_pets` y `unit_vehicles` en Access (la placa, única
+  por condominio). `Actions\SavePet`, `SaveVehicle`, `RemovePet` y `RemoveVehicle`;
+  `Support\HouseholdUnits` dice en qué viviendas puede cargar cada uno y `Support\HouseholdView`
+  qué ve (residente: las suyas; `household.view`/`household.manage`: todas, con buscador). Las fotos
+  de Access van por `Support\PrivatePhotos`. Portería recibe las placas (`resident_plates`) para avisar
+  de qué vivienda es; «Se perdió» abre perdidos y encontrados con `?mascota=` y copia la foto.
 - **Mensajes para WhatsApp:** `message_templates`, los mensajes comunes de cada condominio (arranca con
   `Community\Support\DefaultMessageTemplates`). Lo que va entre corchetes se completa en la pantalla;
   `MessageData` pone lo que el sistema ya sabe, nunca datos de una persona. No usa la API de WhatsApp:

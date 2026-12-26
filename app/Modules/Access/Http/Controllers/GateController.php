@@ -16,6 +16,7 @@ use App\Modules\Access\Http\Requests\VisitRequest;
 use App\Modules\Access\Models\AccessPoint;
 use App\Modules\Access\Models\RestrictedPerson;
 use App\Modules\Access\Models\Visit;
+use App\Modules\Access\Support\HouseholdView;
 use App\Modules\Access\Support\VisitNotices;
 use App\Modules\Tenancy\Actions\DescribeActiveCondominium;
 use App\Modules\Tenancy\Actions\DescribeUnits;
@@ -41,7 +42,7 @@ final class GateController extends Controller
     /** Salidas de hoy que se muestran debajo. */
     private const int EXITED_LIMIT = 30;
 
-    public function index(ListActiveUnits $units, DescribeUnits $describe, DescribeActiveCondominium $condominium): Response
+    public function index(Request $request, ListActiveUnits $units, DescribeUnits $describe, DescribeActiveCondominium $condominium, HouseholdView $household): Response
     {
         // La medianoche del condominio, en UTC: la base guarda y compara en UTC.
         $since = CarbonImmutable::now($condominium->handle()['timezone'])->startOfDay()->utc();
@@ -94,6 +95,8 @@ final class GateController extends Controller
                     'reason' => $person->reason,
                     'unit_id' => $person->unit_id,
                 ])->values(),
+            // PV1 (ACC-20): las placas de los residentes, para avisar de qué vivienda es mientras se escribe.
+            'resident_plates' => $request->user() === null ? [] : $household->gatePlates($request->user()),
             'inside' => $inside->map($present)->values(),
             'inside_total' => Visit::query()->inside()->count(),
             'exited_today' => $exited->map($present)->values(),

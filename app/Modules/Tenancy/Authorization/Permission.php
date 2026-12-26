@@ -39,6 +39,11 @@ enum Permission: string
     // publicó, resolver o sacar cualquiera).
     case LostFoundPost = 'lost_found.post';
     case LostFoundManage = 'lost_found.manage';
+    // PV1 (ACC-20): mascotas y vehículos por vivienda. Cargar los de la vivienda propia (residentes),
+    // ver todos y buscar una placa (portería), y cargar o corregir los de cualquiera (administración).
+    case HouseholdRegister = 'household.register';
+    case HouseholdView = 'household.view';
+    case HouseholdManage = 'household.manage';
     // R1: tareas. Ver todas, administrarlas, y trabajar en las que uno tiene asignadas.
     case TasksView = 'tasks.view';
     case TasksManage = 'tasks.manage';

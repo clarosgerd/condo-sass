@@ -27,7 +27,7 @@ import {
     resolve,
     store,
 } from '@/routes/condominium/lost-found';
-import type { LostFoundPost, Option } from '@/types';
+import type { LostFoundPost, LostFoundPrefill, Option } from '@/types';
 
 const TEXTAREA =
     'w-full rounded-md border border-input bg-transparent px-3 py-2 text-base shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 md:text-sm';
@@ -44,6 +44,7 @@ export default function LostFoundIndex({
     units,
     resolved_days,
     photo_max_kb,
+    prefill,
     can,
 }: {
     posts: LostFoundPost[];
@@ -53,6 +54,7 @@ export default function LostFoundIndex({
     units: Option[];
     resolved_days: number;
     photo_max_kb: number;
+    prefill: LostFoundPrefill | null;
     can: { create: boolean };
 }) {
     const [resolving, setResolving] = useState<LostFoundPost | null>(null);
@@ -70,6 +72,9 @@ export default function LostFoundIndex({
                     />
                     {can.create && (
                         <PostDialog
+                            // PV1: se arma de nuevo cuando cambia la mascota (o deja de haberla).
+                            key={prefill?.pet_id ?? 'new'}
+                            prefill={prefill}
                             kinds={kinds}
                             subjects={subjects}
                             units={units}
@@ -219,17 +224,20 @@ function PostCard({
 }
 
 function PostDialog({
+    prefill,
     kinds,
     subjects,
     units,
     photoMaxKb,
 }: {
+    prefill: LostFoundPrefill | null;
     kinds: Option[];
     subjects: Option[];
     units: Option[];
     photoMaxKb: number;
 }) {
-    const [open, setOpen] = useState(false);
+    // PV1: desde una mascota, el aviso se abre ya cargado.
+    const [open, setOpen] = useState(prefill !== null);
     const form = useForm<{
         kind: string;
         subject: string;
@@ -239,15 +247,21 @@ function PostDialog({
         show_unit: boolean;
         unit_id: string;
         photo: File | null;
+        pet_id: number | null;
     }>({
-        kind: 'lost',
-        subject: 'pet',
-        title: '',
-        description: '',
+        kind: prefill?.kind ?? 'lost',
+        subject: prefill?.subject ?? 'pet',
+        title: prefill?.title ?? '',
+        description: prefill?.description ?? '',
         place: '',
-        show_unit: false,
-        unit_id: units.length === 1 ? units[0].value : '',
+        show_unit: prefill?.show_unit ?? false,
+        unit_id: prefill?.show_unit
+            ? prefill.unit_id
+            : units.length === 1
+              ? units[0].value
+              : '',
         photo: null,
+        pet_id: prefill?.pet_id ?? null,
     });
 
     const submit = (event: FormEvent) => {
@@ -389,6 +403,18 @@ function PostDialog({
                         error={form.errors.photo}
                         hint={`JPG, PNG o WebP, hasta ${Math.round(photoMaxKb / 1024)} MB.`}
                     >
+                        {prefill?.photo_url && form.data.photo === null && (
+                            <div className="flex items-center gap-3">
+                                <img
+                                    src={prefill.photo_url}
+                                    alt=""
+                                    className="size-14 rounded-md object-cover"
+                                />
+                                <p className="text-sm text-muted-foreground">
+                                    Va la foto de la mascota. Podés elegir otra.
+                                </p>
+                            </div>
+                        )}
                         <Input
                             id="photo"
                             type="file"

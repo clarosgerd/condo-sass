@@ -13,7 +13,7 @@ Cómo registrar las visitas en el teléfono en lugar del cuaderno.
 1. Escribí el **CI**. Si la persona no lo tiene, escribí el **nombre**. Con uno de los dos alcanza.
 2. Si ya vino antes, aparece en una lista debajo del CI. Tocala y se completan sus datos.
 3. Elegí el **tipo** (persona, delivery o proveedor) y **a qué vivienda va**.
-4. Si viene en vehículo, abrí **Más datos** y anotá la placa. Ahí también se cambia el punto de acceso.
+4. Si viene en vehículo, abrí **Más datos** y anotá la placa. Si es de un residente, abajo dice de qué vivienda es. Ahí también se cambia el punto de acceso.
 5. Tocá **Registrar ingreso**. La hora se pone sola.
 
 Esperá el aviso **«Ingreso de … registrado»** antes de dejar el teléfono. El residente recibe un aviso con el nombre y la hora, así que fijate que la vivienda sea la correcta.
@@ -62,6 +62,10 @@ Si el residente avisa que fue sin querer, te llega «Alarma cancelada» y sale d
 Si alguien deja algo en portería o encontrás algo, publicalo en **Portería → Perdidos y encontrados → Publicar**, con una foto si podés. Los vecinos ven que se pregunta en portería; vos ves quién publicó cada aviso.
 
 Cuando alguien retira lo suyo, tocá **Resuelto** y anotá quién lo retiró. Podés resolver o sacar cualquier aviso. Si es un **menor**, se le avisa a todo el condominio en el momento.
+
+## Buscar una placa o una mascota
+
+En **Portería → Mascotas y vehículos** buscá por placa, por el nombre de la mascota o por la vivienda. Sirve para saber de quién es un auto mal estacionado o una mascota suelta. Ahí solo se consulta: los cargan los residentes y la administración.
 
 ## Cuando sale una visita
 

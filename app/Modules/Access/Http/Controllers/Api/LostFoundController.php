@@ -45,7 +45,7 @@ final class LostFoundController extends Controller
      */
     public function store(LostFoundRequest $request, PostLostFound $post, LostFoundBoard $board): JsonResponse
     {
-        $saved = $post->handle((int) $request->user()?->getAuthIdentifier(), $request->postData(), $request->photo(), $request->photoExtension());
+        $saved = $post->handle((int) $request->user()?->getAuthIdentifier(), $request->postData(), $request->photo(), $request->photoExtension(), $request->photoToCopy());
 
         return response()->json(['data' => $this->present($board, [$saved->load('user:id,name')], $request)[0]], 201);
     }

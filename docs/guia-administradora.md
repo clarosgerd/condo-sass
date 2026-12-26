@@ -97,6 +97,10 @@ El aviso en pantalla se revisa cada 15 segundos: aunque el push no llegue, se ve
 
 En **Portería → Perdidos y encontrados** publican los residentes, portería y la administración. Los vecinos no ven quién publicó: el contacto es por portería. Vos y portería sí lo ven, y pueden resolver o sacar cualquier aviso (por ejemplo, uno que no corresponde). Un aviso de un **menor** le llega a todo el condominio por correo y push, aunque tengan los avisos apagados; los de mascotas y objetos quedan solo en el tablón.
 
+## Mascotas y vehículos
+
+En **Portería → Mascotas y vehículos** cada residente carga los de su vivienda. Vos ves los de todas, los podés buscar por placa, mascota o vivienda, y cargar o corregir los de cualquiera (por ejemplo, si un residente no usa la plataforma). Una placa no se puede repetir en el condominio. Portería los ve, pero no los edita; el directorio no los ve.
+
 ## Reportes de mantenimiento y portería
 
 - **Tareas → Reporte de mantenimiento:** las tareas creadas en el período, por categoría y por ubicación: cuántas se terminaron, cuántas siguen abiertas o vencidas, cuánto tardaron en promedio y lo gastado en ellas. Para que un gasto sume al costo de una tarea, al registrar el egreso elegí la **Tarea de mantenimiento**, o entrá desde la tarea con **Registrar un gasto**. En la tarea ves sus gastos y el total.
