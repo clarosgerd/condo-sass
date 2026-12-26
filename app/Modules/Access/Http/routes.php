@@ -12,15 +12,18 @@ use App\Modules\Access\Http\Controllers\Api\VisitSyncController;
 use App\Modules\Access\Http\Controllers\AuthorizedVisitorController;
 use App\Modules\Access\Http\Controllers\GateController;
 use App\Modules\Access\Http\Controllers\GateReportController;
+use App\Modules\Access\Http\Controllers\LostFoundController;
 use App\Modules\Access\Http\Controllers\PublicInvitationController;
 use App\Modules\Access\Http\Controllers\ResidentVisitController;
 use App\Modules\Access\Http\Controllers\RestrictedPersonController;
+use App\Modules\Access\Http\Controllers\SignedLostFoundPhotoController;
 use App\Modules\Access\Http\Controllers\VisitInvitationController;
 use App\Modules\Access\Http\Controllers\VisitLogController;
 use App\Modules\Access\Http\Controllers\VisitNotesController;
 use App\Modules\Access\Models\AccessPoint;
 use App\Modules\Access\Models\Alarm;
 use App\Modules\Access\Models\AuthorizedVisitor;
+use App\Modules\Access\Models\LostFoundPost;
 use App\Modules\Access\Models\RestrictedPerson;
 use App\Modules\Access\Models\Visit;
 use App\Modules\Access\Models\VisitInvitation;
@@ -148,3 +151,21 @@ Route::middleware(['auth', 'verified', 'condominium'])->prefix('condominio/alarm
     Route::post('{alarm}/cancelar', [AlarmController::class, 'cancel'])
         ->name('cancel')->can('cancel', 'alarm')->whereNumber('alarm');
 });
+
+// LF1 (ACC-19): perdidos y encontrados.
+Route::middleware(['auth', 'verified', 'condominium'])->prefix('condominio/perdidos-y-encontrados')->name('condominium.lost-found.')->group(function () {
+    Route::get('/', [LostFoundController::class, 'index'])
+        ->name('index')->can('viewAny', LostFoundPost::class);
+    Route::post('/', [LostFoundController::class, 'store'])
+        ->middleware('throttle:20,1')->name('store')->can('create', LostFoundPost::class);
+    Route::post('{lostFoundPost}/resolver', [LostFoundController::class, 'resolve'])
+        ->name('resolve')->can('resolve', 'lostFoundPost')->whereNumber('lostFoundPost');
+    Route::delete('{lostFoundPost}', [LostFoundController::class, 'destroy'])
+        ->name('destroy')->can('remove', 'lostFoundPost')->whereNumber('lostFoundPost');
+    Route::get('{lostFoundPost}/foto', [LostFoundController::class, 'photo'])
+        ->name('photo')->can('view', 'lostFoundPost')->whereNumber('lostFoundPost');
+});
+
+// LF1: la foto para la app, por URL firmada (la firma es la autorización).
+Route::middleware('signed')->get('perdidos-y-encontrados/fotos/{condominium}/{post}', [SignedLostFoundPhotoController::class, 'photo'])
+    ->name('condominium.lost-found.signed.photo')->whereNumber(['condominium', 'post']);

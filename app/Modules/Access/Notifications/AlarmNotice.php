@@ -15,7 +15,7 @@ use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
 /**
- * AL1 (ACC-18): los avisos de una alarma. No se pueden apagar: salen siempre por correo y, si hay
+ * AL1 (ACC-18): los avisos de una alarma, y LF1 (ACC-19) el de un menor perdido. No se pueden apagar: salen siempre por correo y, si hay
  * FCM, por push con prioridad alta. Los datos llegan armados, porque en la cola no hay condominio
  * activo. Si la cola se atrasa, portería igual la ve en pantalla (se consulta cada 15 segundos).
  */
@@ -33,6 +33,8 @@ final class AlarmNotice extends Notification implements HasPush, ShouldQueue
         public readonly string $url,
         public readonly string $link,
         public readonly string $tag,
+        public readonly ?string $action = null,
+        public readonly ?string $footer = null,
     ) {}
 
     /**
@@ -53,8 +55,8 @@ final class AlarmNotice extends Notification implements HasPush, ShouldQueue
             $message->line($line);
         }
 
-        return $message->action(__('Ver la alarma'), $this->url)
-            ->line(__('Los avisos de alarma no se pueden apagar.'));
+        return $message->action($this->action ?? __('Ver la alarma'), $this->url)
+            ->line($this->footer ?? __('Los avisos de alarma no se pueden apagar.'));
     }
 
     public function toPush(User $notifiable): PushMessage

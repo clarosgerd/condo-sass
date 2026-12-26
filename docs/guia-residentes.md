@@ -121,6 +121,14 @@ Le llega en el momento a portería y a la administración. En la misma pantalla 
 
 Mientras tengas una abierta no se activa otra: dos toques no son dos emergencias. Los vecinos no reciben el aviso.
 
+## Perdidos y encontrados
+
+En **Portería → Perdidos y encontrados** está lo que se perdió o se encontró en el condominio: mascotas, menores y objetos. Si algo es tuyo o sabés algo, avisá en portería.
+
+Para publicar, tocá **Publicar**: elegí si se perdió o lo encontraste, qué es, un título y, si querés, dónde, una descripción y una foto. Tu nombre no aparece; tu vivienda, solo si marcás **Mostrar mi vivienda**. Cuando aparece, tocá **Resuelto** (queda unos días como resuelto) o **Sacar**.
+
+Si es un **menor**, se le avisa en el momento a todo el condominio. Si es una emergencia, activá también la alarma.
+
 ## Quién ve qué
 
 - **Quién envió una solicitud** lo ve solo la administración. El directorio y quien hace el arreglo ven lo que escribiste y tus fotos, sin tu nombre. Los demás residentes no ven tu solicitud.
@@ -130,3 +138,4 @@ Mientras tengas una abierta no se activa otra: dos toques no son dos emergencias
 - **Tus reservas** las ven quienes viven con vos y la administración. Los demás vecinos solo ven que el horario está ocupado.
 - **El CI, la placa y las notas** de las visitas no aparecen en tu lista: son para portería y la administración.
 - **Tus alarmas** las ven portería, la administración y el directorio, con tu nombre y tu vivienda. Los demás vecinos, no.
+- **Lo que publicás en perdidos y encontrados** lo ven todos, sin tu nombre. Quién lo publicó lo ven portería y la administración.

@@ -57,6 +57,12 @@ Un residente activó la **alarma**. El aviso dice qué pasa (inseguridad, emerge
 
 Si el residente avisa que fue sin querer, te llega «Alarma cancelada» y sale de la lista. Con la alarma en atención, el aviso de arriba pasa a amarillo.
 
+## Perdidos y encontrados
+
+Si alguien deja algo en portería o encontrás algo, publicalo en **Portería → Perdidos y encontrados → Publicar**, con una foto si podés. Los vecinos ven que se pregunta en portería; vos ves quién publicó cada aviso.
+
+Cuando alguien retira lo suyo, tocá **Resuelto** y anotá quién lo retiró. Podés resolver o sacar cualquier aviso. Si es un **menor**, se le avisa a todo el condominio en el momento.
+
 ## Cuando sale una visita
 
 - **Una persona:** buscala en **Adentro ahora** y tocá **Salió**.

@@ -93,6 +93,10 @@ Los residentes activan la alarma desde **Portería → Alarma** (en la web o en 
 
 El aviso en pantalla se revisa cada 15 segundos: aunque el push no llegue, se ve. Para que llegue al teléfono con la pantalla apagada, cada guardia tiene que activar los avisos en **Mi cuenta → Notificaciones**.
 
+## Perdidos y encontrados
+
+En **Portería → Perdidos y encontrados** publican los residentes, portería y la administración. Los vecinos no ven quién publicó: el contacto es por portería. Vos y portería sí lo ven, y pueden resolver o sacar cualquier aviso (por ejemplo, uno que no corresponde). Un aviso de un **menor** le llega a todo el condominio por correo y push, aunque tengan los avisos apagados; los de mascotas y objetos quedan solo en el tablón.
+
 ## Reportes de mantenimiento y portería
 
 - **Tareas → Reporte de mantenimiento:** las tareas creadas en el período, por categoría y por ubicación: cuántas se terminaron, cuántas siguen abiertas o vencidas, cuánto tardaron en promedio y lo gastado en ellas. Para que un gasto sume al costo de una tarea, al registrar el egreso elegí la **Tarea de mantenimiento**, o entrá desde la tarea con **Registrar un gasto**. En la tarea ves sus gastos y el total.

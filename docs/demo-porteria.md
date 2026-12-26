@@ -49,6 +49,13 @@ Esta guía sirve para mostrar el cierre de la fase 2A-1. Un guardia registra ing
 3. En la pantalla del propietario, a los pocos segundos, dice quién la tomó.
 4. El guardia toca **Cerrar** y anota qué pasó. El aviso desaparece; en el historial queda la alarma, junto a la de ejemplo de hace tres días.
 
+## 7. Perdidos y encontrados (residente y guardia)
+
+1. Como `propietario@demo.test`, abrí **Portería → Perdidos y encontrados**: está Luna, la perra perdida (marcada **Tuyo**), las llaves que encontró portería y un paraguas ya resuelto.
+2. Tocá **Publicar**: «Se encontró», «Objeto», «Billetera marrón», con una foto y **Mostrar mi vivienda**.
+3. Como `inquilino@demo.test` se ve el aviso sin el nombre de quien lo publicó.
+4. Como `guardia@demo.test`, en **Se encontró** se ve quién publicó cada uno. Tocá **Resuelto** en la billetera y anotá quién la retiró.
+
 ## Para el piloto
 
 La fase termina cuando portería trabaja **dos semanas sin el cuaderno de papel**. Antes de empezar:

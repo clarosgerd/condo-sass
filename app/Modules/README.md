@@ -100,6 +100,12 @@ Modelo de referencia: `Tenancy` (administradoras).
   urgente (`PushMessage::$urgent`). Permisos `alarms.raise` (residentes) y `alarms.respond` (guardia y
   administración; el directorio ve el historial con `access.view`). El aviso en pantalla
   (`components/access/alarm-banner.tsx`) consulta `condominium.access.alarms.open` cada 15 segundos.
+- **Perdidos y encontrados (LF1, ACC-19):** `lost_found_posts` en Access. `Actions\PostLostFound`
+  (foto en `Support\LostFoundPhotos`; la vivienda solo con `show_unit` y si es propia),
+  `ResolveLostFound` y `RemoveLostFound` (borra la foto). `Support\LostFoundBoard` arma el tablón
+  (abiertos y resueltos de los últimos 7 días) y esconde quién publicó salvo para `lost_found.manage`
+  (portería y administración). Un menor avisa a todo el condominio con `AlarmNotice` vía
+  `Support\LostFoundNotices`. En la app, la foto va por URL firmada.
 - **Mensajes para WhatsApp:** `message_templates`, los mensajes comunes de cada condominio (arranca con
   `Community\Support\DefaultMessageTemplates`). Lo que va entre corchetes se completa en la pantalla;
   `MessageData` pone lo que el sistema ya sabe, nunca datos de una persona. No usa la API de WhatsApp:

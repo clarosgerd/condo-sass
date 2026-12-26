@@ -10,9 +10,11 @@ use App\Modules\Access\Http\Controllers\Api\GuardRestrictedController;
 use App\Modules\Access\Http\Controllers\Api\GuardSetupController;
 use App\Modules\Access\Http\Controllers\Api\GuardVisitController;
 use App\Modules\Access\Http\Controllers\Api\InvitationController;
+use App\Modules\Access\Http\Controllers\Api\LostFoundController;
 use App\Modules\Access\Http\Controllers\Api\ResidentVisitController;
 use App\Modules\Access\Http\Controllers\Api\VisitSyncController;
 use App\Modules\Access\Models\Alarm;
+use App\Modules\Access\Models\LostFoundPost;
 use App\Modules\Access\Models\Visit;
 use App\Modules\Access\Models\VisitInvitation;
 use Illuminate\Support\Facades\Route;
@@ -78,3 +80,13 @@ Route::post('alarms', [AlarmController::class, 'store'])
     ->middleware('throttle:10,1')->name('alarms.store')->can('raise', Alarm::class);
 Route::post('alarms/{alarm}/cancel', [AlarmController::class, 'cancel'])
     ->name('alarms.cancel')->can('cancel', 'alarm')->whereNumber('alarm');
+
+// LF1 (ACC-19): perdidos y encontrados.
+Route::get('lost-found', [LostFoundController::class, 'index'])
+    ->name('lost-found.index')->can('viewAny', LostFoundPost::class);
+Route::post('lost-found', [LostFoundController::class, 'store'])
+    ->middleware('throttle:20,1')->name('lost-found.store')->can('create', LostFoundPost::class);
+Route::post('lost-found/{lostFoundPost}/resolve', [LostFoundController::class, 'resolve'])
+    ->name('lost-found.resolve')->can('resolve', 'lostFoundPost')->whereNumber('lostFoundPost');
+Route::delete('lost-found/{lostFoundPost}', [LostFoundController::class, 'destroy'])
+    ->name('lost-found.destroy')->can('remove', 'lostFoundPost')->whereNumber('lostFoundPost');
