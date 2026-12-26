@@ -5,10 +5,12 @@ declare(strict_types=1);
 use App\Modules\Community\Http\Controllers\AnnouncementController;
 use App\Modules\Community\Http\Controllers\DocumentController;
 use App\Modules\Community\Http\Controllers\MessageTemplateController;
+use App\Modules\Community\Http\Controllers\PollController;
 use App\Modules\Community\Http\Controllers\SignedDocumentController;
 use App\Modules\Community\Models\Announcement;
 use App\Modules\Community\Models\Document;
 use App\Modules\Community\Models\MessageTemplate;
+use App\Modules\Community\Models\Poll;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -71,4 +73,28 @@ Route::middleware(['auth', 'verified', 'condominium'])->prefix('condominio/mensa
 Route::middleware('signed')->prefix('comunidad/documentos')->name('condominium.community.signed.')->group(function () {
     Route::get('{condominium}/{document}', [SignedDocumentController::class, 'document'])
         ->name('document')->whereNumber(['condominium', 'document']);
+});
+
+Route::middleware(['auth', 'verified', 'condominium'])->prefix('condominio/votaciones')->name('condominium.community.polls.')->group(function () {
+    // VT1 (COM-03): votaciones. La administración y el directorio las arman; los residentes votan.
+    Route::get('/', [PollController::class, 'index'])
+        ->name('index')->can('viewAny', Poll::class);
+    Route::get('crear', [PollController::class, 'create'])
+        ->name('create')->can('create', Poll::class);
+    Route::post('/', [PollController::class, 'store'])
+        ->name('store')->can('create', Poll::class);
+    Route::get('{poll}', [PollController::class, 'show'])
+        ->name('show')->can('view', 'poll')->whereNumber('poll');
+    Route::get('{poll}/editar', [PollController::class, 'edit'])
+        ->name('edit')->can('update', 'poll')->whereNumber('poll');
+    Route::put('{poll}', [PollController::class, 'update'])
+        ->name('update')->can('update', 'poll')->whereNumber('poll');
+    Route::post('{poll}/abrir', [PollController::class, 'open'])
+        ->name('open')->can('open', 'poll')->whereNumber('poll');
+    Route::post('{poll}/cerrar', [PollController::class, 'close'])
+        ->name('close')->can('close', 'poll')->whereNumber('poll');
+    Route::post('{poll}/cancelar', [PollController::class, 'cancel'])
+        ->name('cancel')->can('cancel', 'poll')->whereNumber('poll');
+    Route::post('{poll}/votar', [PollController::class, 'vote'])
+        ->middleware('throttle:30,1')->name('vote')->can('vote', 'poll')->whereNumber('poll');
 });

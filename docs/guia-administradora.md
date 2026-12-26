@@ -112,6 +112,18 @@ Los dos se bajan en Excel. El directorio también los ve.
 
 En **Cobranza → Proveedores**, editá un proveedor, elegí el **rubro** y marcá **Recomendarlo a los residentes**. Hace falta el teléfono. Los residentes lo ven en **Comunidad → Proveedores recomendados** con el nombre, el contacto, el teléfono y la **nota para los residentes**. Nunca ven el NIT, el correo, las notas internas ni lo que se le pagó. Para sacarlo de la lista, desmarcalo o desactivalo.
 
+## Votaciones
+
+En **Comunidad → Votaciones** armás una votación: la pregunta, el detalle, las opciones (de 2 a 10), cuándo cierra y, si querés, un **quórum** (la participación mínima para que valga). Elegí cómo se cuenta:
+
+- **Una vivienda, un voto:** votan los propietarios, uno por vivienda.
+- **Por alícuota:** votan los propietarios y cada vivienda pesa lo que su alícuota. Hace falta tener las alícuotas cargadas.
+- **Una persona, un voto:** para encuestas; vota cada residente, propietario o inquilino. Sirve para consultar.
+
+Se guarda como borrador. Cuando esté lista, tocá **Abrir y avisar**: les llega un aviso a los que votan y ya no se puede editar. El día antes del cierre se les recuerda a los que todavía no votaron. Se cierra sola a la hora elegida, o antes con **Cerrar ahora**.
+
+El voto es **secreto**: ves qué viviendas o personas votaron, para recordarles, pero nunca qué votó cada una. El resultado lo ven todos recién al cerrar, con la participación y si llegó al quórum. El directorio también arma y abre votaciones.
+
 ## Libro de compras
 
 En **Cobranza → Reportes → Gastos**, al pie, está el **libro de compras** del rango: los egresos con número de factura, sin los anulados. El Excel trae las columnas del Registro de Compras del SIAT en su orden, para que el contador las copie al Registro Masivo; al final van el número de egreso y el detalle, que no se copian. Los importes que el egreso no guarda (ICE, IEHD, IPJ, tasas, exentos, tasa cero, descuentos y gift card) van en 0: la base es el total y el crédito fiscal, el 13 %. El PDF trae solo las columnas con datos, para leerlo. Lo baja también el contador.
