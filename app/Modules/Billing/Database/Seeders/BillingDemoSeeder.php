@@ -22,6 +22,7 @@ use App\Modules\Billing\Enums\ExpenseMethod;
 use App\Modules\Billing\Enums\LateFeeType;
 use App\Modules\Billing\Enums\PaymentMethod;
 use App\Modules\Billing\Enums\RateMethod;
+use App\Modules\Billing\Enums\SupplierCategory;
 use App\Modules\Billing\Models\Account;
 use App\Modules\Billing\Models\BankAccount;
 use App\Modules\Billing\Models\Charge;
@@ -178,7 +179,27 @@ final class BillingDemoSeeder extends Seeder
             if (! Expense::query()->exists()) {
                 $this->seedExpenses($expense, $voidExpense);
             }
+
+            $this->seedDirectory();
         });
+    }
+
+    /**
+     * SD1 (ACC-21): los proveedores que la administración recomienda a los residentes: la limpieza
+     * del condominio y dos más, sin egresos. Idempotente por nombre.
+     */
+    private function seedDirectory(): void
+    {
+        Supplier::query()->where('name', 'Limpiezas Illimani')->whereNull('category')->update([
+            'category' => SupplierCategory::Cleaning, 'recommended' => true, 'public_note' => 'Hace limpiezas de departamentos a pedido.',
+        ]);
+
+        foreach ([
+            ['name' => 'Plomería Los Pinos', 'contact_name' => 'Don Ramiro', 'phone' => '71112233', 'category' => SupplierCategory::Plumbing, 'public_note' => 'Atiende urgencias los fines de semana. Pedile presupuesto antes.'],
+            ['name' => 'Cerrajería 24 horas', 'phone' => '76655443', 'category' => SupplierCategory::Locksmith, 'public_note' => 'Abre puertas y cambia chapas.'],
+        ] as $data) {
+            Supplier::query()->firstOrCreate(['name' => $data['name']], [...$data, 'recommended' => true]);
+        }
     }
 
     /**

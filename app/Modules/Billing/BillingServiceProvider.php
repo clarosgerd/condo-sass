@@ -190,6 +190,8 @@ final class BillingServiceProvider extends ServiceProvider
         $navigation->add(new NavigationItem('billing', __('Abonos'), 'condominium.billing.debts.index', 'wallet', order: 40));
         $navigation->add(new NavigationItem('billing', __('Egresos'), 'condominium.billing.expenses.index', 'banknote', order: 50));
         $navigation->add(new NavigationItem('billing', __('Proveedores'), 'condominium.billing.suppliers.index', 'truck', order: 60));
+        // SD1 (ACC-21): los recomendados, en Comunidad (la sección la arma Community).
+        $navigation->add(new NavigationItem('community', __('Proveedores recomendados'), 'condominium.suppliers.directory', 'wrench', order: 25));
         $navigation->add(new NavigationItem('billing', __('Rendiciones'), 'condominium.billing.monthly-reports.index', 'file-check', order: 70));
         $navigation->add(new NavigationItem('billing', __('Presupuesto'), 'condominium.billing.budgets.index', 'piggy-bank', order: 75));
         $navigation->add(new NavigationItem('billing', __('Cajas'), 'condominium.billing.treasuries.index', 'landmark', order: 65));
