@@ -35,6 +35,10 @@ enum Permission: string
     // AL1 (ACC-18): activar la alarma (residentes) y atenderla (portería y administración).
     case AlarmsRaise = 'alarms.raise';
     case AlarmsRespond = 'alarms.respond';
+    // LF1 (ACC-19): publicar en perdidos y encontrados, y ver el tablón; administrarlo (ver quién
+    // publicó, resolver o sacar cualquiera).
+    case LostFoundPost = 'lost_found.post';
+    case LostFoundManage = 'lost_found.manage';
     // R1: tareas. Ver todas, administrarlas, y trabajar en las que uno tiene asignadas.
     case TasksView = 'tasks.view';
     case TasksManage = 'tasks.manage';

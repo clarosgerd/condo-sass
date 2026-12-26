@@ -51,9 +51,9 @@ enum CondominiumRole: string
             self::Admin => array_values(array_filter(Permission::cases(), fn (Permission $permission) => ! in_array($permission, [Permission::BillingApprove, Permission::AlarmsRaise], true))),
             self::Board => [Permission::UnitsView, Permission::ResidentsView, Permission::AuditView, Permission::BillingView, Permission::BillingApprove, Permission::AccessView, Permission::TasksView, Permission::ReservationsView, Permission::StaffSummary],
             self::Accountant => [Permission::UnitsView, Permission::ResidentsView, Permission::BillingView, Permission::BillingManage],
-            self::Guard => [Permission::AccessRegister, Permission::AlarmsRespond, Permission::TasksRequest],
+            self::Guard => [Permission::AccessRegister, Permission::AlarmsRespond, Permission::LostFoundPost, Permission::LostFoundManage, Permission::TasksRequest],
             self::Maintenance => [Permission::TasksWork],
-            self::Owner, self::Tenant => [Permission::TasksRequest, Permission::ReservationsRequest, Permission::AlarmsRaise],
+            self::Owner, self::Tenant => [Permission::TasksRequest, Permission::ReservationsRequest, Permission::AlarmsRaise, Permission::LostFoundPost],
         };
     }
 }

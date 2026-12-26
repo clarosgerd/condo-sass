@@ -38,7 +38,7 @@ dataset('roles', [
         'general' => ['/dashboard', '/condominio/exportaciones'],
         'condominium' => ['/condominio/viviendas', '/condominio/residentes'],
         'billing' => ['/condominio/cobranza/cuentas', '/condominio/cobranza/tarifas', '/condominio/cobranza/cargos/resumen', '/condominio/cobranza/abonos/estado-de-deudas', '/condominio/cobranza/egresos', '/condominio/cobranza/proveedores', '/condominio/cobranza/cajas', '/condominio/cobranza/fondos', '/condominio/cobranza/rendiciones', '/condominio/cobranza/presupuestos'],
-        'access' => ['/condominio/porteria', '/condominio/porteria/alarmas', '/condominio/porteria/bitacora', '/condominio/porteria/reporte', '/condominio/porteria/invitaciones', '/condominio/porteria/frecuentes', '/condominio/porteria/restringidos', '/condominio/porteria/puntos-de-acceso'],
+        'access' => ['/condominio/porteria', '/condominio/porteria/alarmas', '/condominio/porteria/bitacora', '/condominio/porteria/reporte', '/condominio/perdidos-y-encontrados', '/condominio/porteria/invitaciones', '/condominio/porteria/frecuentes', '/condominio/porteria/restringidos', '/condominio/porteria/puntos-de-acceso'],
         'tasks' => ['/condominio/tareas/tablero', '/condominio/tareas/reporte', '/condominio/tareas/catalogos'],
         'reservations' => ['/condominio/reservas/calendario', '/condominio/reservas/reporte', '/condominio/reservas/areas'],
         'community' => ['/condominio/comunicados', '/condominio/documentos', '/condominio/mensajes'],
@@ -61,8 +61,8 @@ dataset('roles', [
         'community' => ['/condominio/comunicados', '/condominio/documentos'],
     ]],
     'mantenimiento' => [CondominiumRole::Maintenance, ['general' => ['/dashboard'], 'tasks' => ['/condominio/tareas/tablero']]],
-    'guardia' => [CondominiumRole::Guard, ['general' => ['/dashboard'], 'access' => ['/condominio/porteria', '/condominio/porteria/alarmas'], 'tasks' => ['/condominio/solicitudes'], 'community' => ['/condominio/comunicados', '/condominio/documentos']]],
-    'propietario' => [CondominiumRole::Owner, ['general' => ['/dashboard'], 'access' => ['/condominio/alarma'], 'tasks' => ['/condominio/solicitudes'], 'community' => ['/condominio/comunicados', '/condominio/documentos']]],
+    'guardia' => [CondominiumRole::Guard, ['general' => ['/dashboard'], 'access' => ['/condominio/porteria', '/condominio/porteria/alarmas', '/condominio/perdidos-y-encontrados'], 'tasks' => ['/condominio/solicitudes'], 'community' => ['/condominio/comunicados', '/condominio/documentos']]],
+    'propietario' => [CondominiumRole::Owner, ['general' => ['/dashboard'], 'access' => ['/condominio/alarma', '/condominio/perdidos-y-encontrados'], 'tasks' => ['/condominio/solicitudes'], 'community' => ['/condominio/comunicados', '/condominio/documentos']]],
 ]);
 
 it('muestra el menú según el rol, y cada ítem se puede abrir', function (CondominiumRole $role, array $expected) {
@@ -90,7 +90,7 @@ it('un residente con vivienda ve "Mis pagos" y "Mis visitas", y se abren', funct
     expect($menu)->toBe([
         'general' => ['/dashboard'],
         'billing' => ['/condominio/cobranza/mis-pagos'],
-        'access' => ['/condominio/alarma', '/condominio/mis-visitas', '/condominio/mis-visitas-frecuentes'],
+        'access' => ['/condominio/alarma', '/condominio/mis-visitas', '/condominio/mis-visitas-frecuentes', '/condominio/perdidos-y-encontrados'],
         'tasks' => ['/condominio/solicitudes'],
         'reservations' => ['/condominio/mis-reservas'],
         'community' => ['/condominio/comunicados', '/condominio/documentos'],
