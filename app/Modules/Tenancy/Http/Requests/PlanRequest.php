@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Tenancy\Http\Requests;
 
 use App\Modules\Tenancy\Models\Plan;
+use App\Modules\Tenancy\Support\UsageRate;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -27,6 +28,7 @@ final class PlanRequest extends FormRequest
             'max_units' => ['nullable', 'integer', 'min:1', 'max:1000000'],
             'monthly_price' => ['nullable', 'regex:/^\d{1,9}(\.\d{1,2})?$/'],
             'is_active' => ['boolean'],
+            'usage_rate' => ['nullable', 'regex:'.UsageRate::INPUT_PATTERN],
         ];
     }
 
@@ -35,7 +37,7 @@ final class PlanRequest extends FormRequest
      */
     public function attributes(): array
     {
-        return ['max_units' => __('tope de viviendas'), 'monthly_price' => __('precio mensual')];
+        return ['max_units' => __('tope de viviendas'), 'monthly_price' => __('precio mensual'), 'usage_rate' => __('porcentaje por uso')];
     }
 
     /**
@@ -43,11 +45,14 @@ final class PlanRequest extends FormRequest
      */
     public function messages(): array
     {
-        return ['monthly_price.regex' => __('El precio mensual tiene que ser un monto en bolivianos, con hasta dos decimales.')];
+        return [
+            'monthly_price.regex' => __('El precio mensual tiene que ser un monto en bolivianos, con hasta dos decimales.'),
+            'usage_rate.regex' => __('Un porcentaje de 0 a 100, como 3 o 2,5.'),
+        ];
     }
 
     /**
-     * @return array{name: string, max_units: int|null, monthly_price: string|null, is_active: bool}
+     * @return array{name: string, max_units: int|null, monthly_price: string|null, is_active: bool, usage_rate: int}
      */
     public function planData(): array
     {
@@ -56,6 +61,7 @@ final class PlanRequest extends FormRequest
             'max_units' => $this->filled('max_units') ? $this->integer('max_units') : null,
             'monthly_price' => $this->filled('monthly_price') ? $this->string('monthly_price')->toString() : null,
             'is_active' => $this->boolean('is_active'),
+            'usage_rate' => $this->filled('usage_rate') ? UsageRate::fromInput($this->string('usage_rate')->toString()) : 0,
         ];
     }
 }

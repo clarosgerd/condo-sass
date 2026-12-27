@@ -24,7 +24,8 @@ final class EnsureSystemAccounts
                 $account = Account::query()->firstOrNew(['code' => $code]);
 
                 if (! $account->exists) {
-                    $account->fill(['name' => __($name), 'type' => AccountType::Income, 'is_active' => true]);
+                    // PL2: la de sistema que siempre existe es la cuota ordinaria (EXPEN).
+                    $account->fill(['name' => __($name), 'type' => AccountType::Income, 'is_active' => true, 'is_ordinary' => true]);
                 }
 
                 $account->is_system = true;

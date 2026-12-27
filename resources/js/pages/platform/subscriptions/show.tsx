@@ -2,6 +2,7 @@ import { Head, useForm } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 import { useState } from 'react';
 import Heading from '@/components/heading';
+import { ChargeLines } from '@/components/tenancy/charge-lines';
 import { Field } from '@/components/tenancy/field';
 import { NativeSelect } from '@/components/tenancy/native-select';
 import { OrganizationStatusBadge } from '@/components/tenancy/organization-status-badge';
@@ -25,7 +26,11 @@ import { formatDate, formatNumber } from '@/lib/format';
 import { index, show } from '@/routes/platform/subscriptions';
 import * as charges from '@/routes/platform/subscriptions/charges';
 import * as payments from '@/routes/platform/subscriptions/payments';
-import type { Option, OrganizationStatus } from '@/types';
+import type {
+    Option,
+    OrganizationStatus,
+    SubscriptionChargeLine,
+} from '@/types';
 
 type Voided = { by: string | null; reason: string | null } | null;
 
@@ -35,6 +40,7 @@ type Charge = {
     plan: string | null;
     units: number;
     amount: string;
+    lines: SubscriptionChargeLine[];
     due_date: string;
     notes: string | null;
     status: 'paid' | 'partial' | 'pending' | 'overdue' | 'voided';
@@ -228,6 +234,9 @@ export default function SubscriptionShow({
                                             <td className="px-4 py-2">
                                                 {charge.plan ?? 'Sin plan'} ·{' '}
                                                 {formatNumber(charge.units)}
+                                                <ChargeLines
+                                                    lines={charge.lines}
+                                                />
                                                 {charge.notes && (
                                                     <span className="block text-xs text-muted-foreground">
                                                         {charge.notes}

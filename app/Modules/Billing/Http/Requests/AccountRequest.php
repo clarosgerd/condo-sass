@@ -24,6 +24,7 @@ final class AccountRequest extends FormRequest
             'code' => mb_strtoupper(trim((string) $this->input('code'))),
             'name' => trim((string) $this->input('name')),
             'is_active' => $this->boolean('is_active'),
+            'is_ordinary' => $this->boolean('is_ordinary'),
         ]);
     }
 
@@ -36,7 +37,7 @@ final class AccountRequest extends FormRequest
         $account = $account instanceof Account ? $account : null;
 
         if ($account?->is_system) {
-            return ['name' => ['required', 'string', 'max:100'], 'due_day' => ['sometimes', 'required', 'integer', 'between:1,31']];
+            return ['name' => ['required', 'string', 'max:100'], 'due_day' => ['sometimes', 'required', 'integer', 'between:1,31'], 'is_ordinary' => ['boolean']];
         }
 
         return [
@@ -49,6 +50,7 @@ final class AccountRequest extends FormRequest
             'name' => ['required', 'string', 'max:100'],
             'type' => ['required', Rule::enum(AccountType::class)],
             'is_active' => ['boolean'],
+            'is_ordinary' => ['boolean'],
             'due_day' => ['sometimes', 'required', 'integer', 'between:1,31'],
         ];
     }
@@ -73,11 +75,11 @@ final class AccountRequest extends FormRequest
     }
 
     /**
-     * @return array{code: string, name: string, type: string, is_active?: bool, due_day?: int}
+     * @return array{code: string, name: string, type: string, is_active?: bool, due_day?: int, is_ordinary?: bool}
      */
     public function accountData(): array
     {
-        /** @var array{code: string, name: string, type: string, is_active?: bool, due_day?: int} */
+        /** @var array{code: string, name: string, type: string, is_active?: bool, due_day?: int, is_ordinary?: bool} */
         return $this->validated();
     }
 }

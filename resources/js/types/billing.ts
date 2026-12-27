@@ -11,6 +11,8 @@ export type Account = {
     is_active: boolean;
     /** F2: día del mes en que vencen sus cargos. */
     due_day: number;
+    /** PL2: su cuota mensual es la base del cobro por uso de la plataforma. */
+    is_ordinary: boolean;
 };
 
 /** E2: resultado de la carga de cuentas por plantilla. */

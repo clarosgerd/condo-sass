@@ -3,6 +3,7 @@ import type { FormEvent } from 'react';
 import { useState } from 'react';
 import AlertError from '@/components/alert-error';
 import Heading from '@/components/heading';
+import { ChargeLines } from '@/components/tenancy/charge-lines';
 import { NativeSelect } from '@/components/tenancy/native-select';
 import { OrganizationStatusBadge } from '@/components/tenancy/organization-status-badge';
 import { Badge } from '@/components/ui/badge';
@@ -14,7 +15,7 @@ import { guide, index, pay, show } from '@/routes/organization';
 import * as planChangeRoutes from '@/routes/organization/plan-change';
 import * as receiptRoutes from '@/routes/organization/receipts';
 import { show as intentShow } from '@/routes/organization/payments';
-import type { OrganizationStatus } from '@/types';
+import type { OrganizationStatus, SubscriptionChargeLine } from '@/types';
 
 type Charge = {
     id: number;
@@ -22,6 +23,7 @@ type Charge = {
     plan: string | null;
     units: number;
     amount: string;
+    lines: SubscriptionChargeLine[];
     pending: string;
     due_date: string;
     status: 'paid' | 'partial' | 'pending' | 'overdue';
@@ -103,6 +105,7 @@ export default function OrganizationPlan({
         monthly_price: string | null;
         units: number;
         max_units: number | null;
+        usage_rate: string | null;
     };
     organizations: { value: number; label: string }[];
     plan_change: PlanChange;
@@ -219,6 +222,13 @@ export default function OrganizationPlan({
                                 ? ' viviendas'
                                 : ` de ${formatNumber(organization.max_units)} viviendas`}
                         </p>
+                        {organization.usage_rate && (
+                            <p className="mt-1 text-xs text-muted-foreground">
+                                Más el {organization.usage_rate} de la cuota
+                                ordinaria que emite cada condominio, que se
+                                cobra al mes siguiente.
+                            </p>
+                        )}
                         {exceeded && (
                             <p className="mt-1 text-sm font-medium text-destructive">
                                 Superaste el tope de tu plan.
@@ -395,6 +405,9 @@ export default function OrganizationPlan({
                                             <td className="px-4 py-2">
                                                 {charge.plan ?? 'Sin plan'} ·{' '}
                                                 {formatNumber(charge.units)}
+                                                <ChargeLines
+                                                    lines={charge.lines}
+                                                />
                                             </td>
                                             <td className="px-4 py-2 text-right">
                                                 {charge.amount}

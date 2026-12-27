@@ -343,6 +343,14 @@ Modelo de referencia: `Tenancy` (administradoras).
   momento; uno vigente por mes, índice parcial) y los pagos (`subscription_payments`). Nada se
   borra: se anula con motivo. `SubscriptionAccount` reparte lo pagado del cobro más viejo al más
   nuevo; lo impago con vencimiento pasado es la deuda vencida. En bolivianos y con días de La Paz.
+- **Cobro por uso (PL2):** el cobro mensual que arma `GenerateSubscriptionCharges` lleva líneas
+  (`subscription_charge_lines`, de `BuildSubscriptionLines`): el plan del mes y, por condominio, un
+  porcentaje (`organizations.usage_rate` o, si es null, `plans.usage_rate`; puntos básicos, 300 =
+  3 %) de la cuota ordinaria que emitió el mes **anterior**. La base la da el contrato
+  `App\Shared\Platform\UsageBase`, que implementa `Billing\Support\OrdinaryChargeBase`: los cargos
+  de la generación mensual (con lote, no extraordinarios, no anulados) de las cuentas con
+  `accounts.is_ordinary`. Así Tenancy no lee tablas de Billing ni depende de ese módulo. Los cobros
+  sin líneas (los anteriores y los cargados a mano) se muestran como una sola línea.
 - **Cierre de la fase 1A (J5):** cada módulo tiene su seeder de demo (`TenancyDemoSeeder`,
   `BillingDemoSeeder`, `CommunityDemoSeeder`), idempotente: lo que ya existe no se repite. Los
   datos pasan por las acciones del módulo (salvo planes y usuarios), así la demo prueba lo mismo que

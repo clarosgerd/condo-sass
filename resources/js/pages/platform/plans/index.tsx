@@ -74,6 +74,9 @@ export default function PlansIndex({ plans }: { plans: Row[] }) {
                                                       plan.monthly_price
                                                           .currency,
                                                   )}
+                                            <div className="text-xs text-muted-foreground">
+                                                + {plan.usage_rate} por uso
+                                            </div>
                                         </td>
                                         <td className="px-4 py-2 text-right">
                                             {plan.organizations_count}
