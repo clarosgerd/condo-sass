@@ -1,15 +1,20 @@
-import { Head } from '@inertiajs/react';
+import { Head, useForm } from '@inertiajs/react';
+import type { FormEvent } from 'react';
 import { useState } from 'react';
 import { EditNotes } from '@/components/access/edit-notes';
+import type { VisitPhoto } from '@/components/access/visit-photos';
+import { VisitPhotos } from '@/components/access/visit-photos';
 import type { Column, ListingFilters } from '@/components/data-table';
 import { DataTable, useListing } from '@/components/data-table';
 import Heading from '@/components/heading';
 import { NativeSelect } from '@/components/tenancy/native-select';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useTenant } from '@/hooks/use-tenant';
 import { formatDateTime } from '@/lib/format';
 import { log } from '@/routes/condominium/access';
+import { photos as photoSettingsRoute } from '@/routes/condominium/access/settings';
 import type { Paginated } from '@/types';
 
 type LogVisit = {
@@ -29,6 +34,8 @@ type LogVisit = {
     off_schedule: boolean;
     registrar: string | null;
     can_edit_notes: boolean;
+    /** FV1: null si quien mira no puede verlas. */
+    photos: VisitPhoto[] | null;
 };
 
 type Option = { value: number | string; label: string };
@@ -54,12 +61,16 @@ export default function VisitLogPage({
     units,
     types,
     points,
+    photo_kinds,
+    photo_settings,
 }: {
     visits: Paginated<LogVisit>;
     filters: LogFilters;
     units: Option[];
     types: Option[];
     points: Option[];
+    photo_kinds: Option[];
+    photo_settings: { days: number; max_days: number; can_update: boolean };
 }) {
     const { UnitLabel, unitLabel, timezone } = useTenant();
     const url = log().url;
@@ -138,6 +149,7 @@ export default function VisitLogPage({
                     <span className="whitespace-pre-line">
                         {visit.notes ?? '—'}
                     </span>
+                    <VisitPhotos visit={visit} kinds={photo_kinds} />
                     {visit.can_edit_notes && <EditNotes visit={visit} />}
                 </div>
             ),
@@ -185,6 +197,8 @@ export default function VisitLogPage({
                     title="Bitácora de portería"
                     description="Todos los ingresos y salidas. Sin filtro muestra los últimos 3 días; la exportación sale con los mismos filtros."
                 />
+
+                <PhotoSettings settings={photo_settings} />
 
                 <DataTable
                     exportType="access.visits"
@@ -289,3 +303,66 @@ export default function VisitLogPage({
 VisitLogPage.layout = {
     breadcrumbs: [{ title: 'Bitácora', href: log() }],
 };
+
+/** FV1 (ACC-16): a cuántos días se borran las fotos de las visitas. */
+function PhotoSettings({
+    settings,
+}: {
+    settings: { days: number; max_days: number; can_update: boolean };
+}) {
+    const form = useForm({ visit_photo_days: String(settings.days) });
+
+    if (!settings.can_update) {
+        return (
+            <p className="text-sm text-muted-foreground">
+                Las fotos de las visitas se borran solas a los {settings.days}{' '}
+                días.
+            </p>
+        );
+    }
+
+    const submit = (event: FormEvent) => {
+        event.preventDefault();
+        form.put(photoSettingsRoute().url, { preserveScroll: true });
+    };
+
+    return (
+        <form
+            onSubmit={submit}
+            className="flex flex-wrap items-center gap-2 text-sm"
+            data-form="photo-settings"
+        >
+            <label htmlFor="visit_photo_days" className="text-muted-foreground">
+                Las fotos de las visitas se borran solas a los
+            </label>
+            <Input
+                id="visit_photo_days"
+                type="number"
+                min={1}
+                max={settings.max_days}
+                className="w-20"
+                value={form.data.visit_photo_days}
+                onChange={(event) =>
+                    form.setData('visit_photo_days', event.target.value)
+                }
+            />
+            <span className="text-muted-foreground">días.</span>
+            <Button
+                type="submit"
+                size="sm"
+                variant="outline"
+                disabled={
+                    form.processing ||
+                    form.data.visit_photo_days === String(settings.days)
+                }
+            >
+                Guardar
+            </Button>
+            {form.errors.visit_photo_days && (
+                <span className="text-destructive">
+                    {form.errors.visit_photo_days}
+                </span>
+            )}
+        </form>
+    );
+}

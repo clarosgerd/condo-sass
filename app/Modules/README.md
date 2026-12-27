@@ -150,6 +150,12 @@ Modelo de referencia: `Tenancy` (administradoras).
   `Community\Support\DefaultMessageTemplates`). Lo que va entre corchetes se completa en la pantalla;
   `MessageData` pone lo que el sistema ya sabe, nunca datos de una persona. No usa la API de WhatsApp:
   `lib/whatsapp.ts` arma el enlace y la persona elige el chat y envía. No usar `wa.me`: rompe los emojis.
+- **Fotos de visitas (FV1, ACC-16):** `visit_photos`, hasta dos por visita (`VisitPhotoKind`: visitante,
+  documento o placa) en la carpeta `visits` de `PrivatePhotos`. Las ven y sacan quienes pueden editar las
+  observaciones (`VisitPolicy::photos`): la administración todas, portería las de su pantalla; el
+  directorio no. La app las sube después de sincronizar, con el id de la visita; se sirven por URL
+  firmada. `porteria:borrar-fotos` (03:00) las borra a los `access_settings.visit_photo_days` (30).
+  La ubicación del registro es el punto de acceso: no se guarda GPS.
 - **Recordatorio de deuda por WhatsApp (WP1, BIL-16):** el único mensaje a una persona. Su texto es el
   mensaje con `key = debt_reminder` (`DefaultMessageTemplates::debtReminder()`; se edita, no se borra,
   y `ListMessageTemplates` no lo ofrece salvo con `withSystem`). `Billing\Actions\BuildDebtReminders`

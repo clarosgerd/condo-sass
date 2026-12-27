@@ -5,11 +5,13 @@ declare(strict_types=1);
 namespace App\Modules\Access;
 
 use App\Models\User;
+use App\Modules\Access\Console\PurgeVisitPhotosCommand;
 use App\Modules\Access\Listeners\BlockUnitDeletionWithVisits;
 use App\Modules\Access\Listeners\CreateDefaultAccessPoint;
 use App\Modules\Access\Listings\GateReportList;
 use App\Modules\Access\Listings\VisitLog;
 use App\Modules\Access\Models\AccessPoint;
+use App\Modules\Access\Models\AccessSettings;
 use App\Modules\Access\Models\Alarm;
 use App\Modules\Access\Models\AuthorizedVisitor;
 use App\Modules\Access\Models\LostFoundPost;
@@ -19,6 +21,7 @@ use App\Modules\Access\Models\UnitVehicle;
 use App\Modules\Access\Models\Visit;
 use App\Modules\Access\Models\VisitInvitation;
 use App\Modules\Access\Policies\AccessPointPolicy;
+use App\Modules\Access\Policies\AccessSettingsPolicy;
 use App\Modules\Access\Policies\AlarmPolicy;
 use App\Modules\Access\Policies\AuthorizedVisitorPolicy;
 use App\Modules\Access\Policies\HouseholdPolicy;
@@ -49,6 +52,7 @@ use Illuminate\Support\ServiceProvider;
  * Q1: aviso a quien espera la visita. Q2: las visitas que ve cada residente.
  * AL1 (ACC-18): la alarma de los residentes, que atienden portería y la administración.
  * LF1 (ACC-19): perdidos y encontrados.
+ * FV1 (ACC-16): fotos de las visitas, que se borran solas (porteria:borrar-fotos).
  */
 final class AccessServiceProvider extends ServiceProvider
 {
@@ -65,6 +69,11 @@ final class AccessServiceProvider extends ServiceProvider
         Gate::policy(LostFoundPost::class, LostFoundPostPolicy::class);
         Gate::policy(UnitPet::class, HouseholdPolicy::class);
         Gate::policy(UnitVehicle::class, HouseholdPolicy::class);
+        Gate::policy(AccessSettings::class, AccessSettingsPolicy::class);
+
+        if ($this->app->runningInConsole()) {
+            $this->commands([PurgeVisitPhotosCommand::class]);
+        }
 
         Event::listen(CondominiumCreated::class, CreateDefaultAccessPoint::class);
         Event::listen(UnitDeleting::class, BlockUnitDeletionWithVisits::class);

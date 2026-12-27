@@ -9,8 +9,10 @@ use App\Modules\Access\Enums\VisitType;
 use App\Shared\Audit\Audited;
 use App\Shared\Tenancy\BelongsToCondominium;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
 
 /**
@@ -40,6 +42,7 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  * @property-read AccessPoint $accessPoint
+ * @property-read Collection<int, VisitPhoto> $photos
  * @property-read User|null $registrar
  * @property-read RestrictedPerson|null $restriction
  */
@@ -77,6 +80,16 @@ final class Visit extends Model
     public function accessPoint(): BelongsTo
     {
         return $this->belongsTo(AccessPoint::class);
+    }
+
+    /**
+     * FV1 (ACC-16): sus fotos, las más viejas primero.
+     *
+     * @return HasMany<VisitPhoto, $this>
+     */
+    public function photos(): HasMany
+    {
+        return $this->hasMany(VisitPhoto::class)->orderBy('id');
     }
 
     /**

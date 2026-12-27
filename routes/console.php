@@ -31,6 +31,9 @@ Schedule::command('votaciones:procesar')->everyFifteenMinutes()->withoutOverlapp
 // MT1 (COM-04): el recordatorio del día antes de cada reunión convocada.
 Schedule::command('reuniones:procesar')->everyFifteenMinutes()->withoutOverlapping(10);
 
+// FV1 (ACC-16): las fotos de visitas se borran al pasar el plazo de cada condominio.
+Schedule::command('porteria:borrar-fotos')->dailyAt('03:00')->timezone('America/La_Paz')->withoutOverlapping();
+
 // X6: los cambios de plan pedidos rigen el 1.º del mes.
 Schedule::command('plataforma:aplicar-cambios-de-plan')->dailyAt('00:10')->timezone('America/La_Paz')->withoutOverlapping();
 
