@@ -101,6 +101,16 @@ final class PollElectorate
         return $this->electorate->ownedBy($userId);
     }
 
+    /**
+     * MT1: las viviendas del padrón con su alícuota, para la asistencia de una asamblea.
+     *
+     * @return list<array{id: int, code: string, aliquot: float}>
+     */
+    public function unitsForRoster(): array
+    {
+        return array_map(fn (array $unit): array => ['id' => $unit['id'], 'code' => $unit['code'], 'aliquot' => $unit['aliquot']], $this->electorate->handle());
+    }
+
     /** Si vota en una encuesta (es residente vigente). */
     public function isResident(int $userId): bool
     {

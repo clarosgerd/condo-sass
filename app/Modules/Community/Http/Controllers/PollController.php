@@ -11,9 +11,11 @@ use App\Modules\Community\Actions\CastVote;
 use App\Modules\Community\Actions\ClosePoll;
 use App\Modules\Community\Actions\OpenPoll;
 use App\Modules\Community\Actions\SavePoll;
+use App\Modules\Community\Enums\MeetingStatus;
 use App\Modules\Community\Enums\PollMode;
 use App\Modules\Community\Http\Requests\PollRequest;
 use App\Modules\Community\Http\Requests\VoteRequest;
+use App\Modules\Community\Models\Meeting;
 use App\Modules\Community\Models\Poll;
 use App\Modules\Community\Support\PollView;
 use App\Modules\Tenancy\Actions\DescribeActiveCondominium;
@@ -39,9 +41,15 @@ final class PollController extends Controller
         ]);
     }
 
-    public function create(): Response
+    public function create(Request $request): Response
     {
-        return Inertia::render('condominium/community/polls/form', ['poll' => null, 'modes' => PollMode::options()]);
+        return Inertia::render('condominium/community/polls/form', [
+            'poll' => null,
+            'modes' => PollMode::options(),
+            'meetings' => $this->meetings(),
+            // MT1: «Nueva votación» desde una reunión la trae elegida.
+            'meeting_id' => $request->integer('reunion') ?: null,
+        ]);
     }
 
     public function store(PollRequest $request, SavePoll $save): RedirectResponse
@@ -72,8 +80,11 @@ final class PollController extends Controller
                 // Hora de pared del condominio, para el campo datetime-local.
                 'closes_at' => $poll->closes_at?->copy()->setTimezone($timezone)->format('Y-m-d\TH:i'),
                 'options' => $poll->options->pluck('label')->all(),
+                'meeting_id' => $poll->meeting_id,
             ],
             'modes' => PollMode::options(),
+            'meetings' => $this->meetings(),
+            'meeting_id' => $poll->meeting_id,
         ]);
     }
 
@@ -120,6 +131,18 @@ final class PollController extends Controller
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Voto registrado. Es secreto: nadie ve qué votaste.')]);
 
         return back(fallback: route('condominium.community.polls.show', $poll->id));
+    }
+
+    /**
+     * MT1: las reuniones a las que se puede atar una votación (en borrador o convocadas).
+     *
+     * @return list<array{id: int, title: string}>
+     */
+    private function meetings(): array
+    {
+        return array_values(Meeting::query()->whereIn('status', [MeetingStatus::Draft, MeetingStatus::Called])
+            ->orderByDesc('starts_at')->orderByDesc('id')->limit(50)->get(['id', 'title'])
+            ->map(fn (Meeting $meeting): array => ['id' => $meeting->id, 'title' => $meeting->title])->all());
     }
 
     private function user(Request $request): User

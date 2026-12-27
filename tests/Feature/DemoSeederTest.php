@@ -37,6 +37,7 @@ use App\Modules\Billing\Support\ChargeSummary;
 use App\Modules\Billing\Support\DebtStatus;
 use App\Modules\Community\Models\Announcement;
 use App\Modules\Community\Models\Document;
+use App\Modules\Community\Models\Meeting;
 use App\Modules\Tenancy\Database\Seeders\TenancyDemoSeeder;
 use App\Modules\Tenancy\Enums\UnitType;
 use App\Modules\Tenancy\Models\Condominium;
@@ -228,8 +229,10 @@ it('deja una demo completa', function () {
                 ->and(Announcement::query()->whereNull('published_at')->count())->toBe(1)
                 ->and(Announcement::query()->where('audience', 'block')->count())->toBe(1);
 
-            // I3: reglamento, acta y balance, con su archivo en el disco privado.
-            expect(Document::query()->orderBy('id')->pluck('category')->map(fn ($category) => $category->value)->all())->toBe(['rules', 'minutes', 'financial']);
+            // I3: reglamento, acta y balance, con su archivo en el disco privado. MT1: el acta de la
+            // asamblea pasada, y una convocada para la semana que viene.
+            expect(Document::query()->orderBy('id')->pluck('category')->map(fn ($category) => $category->value)->all())->toBe(['rules', 'minutes', 'financial', 'minutes'])
+                ->and(Meeting::query()->orderBy('id')->pluck('status')->map(fn ($status) => $status->value)->all())->toBe(['closed', 'called']);
             Storage::disk('local')->assertExists(Document::query()->pluck('file_path')->all());
 
             // K1: General (del alta) y Vehicular.
@@ -285,7 +288,8 @@ it('deja una demo completa', function () {
         ->and(ChargeBatch::query()->withoutGlobalScopes()->count())->toBe(14)
         ->and(LateFeeRule::query()->withoutGlobalScopes()->count())->toBe(2)
         ->and(Announcement::query()->withoutGlobalScopes()->count())->toBe(8)
-        ->and(Document::query()->withoutGlobalScopes()->count())->toBe(6)
+        ->and(Document::query()->withoutGlobalScopes()->count())->toBe(8) // MT1: un acta por condominio
+        ->and(Meeting::query()->withoutGlobalScopes()->count())->toBe(4)
         ->and(AccessPoint::query()->withoutGlobalScopes()->count())->toBe(4)
         ->and(Visit::query()->withoutGlobalScopes()->count())->toBe(12)
         ->and(RestrictedPerson::query()->withoutGlobalScopes()->count())->toBe(2)

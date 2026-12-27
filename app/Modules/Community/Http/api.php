@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 use App\Modules\Community\Http\Controllers\Api\AnnouncementController;
 use App\Modules\Community\Http\Controllers\Api\DocumentController;
+use App\Modules\Community\Http\Controllers\Api\MeetingController;
 use App\Modules\Community\Http\Controllers\Api\PollController;
 use App\Modules\Community\Models\Announcement;
 use App\Modules\Community\Models\Document;
+use App\Modules\Community\Models\Meeting;
 use App\Modules\Community\Models\Poll;
 use Illuminate\Support\Facades\Route;
 
@@ -30,3 +32,11 @@ Route::get('polls/{poll}', [PollController::class, 'show'])
     ->name('polls.show')->can('view', 'poll')->whereNumber('poll');
 Route::post('polls/{poll}/vote', [PollController::class, 'vote'])
     ->middleware('throttle:30,1')->name('polls.vote')->can('vote', 'poll')->whereNumber('poll');
+
+// MT1 (COM-04): reuniones (ver y entrar; se convocan desde la web).
+Route::get('meetings', [MeetingController::class, 'index'])
+    ->name('meetings.index')->can('viewAny', Meeting::class);
+Route::get('meetings/{meeting}', [MeetingController::class, 'show'])
+    ->name('meetings.show')->can('view', 'meeting')->whereNumber('meeting');
+Route::post('meetings/{meeting}/join', [MeetingController::class, 'join'])
+    ->middleware('throttle:30,1')->name('meetings.join')->can('join', 'meeting')->whereNumber('meeting');

@@ -25,9 +25,14 @@ const MAX_OPTIONS = 10;
 export default function PollFormPage({
     poll,
     modes,
+    meetings,
+    meeting_id,
 }: {
     poll: PollForm | null;
     modes: { value: string; label: string; description: string }[];
+    /** MT1: las reuniones a las que se puede atar. */
+    meetings: { id: number; title: string }[];
+    meeting_id: number | null;
 }) {
     const form = useForm({
         title: poll?.title ?? '',
@@ -39,6 +44,7 @@ export default function PollFormPage({
                 : String(poll.quorum_percent),
         closes_at: poll?.closes_at ?? '',
         options: poll?.options ?? ['Sí', 'No', 'Me abstengo'],
+        meeting_id: meeting_id === null ? '' : String(meeting_id),
     });
 
     const setOption = (position: number, value: string) =>
@@ -197,6 +203,31 @@ export default function PollFormPage({
                         </p>
                     )}
                 </div>
+
+                {meetings.length > 0 && (
+                    <Field
+                        id="meeting_id"
+                        label="Reunión (opcional)"
+                        hint="Si se vota en una reunión, el resultado queda en su acta."
+                        error={form.errors.meeting_id}
+                    >
+                        <select
+                            id="meeting_id"
+                            value={form.data.meeting_id}
+                            onChange={(event) =>
+                                form.setData('meeting_id', event.target.value)
+                            }
+                            className="h-9 w-full rounded-md border border-input bg-transparent px-3 text-base shadow-xs md:text-sm"
+                        >
+                            <option value="">Ninguna</option>
+                            {meetings.map((meeting) => (
+                                <option key={meeting.id} value={meeting.id}>
+                                    {meeting.title}
+                                </option>
+                            ))}
+                        </select>
+                    </Field>
+                )}
 
                 <div className="grid gap-6 sm:grid-cols-2">
                     <Field

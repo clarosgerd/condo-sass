@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace App\Modules\Community\Actions;
 
+use App\Modules\Community\Enums\MeetingStatus;
 use App\Modules\Community\Enums\PollMode;
 use App\Modules\Community\Enums\PollStatus;
+use App\Modules\Community\Models\Meeting;
 use App\Modules\Community\Models\Poll;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
@@ -13,7 +15,7 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * VT1 (COM-03): crea o cambia una votación. Solo se edita en borrador: abierta, ya hay votos. Lleva
- * de 2 a 10 opciones distintas.
+ * de 2 a 10 opciones distintas. MT1: puede ser de una reunión (en borrador o convocada).
  */
 final class SavePoll
 {
@@ -22,7 +24,7 @@ final class SavePoll
     public const int MAX_OPTIONS = 10;
 
     /**
-     * @param  array{title: string, description: string|null, mode: PollMode, quorum_percent: int|null, closes_at: CarbonImmutable|null, options: list<string>}  $data
+     * @param  array{title: string, description: string|null, mode: PollMode, quorum_percent: int|null, closes_at: CarbonImmutable|null, options: list<string>, meeting_id?: int|null}  $data
      */
     public function handle(?Poll $poll, array $data, int $userId): Poll
     {
@@ -40,7 +42,13 @@ final class SavePoll
             throw ValidationException::withMessages(['options' => __('Hay opciones repetidas.')]);
         }
 
-        return DB::transaction(function () use ($poll, $data, $options, $userId): Poll {
+        $meetingId = $data['meeting_id'] ?? null;
+
+        if ($meetingId !== null && ! Meeting::query()->whereKey($meetingId)->whereIn('status', [MeetingStatus::Draft, MeetingStatus::Called])->exists()) {
+            throw ValidationException::withMessages(['meeting_id' => __('Esa reunión ya terminó o no existe.')]);
+        }
+
+        return DB::transaction(function () use ($poll, $data, $options, $userId, $meetingId): Poll {
             $poll ??= new Poll;
             $poll->fill([
                 'title' => $data['title'],
@@ -48,6 +56,7 @@ final class SavePoll
                 'mode' => $data['mode'],
                 'quorum_percent' => $data['quorum_percent'],
                 'closes_at' => $data['closes_at'],
+                'meeting_id' => $meetingId,
             ]);
             $poll->created_by ??= $userId;
             $poll->save();

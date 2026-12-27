@@ -35,6 +35,8 @@ export type PollDetail = PollSummary & {
     options: { id: number; label: string }[];
     results: PollResults | null;
     eligible_count: number | null;
+    /** MT1: la reunión en la que se vota. */
+    meeting: { id: number; title: string } | null;
     mine: {
         units: { id: number; code: string; voted: boolean }[];
         person: { eligible: boolean; voted: boolean } | null;
@@ -56,4 +58,5 @@ export type PollForm = {
     quorum_percent: number | null;
     closes_at: string | null;
     options: string[];
+    meeting_id: number | null;
 };
