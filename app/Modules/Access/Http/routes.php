@@ -19,10 +19,13 @@ use App\Modules\Access\Http\Controllers\ResidentVisitController;
 use App\Modules\Access\Http\Controllers\RestrictedPersonController;
 use App\Modules\Access\Http\Controllers\SignedLostFoundPhotoController;
 use App\Modules\Access\Http\Controllers\SignedPetPhotoController;
+use App\Modules\Access\Http\Controllers\SignedVisitPhotoController;
 use App\Modules\Access\Http\Controllers\VisitInvitationController;
 use App\Modules\Access\Http\Controllers\VisitLogController;
 use App\Modules\Access\Http\Controllers\VisitNotesController;
+use App\Modules\Access\Http\Controllers\VisitPhotoController;
 use App\Modules\Access\Models\AccessPoint;
+use App\Modules\Access\Models\AccessSettings;
 use App\Modules\Access\Models\Alarm;
 use App\Modules\Access\Models\AuthorizedVisitor;
 use App\Modules\Access\Models\LostFoundPost;
@@ -104,6 +107,16 @@ Route::middleware(['auth', 'verified', 'condominium'])->prefix('condominio/porte
     Route::put('visitas/{visit}/observaciones', [VisitNotesController::class, 'update'])
         ->name('visits.notes')->can('updateNotes', 'visit')->whereNumber('visit');
 
+    // FV1 (ACC-16): fotos de una visita (hasta dos) y el plazo en que se borran.
+    Route::post('visitas/{visit}/fotos', [VisitPhotoController::class, 'store'])
+        ->name('visits.photos.store')->can('photos', 'visit')->whereNumber('visit');
+    Route::get('visitas/{visit}/fotos/{photo}', [VisitPhotoController::class, 'show'])
+        ->name('visits.photos.show')->can('photos', 'visit')->whereNumber(['visit', 'photo'])->scopeBindings();
+    Route::delete('visitas/{visit}/fotos/{photo}', [VisitPhotoController::class, 'destroy'])
+        ->name('visits.photos.destroy')->can('photos', 'visit')->whereNumber(['visit', 'photo'])->scopeBindings();
+    Route::put('ajustes/fotos', [VisitPhotoController::class, 'settings'])
+        ->name('settings.photos')->can('update', AccessSettings::class);
+
     // M1: la bitácora (administración y directorio).
     Route::get('bitacora', [VisitLogController::class, 'index'])
         ->name('log')->can('viewAny', Visit::class);
@@ -173,6 +186,10 @@ Route::middleware(['auth', 'verified', 'condominium'])->prefix('condominio/perdi
 // LF1: la foto para la app, por URL firmada (la firma es la autorización).
 Route::middleware('signed')->get('perdidos-y-encontrados/fotos/{condominium}/{post}', [SignedLostFoundPhotoController::class, 'photo'])
     ->name('condominium.lost-found.signed.photo')->whereNumber(['condominium', 'post']);
+
+// FV1: la foto de una visita para la app del guardia, por URL firmada.
+Route::middleware('signed')->get('porteria/fotos/{condominium}/{photo}', [SignedVisitPhotoController::class, 'photo'])
+    ->name('condominium.access.signed.photo')->whereNumber(['condominium', 'photo']);
 
 // PV1 (ACC-20): mascotas y vehículos por vivienda.
 Route::middleware(['auth', 'verified', 'condominium'])->prefix('condominio/mascotas-y-vehiculos')->name('condominium.household.')->group(function () {

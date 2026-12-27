@@ -80,6 +80,12 @@ Si una visita muestra la fecha en color, entró otro día y nadie anotó su sali
 
 Tocá el **lápiz** de la visita, escribí la observación y guardá. Se puede con las visitas que están adentro y con las que salieron hoy. Para cualquier otra corrección, avisá a la administración.
 
+## Sacar una foto
+
+Si hace falta, tocá la **cámara** de la visita, elegí de qué es (visitante, documento o placa) y sacá la foto. Es opcional y van hasta dos por visita. Se puede con las visitas que están adentro y con las que salieron hoy. Si salió movida, borrala y sacá otra. Sin internet no se puede: sacala cuando vuelva la conexión.
+
+Las fotos las ven portería y la administración, y se borran solas pasado el plazo del condominio (30 días si nadie lo cambió).
+
 ## Cuando entra o sale alguien del personal
 
 1. Tocá **Personal: entrada o salida** y apuntá al QR de su credencial.

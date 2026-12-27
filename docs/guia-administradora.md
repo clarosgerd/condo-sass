@@ -144,6 +144,8 @@ En **Portería → Perdidos y encontrados** publican los residentes, portería y
 
 ## Mascotas y vehículos
 
+En la **Bitácora**, las visitas con fotos muestran la cámara: las podés ver y borrar. Portería saca hasta dos por visita (visitante, documento o placa), siempre opcionales. Se borran solas a los **30 días**; el plazo lo cambiás arriba de la bitácora, de 1 a 365 días. El directorio ve la bitácora, pero no las fotos.
+
 En **Portería → Mascotas y vehículos** cada residente carga los de su vivienda. Vos ves los de todas, los podés buscar por placa, mascota o vivienda, y cargar o corregir los de cualquiera (por ejemplo, si un residente no usa la plataforma). Una placa no se puede repetir en el condominio. Portería los ve, pero no los edita; el directorio no los ve.
 
 ## Reportes de mantenimiento y portería

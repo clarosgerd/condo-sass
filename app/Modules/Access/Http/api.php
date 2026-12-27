@@ -9,6 +9,7 @@ use App\Modules\Access\Http\Controllers\Api\GuardOfflineController;
 use App\Modules\Access\Http\Controllers\Api\GuardRestrictedController;
 use App\Modules\Access\Http\Controllers\Api\GuardSetupController;
 use App\Modules\Access\Http\Controllers\Api\GuardVisitController;
+use App\Modules\Access\Http\Controllers\Api\GuardVisitPhotoController;
 use App\Modules\Access\Http\Controllers\Api\HouseholdController;
 use App\Modules\Access\Http\Controllers\Api\InvitationController;
 use App\Modules\Access\Http\Controllers\Api\LostFoundController;
@@ -37,6 +38,13 @@ Route::prefix('guard')->name('guard.')->group(function () {
         ->name('visits.exit-batch')->can('register', Visit::class);
     Route::post('visits/{visit}/exit', [GuardVisitController::class, 'exit'])
         ->name('visits.exit')->can('register', Visit::class)->whereNumber('visit');
+    // FV1 (ACC-16): fotos de una visita, hasta dos.
+    Route::get('visits/{visit}/photos', [GuardVisitPhotoController::class, 'index'])
+        ->name('visits.photos.index')->can('photos', 'visit')->whereNumber('visit');
+    Route::post('visits/{visit}/photos', [GuardVisitPhotoController::class, 'store'])
+        ->name('visits.photos.store')->can('photos', 'visit')->whereNumber('visit');
+    Route::delete('visits/{visit}/photos/{photo}', [GuardVisitPhotoController::class, 'destroy'])
+        ->name('visits.photos.destroy')->can('photos', 'visit')->whereNumber(['visit', 'photo'])->scopeBindings();
     Route::get('restricted', [GuardRestrictedController::class, 'index'])
         ->name('restricted')->can('register', Visit::class);
     // O2: invitaciones.

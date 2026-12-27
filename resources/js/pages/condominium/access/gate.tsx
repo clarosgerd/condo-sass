@@ -9,6 +9,8 @@ import {
 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { EditNotes } from '@/components/access/edit-notes';
+import type { VisitPhoto } from '@/components/access/visit-photos';
+import { VisitPhotos } from '@/components/access/visit-photos';
 import { InvitationScanner } from '@/components/access/invitation-scanner';
 import type { PresentedInvitation } from '@/components/access/invitation-scanner';
 import Heading from '@/components/heading';
@@ -68,6 +70,8 @@ type GateVisit = {
     invited: boolean;
     frequent: boolean;
     off_schedule: boolean;
+    // FV1: sin fotos en las registradas sin conexión.
+    photos?: VisitPhoto[] | null;
 };
 
 type Restriction = {
@@ -187,6 +191,7 @@ export default function Gate({
     units,
     points,
     types,
+    photo_kinds,
     inside,
     inside_total,
     exited_today,
@@ -197,6 +202,7 @@ export default function Gate({
     units: Option[];
     points: Option[];
     types: Option[];
+    photo_kinds: Option[];
     inside: GateVisit[];
     inside_total: number;
     exited_today: GateVisit[];
@@ -862,6 +868,7 @@ export default function Gate({
                     showPoint={points.length > 1}
                     offline={offline}
                     condominiumId={tenant?.id ?? null}
+                    photoKinds={photo_kinds}
                 />
 
                 <section className="space-y-3">
@@ -881,9 +888,14 @@ export default function Gate({
                                         visit={visit}
                                         showPoint={points.length > 1}
                                     />
+                                    <VisitPhotos
+                                        visit={visit}
+                                        kinds={photo_kinds}
+                                        className="ml-auto size-11"
+                                    />
                                     <EditNotes
                                         visit={visit}
-                                        className="ml-auto size-11"
+                                        className="size-11"
                                     />
                                     <div className="shrink-0 text-right text-sm text-muted-foreground tabular-nums">
                                         <div>
@@ -1074,6 +1086,7 @@ function Inside({
     showPoint,
     offline,
     condominiumId,
+    photoKinds,
 }: {
     visits: GateVisit[];
     total: number;
@@ -1081,6 +1094,7 @@ function Inside({
     showPoint: boolean;
     offline: OfflineGate;
     condominiumId: number | null;
+    photoKinds: Option[];
 }) {
     const { unitLabel } = useTenant();
     const [search, setSearch] = useState('');
@@ -1274,10 +1288,17 @@ function Inside({
                                     </div>
                                 </div>
                                 {!visit.pending && offline.online && (
-                                    <EditNotes
-                                        visit={visit}
-                                        className="size-11"
-                                    />
+                                    <>
+                                        <VisitPhotos
+                                            visit={visit}
+                                            kinds={photoKinds}
+                                            className="size-11"
+                                        />
+                                        <EditNotes
+                                            visit={visit}
+                                            className="size-11"
+                                        />
+                                    </>
                                 )}
                                 <Button
                                     variant="outline"
