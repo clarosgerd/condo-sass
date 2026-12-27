@@ -14,6 +14,7 @@ import { Button } from '@/components/ui/button';
 import { useClipboard } from '@/hooks/use-clipboard';
 import { fillIn, placeholders, plainText, whatsappUrl } from '@/lib/whatsapp';
 import { edit as bankAccount } from '@/routes/condominium/billing/bank-account';
+import { index as debts } from '@/routes/condominium/billing/debts';
 import { store as storeAnnouncement } from '@/routes/condominium/community/announcements';
 import { destroy, index } from '@/routes/condominium/community/messages';
 import type { MessageTemplate } from '@/types';
@@ -136,6 +137,9 @@ function Composer({
         (name) => known[name] === undefined || EDITABLE.includes(name),
     );
     const text = fillIn(template.body, { ...known, ...values });
+    // WP1: el recordatorio de deuda se completa con los datos de cada vivienda y se abre desde el
+    // estado de deudas: acá solo se edita.
+    const perUnit = template.key === 'debt_reminder';
     const missing = placeholders(text).filter((name) => asked.includes(name));
 
     const set = (name: string, value: string) =>
@@ -152,7 +156,18 @@ function Composer({
     return (
         <div className="grid items-start gap-6 md:grid-cols-2">
             <section className="space-y-4">
-                {asked.length === 0 ? (
+                {perUnit ? (
+                    <p className="rounded-md border bg-muted/40 p-3 text-sm text-muted-foreground">
+                        Este mensaje va a una persona: se completa con la deuda
+                        de cada vivienda y se abre desde{' '}
+                        <Link href={debts()} className="underline">
+                            Estado de deudas
+                        </Link>
+                        , con el botón WhatsApp de la vivienda. Acá podés
+                        cambiar el texto: [nombre], [vivienda], [vencido],
+                        [meses], [multas] y [deuda total] los pone el sistema.
+                    </p>
+                ) : asked.length === 0 ? (
                     <p className="text-sm text-muted-foreground">
                         Este mensaje no pide datos: ya está listo.
                     </p>
@@ -189,23 +204,25 @@ function Composer({
                             </Button>
                         }
                     />
-                    <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => {
-                            if (
-                                confirm(
-                                    `¿Borrar el mensaje "${template.title}"?`,
-                                )
-                            ) {
-                                router.delete(destroy(template.id).url, {
-                                    preserveScroll: true,
-                                });
-                            }
-                        }}
-                    >
-                        Borrar
-                    </Button>
+                    {!perUnit && (
+                        <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => {
+                                if (
+                                    confirm(
+                                        `¿Borrar el mensaje "${template.title}"?`,
+                                    )
+                                ) {
+                                    router.delete(destroy(template.id).url, {
+                                        preserveScroll: true,
+                                    });
+                                }
+                            }}
+                        >
+                            Borrar
+                        </Button>
+                    )}
                 </div>
             </section>
 
@@ -218,54 +235,58 @@ function Composer({
                     <Formatted text={text} />
                 </div>
 
-                {missing.length > 0 && (
+                {!perUnit && missing.length > 0 && (
                     <p className="text-sm text-muted-foreground">
                         Falta completar: {missing.join(', ')}.
                     </p>
                 )}
 
-                <div className="grid gap-2 sm:grid-cols-2">
-                    {missing.length > 0 ? (
-                        <Button disabled>Abrir WhatsApp</Button>
-                    ) : (
-                        <Button asChild>
-                            <a
-                                href={whatsappUrl(text)}
-                                target="_blank"
-                                rel="noreferrer"
-                            >
-                                Abrir WhatsApp
-                            </a>
+                {!perUnit && (
+                    <div className="grid gap-2 sm:grid-cols-2">
+                        {missing.length > 0 ? (
+                            <Button disabled>Abrir WhatsApp</Button>
+                        ) : (
+                            <Button asChild>
+                                <a
+                                    href={whatsappUrl(text)}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                >
+                                    Abrir WhatsApp
+                                </a>
+                            </Button>
+                        )}
+                        <Button
+                            variant="outline"
+                            disabled={missing.length > 0}
+                            onClick={() => void copyText()}
+                        >
+                            Copiar texto
                         </Button>
-                    )}
-                    <Button
-                        variant="outline"
-                        disabled={missing.length > 0}
-                        onClick={() => void copyText()}
-                    >
-                        Copiar texto
-                    </Button>
-                    <Button
-                        variant="outline"
-                        className="sm:col-span-2"
-                        disabled={missing.length > 0}
-                        onClick={() =>
-                            router.post(storeAnnouncement().url, {
-                                title: `${template.topic}: ${template.title}`,
-                                body: plainText(text),
-                                audience: 'all',
-                                audience_value: '',
-                            })
-                        }
-                    >
-                        Pasar a comunicado
-                    </Button>
-                </div>
-                <p className="text-xs text-muted-foreground">
-                    «Pasar a comunicado» guarda un borrador: lo revisás y, al
-                    publicarlo, avisa a cada residente. En los mensajes para un
-                    grupo no pongas deudas ni datos de una persona.
-                </p>
+                        <Button
+                            variant="outline"
+                            className="sm:col-span-2"
+                            disabled={missing.length > 0}
+                            onClick={() =>
+                                router.post(storeAnnouncement().url, {
+                                    title: `${template.topic}: ${template.title}`,
+                                    body: plainText(text),
+                                    audience: 'all',
+                                    audience_value: '',
+                                })
+                            }
+                        >
+                            Pasar a comunicado
+                        </Button>
+                    </div>
+                )}
+                {!perUnit && (
+                    <p className="text-xs text-muted-foreground">
+                        «Pasar a comunicado» guarda un borrador: lo revisás y,
+                        al publicarlo, avisa a cada residente. En los mensajes
+                        para un grupo no pongas deudas ni datos de una persona.
+                    </p>
+                )}
             </section>
         </div>
     );

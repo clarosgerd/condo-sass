@@ -59,6 +59,23 @@ La multa por pagar tarde sale de la regla de mora de esa cuenta, desde el día s
 límite. Emitirla otra vez con el mismo concepto y el mismo mes no la duplica: solo la reciben las
 unidades nuevas. En el mismo mes puede haber varias cuotas con conceptos distintos.
 
+### Recordar la deuda por WhatsApp
+
+En **Abonos → Estado de deudas**, cada vivienda con algo vencido tiene un botón **WhatsApp**. Abre
+el chat de su responsable de pago con un mensaje privado listo: lo vencido y de qué meses, las multas
+impagas, la deuda total, los datos para pagar y el enlace a Mis pagos. Revisalo y tocá Enviar. El
+mismo botón está en el estado de cuenta de la vivienda.
+
+- Hace falta el **celular** del responsable de pago. Lo carga la persona en su perfil, o vos en su
+  ficha de residente o en la columna **Residente celular** de la importación. Con 8 dígitos se toma
+  de Bolivia (+591); de otro país, con su código.
+- Debajo del botón queda la fecha del **último** recordatorio, para no mandarlo dos veces. El sistema
+  no sabe si lo enviaste: anota cuándo abriste WhatsApp.
+- El texto se cambia en **Mensajes para WhatsApp → Recordatorio de deuda (a una persona)**.
+  [nombre], [vivienda], [vencido], [meses], [multas] y [deuda total] los completa el sistema. Ese
+  mensaje no se borra.
+- Las deudas nunca van al grupo del condominio: para el grupo están los recordatorios generales.
+
 ## 4. Invitá a tu equipo y a los residentes
 
 1. Abrí **Invitaciones**.

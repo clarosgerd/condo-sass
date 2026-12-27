@@ -67,7 +67,7 @@ final class UnitResidentController extends Controller
     }
 
     /**
-     * @return array{id: int, name: string, email: string, relation: string, relation_label: string, is_primary: bool, is_billing_contact: bool, since: string|null, until: string|null}
+     * @return array{id: int, name: string, email: string, phone: string|null, relation: string, relation_label: string, is_primary: bool, is_billing_contact: bool, since: string|null, until: string|null}
      */
     public static function present(UnitResident $resident): array
     {
@@ -75,6 +75,7 @@ final class UnitResidentController extends Controller
             'id' => $resident->id,
             'name' => $resident->user->name,
             'email' => $resident->user->email,
+            'phone' => $resident->user->phone,
             'relation' => $resident->relation->value,
             'relation_label' => $resident->relation->label(),
             'is_primary' => $resident->is_primary,

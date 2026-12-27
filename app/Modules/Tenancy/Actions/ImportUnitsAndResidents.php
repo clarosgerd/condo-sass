@@ -11,6 +11,8 @@ use App\Modules\Tenancy\Models\Unit;
 use App\Modules\Tenancy\Models\UnitResident;
 use App\Modules\Tenancy\Support\UnitImportColumns;
 use App\Modules\Tenancy\Support\UnitImportResult;
+use App\Shared\Phone\PhoneNumber;
+use App\Shared\Phone\PhoneRule;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
@@ -121,6 +123,8 @@ final class ImportUnitsAndResidents
             'is_primary' => (bool) ($values['is_primary'] ?? false),
             'is_billing_contact' => (bool) ($values['is_billing_contact'] ?? false),
         ];
+        // WP1: el celular, si viene; vacío no borra el que ya tenga.
+        $phone = $values['resident_phone'] === null ? [] : ['phone' => PhoneNumber::normalize((string) $values['resident_phone'])];
 
         $existing = UnitResident::query()
             ->where('unit_id', $unit->id)
@@ -132,6 +136,7 @@ final class ImportUnitsAndResidents
                 'name' => (string) $values['resident_name'],
                 'email' => $email,
                 ...$flags,
+                ...$phone,
                 'since' => $values['since'],
             ]);
             $result->residentsAdded++;
@@ -139,15 +144,16 @@ final class ImportUnitsAndResidents
             return;
         }
 
-        $before = [$existing->relation, $existing->is_primary, $existing->is_billing_contact, $existing->since?->toDateString()];
+        $before = [$existing->relation, $existing->is_primary, $existing->is_billing_contact, $existing->since?->toDateString(), $existing->user->phone];
 
         $this->updateResident->handle($existing, [
             ...$flags,
+            ...$phone,
             'since' => $values['since'] ?? $existing->since?->toDateString(),
             'until' => $existing->until?->toDateString(),
         ]);
 
-        $after = [$existing->relation, $existing->is_primary, $existing->is_billing_contact, $existing->since?->toDateString()];
+        $after = [$existing->relation, $existing->is_primary, $existing->is_billing_contact, $existing->since?->toDateString(), $existing->user->phone];
 
         if ($before !== $after) {
             $result->residentsUpdated++;
@@ -173,6 +179,7 @@ final class ImportUnitsAndResidents
             'is_active' => UnitImportColumns::boolean($text('is_active')),
             'resident_name' => $text('resident_name'),
             'resident_email' => $text('resident_email'),
+            'resident_phone' => $text('resident_phone'),
             'relation' => UnitImportColumns::relation($text('relation')),
             'is_primary' => UnitImportColumns::boolean($text('is_primary')),
             'is_billing_contact' => UnitImportColumns::boolean($text('is_billing_contact')),
@@ -201,6 +208,7 @@ final class ImportUnitsAndResidents
             'is_active' => ['nullable', 'boolean'],
             'resident_name' => ['nullable', 'required_with:resident_email', 'string', 'max:120'],
             'resident_email' => ['nullable', 'required_with:resident_name,relation', 'email', 'max:255'],
+            'resident_phone' => ['nullable', 'string', 'max:30', new PhoneRule],
             'relation' => ['nullable', 'required_with:resident_email', Rule::enum(ResidentRelation::class)],
             'is_primary' => ['nullable', 'boolean'],
             'is_billing_contact' => ['nullable', 'boolean'],

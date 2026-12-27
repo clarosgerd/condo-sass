@@ -28,7 +28,7 @@ final class TaskShare
     ) {}
 
     /**
-     * @return array{url: string, templates: list<array{id: int, topic: string, title: string, body: string}>, suggested: int|null, known: array<string, string>}
+     * @return array{url: string, templates: list<array{id: int, key: string|null, topic: string, title: string, body: string}>, suggested: int|null, known: array<string, string>}
      */
     public function of(Task $task): array
     {

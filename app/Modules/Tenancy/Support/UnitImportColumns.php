@@ -30,6 +30,7 @@ final class UnitImportColumns
         'is_active' => 'Activa',
         'resident_name' => 'Residente nombre',
         'resident_email' => 'Residente correo',
+        'resident_phone' => 'Residente celular',
         'relation' => 'Relación',
         'is_primary' => 'Principal',
         'is_billing_contact' => 'Contacto facturación',
@@ -44,6 +45,10 @@ final class UnitImportColumns
         'nombre' => 'resident_name',
         'correo' => 'resident_email',
         'email' => 'resident_email',
+        'celular' => 'resident_phone',
+        'telefono' => 'resident_phone',
+        'whatsapp' => 'resident_phone',
+        'residente_telefono' => 'resident_phone',
         'facturacion' => 'is_billing_contact',
     ];
 

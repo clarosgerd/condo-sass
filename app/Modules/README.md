@@ -150,6 +150,14 @@ Modelo de referencia: `Tenancy` (administradoras).
   `Community\Support\DefaultMessageTemplates`). Lo que va entre corchetes se completa en la pantalla;
   `MessageData` pone lo que el sistema ya sabe, nunca datos de una persona. No usa la API de WhatsApp:
   `lib/whatsapp.ts` arma el enlace y la persona elige el chat y envía. No usar `wa.me`: rompe los emojis.
+- **Recordatorio de deuda por WhatsApp (WP1, BIL-16):** el único mensaje a una persona. Su texto es el
+  mensaje con `key = debt_reminder` (`DefaultMessageTemplates::debtReminder()`; se edita, no se borra,
+  y `ListMessageTemplates` no lo ofrece salvo con `withSystem`). `Billing\Actions\BuildDebtReminders`
+  lo completa por vivienda con algo vencido: responsable de pago (`ListBillingContacts`), su celular
+  (`users.phone`, E.164 con `Shared\Phone\PhoneNumber`; 8 dígitos = +591), lo vencido, los meses, las
+  multas impagas (`late_fees.fee_charge_id`) y la deuda total. El enlace lleva `phone=`; el navegador
+  lo abre y un POST aparte anota `payment_reminders` (cuándo, a qué número y lo que se debía), que el
+  estado de deudas muestra como "Último".
 - **Documentos (I3):** cada uno lo ven los roles elegidos (`documents.roles`, nunca administración,
   que ve todos, ni mantenimiento). El archivo va al disco privado con `Community\Support\DocumentFiles`
   y se baja solo por la ruta con permiso; reemplazarlo o borrar el documento borra el archivo.

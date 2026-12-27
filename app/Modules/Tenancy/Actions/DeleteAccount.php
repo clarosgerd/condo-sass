@@ -54,6 +54,7 @@ final class DeleteAccount
             $user->forceFill([
                 'name' => __('Cuenta eliminada'),
                 'email' => "eliminada-{$user->id}@cuentas.invalid",
+                'phone' => null,
                 'password' => Str::password(64),
                 'email_verified_at' => null,
                 'two_factor_secret' => null,

@@ -28,7 +28,7 @@ final class AddResident
     ) {}
 
     /**
-     * @param  array{name: string, email: string, relation: string, is_primary?: bool, is_billing_contact?: bool, since?: string|null}  $data
+     * @param  array{name: string, email: string, relation: string, is_primary?: bool, is_billing_contact?: bool, since?: string|null, phone?: string|null}  $data  phone ya normalizado (PhoneNumber); si viene, reemplaza el de la persona
      */
     public function handle(Unit $unit, array $data): UnitResident
     {
@@ -40,6 +40,10 @@ final class AddResident
 
             if ($unit->residents()->where('user_id', $user->id)->exists()) {
                 throw ValidationException::withMessages(['email' => __('Esa persona ya figura en esta unidad.')]);
+            }
+
+            if (($data['phone'] ?? null) !== null) {
+                $user->forceFill(['phone' => $data['phone']])->save();
             }
 
             $resident = new UnitResident([

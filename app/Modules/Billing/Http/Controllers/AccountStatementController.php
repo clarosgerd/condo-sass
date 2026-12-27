@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Billing\Http\Controllers;
 
 use App\Http\Controllers\Controller;
+use App\Modules\Billing\Actions\BuildDebtReminders;
 use App\Modules\Billing\Support\AccountStatement;
 use App\Modules\Tenancy\Actions\DescribeActiveCondominium;
 use App\Modules\Tenancy\Actions\DescribeUnits;
@@ -29,9 +30,14 @@ final class AccountStatementController extends Controller
 {
     public const string PDF_VIEW = 'billing::statements.unit';
 
-    public function show(Request $request, int $unit): InertiaResponse
+    public function show(Request $request, int $unit, BuildDebtReminders $reminders): InertiaResponse
     {
-        return Inertia::render('condominium/billing/statements/show', [...self::fromRequest($request, $unit), 'mode' => 'admin']);
+        $data = self::fromRequest($request, $unit);
+        $today = CarbonImmutable::now(app(DescribeActiveCondominium::class)->handle()['timezone'])->startOfDay();
+        // WP1: el recordatorio de deuda por WhatsApp, si la vivienda tiene algo vencido.
+        $reminder = $reminders->handle([$unit], $today)[$unit] ?? null;
+
+        return Inertia::render('condominium/billing/statements/show', [...$data, 'mode' => 'admin', 'reminder' => DebtStatusController::reminder($reminder)]);
     }
 
     public function pdf(Request $request, int $unit): Response

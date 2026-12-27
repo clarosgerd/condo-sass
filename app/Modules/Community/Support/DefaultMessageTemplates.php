@@ -13,6 +13,30 @@ namespace App\Modules\Community\Support;
  */
 final class DefaultMessageTemplates
 {
+    /** WP1: el recordatorio de deuda a una persona, que se abre desde el estado de deudas. */
+    public const string DEBT_REMINDER = 'debt_reminder';
+
+    /**
+     * WP1 (BIL-16): el mensaje privado al responsable de pago de una vivienda en mora. Lo completa el
+     * sistema con los datos de esa vivienda (DebtReminder); va a una persona, nunca a un grupo.
+     *
+     * @return array{key: string, topic: string, title: string, body: string}
+     */
+    public static function debtReminder(): array
+    {
+        return [
+            'key' => self::DEBT_REMINDER,
+            'topic' => 'Pagos',
+            'title' => 'Recordatorio de deuda (a una persona)',
+            'body' => "Hola, *[nombre]*.\n\nLe escribimos de la administración de *[condominio]* por la vivienda *[vivienda]*."
+                ."\n\n*Vencido:* [vencido] ([meses])\n*Multas impagas:* [multas]\n*Deuda total:* [deuda total]"
+                ."\n\nLe pedimos regularizar el pago a la brevedad."
+                ."\n\n*DATOS PARA EL PAGO*\n*Banco:* [banco]\n*Cuenta:* [cuenta]\n*A nombre de:* [titular]"
+                ."\n\nVea el detalle y avise su pago, con el comprobante, en:\n[enlace de pagos]"
+                ."\n\nSi ya realizó su pago, no tome en cuenta este mensaje.",
+        ];
+    }
+
     /**
      * @return list<array{topic: string, title: string, body: string}>
      */

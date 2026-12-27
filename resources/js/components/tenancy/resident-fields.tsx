@@ -16,6 +16,22 @@ export function ResidentFields({
     return (
         <>
             <Field
+                id="phone"
+                label="Celular (WhatsApp)"
+                hint="Opcional. 8 dígitos para Bolivia, o con el código de país. Para el recordatorio de deuda."
+                error={errors.phone}
+            >
+                <Input
+                    id="phone"
+                    name="phone"
+                    type="tel"
+                    autoComplete="off"
+                    placeholder="71234567"
+                    defaultValue={resident?.phone ?? ''}
+                />
+            </Field>
+
+            <Field
                 id="relation"
                 label="Relación con la unidad"
                 error={errors.relation}
