@@ -49,8 +49,14 @@ Modelo de referencia: `Tenancy` (administradoras).
   `ReverseLedgerEntry` (contra-asiento); nunca se tocan a mano.
 - **Abonos y saldo a favor:** lo cobrado de un cargo (`charges.paid_amount`) solo lo mueve
   `Billing\Actions\ApplyUnitCredit`, que asigna los abonos a los cargos abiertos más antiguos. Se
-  llama al registrar un abono y al crear cargos (generación, individual, consumos), así un saldo a
-  favor cubre los cargos que llegan después. Un código nuevo que cree cargos tiene que llamarlo.
+  llama al registrar un abono y al crear cargos (generación, individual, consumos, cuotas
+  extraordinarias), así un saldo a favor cubre los cargos que llegan después. Un código nuevo que
+  cree cargos tiene que llamarlo.
+- **Cuotas extraordinarias (PL1):** `IssueExtraordinaryCharges` crea un lote con `concept`,
+  `due_date`, `method` y `amount`, y cargos con `extraordinary = true`. El índice único de los
+  periódicos (`charges_periodic_unique`, vivienda + cuenta + mes) las deja afuera; tienen el suyo,
+  `charges_extraordinary_unique`, que suma el concepto sin distinguir mayúsculas. Lo que busque "el
+  cargo del mes" de una cuenta tiene que filtrar `extraordinary = false`.
 - **Comprobantes:** se guardan con `Billing\Support\ReceiptFiles` en el disco `local` (privado) y
   se bajan por una ruta con permiso, nunca por URL pública. Al aprobar una solicitud de pago (G3)
   el abono recibe su propia copia.

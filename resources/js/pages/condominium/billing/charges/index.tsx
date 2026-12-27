@@ -6,7 +6,12 @@ import Heading from '@/components/heading';
 import { NativeSelect } from '@/components/tenancy/native-select';
 import { Button } from '@/components/ui/button';
 import { useTenant } from '@/hooks/use-tenant';
-import { formatDateTime, formatMoney, formatNumber } from '@/lib/format';
+import {
+    formatDate,
+    formatDateTime,
+    formatMoney,
+    formatNumber,
+} from '@/lib/format';
 import { monthLabel } from '@/lib/rates';
 import {
     consumption,
@@ -14,6 +19,7 @@ import {
     index,
     summary,
 } from '@/routes/condominium/billing/charges';
+import extraordinary from '@/routes/condominium/billing/charges/extraordinary';
 import individual from '@/routes/condominium/billing/charges/individual';
 import { show } from '@/routes/condominium/billing/charges/batches';
 import type { ChargeBatch, Paginated } from '@/types';
@@ -51,7 +57,18 @@ export default function ChargesIndex({
         {
             key: 'account',
             label: 'Cuenta',
-            render: (batch) => `${batch.account.code} · ${batch.account.name}`,
+            render: (batch) => (
+                <div>
+                    <div>{`${batch.account.code} · ${batch.account.name}`}</div>
+                    {batch.concept && (
+                        <div className="text-xs text-muted-foreground">
+                            Extraordinaria: {batch.concept}
+                            {batch.due_date &&
+                                ` · vence el ${formatDate(batch.due_date)}`}
+                        </div>
+                    )}
+                </div>
+            ),
         },
         {
             key: 'charges_count',
@@ -96,6 +113,11 @@ export default function ChargesIndex({
                                 </Link>
                             </Button>
                             <Button variant="outline" asChild>
+                                <Link href={extraordinary.create()}>
+                                    Cuota extraordinaria
+                                </Link>
+                            </Button>
+                            <Button variant="outline" asChild>
                                 <Link href={consumption()}>
                                     Cargar consumos
                                 </Link>
@@ -116,7 +138,7 @@ export default function ChargesIndex({
                     columns={columns}
                     filters={filters}
                     rowKey={(batch) => batch.id}
-                    searchPlaceholder="Buscar por cuenta"
+                    searchPlaceholder="Buscar por cuenta o concepto"
                     emptyMessage="Todavía no se generaron cargos."
                     filteredMessage="No hay cargos generados de esa cuenta."
                     filtered={filters.account !== null}

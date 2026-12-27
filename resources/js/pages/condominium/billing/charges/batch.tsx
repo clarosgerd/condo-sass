@@ -33,8 +33,12 @@ export default function ChargeBatchShow({
             <div className="space-y-6 p-4">
                 <div className="flex items-start justify-between gap-4">
                     <Heading
-                        title={`${batch.account.code} · ${batch.account.name} · ${monthLabel(batch.period)}`}
-                        description={`${batch.charges_count} ${batch.charges_count === 1 ? 'cargo' : 'cargos'} por ${formatMoney(batch.total, currency)}. Generado el ${formatDateTime(batch.created_at, tenant?.timezone)}${batch.generated_by ? ` por ${batch.generated_by}` : ''}.`}
+                        title={
+                            batch.concept
+                                ? `${batch.concept} · ${monthLabel(batch.period)}`
+                                : `${batch.account.code} · ${batch.account.name} · ${monthLabel(batch.period)}`
+                        }
+                        description={`${batch.concept ? `Cuota extraordinaria de ${batch.account.code} · ${batch.account.name}${batch.due_date ? `, vence el ${formatDate(batch.due_date)}` : ''}. ` : ''}${batch.charges_count} ${batch.charges_count === 1 ? 'cargo' : 'cargos'} por ${formatMoney(batch.total, currency)}. Generado el ${formatDateTime(batch.created_at, tenant?.timezone)}${batch.generated_by ? ` por ${batch.generated_by}` : ''}.`}
                     />
                     <Button variant="outline" asChild>
                         <Link href={index()}>Volver a cargos</Link>
