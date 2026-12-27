@@ -85,6 +85,34 @@ export default function Profile({
                                 />
                             </div>
 
+                            <div className="grid gap-2">
+                                <Label htmlFor="phone">
+                                    Celular (WhatsApp)
+                                </Label>
+
+                                <Input
+                                    id="phone"
+                                    type="tel"
+                                    className="mt-1 block w-full"
+                                    defaultValue={auth.user.phone ?? ''}
+                                    name="phone"
+                                    autoComplete="tel"
+                                    placeholder="71234567"
+                                />
+
+                                <p className="text-xs text-muted-foreground">
+                                    Opcional. 8 dígitos para Bolivia, o con el
+                                    código de país (+54 9 11…). La
+                                    administración lo usa para escribirte por
+                                    tus pagos.
+                                </p>
+
+                                <InputError
+                                    className="mt-2"
+                                    message={errors.phone}
+                                />
+                            </div>
+
                             {mustVerifyEmail &&
                                 auth.user.email_verified_at === null && (
                                     <div>

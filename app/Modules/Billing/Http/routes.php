@@ -336,6 +336,9 @@ Route::middleware(['auth', 'verified', 'condominium'])->prefix('condominio/cobra
         ->name('debts.index')->can('viewAny', Payment::class);
     Route::put('abonos/estado-de-deudas/tolerancia', [DebtStatusController::class, 'updateTolerance'])
         ->name('debts.tolerance')->can('update', BillingSettings::class);
+    // WP1 (BIL-16): anota el recordatorio de deuda por WhatsApp de una vivienda.
+    Route::post('abonos/estado-de-deudas/{unit}/recordatorio', [DebtStatusController::class, 'remind'])
+        ->name('debts.reminder')->can('viewAny', Payment::class)->whereNumber('unit');
 
     // H4: estado de cuenta de una vivienda, en pantalla y en PDF.
     Route::get('estado-de-cuenta/{unit}', [AccountStatementController::class, 'show'])

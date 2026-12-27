@@ -2,6 +2,8 @@ export type User = {
     id: number;
     name: string;
     email: string;
+    /** WP1: con el código de país, "+59171234567". */
+    phone?: string | null;
     avatar?: string;
     email_verified_at: string | null;
     two_factor_enabled?: boolean;

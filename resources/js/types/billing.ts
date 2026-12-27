@@ -388,6 +388,17 @@ export type DebtRow = {
     /** "2026-10": el período vencido más antiguo. */
     oldest_period: string | null;
     in_arrears: boolean;
+    /** WP1: solo si tiene algo vencido. */
+    reminder: DebtReminder | null;
+};
+
+/** WP1 (BIL-16): el recordatorio de deuda por WhatsApp de una vivienda. url null: falta algo (missing). */
+export type DebtReminder = {
+    url: string | null;
+    phone: string | null;
+    missing: 'contact' | 'phone' | null;
+    /** La última vez que se abrió (ISO). */
+    last_at: string | null;
 };
 
 /** H2: regla de mora de una cuenta, como se edita. value: "50.00" (Bs.) o "2.50" (%). */

@@ -98,6 +98,8 @@ export type Resident = {
     id: number;
     name: string;
     email: string;
+    /** WP1: con el código de país. */
+    phone: string | null;
     relation: string;
     relation_label: string;
     is_primary: boolean;

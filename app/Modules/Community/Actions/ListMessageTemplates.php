@@ -14,15 +14,18 @@ final class ListMessageTemplates
 {
     /**
      * @param  string|null  $topic  solo los de ese tema (sin distinguir mayúsculas); null, todos
-     * @return list<array{id: int, topic: string, title: string, body: string}>
+     * @param  bool  $withSystem  también los que usa el sistema (con key, como el recordatorio de deuda)
+     * @return list<array{id: int, key: string|null, topic: string, title: string, body: string}>
      */
-    public function handle(?string $topic = null): array
+    public function handle(?string $topic = null, bool $withSystem = false): array
     {
         return array_values(MessageTemplate::query()
             ->when($topic !== null, fn ($query) => $query->whereRaw('lower(topic) = ?', [mb_strtolower((string) $topic)]))
+            ->when(! $withSystem, fn ($query) => $query->whereNull('key'))
             ->orderBy('id')->get()
             ->map(fn (MessageTemplate $template): array => [
                 'id' => $template->id,
+                'key' => $template->key,
                 'topic' => $template->topic,
                 'title' => $template->title,
                 'body' => $template->body,

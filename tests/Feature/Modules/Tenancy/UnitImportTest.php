@@ -234,3 +234,29 @@ it('importar es solo de la administración', function () {
     $this->actingAs($this->admin)->get('/condominio/viviendas')
         ->assertInertia(fn (Assert $page) => $page->where('can.import', true));
 });
+
+it('WP1: importa el celular del residente y vacío no borra el que tenga', function () {
+    $rows = importRows();
+    $rows[0]['resident_phone'] = '712 345 67';
+
+    $this->actingAs($this->admin)->post('/condominio/viviendas/importar', ['file' => importFile($rows)])
+        ->assertInertiaFlash('importResult.residents_added', 2);
+
+    expect(User::query()->where('email', 'ana@ejemplo.bo')->value('phone'))->toBe('+59171234567')
+        ->and(User::query()->where('email', 'luis@ejemplo.bo')->value('phone'))->toBeNull();
+
+    // Sin celular en el archivo, queda el que tenía; con otro, se actualiza.
+    $this->actingAs($this->admin)->post('/condominio/viviendas/importar', ['file' => importFile(importRows())])
+        ->assertInertiaFlash('importResult.residents_updated', 0);
+    $rows[1]['resident_phone'] = '+591 7000 0001';
+    $this->actingAs($this->admin)->post('/condominio/viviendas/importar', ['file' => importFile($rows)])
+        ->assertInertiaFlash('importResult.residents_updated', 1);
+
+    expect(User::query()->where('email', 'ana@ejemplo.bo')->value('phone'))->toBe('+59171234567')
+        ->and(User::query()->where('email', 'luis@ejemplo.bo')->value('phone'))->toBe('+59170000001');
+
+    // Un celular que no vale es un error de esa fila.
+    $rows[0]['resident_phone'] = '12';
+    $this->actingAs($this->admin)->post('/condominio/viviendas/importar', ['file' => importFile($rows)])
+        ->assertInertiaFlash('importResult.rows_failed', 1);
+});

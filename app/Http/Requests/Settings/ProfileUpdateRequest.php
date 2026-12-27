@@ -3,6 +3,8 @@
 namespace App\Http\Requests\Settings;
 
 use App\Concerns\ProfileValidationRules;
+use App\Shared\Phone\PhoneNumber;
+use App\Shared\Phone\PhoneRule;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Str;
@@ -28,6 +30,23 @@ class ProfileUpdateRequest extends FormRequest
      */
     public function rules(): array
     {
-        return $this->profileRules($this->user()->id);
+        // WP1: el teléfono para WhatsApp es opcional.
+        return [...$this->profileRules($this->user()->id), 'phone' => ['nullable', 'string', 'max:30', new PhoneRule]];
+    }
+
+    /**
+     * Lo validado, con el teléfono normalizado (+591…). Sin el campo, el teléfono no cambia.
+     *
+     * @return array<string, mixed>
+     */
+    public function profileData(): array
+    {
+        $data = $this->validated();
+
+        if (array_key_exists('phone', $data)) {
+            $data['phone'] = PhoneNumber::normalize(is_string($data['phone']) ? $data['phone'] : null);
+        }
+
+        return $data;
     }
 }

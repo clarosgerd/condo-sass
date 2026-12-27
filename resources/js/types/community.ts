@@ -35,6 +35,8 @@ export type AnnouncementReader = {
 /** Un mensaje común para WhatsApp. Lo que va entre corchetes se completa al usarlo. */
 export type MessageTemplate = {
     id: number;
+    /** WP1: los que usa el sistema (debt_reminder); se editan, no se borran. */
+    key?: string | null;
     topic: string;
     title: string;
     body: string;

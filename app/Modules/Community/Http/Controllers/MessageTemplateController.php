@@ -25,7 +25,7 @@ final class MessageTemplateController extends Controller
     public function index(ListMessageTemplates $templates, DescribeMessageData $data, ListBlocks $blocks): Response
     {
         return Inertia::render('condominium/community/messages/index', [
-            'templates' => $templates->handle(),
+            'templates' => $templates->handle(withSystem: true),
             'known' => $data->handle(),
             'blocks' => $blocks->handle(),
             'body_max' => MessageTemplateRequest::BODY_MAX,

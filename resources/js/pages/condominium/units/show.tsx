@@ -161,6 +161,8 @@ export default function UnitsShow({
                                             </div>
                                             <div className="text-muted-foreground">
                                                 {resident.email}
+                                                {resident.phone &&
+                                                    ` · ${resident.phone}`}
                                             </div>
                                         </div>
                                         {can.manageResidents && (

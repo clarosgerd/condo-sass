@@ -14,6 +14,7 @@ use Illuminate\Support\Carbon;
  *
  * @property int $id
  * @property int $condominium_id
+ * @property string|null $key el que usa el sistema (WP1: debt_reminder); los demás, null
  * @property string $topic
  * @property string $title
  * @property string $body
@@ -24,7 +25,7 @@ final class MessageTemplate extends Model
 {
     use Audited, BelongsToCondominium;
 
-    protected $fillable = ['topic', 'title', 'body'];
+    protected $fillable = ['key', 'topic', 'title', 'body'];
 
     public function auditType(): string
     {

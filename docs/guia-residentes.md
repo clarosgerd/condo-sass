@@ -113,6 +113,12 @@ Si dice **En revisión**, el dinero llegó y la administración tiene que revisa
 
 Si no ves el botón, tu condominio cobra de otra forma: en la misma pantalla están los datos para pagar y avisar.
 
+## Tu celular
+
+En **Configuración → Perfil** podés cargar tu celular. Si sos quien paga la vivienda, la administración
+lo usa para escribirte por WhatsApp cuando tenés algo vencido, en un mensaje privado. Con 8 dígitos se
+toma de Bolivia; de otro país, escribilo con su código (+54…).
+
 ## Activar la alarma
 
 En **Portería → Alarma**, tocá lo que pasa: **Inseguridad**, **Emergencia médica**, **Incendio** u **Otra emergencia**. Te pide confirmar y, si querés, una nota corta («hay alguien en el techo»). Si vivís en más de una vivienda, elegí cuál.

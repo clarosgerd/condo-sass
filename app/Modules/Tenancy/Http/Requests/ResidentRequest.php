@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Modules\Tenancy\Http\Requests;
 
 use App\Modules\Tenancy\Enums\ResidentRelation;
+use App\Shared\Phone\PhoneNumber;
+use App\Shared\Phone\PhoneRule;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -33,6 +35,8 @@ final class ResidentRequest extends FormRequest
             'is_primary' => ['boolean'],
             'is_billing_contact' => ['boolean'],
             'since' => ['nullable', 'date'],
+            // WP1: el celular de la persona, para WhatsApp. Vacío lo borra.
+            'phone' => ['nullable', 'string', 'max:30', new PhoneRule],
         ];
 
         if ($this->isMethod('POST')) {
@@ -47,20 +51,33 @@ final class ResidentRequest extends FormRequest
     }
 
     /**
-     * @return array{name: string, email: string, relation: string, is_primary?: bool, is_billing_contact?: bool, since?: string|null}
+     * @return array{name: string, email: string, relation: string, is_primary?: bool, is_billing_contact?: bool, since?: string|null, phone?: string|null}
      */
     public function newResidentData(): array
     {
-        /** @var array{name: string, email: string, relation: string, is_primary?: bool, is_billing_contact?: bool, since?: string|null} */
-        return $this->validated();
+        /** @var array{name: string, email: string, relation: string, is_primary?: bool, is_billing_contact?: bool, since?: string|null, phone?: string|null} */
+        return $this->withPhone($this->validated());
     }
 
     /**
-     * @return array{relation: string, is_primary?: bool, is_billing_contact?: bool, since?: string|null, until?: string|null}
+     * @return array{relation: string, is_primary?: bool, is_billing_contact?: bool, since?: string|null, until?: string|null, phone?: string|null}
      */
     public function residentData(): array
     {
-        /** @var array{relation: string, is_primary?: bool, is_billing_contact?: bool, since?: string|null, until?: string|null} */
-        return $this->validated();
+        /** @var array{relation: string, is_primary?: bool, is_billing_contact?: bool, since?: string|null, until?: string|null, phone?: string|null} */
+        return $this->withPhone($this->validated());
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    private function withPhone(array $data): array
+    {
+        if (array_key_exists('phone', $data)) {
+            $data['phone'] = PhoneNumber::normalize(is_string($data['phone']) ? $data['phone'] : null);
+        }
+
+        return $data;
     }
 }
