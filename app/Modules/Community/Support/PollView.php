@@ -71,6 +71,8 @@ final class PollView
             'options' => array_values($poll->options->map(fn ($option): array => ['id' => $option->id, 'label' => $option->label])->all()),
             'results' => $poll->status === PollStatus::Closed ? $poll->results : null,
             'eligible_count' => $poll->eligible_count,
+            'meeting' => $poll->meeting_id !== null && ($meeting = $poll->meeting) !== null && Gate::forUser($viewer)->allows('view', $meeting)
+                ? ['id' => $meeting->id, 'title' => $meeting->title] : null,
             'mine' => $mine,
             'turnout' => $manages && in_array($poll->status, [PollStatus::Open, PollStatus::Closed], true) ? [
                 'cast' => PollBallot::query()->where('poll_id', $poll->id)->count(),

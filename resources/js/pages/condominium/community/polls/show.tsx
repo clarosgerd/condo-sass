@@ -15,6 +15,7 @@ import {
     show,
     vote,
 } from '@/routes/condominium/community/polls';
+import { show as showMeeting } from '@/routes/condominium/community/meetings';
 import type { PollDetail } from '@/types';
 
 /**
@@ -59,6 +60,18 @@ export default function PollShow({ poll }: { poll: PollDetail }) {
                             .filter(Boolean)
                             .join(' ')}
                     />
+                    {poll.meeting && (
+                        <p className="text-sm">
+                            De la reunión{' '}
+                            <Link
+                                href={showMeeting(poll.meeting.id)}
+                                className="font-medium underline underline-offset-4"
+                            >
+                                {poll.meeting.title}
+                            </Link>
+                            .
+                        </p>
+                    )}
                     {poll.description && (
                         <p className="whitespace-pre-line">
                             {poll.description}

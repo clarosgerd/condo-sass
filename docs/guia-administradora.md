@@ -124,6 +124,25 @@ Se guarda como borrador. Cuando esté lista, tocá **Abrir y avisar**: les llega
 
 El voto es **secreto**: ves qué viviendas o personas votaron, para recordarles, pero nunca qué votó cada una. El resultado lo ven todos recién al cerrar, con la participación y si llegó al quórum. El directorio también arma y abre votaciones.
 
+## Reuniones
+
+En **Comunidad → Reuniones** armás una reunión: el título, el **orden del día** (un punto por línea), la fecha, la duración y la modalidad.
+
+- **Virtual:** pegás el link de la sala de Google Meet, Zoom o Jitsi. Los convocados no lo ven: entran con **Unirme**, y así queda registrada su asistencia.
+- **Presencial:** ponés el lugar y marcás vos la asistencia.
+- **Mixta:** las dos cosas.
+
+Elegí a quién convocás:
+
+- **Asamblea de propietarios:** la asistencia cuenta por vivienda. Podés poner un **quórum**, medido por viviendas o por alícuota.
+- **Reunión informativa:** se convoca a todos los residentes, también a los inquilinos, y cuenta cada persona.
+
+Se guarda como borrador. Cuando esté lista, tocá **Convocar y avisar**: les llega un aviso a los convocados y otro el día antes. Convocada la podés seguir editando, por ejemplo para pegar el link; si cambiás la fecha, se avisa de nuevo. Si la cancelás, también se avisa.
+
+Durante la reunión ves quién entró y si hay quórum. Podés marcar presente a quien vino en persona, anotar un **poder** (a nombre de quién) o sacar a alguien que no estuvo.
+
+Desde la reunión creás sus **votaciones**. Al terminar, cerrá las votaciones y después escribí el **acta**: lo que se trató y lo que se acordó. Al tocar **Cerrar y generar el acta**, se arma un PDF con la convocatoria, la asistencia, el quórum y el resultado de las votaciones. El PDF queda en **Documentos → Actas** y les llega un aviso a los convocados. El directorio también puede convocar reuniones y cerrarlas.
+
 ## Libro de compras
 
 En **Cobranza → Reportes → Gastos**, al pie, está el **libro de compras** del rango: los egresos con número de factura, sin los anulados. El Excel trae las columnas del Registro de Compras del SIAT en su orden, para que el contador las copie al Registro Masivo; al final van el número de egreso y el detalle, que no se copian. Los importes que el egreso no guarda (ICE, IEHD, IPJ, tasas, exentos, tasa cero, descuentos y gift card) van en 0: la base es el total y el crédito fiscal, el 13 %. El PDF trae solo las columnas con datos, para leerlo. Lo baja también el contador.

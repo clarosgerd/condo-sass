@@ -148,6 +148,17 @@ En **Comunidad → Votaciones** están las votaciones abiertas y las cerradas. C
 
 Tu voto es **secreto** y no se cambia una vez emitido. La administración ve que tu vivienda votó, pero no qué. El resultado se ve al cerrar.
 
+## Reuniones
+
+En **Comunidad → Reuniones** están las reuniones convocadas y las que ya tienen acta. Te llega un aviso cuando te convocan, otro el día antes y otro cuando está el acta.
+
+- A las **asambleas** se convoca a los propietarios, y la asistencia cuenta por vivienda.
+- A las **reuniones informativas** se convoca a todos los residentes.
+
+Si la reunión es virtual, entrá con el botón **Unirme**, desde media hora antes del inicio: te lleva a la sala y deja registrada tu asistencia. Si es presencial, la asistencia la marca la administración.
+
+Cuando la reunión termina, el acta queda en **Documentos → Actas**.
+
 ## Quién ve qué
 
 - **Quién envió una solicitud** lo ve solo la administración. El directorio y quien hace el arreglo ven lo que escribiste y tus fotos, sin tu nombre. Los demás residentes no ven tu solicitud.

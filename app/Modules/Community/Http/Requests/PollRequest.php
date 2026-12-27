@@ -42,6 +42,7 @@ final class PollRequest extends FormRequest
             'closes_at' => ['nullable', 'date_format:Y-m-d\TH:i'],
             'options' => ['required', 'array', 'min:'.SavePoll::MIN_OPTIONS, 'max:'.SavePoll::MAX_OPTIONS],
             'options.*' => ['nullable', 'string', 'max:150'],
+            'meeting_id' => ['nullable', 'integer'],
         ];
     }
 
@@ -52,12 +53,12 @@ final class PollRequest extends FormRequest
     {
         return [
             'title' => __('pregunta'), 'description' => __('detalle'), 'mode' => __('cómo se cuenta'),
-            'quorum_percent' => __('quórum'), 'closes_at' => __('cierre'), 'options' => __('opciones'), 'options.*' => __('opción'),
+            'quorum_percent' => __('quórum'), 'closes_at' => __('cierre'), 'options' => __('opciones'), 'options.*' => __('opción'), 'meeting_id' => __('reunión'),
         ];
     }
 
     /**
-     * @return array{title: string, description: string|null, mode: PollMode, quorum_percent: int|null, closes_at: CarbonImmutable|null, options: list<string>}
+     * @return array{title: string, description: string|null, mode: PollMode, quorum_percent: int|null, closes_at: CarbonImmutable|null, options: list<string>, meeting_id: int|null}
      */
     public function pollData(): array
     {
@@ -75,6 +76,7 @@ final class PollRequest extends FormRequest
             // Hora de pared del condominio: a UTC antes de guardar.
             'closes_at' => is_string($closes) ? CarbonImmutable::createFromFormat('Y-m-d\TH:i', $closes, $timezone)?->utc() : null,
             'options' => array_map(fn (?string $option): string => (string) $option, $options),
+            'meeting_id' => $this->filled('meeting_id') ? $this->integer('meeting_id') : null,
         ];
     }
 }

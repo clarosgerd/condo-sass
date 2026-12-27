@@ -14,6 +14,7 @@ use App\Modules\Billing\Database\Seeders\QrPaymentsDemoSeeder;
 use App\Modules\Billing\Database\Seeders\StatementsDemoSeeder;
 use App\Modules\Billing\Database\Seeders\TreasuriesDemoSeeder;
 use App\Modules\Community\Database\Seeders\CommunityDemoSeeder;
+use App\Modules\Community\Database\Seeders\MeetingsDemoSeeder;
 use App\Modules\Community\Database\Seeders\PollsDemoSeeder;
 use App\Modules\Payments\Database\Seeders\PaymentsDemoSeeder;
 use App\Modules\Reservations\Database\Seeders\ReservationsDemoSeeder;
@@ -52,6 +53,7 @@ class DatabaseSeeder extends Seeder
             LostFoundDemoSeeder::class,
             HouseholdDemoSeeder::class,
             PollsDemoSeeder::class,
+            MeetingsDemoSeeder::class,
         ]);
     }
 }

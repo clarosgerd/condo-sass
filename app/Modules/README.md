@@ -124,6 +124,15 @@ Modelo de referencia: `Tenancy` (administradoras).
   `ClosePoll` guarda el resultado en `results`. `votaciones:procesar` (cada 15 min) cierra las
   vencidas y recuerda la víspera, de 8 a 21, a los que faltan. `polls.manage` (administración y
   directorio) y `polls.vote` (propietarios e inquilinos).
+- **Reuniones (MT1, COM-04):** `meetings` y `meeting_attendances`. Las asambleas convocan a los
+  propietarios y cuentan la asistencia por vivienda, con quórum por viviendas o por alícuota; las
+  informativas convocan a todos los residentes y cuentan a cada persona. `MeetingRoster` usa el padrón
+  de las votaciones (`PollElectorate`). `CallMeeting` guarda cuántos se convocan y avisa. `JoinMeeting`
+  («Unirme») registra la asistencia y devuelve el link, que no se muestra en ninguna respuesta.
+  `MarkAttendance` y `UnmarkAttendance` son la corrección manual, con poder. `CloseMeeting` guarda el
+  acta (`minutes` y `summary`, con las votaciones de `polls.meeting_id`), arma el PDF
+  (`community::meetings.minutes`) y lo deja en Documentos (actas). `reuniones:procesar` (cada 15 min)
+  manda el recordatorio de la víspera, de 8 a 21. Usa los permisos de las votaciones.
 - **Mensajes para WhatsApp:** `message_templates`, los mensajes comunes de cada condominio (arranca con
   `Community\Support\DefaultMessageTemplates`). Lo que va entre corchetes se completa en la pantalla;
   `MessageData` pone lo que el sistema ya sabe, nunca datos de una persona. No usa la API de WhatsApp:

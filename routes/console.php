@@ -28,6 +28,8 @@ Schedule::command('reservas:recordar')->dailyAt('08:00')->timezone('America/La_P
 Schedule::command('cobros:consultar')->everyFiveMinutes()->withoutOverlapping(10);
 // VT1 (COM-03): cierra las votaciones vencidas y recuerda a los que faltan el día antes del cierre.
 Schedule::command('votaciones:procesar')->everyFifteenMinutes()->withoutOverlapping(10);
+// MT1 (COM-04): el recordatorio del día antes de cada reunión convocada.
+Schedule::command('reuniones:procesar')->everyFifteenMinutes()->withoutOverlapping(10);
 
 // X6: los cambios de plan pedidos rigen el 1.º del mes.
 Schedule::command('plataforma:aplicar-cambios-de-plan')->dailyAt('00:10')->timezone('America/La_Paz')->withoutOverlapping();

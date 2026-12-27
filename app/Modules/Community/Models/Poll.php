@@ -9,6 +9,7 @@ use App\Modules\Community\Enums\PollStatus;
 use App\Shared\Audit\Audited;
 use App\Shared\Tenancy\BelongsToCondominium;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
 
@@ -17,6 +18,7 @@ use Illuminate\Support\Carbon;
  *
  * @property int $id
  * @property int $condominium_id
+ * @property int|null $meeting_id MT1: la reunión en la que se vota
  * @property int|null $created_by
  * @property string $title
  * @property string|null $description
@@ -39,7 +41,7 @@ final class Poll extends Model
 {
     use Audited, BelongsToCondominium;
 
-    protected $fillable = ['title', 'description', 'mode', 'quorum_percent', 'closes_at'];
+    protected $fillable = ['meeting_id', 'title', 'description', 'mode', 'quorum_percent', 'closes_at'];
 
     protected $attributes = ['status' => 'draft'];
 
@@ -54,6 +56,7 @@ final class Poll extends Model
             'closed_at' => 'datetime',
             'cancelled_at' => 'datetime',
             'reminded_at' => 'datetime',
+            'meeting_id' => 'integer',
             'eligible_count' => 'integer',
             'results' => 'array',
         ];
@@ -65,6 +68,14 @@ final class Poll extends Model
     public function options(): HasMany
     {
         return $this->hasMany(PollOption::class)->orderBy('position');
+    }
+
+    /**
+     * @return BelongsTo<Meeting, $this>
+     */
+    public function meeting(): BelongsTo
+    {
+        return $this->belongsTo(Meeting::class);
     }
 
     /**

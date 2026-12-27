@@ -21,6 +21,7 @@ enum NotificationType: string
     case Exports = 'exports';
     case Staff = 'staff';
     case Polls = 'polls';
+    case Meetings = 'meetings';
 
     public function label(): string
     {
@@ -36,6 +37,7 @@ enum NotificationType: string
             self::Exports => __('Exportaciones listas'),
             self::Staff => __('Personal'),
             self::Polls => __('Votaciones'),
+            self::Meetings => __('Reuniones'),
         };
     }
 
@@ -53,6 +55,7 @@ enum NotificationType: string
             self::Exports => __('Cuando una exportación grande está lista para bajar.'),
             self::Staff => __('Si administrás el personal: documentos por vencer y turnos que quedan sin cubrir.'),
             self::Polls => __('Cuando se abre una votación en la que podés votar, y un recordatorio el día antes del cierre si todavía no votaste.'),
+            self::Meetings => __('Cuando te convocan a una reunión, un recordatorio el día antes y cuando está el acta.'),
         };
     }
 
