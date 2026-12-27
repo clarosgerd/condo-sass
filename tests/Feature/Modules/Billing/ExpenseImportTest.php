@@ -119,12 +119,15 @@ it('importa las válidas y devuelve las inválidas con su motivo', function () {
         ($this->row)(['method' => 'Bitcoin']),
         ($this->row)(['invoice_nit' => '12-34']),
         ($this->row)(['description' => '']),
+        // RE7: con factura, solo números y con autorización.
+        ($this->row)(['invoice_number' => 'F-12', 'invoice_authorization' => 'CUF-1']),
+        ($this->row)(['invoice_number' => '12']),
     ];
 
     $this->actingAs($this->accountant)->post('/condominio/cobranza/egresos/importar', ['file' => expenseImportFile($rows)])
         ->assertInertiaFlash('expenseImportResult.created', 1)
         ->assertInertiaFlash('expenseImportResult.amount', 38_550)
-        ->assertInertiaFlash('expenseImportResult.rows_failed', 11)
+        ->assertInertiaFlash('expenseImportResult.rows_failed', 13)
         ->assertInertiaFlash('expenseImportResult.errors.0.row', 3)
         ->assertInertiaFlash('expenseImportResult.errors.0.messages.0', 'La fecha no puede ser futura.')
         ->assertInertiaFlash('expenseImportResult.errors.1.messages.0', 'La fecha tiene que ser una fecha, como 05/12/2026.')
@@ -135,7 +138,9 @@ it('importa las válidas y devuelve las inválidas con su motivo', function () {
         ->assertInertiaFlash('expenseImportResult.errors.6.code', 'Luz de noviembre')
         ->assertInertiaFlash('expenseImportResult.errors.7.messages.0', 'El monto tiene que ser mayor que cero.')
         ->assertInertiaFlash('expenseImportResult.errors.8.messages.0', 'La forma de pago tiene que ser Efectivo, Transferencia, Cheque o QR.')
-        ->assertInertiaFlash('expenseImportResult.errors.9.messages.0', 'El NIT lleva solo números.');
+        ->assertInertiaFlash('expenseImportResult.errors.9.messages.0', 'El NIT lleva solo números.')
+        ->assertInertiaFlash('expenseImportResult.errors.11.messages.0', 'El número de factura lleva solo números, sin letras ni guiones.')
+        ->assertInertiaFlash('expenseImportResult.errors.12.messages.0', 'Con factura, el código de autorización o CUF es obligatorio.');
 
     $report = expenseImportReport();
     expect($report)->toBeString();
@@ -147,12 +152,12 @@ it('importa las válidas y devuelve las inválidas con su motivo', function () {
     $sheet = Excel::toArray(new class implements Import {}, $path, null, ExcelType::XLSX)[0];
 
     expect($sheet[0])->toBe(['Fila', ...array_values(ExpenseImportColumns::COLUMNS), 'Errores'])
-        ->and($sheet)->toHaveCount(12)
+        ->and($sheet)->toHaveCount(14)
         ->and($sheet[1][0])->toBe(3);
 
     $this->actingAs($this->accountant)
         ->post('/condominio/cobranza/egresos/importar', ['file' => UploadedFile::fake()->createWithContent('errores.xlsx', (string) file_get_contents($path))])
-        ->assertInertiaFlash('expenseImportResult.rows_failed', 11)
+        ->assertInertiaFlash('expenseImportResult.rows_failed', 13)
         ->assertInertiaFlash('expenseImportResult.created', 0);
 });
 

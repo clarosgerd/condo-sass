@@ -117,6 +117,10 @@ describe('registro', function () {
         'monto cero' => [fn () => ['amount' => '0'], 'amount'],
         'sin detalle' => [fn () => ['description' => '  '], 'description'],
         'NIT con letras' => [fn () => ['invoice_nit' => '12A'], 'invoice_nit'],
+        // RE7: lo que pide el Registro de Compras del SIAT.
+        'factura con letras' => [fn () => ['invoice_number' => 'F-77', 'invoice_authorization' => 'CUF-1'], 'invoice_number'],
+        'factura sin autorización' => [fn () => ['invoice_number' => '77'], 'invoice_authorization'],
+        'autorización en cero' => [fn () => ['invoice_number' => '77', 'invoice_authorization' => '0'], 'invoice_authorization'],
         'forma de pago' => [fn () => ['method' => 'deposit'], 'method'],
     ]);
 

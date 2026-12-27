@@ -222,6 +222,8 @@ final class BillingDemoSeeder extends Seeder
             'account_id' => $account($code), 'supplier_id' => $supplier === null ? null : $suppliers[$supplier]->id,
             'spent_on' => CarbonImmutable::parse($on), 'description' => $description, 'amount' => $amount, 'method' => $method,
             'invoice_number' => $invoice, 'invoice_nit' => $supplier === null || $invoice === null ? null : $suppliers[$supplier]->nit,
+            // RE7: con factura, una autorización (un CUF de ejemplo) para que el libro salga listo para el SIAT.
+            'invoice_authorization' => $invoice === null ? null : strtoupper(substr(hash('sha256', $supplier.$invoice), 0, 40)),
             'template_id' => $template?->id, 'period' => $template === null ? null : CarbonImmutable::parse($on)->startOfMonth(),
         ]);
 
@@ -237,9 +239,9 @@ final class BillingDemoSeeder extends Seeder
         ];
 
         foreach (['2026-10' => 'octubre', '2026-11' => 'noviembre', '2026-12' => 'diciembre'] as $month => $name) {
-            $add('SERV', 'Electricidad del Valle', $month.'-08', 'Luz de áreas comunes, '.$name, 38_500, ExpenseMethod::Transfer, 'F-'.substr($month, 5).'1', $fixed['SERV']);
-            $add('LIMP', 'Limpiezas Illimani', $month.'-05', 'Servicio de limpieza, '.$name, 150_000, ExpenseMethod::Transfer, 'F-'.substr($month, 5).'2', $fixed['LIMP']);
-            $add('SEGU', 'Seguridad Andina', $month.'-05', 'Servicio de portería, '.$name, 320_000, ExpenseMethod::Transfer, 'F-'.substr($month, 5).'3', $fixed['SEGU']);
+            $add('SERV', 'Electricidad del Valle', $month.'-08', 'Luz de áreas comunes, '.$name, 38_500, ExpenseMethod::Transfer, substr($month, 5).'01', $fixed['SERV']);
+            $add('LIMP', 'Limpiezas Illimani', $month.'-05', 'Servicio de limpieza, '.$name, 150_000, ExpenseMethod::Transfer, substr($month, 5).'02', $fixed['LIMP']);
+            $add('SEGU', 'Seguridad Andina', $month.'-05', 'Servicio de portería, '.$name, 320_000, ExpenseMethod::Transfer, substr($month, 5).'03', $fixed['SEGU']);
         }
 
         $add('MANT', null, '2026-11-17', 'Cambio de foco del pasillo del 2.º piso', 4_500, ExpenseMethod::Cash);

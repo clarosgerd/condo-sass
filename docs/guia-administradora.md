@@ -147,6 +147,10 @@ Desde la reunión creás sus **votaciones**. Al terminar, cerrá las votaciones 
 
 En **Cobranza → Reportes → Gastos**, al pie, está el **libro de compras** del rango: los egresos con número de factura, sin los anulados. El Excel trae las columnas del Registro de Compras del SIAT en su orden, para que el contador las copie al Registro Masivo; al final van el número de egreso y el detalle, que no se copian. Los importes que el egreso no guarda (ICE, IEHD, IPJ, tasas, exentos, tasa cero, descuentos y gift card) van en 0: la base es el total y el crédito fiscal, el 13 %. El PDF trae solo las columnas con datos, para leerlo. Lo baja también el contador.
 
+Para subirlo al SIAT sin copiar nada, tocá **Archivo para el SIAT**. Baja un Excel con solo los encabezados de la plantilla del Registro Masivo y una fila por factura: la fecha como DD/MM/AAAA y los montos con dos decimales. Si alguna factura no tiene código de autorización, o si su NIT o su número de factura llevan letras, la pantalla la lista con el número de egreso. Sale igual en el archivo: corregila ahí o sacala antes de subir.
+
+Al cargar un egreso con factura, el número lleva solo dígitos y el código de autorización (o CUF) es obligatorio. Así el libro sale listo.
+
 ## Presupuesto del año
 
 En **Cobranza → Presupuesto** cargás cuánto esperás cobrar y gastar cada mes, por cuenta:

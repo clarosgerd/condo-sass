@@ -307,6 +307,9 @@ Route::middleware(['auth', 'verified', 'condominium'])->prefix('condominio/cobra
         ->name('reports.income-expenses')->can('viewAny', Payment::class)->can('viewAny', Expense::class);
     Route::get('reportes/gastos', [FinanceReportController::class, 'expenses'])
         ->name('reports.expenses')->can('viewAny', Expense::class);
+    // RE7: el libro de compras para el Registro Masivo del SIAT.
+    Route::get('reportes/gastos/siat', [FinanceReportController::class, 'siat'])
+        ->name('reports.purchase-book-siat')->can('viewAny', Expense::class);
     Route::get('reportes/libro-por-cuenta', [FinanceReportController::class, 'accountBook'])
         ->name('reports.account-book')->can('viewAny', Payment::class)->can('viewAny', Expense::class);
 
