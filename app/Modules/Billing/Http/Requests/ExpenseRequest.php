@@ -57,9 +57,9 @@ final class ExpenseRequest extends FormRequest
             'treasury_id' => ['nullable', 'integer'],
             'fund_id' => ['nullable', 'integer'],
             'reference' => ['nullable', 'string', 'max:100'],
-            'invoice_number' => ['nullable', 'string', 'max:30'],
+            'invoice_number' => ['nullable', 'string', 'max:20', 'regex:/^\d+$/'],
             'invoice_nit' => ['nullable', 'string', 'max:20', 'regex:/^\d+$/'],
-            'invoice_authorization' => ['nullable', 'string', 'max:100'],
+            'invoice_authorization' => ['nullable', 'required_with:invoice_number', 'string', 'max:100', 'not_in:0'],
             'receipt' => ['nullable', 'file', 'mimes:jpg,jpeg,png,webp,pdf', 'max:'.self::RECEIPT_MAX_KB],
         ];
     }
@@ -98,6 +98,10 @@ final class ExpenseRequest extends FormRequest
             'amount.not_regex' => __('El monto tiene que ser mayor que cero.'),
             'spent_on.before_or_equal' => __('La fecha no puede ser futura.'),
             'invoice_nit.regex' => __('El NIT lleva solo números.'),
+            // RE7 (D-04): lo que pide el Registro de Compras del SIAT.
+            'invoice_number.regex' => __('El número de factura lleva solo números, sin letras ni guiones.'),
+            'invoice_authorization.required_with' => __('Con factura, el código de autorización o CUF es obligatorio.'),
+            'invoice_authorization.not_in' => __('El código de autorización no puede ser 0.'),
         ];
     }
 

@@ -171,6 +171,8 @@ Modelo de referencia: `Tenancy` (administradoras).
   `ExpenseBreakdown` agrupa los egresos por proveedor y por cuenta; `AccountBook` es el libro por
   cuenta (cobros aplicados y egresos) y `PurchaseBookList`, el libro de compras con las
   columnas del Registro de Compras del SIAT (RE6); el PDF deja afuera las columnas `pdf: false`.
+  `Support\SiatPurchaseFile` (RE7) arma el archivo para el Registro Masivo: los 23 encabezados oficiales y
+  una fila por factura, sin título ni totales, y lista las facturas que el SIAT rechazaría.
 - **Rendición de cuentas (RE4):** `Billing\Models\MonthlyReport`, una por mes y en orden.
   `MonthlyReportBuilder` arma los números por caja (sobre `IncomeAndExpenses`): saldo inicial (el
   final de la anterior, o el cargado en la primera), ingresos, lo registrado tarde (abonos y

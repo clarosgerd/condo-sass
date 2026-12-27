@@ -163,9 +163,9 @@ final class ImportExpenses
             'method' => ['required', Rule::enum(ExpenseMethod::class)],
             'supplier' => ['nullable', 'string', 'max:120'],
             'reference' => ['nullable', 'string', 'max:100'],
-            'invoice_number' => ['nullable', 'string', 'max:30'],
+            'invoice_number' => ['nullable', 'string', 'max:20', 'regex:/^\d+$/'],
             'invoice_nit' => ['nullable', 'string', 'max:20', 'regex:/^\d+$/'],
-            'invoice_authorization' => ['nullable', 'string', 'max:100'],
+            'invoice_authorization' => ['nullable', 'required_with:invoice_number', 'string', 'max:100', 'not_in:0'],
         ];
     }
 
@@ -181,6 +181,10 @@ final class ImportExpenses
             'amount.not_regex' => __('El monto tiene que ser mayor que cero.'),
             'method.enum' => __('La forma de pago tiene que ser Efectivo, Transferencia, Cheque o QR.'),
             'invoice_nit.regex' => __('El NIT lleva solo números.'),
+            // RE7 (D-04): lo que pide el Registro de Compras del SIAT.
+            'invoice_number.regex' => __('El número de factura lleva solo números, sin letras ni guiones.'),
+            'invoice_authorization.required_with' => __('Con factura, el código de autorización o CUF es obligatorio.'),
+            'invoice_authorization.not_in' => __('El código de autorización no puede ser 0.'),
         ];
     }
 

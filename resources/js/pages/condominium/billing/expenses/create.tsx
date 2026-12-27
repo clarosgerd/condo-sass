@@ -358,7 +358,8 @@ export default function ExpensesCreate({
                     </legend>
                     <p className="text-sm text-muted-foreground">
                         Opcionales. Sirven para el libro de compras del
-                        contador.
+                        contador. Si cargás el número de factura, el código de
+                        autorización o CUF es obligatorio.
                     </p>
                     <div className="grid gap-6 sm:grid-cols-3">
                         <Field
@@ -366,7 +367,11 @@ export default function ExpensesCreate({
                             label="N.º de factura"
                             error={form.errors.invoice_number}
                         >
-                            <Input {...text('invoice_number')} maxLength={30} />
+                            <Input
+                                {...text('invoice_number')}
+                                inputMode="numeric"
+                                maxLength={20}
+                            />
                         </Field>
                         <Field
                             id="invoice_nit"
