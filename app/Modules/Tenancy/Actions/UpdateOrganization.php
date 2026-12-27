@@ -13,7 +13,9 @@ use App\Modules\Tenancy\Models\Organization;
 final class UpdateOrganization
 {
     /**
-     * @param  array{name: string, country: string, plan_id?: int|null, contact_email?: string|null}  $data
+     * PL2: `usage_rate` (puntos básicos, null = el del plan) solo cambia si viene.
+     *
+     * @param  array{name: string, country: string, plan_id?: int|null, contact_email?: string|null, usage_rate?: int|null}  $data
      */
     public function handle(Organization $organization, array $data): Organization
     {
@@ -23,6 +25,10 @@ final class UpdateOrganization
             'plan_id' => $data['plan_id'] ?? null,
             'contact_email' => isset($data['contact_email']) ? mb_strtolower(trim($data['contact_email'])) : null,
         ]);
+
+        if (array_key_exists('usage_rate', $data)) {
+            $organization->usage_rate = $data['usage_rate'];
+        }
 
         // X6: el plan que pone el superadmin rige ya y reemplaza el cambio que había pedido.
         if ($organization->isDirty('plan_id')) {

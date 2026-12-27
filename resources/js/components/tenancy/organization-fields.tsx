@@ -62,6 +62,28 @@ export function OrganizationFields({
                 </Field>
             </div>
 
+            {organization && (
+                <Field
+                    id="usage_rate"
+                    label="Cobro por uso (%)"
+                    hint={
+                        organization.plan_usage_rate
+                            ? `Vacío toma el de su plan: ${organization.plan_usage_rate}. Poné 0 para no cobrarle uso.`
+                            : 'Vacío toma el de su plan. Poné 0 para no cobrarle uso.'
+                    }
+                    error={errors.usage_rate}
+                >
+                    <Input
+                        id="usage_rate"
+                        name="usage_rate"
+                        inputMode="decimal"
+                        defaultValue={organization.usage_rate_input ?? ''}
+                        placeholder="Del plan"
+                        className="sm:w-40"
+                    />
+                </Field>
+            )}
+
             <Field
                 id="contact_email"
                 label="Correo de contacto"

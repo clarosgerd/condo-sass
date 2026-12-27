@@ -10,14 +10,19 @@ use App\Modules\Tenancy\Models\SubscriptionCharge;
 use Carbon\CarbonImmutable;
 
 /**
- * J4: los cobros de un mes para todas las administradoras activas con plan con precio. Las que ya
- * tienen el cobro de ese mes se saltan: se puede repetir sin duplicar.
+ * J4: los cobros de un mes para todas las administradoras activas. Las que ya tienen el cobro de ese
+ * mes se saltan: se puede repetir sin duplicar.
+ *
+ * PL2: cada cobro lleva el plan del mes y el uso del mes anterior por condominio
+ * (BuildSubscriptionLines). Si no suma nada (plan sin precio y sin uso), no se cobra y la
+ * administradora queda en `without_price`.
  */
 final class GenerateSubscriptionCharges
 {
     public function __construct(
         private readonly CreateSubscriptionCharge $create,
         private readonly ApplyPlanChanges $applyPlanChanges,
+        private readonly BuildSubscriptionLines $lines,
     ) {}
 
     /**
@@ -45,16 +50,17 @@ final class GenerateSubscriptionCharges
                 continue;
             }
 
-            $price = $organization->planFor($period)?->monthly_price;
+            $lines = $this->lines->handle($organization, $period);
+            $amount = array_sum(array_column($lines, 'amount'));
 
-            if ($price === null || $price === 0) {
+            if ($amount === 0) {
                 $result['without_price'][] = $organization->name;
 
                 continue;
             }
 
             if (! $dryRun) {
-                $this->create->handle($organization, ['period' => $period, 'amount' => $price], $createdBy);
+                $this->create->handle($organization, ['period' => $period, 'amount' => $amount, 'lines' => $lines], $createdBy);
             }
             $result['created']++;
         }

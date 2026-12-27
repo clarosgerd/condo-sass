@@ -16,6 +16,7 @@ use App\Modules\Tenancy\Models\Organization;
 use App\Modules\Tenancy\Models\OrganizationManager;
 use App\Modules\Tenancy\Models\Plan;
 use App\Modules\Tenancy\Support\OrganizationUsage;
+use App\Modules\Tenancy\Support\UsageRate;
 use App\Shared\Http\Listing;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -133,7 +134,7 @@ final class OrganizationController extends Controller
     }
 
     /**
-     * @return array{id: int, name: string, country: string, plan_id: int|null, plan: string|null, contact_email: string|null, phone: string|null, tax_id: string|null, status: string, reject_reason: string|null}
+     * @return array{id: int, name: string, country: string, plan_id: int|null, plan: string|null, contact_email: string|null, phone: string|null, tax_id: string|null, status: string, reject_reason: string|null, usage_rate_input: string, plan_usage_rate: string|null}
      */
     private function present(Organization $organization): array
     {
@@ -148,6 +149,9 @@ final class OrganizationController extends Controller
             'tax_id' => $organization->tax_id,
             'status' => $organization->status->value,
             'reject_reason' => $organization->reject_reason,
+            // PL2: el porcentaje propio (vacío = el del plan) y el del plan, para la ayuda del campo.
+            'usage_rate_input' => $organization->usage_rate === null ? '' : UsageRate::toInput($organization->usage_rate),
+            'plan_usage_rate' => $organization->plan === null ? null : UsageRate::label($organization->plan->usage_rate),
         ];
     }
 

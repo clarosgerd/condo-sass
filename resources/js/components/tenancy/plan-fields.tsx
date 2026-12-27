@@ -53,6 +53,21 @@ export function PlanFields({
                 </Field>
             </div>
 
+            <Field
+                id="usage_rate"
+                label="Cobro por uso (%)"
+                hint="Porcentaje de la cuota ordinaria que cada condominio emite en el mes, por ejemplo 3. Se le cobra a la administradora a mes vencido. 0 es sin cobro por uso."
+                error={errors.usage_rate}
+            >
+                <Input
+                    id="usage_rate"
+                    name="usage_rate"
+                    inputMode="decimal"
+                    defaultValue={plan?.usage_rate_input ?? '3'}
+                    className="sm:w-40"
+                />
+            </Field>
+
             <p className="text-sm text-muted-foreground">
                 El tope cuenta las viviendas activas de tipo vivienda o
                 comercial; las áreas comunes no suman. Superarlo no bloquea

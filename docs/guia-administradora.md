@@ -292,6 +292,10 @@ El sueldo de cada persona se carga como **gasto fijo** del condominio (Cobranza 
 
 En **Plan y pagos** ves tu plan, lo que debés y tus pagos. El plan tiene un tope de viviendas: si lo pasás, te avisamos, pero el sistema sigue funcionando.
 
+Cada mes la plataforma te cobra el precio del plan más un **cobro por uso**: un porcentaje de la cuota ordinaria que emitió cada uno de tus condominios el mes anterior. Por ejemplo, con el 3 %, un condominio de 80 departamentos con una expensa de 350 Bs suma 840 Bs. El cobro te muestra el detalle por condominio. Se le cobra a la administradora, no a los residentes: incluilo en el precio de tu servicio.
+
+La cuota ordinaria es la de la cuenta marcada como **Cuenta de cuota ordinaria**, que viene marcada en EXPEN. Las multas, las cuotas extraordinarias y los cargos individuales no cuentan.
+
 Para cambiar de plan, elegí el nuevo en **Cambiar de plan**. Rige desde el 1.º del mes siguiente, porque este mes ya está cobrado. Hasta entonces podés cancelar el cambio. No se puede bajar a un plan con menos viviendas de las que ya cargaste.
 
 ## Soporte

@@ -26,6 +26,7 @@ use Illuminate\Support\Carbon;
  * @property bool $is_system
  * @property bool $is_active
  * @property int $due_day día del mes en que vencen sus cargos (F2)
+ * @property bool $is_ordinary PL2: su generación mensual es la base del cobro por uso de la plataforma
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
@@ -37,10 +38,10 @@ class Account extends Model
     use HasFactory;
 
     // condominium_id e is_system NO van en $fillable: el sistema decide cuáles son de sistema.
-    protected $fillable = ['code', 'name', 'type', 'is_active', 'due_day'];
+    protected $fillable = ['code', 'name', 'type', 'is_active', 'due_day', 'is_ordinary'];
 
     /** @var array<string, mixed> */
-    protected $attributes = ['type' => 'income', 'is_system' => false, 'is_active' => true, 'due_day' => 10];
+    protected $attributes = ['type' => 'income', 'is_system' => false, 'is_active' => true, 'due_day' => 10, 'is_ordinary' => false];
 
     /**
      * @return array<string, string>
@@ -50,6 +51,7 @@ class Account extends Model
         return [
             'type' => AccountType::class,
             'is_system' => 'boolean',
+            'is_ordinary' => 'boolean',
             'is_active' => 'boolean',
             'due_day' => 'integer',
         ];

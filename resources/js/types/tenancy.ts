@@ -15,6 +15,9 @@ export type Organization = {
     tax_id?: string | null;
     status: OrganizationStatus;
     reject_reason?: string | null;
+    /** PL2: porcentaje propio del cobro por uso; vacío toma el del plan. */
+    usage_rate_input?: string;
+    plan_usage_rate?: string | null;
 };
 
 /** D8: plan de la plataforma por cantidad de viviendas. */
@@ -24,7 +27,17 @@ export type Plan = {
     max_units: number | null;
     monthly_price: { amount: number; currency: string } | null;
     monthly_price_input: string;
+    /** PL2: porcentaje de la cuota ordinaria emitida, como "3 %". */
+    usage_rate: string;
+    usage_rate_input: string;
     is_active: boolean;
+};
+
+/** PL2: una línea de un cobro mensual de la plataforma. */
+export type SubscriptionChargeLine = {
+    description: string;
+    detail: string | null;
+    amount: string;
 };
 
 export type PlanOption = Pick<Plan, 'id' | 'name' | 'max_units' | 'is_active'>;

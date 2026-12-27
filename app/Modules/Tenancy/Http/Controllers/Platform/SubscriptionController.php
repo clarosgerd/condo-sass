@@ -99,7 +99,7 @@ final class SubscriptionController extends Controller
     {
         $organization->load('plan');
         $today = SubscriptionAccount::today();
-        $charges = SubscriptionCharge::query()->where('organization_id', $organization->id)->with('voider:id,name')
+        $charges = SubscriptionCharge::query()->where('organization_id', $organization->id)->with(['voider:id,name', 'lines'])
             ->orderBy('period')->orderBy('id')->get();
         $payments = SubscriptionPayment::query()->where('organization_id', $organization->id)->with(['recorder:id,name', 'voider:id,name'])
             ->orderBy('paid_on')->orderBy('id')->get();
@@ -132,6 +132,7 @@ final class SubscriptionController extends Controller
                 'amount' => Money::format($charge->amount, $charge->currency),
                 'due_date' => $charge->due_date->toDateString(),
                 'notes' => $charge->notes,
+                'lines' => $charge->presentLines(),
                 'status' => $charge->voided_at !== null ? 'voided' : SubscriptionAccount::chargeStatus($charge, $pending[$charge->id] ?? 0, $today),
                 'pending' => Money::format($pending[$charge->id] ?? 0, $charge->currency),
                 'voided' => $charge->voided_at === null ? null : ['by' => $charge->voider?->name, 'reason' => $charge->void_reason],

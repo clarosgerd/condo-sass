@@ -10,6 +10,7 @@ use App\Modules\Tenancy\Support\OrganizationUsage;
 use App\Modules\Tenancy\Support\SubscriptionAccount;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -19,7 +20,9 @@ use Illuminate\Validation\ValidationException;
 final class CreateSubscriptionCharge
 {
     /**
-     * @param  array{period: CarbonImmutable, amount: int, due_date?: CarbonImmutable|null, notes?: string|null}  $data
+     * PL2: con `lines` (BuildSubscriptionLines), el cobro guarda su detalle y su monto es la suma.
+     *
+     * @param  array{period: CarbonImmutable, amount: int, due_date?: CarbonImmutable|null, notes?: string|null, lines?: list<array{kind: string, description: string, source_condominium_id: int|null, usage_period: string|null, units: int|null, base: int|null, rate: int|null, amount: int}>}  $data
      */
     public function handle(Organization $organization, array $data, ?int $createdBy = null): SubscriptionCharge
     {
@@ -31,18 +34,32 @@ final class CreateSubscriptionCharge
 
         $organization->loadMissing('plan');
 
+        $lines = $data['lines'] ?? [];
+
+        if ($lines !== []) {
+            $data['amount'] = array_sum(array_column($lines, 'amount'));
+        }
+
         try {
-            return SubscriptionCharge::query()->create([
-                'organization_id' => $organization->id,
-                'period' => $period,
-                'plan_name' => $organization->plan?->name,
-                'billable_units' => OrganizationUsage::billableUnits($organization->id),
-                'amount' => $data['amount'],
-                'currency' => SubscriptionAccount::CURRENCY,
-                'due_date' => $data['due_date'] ?? $period->addMonth()->day(SubscriptionAccount::DUE_DAY),
-                'notes' => $data['notes'] ?? null,
-                'created_by' => $createdBy,
-            ]);
+            return DB::transaction(function () use ($organization, $period, $data, $lines, $createdBy): SubscriptionCharge {
+                $charge = SubscriptionCharge::query()->create([
+                    'organization_id' => $organization->id,
+                    'period' => $period,
+                    'plan_name' => $organization->plan?->name,
+                    'billable_units' => OrganizationUsage::billableUnits($organization->id),
+                    'amount' => $data['amount'],
+                    'currency' => SubscriptionAccount::CURRENCY,
+                    'due_date' => $data['due_date'] ?? $period->addMonth()->day(SubscriptionAccount::DUE_DAY),
+                    'notes' => $data['notes'] ?? null,
+                    'created_by' => $createdBy,
+                ]);
+
+                foreach ($lines as $line) {
+                    $charge->lines()->create($line);
+                }
+
+                return $charge;
+            });
         } catch (UniqueConstraintViolationException) {
             // Dos personas a la vez: el índice parcial deja uno solo.
             throw ValidationException::withMessages(['period' => __(':organization ya tiene el cobro de :period. Anulalo para cobrarlo de nuevo.', ['organization' => $organization->name, 'period' => $period->format('m/Y')])]);

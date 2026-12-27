@@ -19,6 +19,7 @@ use Illuminate\Support\Carbon;
  * @property string $name
  * @property int|null $max_units
  * @property int|null $monthly_price
+ * @property int $usage_rate PL2: puntos básicos de la cuota ordinaria emitida (300 = 3 %)
  * @property string $currency
  * @property bool $is_active
  * @property Carbon|null $created_at
@@ -30,14 +31,17 @@ class Plan extends Model
     /** @use HasFactory<PlanFactory> */
     use Audited, HasFactory;
 
-    protected $fillable = ['name', 'max_units', 'monthly_price', 'currency', 'is_active'];
+    protected $fillable = ['name', 'max_units', 'monthly_price', 'currency', 'is_active', 'usage_rate'];
+
+    /** @var array<string, mixed> */
+    protected $attributes = ['usage_rate' => 300];
 
     /**
      * @return array<string, string>
      */
     protected function casts(): array
     {
-        return ['max_units' => 'integer', 'monthly_price' => 'integer', 'is_active' => 'boolean'];
+        return ['max_units' => 'integer', 'monthly_price' => 'integer', 'is_active' => 'boolean', 'usage_rate' => 'integer'];
     }
 
     /**

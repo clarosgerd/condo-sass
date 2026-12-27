@@ -9,6 +9,7 @@ use App\Modules\Tenancy\Actions\DeletePlan;
 use App\Modules\Tenancy\Actions\SavePlan;
 use App\Modules\Tenancy\Http\Requests\PlanRequest;
 use App\Modules\Tenancy\Models\Plan;
+use App\Modules\Tenancy\Support\UsageRate;
 use Illuminate\Http\RedirectResponse;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -69,7 +70,7 @@ final class PlanController extends Controller
     }
 
     /**
-     * @return array{id: int, name: string, max_units: int|null, monthly_price: array{amount: int, currency: string}|null, monthly_price_input: string, is_active: bool}
+     * @return array{id: int, name: string, max_units: int|null, monthly_price: array{amount: int, currency: string}|null, monthly_price_input: string, usage_rate: string, usage_rate_input: string, is_active: bool}
      */
     public static function present(Plan $plan): array
     {
@@ -80,6 +81,9 @@ final class PlanController extends Controller
             'monthly_price' => $plan->monthly_price === null ? null : ['amount' => $plan->monthly_price, 'currency' => $plan->currency],
             // Para el formulario: en bolivianos, con punto decimal.
             'monthly_price_input' => $plan->monthly_price === null ? '' : sprintf('%d.%02d', intdiv($plan->monthly_price, 100), $plan->monthly_price % 100),
+            // PL2: el porcentaje por uso de la cuota ordinaria.
+            'usage_rate' => UsageRate::label($plan->usage_rate),
+            'usage_rate_input' => UsageRate::toInput($plan->usage_rate),
             'is_active' => $plan->is_active,
         ];
     }
