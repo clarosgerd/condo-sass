@@ -34,6 +34,9 @@ Schedule::command('reuniones:procesar')->everyFifteenMinutes()->withoutOverlappi
 // FV1 (ACC-16): las fotos de visitas se borran al pasar el plazo de cada condominio.
 Schedule::command('porteria:borrar-fotos')->dailyAt('03:00')->timezone('America/La_Paz')->withoutOverlapping();
 
+// RD1 (ACC-17): cierra las vueltas de ronda que terminaron y avisa las que no se hicieron.
+Schedule::command('porteria:cerrar-rondas')->everyFifteenMinutes()->withoutOverlapping(10);
+
 // X6: los cambios de plan pedidos rigen el 1.º del mes.
 Schedule::command('plataforma:aplicar-cambios-de-plan')->dailyAt('00:10')->timezone('America/La_Paz')->withoutOverlapping();
 

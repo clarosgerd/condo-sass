@@ -146,6 +146,16 @@ En **Portería → Perdidos y encontrados** publican los residentes, portería y
 
 En la **Bitácora**, las visitas con fotos muestran la cámara: las podés ver y borrar. Portería saca hasta dos por visita (visitante, documento o placa), siempre opcionales. Se borran solas a los **30 días**; el plazo lo cambiás arriba de la bitácora, de 1 a 365 días. El directorio ve la bitácora, pero no las fotos.
 
+### Rondas de los guardias
+
+En **Portería → Rondas → Puntos y horarios**:
+
+1. Cargá los **puntos** por donde pasa el guardia (portón, piscina, parqueo), con una nota de dónde está el cartel.
+2. Tocá **Imprimir QR** y pegá cada cartel en su lugar, a la vista y a resguardo de la lluvia.
+3. Armá las **rondas**: desde, hasta, cada cuántos minutos, qué días y por qué puntos. Si termina antes de empezar (22:00 a 06:00), sigue al día siguiente.
+
+En **Portería → Rondas** elegís un día y ves cada vuelta: **completa**, **incompleta** (con los puntos que faltaron), **no hecha**, en curso o por hacer, y todas las pasadas con hora, guardia y ubicación. Si una vuelta **no se hizo**, te llega un aviso por correo y push (se apaga en Notificaciones → Rondas de portería). Un punto inactivo sale de las rondas; una ronda pausada no se controla. El directorio ve las rondas, pero no las configura.
+
 En **Portería → Mascotas y vehículos** cada residente carga los de su vivienda. Vos ves los de todas, los podés buscar por placa, mascota o vivienda, y cargar o corregir los de cualquiera (por ejemplo, si un residente no usa la plataforma). Una placa no se puede repetir en el condominio. Portería los ve, pero no los edita; el directorio no los ve.
 
 ## Reportes de mantenimiento y portería

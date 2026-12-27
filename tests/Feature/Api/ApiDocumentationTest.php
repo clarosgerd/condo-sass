@@ -71,11 +71,13 @@ it('los errores usan el formato de la API y no el de Laravel', function () {
     expect($error['required'])->toBe(['error'])
         ->and(array_keys($error['properties']['error']['properties']))->toBe(['code', 'message', 'fields', 'request_id']);
 
-    $responses = collect($spec['paths'])->flatMap(fn (array $operations) => collect($operations)->flatMap(fn (array $op) => $op['responses']))
-        ->merge($spec['components']['responses'] ?? []);
+    // Pares [estado, respuesta]: flatMap y merge renumeran las claves numéricas y se pierde el estado.
+    $responses = collect($spec['paths'])
+        ->flatMap(fn (array $operations) => collect($operations)->flatMap(fn (array $op) => collect($op['responses'])->map(fn (array $response, int|string $status) => [$status, $response])->values()))
+        ->merge(collect($spec['components']['responses'] ?? [])->map(fn (array $response) => ['error', $response])->values());
 
-    foreach ($responses as $status => $response) {
-        if (isset($response['$ref']) || (int) $status < 400) {
+    foreach ($responses as [$status, $response]) {
+        if (isset($response['$ref']) || ($status !== 'error' && (int) $status < 400)) {
             continue;
         }
 

@@ -2,6 +2,8 @@ import type { LucideIcon } from 'lucide-react';
 import {
     Banknote,
     BarChart3,
+    Route,
+    ScanLine,
     FileCheck,
     IdCard,
     BookOpen,
@@ -102,6 +104,8 @@ const icons: Record<string, LucideIcon> = {
     'file-check': FileCheck,
     'id-card': IdCard,
     truck: Truck,
+    route: Route,
+    'scan-line': ScanLine,
 };
 
 export function navIcon(name: string): LucideIcon {

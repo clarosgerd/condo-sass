@@ -156,6 +156,14 @@ Modelo de referencia: `Tenancy` (administradoras).
   directorio no. La app las sube después de sincronizar, con el id de la visita; se sirven por URL
   firmada. `porteria:borrar-fotos` (03:00) las borra a los `access_settings.visit_photo_days` (30).
   La ubicación del registro es el punto de acceso: no se guarda GPS.
+- **Rondas (RD1, ACC-17):** `round_checkpoints` (punto con `token`; el QR dice `RONDA:<token>`),
+  `round_schedules` (desde/hasta en hora del condominio, `every_minutes`, `days` ISO y
+  `checkpoint_ids`; si termina antes de empezar cruza la medianoche), `round_scans` (idempotente por
+  `client_uuid`, hora del teléfono si es de las últimas 24 h, GPS opcional) y `round_results`.
+  `Support\RoundSlots` reparte cada ronda en vueltas y mide el avance; `porteria:cerrar-rondas` (cada
+  15 min) cierra las vueltas terminadas desde la creación de la ronda y avisa `RoundMissed`
+  (`NotificationType::Rounds`) a access.manage si no se hizo. La pantalla del guardia guarda las
+  pasadas en el teléfono (localStorage) y las manda en lote.
 - **Recordatorio de deuda por WhatsApp (WP1, BIL-16):** el único mensaje a una persona. Su texto es el
   mensaje con `key = debt_reminder` (`DefaultMessageTemplates::debtReminder()`; se edita, no se borra,
   y `ListMessageTemplates` no lo ofrece salvo con `withSystem`). `Billing\Actions\BuildDebtReminders`

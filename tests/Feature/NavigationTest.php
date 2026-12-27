@@ -38,7 +38,7 @@ dataset('roles', [
         'general' => ['/dashboard', '/condominio/exportaciones'],
         'condominium' => ['/condominio/viviendas', '/condominio/residentes'],
         'billing' => ['/condominio/cobranza/cuentas', '/condominio/cobranza/tarifas', '/condominio/cobranza/cargos/resumen', '/condominio/cobranza/abonos/estado-de-deudas', '/condominio/cobranza/egresos', '/condominio/cobranza/proveedores', '/condominio/cobranza/cajas', '/condominio/cobranza/fondos', '/condominio/cobranza/rendiciones', '/condominio/cobranza/presupuestos'],
-        'access' => ['/condominio/porteria', '/condominio/porteria/alarmas', '/condominio/porteria/bitacora', '/condominio/porteria/reporte', '/condominio/perdidos-y-encontrados', '/condominio/mascotas-y-vehiculos', '/condominio/porteria/invitaciones', '/condominio/porteria/frecuentes', '/condominio/porteria/restringidos', '/condominio/porteria/puntos-de-acceso'],
+        'access' => ['/condominio/porteria', '/condominio/porteria/alarmas', '/condominio/porteria/rondas/hacer', '/condominio/porteria/bitacora', '/condominio/porteria/reporte', '/condominio/porteria/rondas', '/condominio/perdidos-y-encontrados', '/condominio/mascotas-y-vehiculos', '/condominio/porteria/invitaciones', '/condominio/porteria/frecuentes', '/condominio/porteria/restringidos', '/condominio/porteria/puntos-de-acceso'],
         'tasks' => ['/condominio/tareas/tablero', '/condominio/tareas/reporte', '/condominio/tareas/catalogos'],
         'reservations' => ['/condominio/reservas/calendario', '/condominio/reservas/reporte', '/condominio/reservas/areas'],
         'community' => ['/condominio/comunicados', '/condominio/documentos', '/condominio/votaciones', '/condominio/reuniones', '/condominio/proveedores-recomendados', '/condominio/mensajes'],
@@ -50,7 +50,7 @@ dataset('roles', [
         'general' => ['/dashboard', '/condominio/exportaciones'],
         'condominium' => ['/condominio/viviendas', '/condominio/residentes'],
         'billing' => ['/condominio/cobranza/cuentas', '/condominio/cobranza/tarifas', '/condominio/cobranza/cargos/resumen', '/condominio/cobranza/abonos/estado-de-deudas', '/condominio/cobranza/egresos', '/condominio/cobranza/proveedores', '/condominio/cobranza/cajas', '/condominio/cobranza/fondos', '/condominio/cobranza/rendiciones', '/condominio/cobranza/presupuestos'],
-        'access' => ['/condominio/porteria/alarmas', '/condominio/porteria/bitacora', '/condominio/porteria/reporte'],
+        'access' => ['/condominio/porteria/alarmas', '/condominio/porteria/bitacora', '/condominio/porteria/reporte', '/condominio/porteria/rondas'],
         'tasks' => ['/condominio/tareas/tablero', '/condominio/tareas/reporte'],
         'reservations' => ['/condominio/reservas/calendario', '/condominio/reservas/reporte', '/condominio/reservas/areas'],
         'community' => ['/condominio/comunicados', '/condominio/documentos', '/condominio/votaciones', '/condominio/reuniones'],
@@ -63,7 +63,7 @@ dataset('roles', [
         'community' => ['/condominio/comunicados', '/condominio/documentos'],
     ]],
     'mantenimiento' => [CondominiumRole::Maintenance, ['general' => ['/dashboard'], 'tasks' => ['/condominio/tareas/tablero']]],
-    'guardia' => [CondominiumRole::Guard, ['general' => ['/dashboard'], 'access' => ['/condominio/porteria', '/condominio/porteria/alarmas', '/condominio/perdidos-y-encontrados', '/condominio/mascotas-y-vehiculos'], 'tasks' => ['/condominio/solicitudes'], 'community' => ['/condominio/comunicados', '/condominio/documentos']]],
+    'guardia' => [CondominiumRole::Guard, ['general' => ['/dashboard'], 'access' => ['/condominio/porteria', '/condominio/porteria/alarmas', '/condominio/porteria/rondas/hacer', '/condominio/perdidos-y-encontrados', '/condominio/mascotas-y-vehiculos'], 'tasks' => ['/condominio/solicitudes'], 'community' => ['/condominio/comunicados', '/condominio/documentos']]],
     'propietario' => [CondominiumRole::Owner, ['general' => ['/dashboard'], 'access' => ['/condominio/alarma', '/condominio/perdidos-y-encontrados', '/condominio/mascotas-y-vehiculos'], 'tasks' => ['/condominio/solicitudes'], 'community' => ['/condominio/comunicados', '/condominio/documentos', '/condominio/votaciones', '/condominio/reuniones', '/condominio/proveedores-recomendados']]],
 ]);
 
