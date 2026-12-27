@@ -19,6 +19,7 @@ use App\Modules\Community\Database\Seeders\PollsDemoSeeder;
 use App\Modules\Payments\Database\Seeders\PaymentsDemoSeeder;
 use App\Modules\Reservations\Database\Seeders\ReservationsDemoSeeder;
 use App\Modules\Staff\Database\Seeders\StaffDemoSeeder;
+use App\Modules\Support\Database\Seeders\SupportDemoSeeder;
 use App\Modules\Tasks\Database\Seeders\RecurringTasksDemoSeeder;
 use App\Modules\Tasks\Database\Seeders\TasksDemoSeeder;
 use App\Modules\Tenancy\Database\Seeders\TenancyDemoSeeder;
@@ -54,6 +55,7 @@ class DatabaseSeeder extends Seeder
             HouseholdDemoSeeder::class,
             PollsDemoSeeder::class,
             MeetingsDemoSeeder::class,
+            SupportDemoSeeder::class,
         ]);
     }
 }

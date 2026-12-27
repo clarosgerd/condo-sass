@@ -43,6 +43,8 @@ dataset('roles', [
         'reservations' => ['/condominio/reservas/calendario', '/condominio/reservas/reporte', '/condominio/reservas/areas'],
         'community' => ['/condominio/comunicados', '/condominio/documentos', '/condominio/votaciones', '/condominio/reuniones', '/condominio/proveedores-recomendados', '/condominio/mensajes'],
         'administration' => ['/condominio/personal', '/condominio/personal/reporte', '/condominio/invitaciones', '/condominio/auditoria', '/condominio/ajustes'],
+        // SP1: el administrador le escribe al soporte de la plataforma.
+        'organization' => ['/soporte'],
     ]],
     'directorio' => [CondominiumRole::Board, [
         'general' => ['/dashboard', '/condominio/exportaciones'],
@@ -117,12 +119,12 @@ it('el superadmin sin condominio ve la plataforma; con uno, también el condomin
 
     expect(menuOf($superadmin))->toBe([
         'general' => ['/dashboard'],
-        'platform' => ['/plataforma/solicitudes', '/plataforma/organizaciones', '/plataforma/planes', '/plataforma/facturacion', '/plataforma/cobro-qr'],
+        'platform' => ['/plataforma/solicitudes', '/plataforma/organizaciones', '/plataforma/planes', '/plataforma/facturacion', '/plataforma/cobro-qr', '/plataforma/soporte'],
     ]);
 
     app(AddMember::class)->handle($this->condominium, $superadmin, CondominiumRole::Admin);
 
-    expect(array_keys(menuOf($superadmin)))->toBe(['general', 'condominium', 'billing', 'access', 'tasks', 'reservations', 'community', 'administration', 'platform']);
+    expect(array_keys(menuOf($superadmin)))->toBe(['general', 'condominium', 'billing', 'access', 'tasks', 'reservations', 'community', 'administration', 'organization', 'platform']);
 });
 
 it('el menú del condominio sigue en los ajustes de la cuenta', function () {

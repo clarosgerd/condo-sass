@@ -261,3 +261,11 @@ El sueldo de cada persona se carga como **gasto fijo** del condominio (Cobranza 
 En **Plan y pagos** ves tu plan, lo que debés y tus pagos. El plan tiene un tope de viviendas: si lo pasás, te avisamos, pero el sistema sigue funcionando.
 
 Para cambiar de plan, elegí el nuevo en **Cambiar de plan**. Rige desde el 1.º del mes siguiente, porque este mes ya está cobrado. Hasta entonces podés cancelar el cambio. No se puede bajar a un plan con menos viviendas de las que ya cargaste.
+
+## Soporte
+
+Si no sabés cómo hacer algo, si algo falla o si querés pedir un cambio, escribinos desde **Administradora → Soporte → Nuevo pedido**. Elegí de qué se trata y la prioridad, y contanos qué estabas haciendo y qué pasó. Podés sumar hasta 3 capturas o PDF.
+
+Anotamos solos la última página que abriste y tu navegador, para ver lo mismo que vos. Si la página no es la correcta, cambiala.
+
+Te respondemos en el mismo pedido y te llega un correo. Cuando lo resolvemos también te avisamos. Si te vuelve a pasar, respondé en ese pedido y lo volvemos a abrir. Los pedidos de tu administradora los ven quienes responden por ella y los administradores de sus condominios. Los residentes no nos escriben: te consultan a vos.

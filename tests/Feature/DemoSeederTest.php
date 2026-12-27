@@ -38,6 +38,8 @@ use App\Modules\Billing\Support\DebtStatus;
 use App\Modules\Community\Models\Announcement;
 use App\Modules\Community\Models\Document;
 use App\Modules\Community\Models\Meeting;
+use App\Modules\Support\Models\SupportMessage;
+use App\Modules\Support\Models\SupportTicket;
 use App\Modules\Tenancy\Database\Seeders\TenancyDemoSeeder;
 use App\Modules\Tenancy\Enums\UnitType;
 use App\Modules\Tenancy\Models\Condominium;
@@ -290,6 +292,8 @@ it('deja una demo completa', function () {
         ->and(Announcement::query()->withoutGlobalScopes()->count())->toBe(8)
         ->and(Document::query()->withoutGlobalScopes()->count())->toBe(8) // MT1: un acta por condominio
         ->and(Meeting::query()->withoutGlobalScopes()->count())->toBe(4)
+        ->and(SupportTicket::query()->pluck('status')->map(fn ($status) => $status->value)->sort()->values()->all())->toBe(['in_progress', 'resolved']) // SP1
+        ->and(SupportMessage::query()->count())->toBe(5)
         ->and(AccessPoint::query()->withoutGlobalScopes()->count())->toBe(4)
         ->and(Visit::query()->withoutGlobalScopes()->count())->toBe(12)
         ->and(RestrictedPerson::query()->withoutGlobalScopes()->count())->toBe(2)
