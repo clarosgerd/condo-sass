@@ -30,6 +30,34 @@ También podés cargar una vivienda suelta desde **Viviendas**, con el botón pa
 2. **Tarifas:** cuánto paga cada vivienda por mes en cada cuenta.
 3. **Abonos → Cuenta bancaria:** dónde te pagan, con la cuenta o el QR del condominio. Los residentes la ven al pagar.
 4. **Cargos:** generá los cargos del mes. Los residentes los ven en su portal y les llega el aviso.
+5. **Mora:** en la cuenta, abrí **Editar** y cargá la regla de mora: días de gracia y una multa fija
+   o un porcentaje de lo que falta. La multa sale como un cargo aparte, una vez por cada cargo vencido.
+
+### Un ejemplo: expensa fija con el agua incluida
+
+Un condominio cobra 350 Bs por departamento, con el agua incluida porque tiene pozos propios. La luz
+y el gas los paga cada departamento por su medidor. Si se paga después del 15, la multa es de 50 Bs.
+
+| Qué                        | Cómo se carga                                                                                        |
+| -------------------------- | ---------------------------------------------------------------------------------------------------- |
+| Expensa de 350 Bs          | Cuenta EXPEN, tarifa de **monto fijo** de 350. No hace falta una cuenta de agua                      |
+| Vence el 15                | En EXPEN, día de vencimiento 15                                                                      |
+| Multa de 50 Bs desde el 16 | Regla de mora de EXPEN: monto fijo 50, 0 días de gracia, y una cuenta de multas (por ejemplo, MULTA) |
+| Si la multa sube           | Se cambia el monto en la regla. Rige para las multas que salgan desde ese día                        |
+
+### Cuotas extraordinarias
+
+Para un gasto puntual, como pintar la fachada, usá **Cargos → Cuota extraordinaria**:
+
+1. Elegí la cuenta. Conviene una propia, como EXTRA · Cuotas extraordinarias.
+2. Escribí el concepto, que es lo que ven los residentes, y el mes.
+3. Elegí el cálculo: un **monto fijo por vivienda** o un **total repartido por alícuota**.
+4. Poné la **fecha límite**.
+5. Tocá **Ver vista previa**, revisá lo que le toca a cada unidad y tocá **Emitir**.
+
+La multa por pagar tarde sale de la regla de mora de esa cuenta, desde el día siguiente a la fecha
+límite. Emitirla otra vez con el mismo concepto y el mismo mes no la duplica: solo la reciben las
+unidades nuevas. En el mismo mes puede haber varias cuotas con conceptos distintos.
 
 ## 4. Invitá a tu equipo y a los residentes
 

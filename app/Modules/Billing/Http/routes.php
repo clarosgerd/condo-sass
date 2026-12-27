@@ -15,6 +15,7 @@ use App\Modules\Billing\Http\Controllers\DebtStatusController;
 use App\Modules\Billing\Http\Controllers\ExpenseController;
 use App\Modules\Billing\Http\Controllers\ExpenseImportController;
 use App\Modules\Billing\Http\Controllers\ExpenseTemplateController;
+use App\Modules\Billing\Http\Controllers\ExtraordinaryChargeController;
 use App\Modules\Billing\Http\Controllers\FinanceReportController;
 use App\Modules\Billing\Http\Controllers\FixedExpenseLoadController;
 use App\Modules\Billing\Http\Controllers\FundController;
@@ -114,6 +115,11 @@ Route::middleware(['auth', 'verified', 'condominium'])->prefix('condominio/cobra
         ->name('charges.create')->can('create', ChargeBatch::class);
     Route::post('cargos/generar', [ChargeController::class, 'store'])
         ->name('charges.store')->can('create', ChargeBatch::class);
+    // PL1: cuota extraordinaria con concepto, monto y fecha límite propios.
+    Route::get('cargos/extraordinaria', [ExtraordinaryChargeController::class, 'create'])
+        ->name('charges.extraordinary.create')->can('create', ChargeBatch::class);
+    Route::post('cargos/extraordinaria', [ExtraordinaryChargeController::class, 'store'])
+        ->name('charges.extraordinary.store')->can('create', ChargeBatch::class);
     Route::get('cargos/lotes/{batch}', [ChargeController::class, 'show'])
         ->name('charges.batches.show')->can('view', 'batch');
 

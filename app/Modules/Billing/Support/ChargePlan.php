@@ -52,6 +52,7 @@ final readonly class ChargePlan
             ->where('account_id', $account->id)
             ->where('period', $period->toDateString())
             ->whereNotNull('charge_batch_id')
+            ->where('extraordinary', false)
             ->where('status', '!=', ChargeStatus::Void)
             ->pluck('unit_id')
             ->all());

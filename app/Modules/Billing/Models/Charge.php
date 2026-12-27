@@ -32,6 +32,7 @@ use Illuminate\Support\Carbon;
  * @property int $amount centavos
  * @property CarbonImmutable $due_date
  * @property ChargeStatus $status
+ * @property bool $extraordinary PL1: salió de una emisión extraordinaria
  * @property int $paid_amount centavos cobrados (F5; lo mueven los abonos de G1)
  * @property CarbonImmutable|null $voided_at F3
  * @property int|null $voided_by
@@ -46,10 +47,10 @@ class Charge extends Model
 {
     use Audited, BelongsToCondominium;
 
-    protected $fillable = ['charge_batch_id', 'unit_id', 'account_id', 'period', 'concept', 'amount', 'due_date', 'status', 'voided_at', 'voided_by', 'void_reason'];
+    protected $fillable = ['charge_batch_id', 'unit_id', 'account_id', 'period', 'concept', 'amount', 'due_date', 'status', 'voided_at', 'voided_by', 'void_reason', 'extraordinary'];
 
     /** @var array<string, mixed> */
-    protected $attributes = ['status' => 'pending', 'paid_amount' => 0];
+    protected $attributes = ['status' => 'pending', 'paid_amount' => 0, 'extraordinary' => false];
 
     /**
      * @return array<string, string>
@@ -60,6 +61,7 @@ class Charge extends Model
             'period' => 'immutable_date',
             'amount' => 'integer',
             'paid_amount' => 'integer',
+            'extraordinary' => 'boolean',
             'due_date' => 'immutable_date',
             'status' => ChargeStatus::class,
             'voided_at' => 'immutable_datetime',

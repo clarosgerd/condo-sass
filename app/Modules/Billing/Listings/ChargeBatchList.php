@@ -14,7 +14,7 @@ use Illuminate\Http\Request;
 
 /**
  * F3, J1: las generaciones de cargos (filtro por cuenta, búsqueda por código o nombre de la
- * cuenta). Lo usan la pantalla y la exportación.
+ * cuenta, o por el concepto de una cuota extraordinaria, PL1). Lo usan la pantalla y la exportación.
  */
 final class ChargeBatchList implements Exportable
 {
@@ -39,7 +39,9 @@ final class ChargeBatchList implements Exportable
         $query = ChargeBatch::query()
             ->with(['account:id,code,name', 'generator:id,name'])
             ->when($this->accountId !== null, fn ($query) => $query->where('account_id', $this->accountId))
-            ->when($this->listing->search !== '', fn ($query) => $query->whereHas('account', fn ($account) => $this->listing->search($account, ['code', 'name'])));
+            ->when($this->listing->search !== '', fn ($query) => $query->where(fn ($where) => $where
+                ->whereHas('account', fn ($account) => $this->listing->search($account, ['code', 'name']))
+                ->orWhere(fn ($batch) => $this->listing->search($batch, ['concept']))));
 
         $this->listing->sort($query)->orderByDesc('id');
 
@@ -69,6 +71,8 @@ final class ChargeBatchList implements Exportable
         return [
             new ExportColumn(__('Período')),
             new ExportColumn(__('Cuenta')),
+            new ExportColumn(__('Cuota extraordinaria')),
+            new ExportColumn(__('Vence'), ColumnType::Date),
             new ExportColumn(__('Cargos'), ColumnType::Integer, total: true),
             ExportColumn::money(__('Total')),
             new ExportColumn(__('Generado por')),
@@ -87,6 +91,8 @@ final class ChargeBatchList implements Exportable
             yield [
                 $batch->period->format('Y-m'),
                 $batch->account->code.' · '.$batch->account->name,
+                $batch->concept,
+                $batch->due_date,
                 $batch->charges_count,
                 $batch->total,
                 $batch->generator?->name,

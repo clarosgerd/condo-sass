@@ -54,6 +54,9 @@ export type ChargeBatch = {
     id: number;
     period: string;
     account: { code: string; name: string };
+    /** PL1: solo en las cuotas extraordinarias. */
+    concept: string | null;
+    due_date: string | null;
     charges_count: number;
     total: number;
     generated_by: string | null;
@@ -70,6 +73,19 @@ export type ChargePlanRow = {
     amount: number | null;
     override: boolean;
     status: ChargePlanStatus;
+};
+
+/** PL1: vista previa de una cuota extraordinaria. */
+export type ExtraordinaryPreview = {
+    rows: {
+        id: number;
+        code: string;
+        type_label: string;
+        aliquot: string | null;
+        amount: number | null;
+        status: ChargePlanStatus;
+    }[];
+    totals: ChargePreview['totals'];
 };
 
 export type ChargePreview = {
