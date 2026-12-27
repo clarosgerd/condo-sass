@@ -1,0 +1,2 @@
+# PR1: scheduler de Laravel cada minuto (producción).
+* * * * * www-data cd /var/www/condo && /usr/bin/php artisan schedule:run >> /dev/null 2>&1

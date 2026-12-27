@@ -11,6 +11,7 @@ use App\Modules\Tenancy\Actions\StartSubscriptionPayment;
 use App\Modules\Tenancy\Authorization\TenantAuthorization;
 use App\Modules\Tenancy\Console\ApplyPlanChangesCommand;
 use App\Modules\Tenancy\Console\CondominiumSummaryCommand;
+use App\Modules\Tenancy\Console\CreateSuperadminCommand;
 use App\Modules\Tenancy\Console\ExpireSignupRequestsCommand;
 use App\Modules\Tenancy\Http\Middleware\ResolveApiCondominium;
 use App\Modules\Tenancy\Http\Middleware\ResolveCondominium;
@@ -88,7 +89,7 @@ final class TenancyServiceProvider extends ServiceProvider
         }
 
         if ($this->app->runningInConsole()) {
-            $this->commands([ApplyPlanChangesCommand::class, CondominiumSummaryCommand::class, ExpireSignupRequestsCommand::class]);
+            $this->commands([ApplyPlanChangesCommand::class, CondominiumSummaryCommand::class, CreateSuperadminCommand::class, ExpireSignupRequestsCommand::class]);
         }
 
         $this->registerNavigation();

@@ -1,6 +1,6 @@
 # Staging (A7)
 
-Staging corre en la Raspberry del homelab. Sirve para probar la rama `dev` con la demo de D9 antes de llevar algo a producción. Solo se entra desde la red local, por HTTPS con una CA propia (ver [HTTPS](#https)).
+Staging corre en la Raspberry del homelab. Sirve para probar la rama `dev` con la demo de D9 antes de llevar algo a [producción](../produccion/README.md). Solo se entra desde la red local, por HTTPS con una CA propia (ver [HTTPS](#https)).
 
 | Qué       | Dónde                                                                                                                 |
 | --------- | --------------------------------------------------------------------------------------------------------------------- |
