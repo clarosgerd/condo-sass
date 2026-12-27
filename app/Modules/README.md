@@ -133,6 +133,13 @@ Modelo de referencia: `Tenancy` (administradoras).
   acta (`minutes` y `summary`, con las votaciones de `polls.meeting_id`), arma el PDF
   (`community::meetings.minutes`) y lo deja en Documentos (actas). `reuniones:procesar` (cada 15 min)
   manda el recordatorio de la víspera, de 8 a 21. Usa los permisos de las votaciones.
+- **Soporte (SP1, PLT-08):** módulo `Support`. `support_tickets` (de la administradora, no del
+  condominio: `source_condominium_id` solo dice desde dónde se abrió), `support_messages` y
+  `support_attachments` (hasta 3 por mensaje, en el disco privado). Escriben quienes responden por la
+  administradora y los administradores de sus condominios (`Tenancy\Actions\ListAdministeredOrganizations`).
+  Responde el superadmin en `/plataforma/soporte`. `OpenTicket` y las respuestas de la administradora
+  avisan al buzón `SUPPORT_EMAIL`. `ReplyToTicket` y `UpdateTicket` le avisan a quienes escribieron, por
+  correo y push, sin pasar por las preferencias. Escribir en uno resuelto lo vuelve a abrir.
 - **Mensajes para WhatsApp:** `message_templates`, los mensajes comunes de cada condominio (arranca con
   `Community\Support\DefaultMessageTemplates`). Lo que va entre corchetes se completa en la pantalla;
   `MessageData` pone lo que el sistema ya sabe, nunca datos de una persona. No usa la API de WhatsApp:

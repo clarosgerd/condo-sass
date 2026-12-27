@@ -7,6 +7,7 @@ use App\Modules\Exports\ExportsServiceProvider;
 use App\Modules\Payments\PaymentsServiceProvider;
 use App\Modules\Reservations\ReservationsServiceProvider;
 use App\Modules\Staff\StaffServiceProvider;
+use App\Modules\Support\SupportServiceProvider;
 use App\Modules\Tasks\TasksServiceProvider;
 use App\Modules\Tenancy\TenancyServiceProvider;
 use App\Providers\AppServiceProvider;
@@ -24,4 +25,5 @@ return [
     PaymentsServiceProvider::class,
     ReservationsServiceProvider::class,
     StaffServiceProvider::class,
+    SupportServiceProvider::class,
 ];

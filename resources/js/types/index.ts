@@ -16,3 +16,4 @@ export type * from './household';
 export type * from './lost-found';
 export type * from './meetings';
 export type * from './polls';
+export type * from './support';
