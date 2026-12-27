@@ -351,6 +351,14 @@ Modelo de referencia: `Tenancy` (administradoras).
   de la generación mensual (con lote, no extraordinarios, no anulados) de las cuentas con
   `accounts.is_ordinary`. Así Tenancy no lee tablas de Billing ni depende de ese módulo. Los cobros
   sin líneas (los anteriores y los cargados a mano) se muestran como una sola línea.
+- **Tablero de la plataforma (PL3):** `/plataforma` (ability `bill`), armado por
+  `Tenancy\Actions\BuildPlatformOverview`: lo facturado y cobrado de 12 meses, la deuda por
+  antigüedad (al día, 1–30, 31–60, más de 60 días, con el mismo reparto FIFO que
+  `SubscriptionAccount`), por administradora y condominio, y el crecimiento según
+  `subscription_charges.billable_units`. La morosidad de los residentes la da el contrato
+  `App\Shared\Platform\ResidentDebt` (lo implementa `Billing\Support\CondominiumResidentDebt`, solo
+  totales). El Excel se escribe en el momento con `Exports\Actions\WriteExportWithHeader`, porque
+  las exportaciones en cola son de un condominio.
 - **Cierre de la fase 1A (J5):** cada módulo tiene su seeder de demo (`TenancyDemoSeeder`,
   `BillingDemoSeeder`, `CommunityDemoSeeder`), idempotente: lo que ya existe no se repite. Los
   datos pasan por las acciones del módulo (salvo planes y usuarios), así la demo prueba lo mismo que
