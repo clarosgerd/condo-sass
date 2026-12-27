@@ -14,9 +14,11 @@ use App\Modules\Access\Http\Controllers\Api\HouseholdController;
 use App\Modules\Access\Http\Controllers\Api\InvitationController;
 use App\Modules\Access\Http\Controllers\Api\LostFoundController;
 use App\Modules\Access\Http\Controllers\Api\ResidentVisitController;
+use App\Modules\Access\Http\Controllers\Api\RoundScanController;
 use App\Modules\Access\Http\Controllers\Api\VisitSyncController;
 use App\Modules\Access\Models\Alarm;
 use App\Modules\Access\Models\LostFoundPost;
+use App\Modules\Access\Models\RoundCheckpoint;
 use App\Modules\Access\Models\UnitPet;
 use App\Modules\Access\Models\UnitVehicle;
 use App\Modules\Access\Models\Visit;
@@ -38,6 +40,11 @@ Route::prefix('guard')->name('guard.')->group(function () {
         ->name('visits.exit-batch')->can('register', Visit::class);
     Route::post('visits/{visit}/exit', [GuardVisitController::class, 'exit'])
         ->name('visits.exit')->can('register', Visit::class)->whereNumber('visit');
+    // RD1 (ACC-17): rondas: puntos y vueltas en curso, y las pasadas en lote.
+    Route::get('rounds', [RoundScanController::class, 'show'])
+        ->name('rounds.show')->can('scan', RoundCheckpoint::class);
+    Route::post('rounds/scans', [RoundScanController::class, 'store'])
+        ->name('rounds.scans.store')->can('scan', RoundCheckpoint::class);
     // FV1 (ACC-16): fotos de una visita, hasta dos.
     Route::get('visits/{visit}/photos', [GuardVisitPhotoController::class, 'index'])
         ->name('visits.photos.index')->can('photos', 'visit')->whereNumber('visit');

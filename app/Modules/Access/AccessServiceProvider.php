@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Access;
 
 use App\Models\User;
+use App\Modules\Access\Console\CloseRoundsCommand;
 use App\Modules\Access\Console\PurgeVisitPhotosCommand;
 use App\Modules\Access\Listeners\BlockUnitDeletionWithVisits;
 use App\Modules\Access\Listeners\CreateDefaultAccessPoint;
@@ -16,6 +17,8 @@ use App\Modules\Access\Models\Alarm;
 use App\Modules\Access\Models\AuthorizedVisitor;
 use App\Modules\Access\Models\LostFoundPost;
 use App\Modules\Access\Models\RestrictedPerson;
+use App\Modules\Access\Models\RoundCheckpoint;
+use App\Modules\Access\Models\RoundSchedule;
 use App\Modules\Access\Models\UnitPet;
 use App\Modules\Access\Models\UnitVehicle;
 use App\Modules\Access\Models\Visit;
@@ -27,6 +30,7 @@ use App\Modules\Access\Policies\AuthorizedVisitorPolicy;
 use App\Modules\Access\Policies\HouseholdPolicy;
 use App\Modules\Access\Policies\LostFoundPostPolicy;
 use App\Modules\Access\Policies\RestrictedPersonPolicy;
+use App\Modules\Access\Policies\RoundPolicy;
 use App\Modules\Access\Policies\VisitInvitationPolicy;
 use App\Modules\Access\Policies\VisitPolicy;
 use App\Modules\Access\Support\AccessIndicators;
@@ -53,6 +57,7 @@ use Illuminate\Support\ServiceProvider;
  * AL1 (ACC-18): la alarma de los residentes, que atienden portería y la administración.
  * LF1 (ACC-19): perdidos y encontrados.
  * FV1 (ACC-16): fotos de las visitas, que se borran solas (porteria:borrar-fotos).
+ * RD1 (ACC-17): rondas con QR y horario; porteria:cerrar-rondas avisa las que no se hicieron.
  */
 final class AccessServiceProvider extends ServiceProvider
 {
@@ -70,9 +75,11 @@ final class AccessServiceProvider extends ServiceProvider
         Gate::policy(UnitPet::class, HouseholdPolicy::class);
         Gate::policy(UnitVehicle::class, HouseholdPolicy::class);
         Gate::policy(AccessSettings::class, AccessSettingsPolicy::class);
+        Gate::policy(RoundCheckpoint::class, RoundPolicy::class);
+        Gate::policy(RoundSchedule::class, RoundPolicy::class);
 
         if ($this->app->runningInConsole()) {
-            $this->commands([PurgeVisitPhotosCommand::class]);
+            $this->commands([PurgeVisitPhotosCommand::class, CloseRoundsCommand::class]);
         }
 
         Event::listen(CondominiumCreated::class, CreateDefaultAccessPoint::class);
@@ -91,8 +98,10 @@ final class AccessServiceProvider extends ServiceProvider
         $navigation->add(new NavigationItem('access', __('Alarma'), 'condominium.alarm.index', 'siren', order: 5));
         $navigation->add(new NavigationItem('access', __('Registrar ingreso'), 'condominium.access.gate', 'log-in', order: 10));
         $navigation->add(new NavigationItem('access', __('Alarmas'), 'condominium.access.alarms.index', 'siren', order: 15));
+        $navigation->add(new NavigationItem('access', __('Hacer ronda'), 'condominium.access.rounds.scan', 'scan-line', order: 17));
         $navigation->add(new NavigationItem('access', __('Bitácora'), 'condominium.access.log', 'notebook-pen', order: 20));
         $navigation->add(new NavigationItem('access', __('Reporte de ingresos'), 'condominium.access.report', 'bar-chart', order: 25));
+        $navigation->add(new NavigationItem('access', __('Rondas'), 'condominium.access.rounds.index', 'route', order: 27));
         $navigation->add(new NavigationItem('access', __('Mis visitas'), 'condominium.access.invitations.index', 'ticket', order: 30));
         $navigation->add(new NavigationItem('access', __('Mis visitas frecuentes'), 'condominium.access.frequent.mine.index', 'user-check', order: 35));
         $navigation->add(new NavigationItem('access', __('Perdidos y encontrados'), 'condominium.lost-found.index', 'search', order: 38));

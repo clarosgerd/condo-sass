@@ -8,6 +8,7 @@ use App\Modules\Access\Http\Controllers\AdministrationInvitationController;
 use App\Modules\Access\Http\Controllers\AlarmController;
 use App\Modules\Access\Http\Controllers\AlarmDeskController;
 use App\Modules\Access\Http\Controllers\Api\GuardOfflineController;
+use App\Modules\Access\Http\Controllers\Api\RoundScanController;
 use App\Modules\Access\Http\Controllers\Api\VisitSyncController;
 use App\Modules\Access\Http\Controllers\AuthorizedVisitorController;
 use App\Modules\Access\Http\Controllers\GateController;
@@ -17,6 +18,7 @@ use App\Modules\Access\Http\Controllers\LostFoundController;
 use App\Modules\Access\Http\Controllers\PublicInvitationController;
 use App\Modules\Access\Http\Controllers\ResidentVisitController;
 use App\Modules\Access\Http\Controllers\RestrictedPersonController;
+use App\Modules\Access\Http\Controllers\RoundController;
 use App\Modules\Access\Http\Controllers\SignedLostFoundPhotoController;
 use App\Modules\Access\Http\Controllers\SignedPetPhotoController;
 use App\Modules\Access\Http\Controllers\SignedVisitPhotoController;
@@ -30,6 +32,7 @@ use App\Modules\Access\Models\Alarm;
 use App\Modules\Access\Models\AuthorizedVisitor;
 use App\Modules\Access\Models\LostFoundPost;
 use App\Modules\Access\Models\RestrictedPerson;
+use App\Modules\Access\Models\RoundCheckpoint;
 use App\Modules\Access\Models\UnitPet;
 use App\Modules\Access\Models\UnitVehicle;
 use App\Modules\Access\Models\Visit;
@@ -116,6 +119,28 @@ Route::middleware(['auth', 'verified', 'condominium'])->prefix('condominio/porte
         ->name('visits.photos.destroy')->can('photos', 'visit')->whereNumber(['visit', 'photo'])->scopeBindings();
     Route::put('ajustes/fotos', [VisitPhotoController::class, 'settings'])
         ->name('settings.photos')->can('update', AccessSettings::class);
+
+    // RD1 (ACC-17): rondas. Supervisión, la del guardia y configurar puntos y horarios.
+    Route::get('rondas', [RoundController::class, 'index'])
+        ->name('rounds.index')->can('viewAny', RoundCheckpoint::class);
+    Route::get('rondas/hacer', [RoundController::class, 'scan'])
+        ->name('rounds.scan')->can('scan', RoundCheckpoint::class);
+    Route::get('rondas/estado', [RoundScanController::class, 'show'])
+        ->name('rounds.desk')->can('scan', RoundCheckpoint::class);
+    Route::post('rondas/marcas', [RoundScanController::class, 'store'])
+        ->name('rounds.scans.store')->can('scan', RoundCheckpoint::class);
+    Route::get('rondas/configurar', [RoundController::class, 'setup'])
+        ->name('rounds.setup')->can('manage', RoundCheckpoint::class);
+    Route::get('rondas/puntos/imprimir', [RoundController::class, 'print'])
+        ->name('rounds.checkpoints.print')->can('manage', RoundCheckpoint::class);
+    Route::post('rondas/puntos', [RoundController::class, 'storeCheckpoint'])
+        ->name('rounds.checkpoints.store')->can('manage', RoundCheckpoint::class);
+    Route::put('rondas/puntos/{roundCheckpoint}', [RoundController::class, 'updateCheckpoint'])
+        ->name('rounds.checkpoints.update')->can('manage', RoundCheckpoint::class)->whereNumber('roundCheckpoint');
+    Route::post('rondas/horarios', [RoundController::class, 'storeSchedule'])
+        ->name('rounds.schedules.store')->can('manage', RoundCheckpoint::class);
+    Route::put('rondas/horarios/{roundSchedule}', [RoundController::class, 'updateSchedule'])
+        ->name('rounds.schedules.update')->can('manage', RoundCheckpoint::class)->whereNumber('roundSchedule');
 
     // M1: la bitácora (administración y directorio).
     Route::get('bitacora', [VisitLogController::class, 'index'])

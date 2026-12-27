@@ -86,6 +86,12 @@ Si hace falta, tocá la **cámara** de la visita, elegí de qué es (visitante, 
 
 Las fotos las ven portería y la administración, y se borran solas pasado el plazo del condominio (30 días si nadie lo cambió).
 
+## Hacer la ronda
+
+En **Portería → Hacer ronda** está la cámara. En cada punto del recorrido, apuntá al QR del cartel: el punto se marca con un tilde y queda la hora y, si el teléfono lo permite, la ubicación. Si la cámara no lee, escribí el código que está debajo del QR. Arriba ves la vuelta en curso y los puntos que te faltan.
+
+Sin internet también: las pasadas quedan en el teléfono y se mandan solas cuando vuelve la conexión. No cierres la sesión hasta que se manden.
+
 ## Cuando entra o sale alguien del personal
 
 1. Tocá **Personal: entrada o salida** y apuntá al QR de su credencial.
