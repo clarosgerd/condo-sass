@@ -21,6 +21,7 @@ use App\Modules\Tenancy\Actions\AddResident;
 use App\Modules\Tenancy\Authorization\CondominiumRole;
 use App\Modules\Tenancy\Http\Middleware\ResolveCondominium;
 use App\Modules\Tenancy\Models\Condominium;
+use App\Modules\Tenancy\Models\Plan;
 use App\Modules\Tenancy\Models\Unit;
 use App\Shared\Tenancy\TenantContext;
 use Carbon\CarbonImmutable;
@@ -67,6 +68,8 @@ it('una administradora cierra enero y cada propietario ve su estado de cuenta', 
     // El condominio y su gente, como los deja la fase 0.
     $tenant = app(TenantContext::class);
     $condominium = Condominium::factory()->create(['name' => 'Edificio Illimani', 'timezone' => 'America/La_Paz']);
+    // SP4: cargar consumos es de los planes con servicios.
+    $condominium->organization->update(['plan_id' => Plan::query()->where('name', 'Profesional')->value('id')]);
     app(EnsureSystemAccounts::class)->handle($condominium->id);
     $inCondo = fn (Closure $callback) => $tenant->run($condominium->id, $callback);
 

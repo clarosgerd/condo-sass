@@ -18,6 +18,7 @@ use App\Modules\Tenancy\Authorization\CondominiumRole;
 use App\Modules\Tenancy\Enums\UnitType;
 use App\Modules\Tenancy\Http\Middleware\ResolveCondominium;
 use App\Modules\Tenancy\Models\Condominium;
+use App\Modules\Tenancy\Models\Plan;
 use App\Modules\Tenancy\Models\Unit;
 use App\Shared\Tenancy\TenantContext;
 use Carbon\CarbonImmutable;
@@ -26,6 +27,7 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Inertia\Support\SessionKey;
+use Inertia\Testing\AssertableInertia as Assert;
 use Maatwebsite\Excel\Concerns\Import;
 use Maatwebsite\Excel\Excel as ExcelType;
 use Maatwebsite\Excel\Facades\Excel;
@@ -39,6 +41,8 @@ beforeEach(function () {
     $this->travelTo(CarbonImmutable::parse('2026-12-16 15:00', 'America/La_Paz'));
     $this->tenant = app(TenantContext::class);
     $this->condominium = Condominium::factory()->create(['timezone' => 'America/La_Paz']);
+    // SP4: cargar consumos es de los planes con servicios.
+    $this->condominium->organization->update(['plan_id' => Plan::query()->where('name', 'Profesional')->value('id')]);
     app(EnsureSystemAccounts::class)->handle($this->condominium->id);
     $this->inCondo = fn (Closure $callback) => $this->tenant->run($this->condominium->id, $callback);
 
@@ -224,4 +228,12 @@ it('directorio no carga consumos; no se carga en cuentas de otro condominio', fu
 
     ($this->upload)([['unit' => 'A-101', 'amount' => '1']], ['account_id' => $otherExpen->id])->assertSessionHasErrors('account_id');
     ($this->as)()->get("/condominio/cobranza/cargos/consumos/plantilla?cuenta={$otherExpen->id}")->assertNotFound();
+});
+
+it('SP4: sin la función de servicios del plan no se cargan consumos ni se ofrece el botón', function () {
+    $this->condominium->organization->update(['plan_id' => Plan::query()->where('name', 'Básico')->value('id')]);
+
+    ($this->as)()->get('/condominio/cobranza/cargos/consumos')->assertForbidden();
+    ($this->upload)([['unit' => 'A-101', 'amount' => '50']])->assertForbidden();
+    ($this->as)()->get('/condominio/cobranza/cargos')->assertOk()->assertInertia(fn (Assert $page) => $page->where('tenant.features', []));
 });

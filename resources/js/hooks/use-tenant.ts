@@ -25,6 +25,9 @@ export function useTenant() {
         aUnitLabel: `${feminine ? 'una' : 'un'} ${unitLabel}`,
         can: (permission: string) =>
             tenant?.permissions.includes(permission) ?? false,
+        /** SP4: si el plan de la administradora tiene la función (p. ej. `utilities`). */
+        hasFeature: (feature: string) =>
+            tenant?.features.includes(feature) ?? false,
     };
 }
 

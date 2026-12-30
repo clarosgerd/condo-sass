@@ -35,7 +35,7 @@ export default function ChargesIndex({
     accounts: { value: number; label: string }[];
     can: { create: boolean };
 }) {
-    const { tenant } = useTenant();
+    const { tenant, hasFeature } = useTenant();
     const currency = tenant?.currency ?? 'BOB';
     const url = index().url;
     const apply = useListing(url, filters);
@@ -117,11 +117,13 @@ export default function ChargesIndex({
                                     Cuota extraordinaria
                                 </Link>
                             </Button>
-                            <Button variant="outline" asChild>
-                                <Link href={consumption()}>
-                                    Cargar consumos
-                                </Link>
-                            </Button>
+                            {hasFeature('utilities') && (
+                                <Button variant="outline" asChild>
+                                    <Link href={consumption()}>
+                                        Cargar consumos
+                                    </Link>
+                                </Button>
+                            )}
                             <Button asChild>
                                 <Link href={create()}>Generar cargos</Link>
                             </Button>

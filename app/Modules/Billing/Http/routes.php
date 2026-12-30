@@ -124,14 +124,15 @@ Route::middleware(['auth', 'verified', 'condominium'])->prefix('condominio/cobra
         ->name('charges.batches.show')->can('view', 'batch');
 
     // F4: consumos (agua) por plantilla. Generan cargos periódicos: el mismo permiso que generar.
+    // SP4: solo con la función de servicios del plan (Profesional y Demo); lo ya cargado se conserva.
     Route::get('cargos/consumos', [ConsumptionImportController::class, 'show'])
-        ->name('charges.consumption')->can('create', ChargeBatch::class);
+        ->name('charges.consumption')->can('plan.utilities')->can('create', ChargeBatch::class);
     Route::get('cargos/consumos/plantilla', [ConsumptionImportController::class, 'template'])
-        ->name('charges.consumption.template')->can('create', ChargeBatch::class);
+        ->name('charges.consumption.template')->can('plan.utilities')->can('create', ChargeBatch::class);
     Route::post('cargos/consumos', [ConsumptionImportController::class, 'store'])
-        ->name('charges.consumption.store')->can('create', ChargeBatch::class);
+        ->name('charges.consumption.store')->can('plan.utilities')->can('create', ChargeBatch::class);
     Route::get('cargos/consumos/errores/{report}', [ConsumptionImportController::class, 'errors'])
-        ->name('charges.consumption.errors')->can('create', ChargeBatch::class)->whereUuid('report');
+        ->name('charges.consumption.errors')->can('plan.utilities')->can('create', ChargeBatch::class)->whereUuid('report');
 
     // F5: resumen por período y cuenta, con detalle por vivienda.
     Route::get('cargos/resumen', [ChargeSummaryController::class, 'index'])

@@ -319,7 +319,7 @@ El sueldo de cada persona se carga como **gasto fijo** del condominio (Cobranza 
 
 ## Tu plan
 
-En **Plan y pagos** ves tu plan, lo que debés y tus pagos. Hay tres planes según la cantidad de viviendas: **Básico** (hasta 50), **Premium** (hasta 150) y **Profesional** (más de 150, que suma el cobro de servicios). Si pasás el tope de tu plan, te avisamos, pero el sistema sigue funcionando; el cambio de plan lo hacés vos o la plataforma.
+En **Plan y pagos** ves tu plan, lo que debés y tus pagos. Hay tres planes según la cantidad de viviendas: **Básico** (hasta 50), **Premium** (hasta 150) y **Profesional** (más de 150, que suma el cobro de servicios: **Cargar consumos** en Cargos solo aparece en este plan; lo que ya cargaste en otro plan se conserva). Si pasás el tope de tu plan, te avisamos, pero el sistema sigue funcionando; el cambio de plan lo hacés vos o la plataforma.
 
 Cada mes la plataforma te cobra tres cosas, con el detalle por condominio:
 

@@ -31,6 +31,7 @@ use App\Modules\Tenancy\Policies\PlanPolicy;
 use App\Modules\Tenancy\Policies\UnitPolicy;
 use App\Modules\Tenancy\Policies\UnitResidentPolicy;
 use App\Modules\Tenancy\Policies\UserInvitationPolicy;
+use App\Modules\Tenancy\Support\PlanFeatures;
 use App\Shared\Navigation\Navigation;
 use App\Shared\Navigation\NavigationItem;
 use App\Shared\Tenancy\TenantContext;
@@ -63,6 +64,11 @@ final class TenancyServiceProvider extends ServiceProvider
         Gate::policy(Unit::class, UnitPolicy::class);
         Gate::policy(UnitResident::class, UnitResidentPolicy::class);
         Gate::policy(UserInvitation::class, UserInvitationPolicy::class);
+
+        // SP4: una habilidad por función del plan (`plan.utilities`), según el condominio activo.
+        foreach (array_keys(Plan::FEATURES) as $feature) {
+            Gate::define(PlanFeatures::ability($feature), fn (): bool => PlanFeatures::allows($feature));
+        }
 
         // X2: el pago del plan por QR.
         Event::listen(PaymentConfirmed::class, RegisterQrSubscriptionPayment::class);
