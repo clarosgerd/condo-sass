@@ -27,6 +27,8 @@ export type Tenant = {
     currency: string;
     /** SP3: la administradora Demo, que se reinicia el 1.º de cada mes. */
     isDemo: boolean;
+    /** SP4: las funciones del plan de la administradora (p. ej. `utilities`). */
+    features: string[];
     permissions: string[];
 } | null;
 

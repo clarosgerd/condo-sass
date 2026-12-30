@@ -5,6 +5,7 @@ namespace App\Http\Middleware;
 use App\Modules\Tenancy\Authorization\TenantAuthorization;
 use App\Modules\Tenancy\Models\Condominium;
 use App\Modules\Tenancy\Models\Membership;
+use App\Modules\Tenancy\Support\PlanFeatures;
 use App\Shared\Navigation\Navigation;
 use App\Shared\Tenancy\TenantContext;
 use Illuminate\Http\Request;
@@ -60,7 +61,7 @@ class HandleInertiaRequests extends Middleware
     /**
      * Condominio activo y permisos del usuario en él, para el menú. Nulo fuera de un condominio.
      *
-     * @return array{id: int, name: string, unitLabel: string, unitLabelPlural: string, timezone: string, currency: string, isDemo: bool, permissions: list<string>}|null
+     * @return array{id: int, name: string, unitLabel: string, unitLabelPlural: string, timezone: string, currency: string, isDemo: bool, features: list<string>, permissions: list<string>}|null
      */
     private function tenant(Request $request): ?array
     {
@@ -84,6 +85,8 @@ class HandleInertiaRequests extends Middleware
             'currency' => $condominium->currency,
             // SP3: la administradora Demo se reinicia el 1.º de cada mes (aviso fijo).
             'isDemo' => (bool) $condominium->organization->plan?->is_demo,
+            // SP4: las funciones del plan (p. ej. `utilities`), para no ofrecer lo que no tiene.
+            'features' => PlanFeatures::ofCondominium($condominium->id),
             'permissions' => app(TenantAuthorization::class)->permissionsOf($user),
         ];
     }

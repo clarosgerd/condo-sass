@@ -25,7 +25,7 @@ Esta guía sirve para mostrar el cierre de la fase 1A. Una administradora cierra
 ## 2. Cargar el mes
 
 1. **Cargos → Generar:** elegí el mes. Genera EXPEN y EXTRA para cada departamento. Si el mes ya está generado, avisa y no duplica.
-2. **Cargos → Consumos:** bajá la plantilla y completá las lecturas (anterior y actual) o el monto. Después subila. Las filas con error se descargan en un reporte aparte.
+2. **Cargos → Consumos:** bajá la plantilla y completá las lecturas (anterior y actual) o el monto. Después subila. Las filas con error se descargan en un reporte aparte. Cargar consumos es del plan Profesional (y de la Demo): Gestora Andina está en Premium, así que para probarlo el superadmin la pasa a Profesional desde la plataforma.
 3. Cada propietario recibe el aviso de cargos nuevos, por correo y en la app si lo tiene activado.
 
 ## 3. Cobrar
@@ -82,7 +82,7 @@ La demo no trae datos de un condominio real. Para el piloto, se cargan con las p
 1. **Departamentos y residentes:** desde la lista de departamentos, en «Importar».
 2. **Cuentas:** en Cobranza → Cuentas → Importar.
 3. **Tarifas:** en Cobranza → Tarifas, una por cuenta.
-4. **Consumos de cada mes:** en Cargos → Consumos.
+4. **Consumos de cada mes:** en Cargos → Consumos, con el plan Profesional.
 5. **Egresos de meses anteriores:** en Egresos → Importar. La cuenta va por código y el proveedor por nombre: los proveedores se cargan antes.
 6. **Gastos fijos:** en Egresos → Gastos fijos, uno por gasto que se repite (sueldos, limpieza, servicios).
 

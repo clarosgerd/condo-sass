@@ -380,6 +380,12 @@ Modelo de referencia: `Tenancy` (administradoras).
   (`unit_price`, se cobra desde SP2), `min_units` solo para mostrar el rango, `features` (SP4) e
   `is_demo` (una sola Demo, que no se ofrece ni se borra; `Plan::offered()` es lo que puede elegir
   una administradora). El porcentaje va de 1 % a 3 % (CHECK 100–300 en plan y administradora).
+- **Funciones por plan (SP4, doc 22):** `Tenancy\Support\PlanFeatures` define una habilidad por
+  función de `Plan::FEATURES` (`plan.utilities`), sin argumentos, según el plan de la administradora
+  del condominio activo (la Demo las tiene todas, sin plan ninguna). Una ruta la pide con
+  `->can('plan.utilities')` y el menú la oculta solo; el frente la ve en `tenant.features`
+  (`useTenant().hasFeature`). Hoy la piden los consumos por planilla (F4); los cargos ya emitidos
+  no cambian.
 - **Demo (SP3, doc 22):** la administradora del plan Demo ("Administradora Demo") se carga con los
   mismos seeders de la demo dentro de `Tenancy\Support\DemoSeeding::run()`: cuentas `@prueba.test`,
   sin superadmin, contraseña `platform.demo.password`, y `RunForEachCondominium` acotado a ella, así
