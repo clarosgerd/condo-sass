@@ -327,6 +327,12 @@ En el plan **Profesional** podés cobrarle a cada vivienda lo que consumió de l
 
 Lo que ya se cargó ese mes queda marcado **ya cargado** y no se puede repetir; para corregirlo, anulá el cargo. Los residentes ven su consumo en **Mis pagos** y en la app. Lo que le pagás a la empresa de servicios se carga como egreso, como cualquier otro gasto.
 
+### Facturas leídas solas
+
+En vez de tipear cada lectura, podés subir la factura o el aviso de la empresa: en **Cobranza → Servicios → Facturas**, elegí hasta 10 archivos (PDF o fotos, de hasta 5 MB) y tocá **Subir**. El sistema reconoce la empresa y lee el suministro, el mes, las lecturas y el monto; con el número de suministro encuentra la vivienda, si cargaste sus medidores.
+
+Cada factura queda **Por verificar**: abrila, comparala con el documento que se ve al lado y corregí lo que haga falta. Recién al tocar **Confirmar y cobrar** se crean la lectura y el cargo del mes de esa vivienda. Si una factura no se pudo leer, queda en **Cargar a mano** con el documento a la vista para que completes los datos. Si no corresponde, **Descartala**: no se cobra nada.
+
 ## Tu plan
 
 En **Plan y pagos** ves tu plan, lo que debés y tus pagos. Hay tres planes según la cantidad de viviendas: **Básico** (hasta 50), **Premium** (hasta 150) y **Profesional** (más de 150, que suma el cobro de servicios: **Cargar consumos** en Cargos solo aparece en este plan; lo que ya cargaste en otro plan se conserva). Si pasás el tope de tu plan, te avisamos, pero el sistema sigue funcionando; el cambio de plan lo hacés vos o la plataforma.

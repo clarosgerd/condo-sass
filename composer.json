@@ -10,6 +10,7 @@
     "license": "MIT",
     "require": {
         "php": "^8.4",
+        "anthropic-ai/sdk": "^1.25",
         "bacon/bacon-qr-code": "^3.1",
         "barryvdh/laravel-dompdf": "^3.1",
         "dedoc/scramble": "^0.13.55",
@@ -22,6 +23,7 @@
         "laravel/wayfinder": "^0.1.14",
         "maatwebsite/excel": "^4.0",
         "resend/resend-php": "^1.23",
+        "smalot/pdfparser": "^2.15",
         "spatie/laravel-activitylog": "^5.1",
         "spatie/laravel-permission": "^8.6"
     },

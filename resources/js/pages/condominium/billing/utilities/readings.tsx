@@ -11,7 +11,11 @@ import { formatMoney } from '@/lib/format';
 import { monthLabel } from '@/lib/rates';
 import { index as accountsIndex } from '@/routes/condominium/billing/accounts';
 import { show as batchShow } from '@/routes/condominium/billing/charges/batches';
-import { meters, readings } from '@/routes/condominium/billing/utilities';
+import {
+    bills,
+    meters,
+    readings,
+} from '@/routes/condominium/billing/utilities';
 import { store } from '@/routes/condominium/billing/utilities/readings';
 import type {
     ServiceAccountOption,
@@ -101,15 +105,22 @@ export default function UtilityReadings({
                         title="Servicios"
                         description="Luz, agua, gas u otro servicio por vivienda: cargá la lectura actual de cada medidor, o el monto del aviso. Genera el cargo del mes a cada vivienda."
                     />
-                    {account_id !== null && (
+                    <div className="flex gap-2">
                         <Button variant="outline" asChild>
-                            <Link
-                                href={meters({ query: { cuenta: account_id } })}
-                            >
-                                Medidores
-                            </Link>
+                            <Link href={bills()}>Facturas</Link>
                         </Button>
-                    )}
+                        {account_id !== null && (
+                            <Button variant="outline" asChild>
+                                <Link
+                                    href={meters({
+                                        query: { cuenta: account_id },
+                                    })}
+                                >
+                                    Medidores
+                                </Link>
+                            </Button>
+                        )}
+                    </div>
                 </div>
 
                 {accounts.length === 0 ? (

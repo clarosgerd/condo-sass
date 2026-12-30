@@ -43,3 +43,33 @@ export type UtilityReadingsResult = {
     batch_id: number | null;
     errors: { code: string | null; messages: string[] }[];
 };
+
+/** SP6: una factura de servicio subida, en la lista. */
+export type UtilityBillSummary = {
+    id: number;
+    name: string;
+    status: 'pending' | 'extracted' | 'failed' | 'verified' | 'discarded';
+    status_label: string;
+    method: string | null;
+    error: string | null;
+    provider: string | null;
+    unit: string | null;
+    account: string | null;
+    period: string | null;
+    amount: number | null;
+    created_at: string | null;
+};
+
+/** SP6: la factura para verificar, con lo que se leyó. */
+export type UtilityBillDetail = UtilityBillSummary & {
+    mime: string;
+    file_url: string;
+    supply_number: string | null;
+    account_id: number | null;
+    unit_id: number | null;
+    previous: string | null;
+    current: string | null;
+    amount_input: string | null;
+    due_date: string | null;
+    charge_id: number | null;
+};
