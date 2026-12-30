@@ -98,7 +98,7 @@ export function PlanFields({
             <Field
                 id="usage_rate"
                 label="Cobro por uso (%)"
-                hint="De 1 a 3, por ejemplo 3 o 2,5. Se le cobra a la administradora a mes vencido; cada administradora puede tener el suyo."
+                hint="De 1 a 3, por ejemplo 3 o 2,5, sobre lo que recauda cada condominio. Se le cobra a la administradora a mes vencido; cada administradora puede tener el suyo."
                 error={errors.usage_rate}
             >
                 <Input

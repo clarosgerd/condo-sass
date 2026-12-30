@@ -93,15 +93,6 @@ export function AccountFields({
                 </Field>
             </div>
 
-            {(!account || account.type === 'income') && (
-                <CheckboxField
-                    id="is_ordinary"
-                    label="Cuenta de cuota ordinaria"
-                    hint="La cuota mensual de las viviendas, como las expensas. Solo en cuentas de ingreso; las multas, las cuotas extraordinarias y los cargos individuales no cuentan."
-                    defaultChecked={account?.is_ordinary ?? false}
-                />
-            )}
-
             {!system && (
                 <CheckboxField
                     id="is_active"

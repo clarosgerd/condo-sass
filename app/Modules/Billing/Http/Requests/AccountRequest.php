@@ -24,8 +24,13 @@ final class AccountRequest extends FormRequest
             'code' => mb_strtoupper(trim((string) $this->input('code'))),
             'name' => trim((string) $this->input('name')),
             'is_active' => $this->boolean('is_active'),
-            'is_ordinary' => $this->boolean('is_ordinary'),
         ]);
+
+        // SP2: la pantalla ya no manda la marca de cuota ordinaria (el cobro de la plataforma toma lo
+        // recaudado); si no viene, editar una cuenta no la cambia.
+        if ($this->has('is_ordinary')) {
+            $this->merge(['is_ordinary' => $this->boolean('is_ordinary')]);
+        }
     }
 
     /**

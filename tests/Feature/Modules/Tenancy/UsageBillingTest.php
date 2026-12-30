@@ -6,13 +6,13 @@ use App\Models\User;
 use App\Modules\Billing\Actions\CreateCharge;
 use App\Modules\Billing\Actions\EnsureSystemAccounts;
 use App\Modules\Billing\Actions\GenerateCharges;
-use App\Modules\Billing\Actions\IssueExtraordinaryCharges;
+use App\Modules\Billing\Actions\RegisterPayment;
+use App\Modules\Billing\Actions\RegisterRefund;
 use App\Modules\Billing\Actions\SaveAccountRate;
-use App\Modules\Billing\Actions\VoidCharge;
 use App\Modules\Billing\Enums\AccountType;
+use App\Modules\Billing\Enums\PaymentMethod;
 use App\Modules\Billing\Enums\RateMethod;
 use App\Modules\Billing\Models\Account;
-use App\Modules\Billing\Models\Charge;
 use App\Modules\Tenancy\Actions\AddMember;
 use App\Modules\Tenancy\Actions\GenerateSubscriptionCharges;
 use App\Modules\Tenancy\Authorization\CondominiumRole;
@@ -34,8 +34,9 @@ use Illuminate\Support\Facades\Notification;
 use Inertia\Testing\AssertableInertia as Assert;
 
 /*
- * PL2 (doc 21): la plataforma le cobra a la administradora el plan del mes más un porcentaje de la
- * cuota ordinaria que cada condominio emitió el mes anterior, en un solo cobro con detalle.
+ * PL2 (doc 21) y SP2 (doc 22): la plataforma le cobra a la administradora el plan del mes, sus
+ * viviendas por el precio por vivienda y un porcentaje de lo que cada condominio recaudó el mes
+ * anterior, en un solo cobro con detalle.
  */
 
 beforeEach(function () {
@@ -46,7 +47,7 @@ beforeEach(function () {
     $this->andina = Organization::factory()->create(['name' => 'Gestora Andina', 'plan_id' => $this->plan->id]);
     $this->tenant = app(TenantContext::class);
 
-    // Un condominio: emite su cuota ordinaria de noviembre a cada unidad.
+    // Un condominio: emite su cuota ordinaria de noviembre a cada unidad y todas la pagan el 15.
     $this->condo = function (string $name, int $units, int $amount): Condominium {
         $condominium = Condominium::factory()->create(['organization_id' => $this->andina->id, 'name' => $name, 'timezone' => 'America/La_Paz']);
         app(EnsureSystemAccounts::class)->handle($condominium->id);
@@ -59,6 +60,10 @@ beforeEach(function () {
                 'amount' => $amount, 'amounts_by_type' => null, 'overrides' => [],
             ]);
             app(GenerateCharges::class)->handle($expen, CarbonImmutable::parse('2026-11-01'));
+
+            foreach (Unit::query()->orderBy('id')->get() as $unit) {
+                app(RegisterPayment::class)->handle(['unit_id' => $unit->id, 'method' => PaymentMethod::Cash, 'amount' => $amount, 'paid_on' => CarbonImmutable::parse('2026-11-15')]);
+            }
         });
 
         return $condominium;
@@ -69,34 +74,51 @@ beforeEach(function () {
     $this->generate = fn (string $month = '2026-12') => app(GenerateSubscriptionCharges::class)->handle(CarbonImmutable::parse($month.'-01'));
 });
 
-it('la base es solo la cuota ordinaria emitida: sin multas, extraordinarias, otras cuentas ni anulados', function () {
+it('SP2: la base es lo recaudado en el mes, en todas las cuentas, sin garantías y menos los reintegros', function () {
     $this->tenant->run($this->sol->id, function () {
-        $expen = Account::query()->where('code', 'EXPEN')->sole();
         $unit = Unit::query()->orderBy('id')->firstOrFail();
-        // Un cargo individual (como una multa) y una cuota extraordinaria, en la misma cuenta.
-        app(CreateCharge::class)->handle($expen, [
+        $pay = fn (int $amount, string $on) => app(RegisterPayment::class)->handle([
+            'unit_id' => $unit->id, 'method' => PaymentMethod::Cash, 'amount' => $amount, 'paid_on' => CarbonImmutable::parse($on),
+        ]);
+        // Una multa pagada cuenta; una garantía pagada no.
+        app(CreateCharge::class)->handle(Account::query()->where('code', 'EXPEN')->sole(), [
             'unit_id' => $unit->id, 'concept' => 'Mora', 'amount' => 5_000,
-            'period' => CarbonImmutable::parse('2026-11-01'), 'due_date' => CarbonImmutable::parse('2026-12-20'),
+            'period' => CarbonImmutable::parse('2026-11-01'), 'due_date' => CarbonImmutable::parse('2026-11-30'),
         ]);
-        app(IssueExtraordinaryCharges::class)->handle($expen, [
-            'concept' => 'Ascensor', 'period' => CarbonImmutable::parse('2026-11-01'), 'due_date' => CarbonImmutable::parse('2026-12-20'),
-            'method' => RateMethod::Fixed, 'amount' => 10_000,
+        $pay(5_000, '2026-11-18');
+        $guarantee = Account::factory()->create(['code' => 'GARSAL', 'name' => 'Garantía del salón', 'type' => AccountType::Custody]);
+        app(CreateCharge::class)->handle($guarantee, [
+            'unit_id' => $unit->id, 'concept' => 'Garantía del salón', 'amount' => 20_000,
+            'period' => CarbonImmutable::parse('2026-11-01'), 'due_date' => CarbonImmutable::parse('2026-11-30'),
         ]);
-        // Otra cuenta, que no es de cuota ordinaria.
-        $water = Account::factory()->create(['code' => 'AGUA', 'name' => 'Agua']);
-        app(SaveAccountRate::class)->handle($water, [
-            'effective_from' => CarbonImmutable::parse('2026-11-01'), 'method' => RateMethod::Fixed,
-            'amount' => 8_000, 'amounts_by_type' => null, 'overrides' => [],
-        ]);
-        app(GenerateCharges::class)->handle($water, CarbonImmutable::parse('2026-11-01'));
-        // Y una expensa anulada.
-        $voided = Charge::query()->where('account_id', $expen->id)->where('extraordinary', false)->whereNotNull('charge_batch_id')->orderByDesc('id')->firstOrFail();
-        app(VoidCharge::class)->handle($voided, 'Cargada por error');
+        $pay(20_000, '2026-11-20');
+        // Pagó de más y se le devolvió una parte.
+        $extra = $pay(10_000, '2026-11-21');
+        app(RegisterRefund::class)->handle($extra, ['method' => PaymentMethod::Cash, 'amount' => 4_000, 'refunded_on' => CarbonImmutable::parse('2026-11-25'), 'reason' => 'Pagó de más']);
+        // Lo de diciembre es de diciembre.
+        $pay(3_000, '2026-12-02');
     });
 
     expect(app(UsageBase::class)->forPeriod([$this->sol->id, $this->luna->id], CarbonImmutable::parse('2026-11-01')))
-        ->toBe([$this->sol->id => ['units' => 3, 'base' => 105_000], $this->luna->id => ['units' => 2, 'base' => 39_998]])
-        ->and(app(UsageBase::class)->forPeriod([$this->sol->id], CarbonImmutable::parse('2026-12-01')))->toBe([]);
+        ->toBe([$this->sol->id => ['units' => 4, 'base' => 140_000 + 5_000 + 10_000 - 4_000], $this->luna->id => ['units' => 2, 'base' => 39_998]])
+        ->and(app(UsageBase::class)->forPeriod([$this->sol->id, $this->luna->id], CarbonImmutable::parse('2026-12-01')))->toBe([$this->sol->id => ['units' => 1, 'base' => 3_000]])
+        ->and(app(UsageBase::class)->forPeriod([$this->sol->id], CarbonImmutable::parse('2026-10-01')))->toBe([]);
+});
+
+it('SP2: lo emitido sin cobrar no cuenta', function () {
+    $condominium = Condominium::factory()->create(['organization_id' => $this->andina->id, 'name' => 'Sin pagos', 'timezone' => 'America/La_Paz']);
+    app(EnsureSystemAccounts::class)->handle($condominium->id);
+    $this->tenant->run($condominium->id, function () {
+        Unit::factory()->count(3)->create();
+        $expen = Account::query()->where('code', 'EXPEN')->sole();
+        app(SaveAccountRate::class)->handle($expen, [
+            'effective_from' => CarbonImmutable::parse('2026-11-01'), 'method' => RateMethod::Fixed,
+            'amount' => 10_000, 'amounts_by_type' => null, 'overrides' => [],
+        ]);
+        app(GenerateCharges::class)->handle($expen, CarbonImmutable::parse('2026-11-01'));
+    });
+
+    expect(app(UsageBase::class)->forPeriod([$condominium->id], CarbonImmutable::parse('2026-11-01')))->toBe([]);
 });
 
 it('el cobro del mes lleva el plan y el uso del mes anterior por condominio, y suma sus líneas', function () {
@@ -108,8 +130,8 @@ it('el cobro del mes lleva el plan y el uso del mes anterior por condominio, y s
     // 4 × 350 = 1.400 Bs × 3 % = 42 Bs; 2 × 199,99 = 399,98 Bs × 3 % = 11,9994 → 12 Bs.
     expect($lines->map(fn (SubscriptionChargeLine $line) => [$line->kind, $line->description, $line->units, $line->base, $line->rate, $line->amount])->all())->toBe([
         ['plan', 'Plan Hasta 100', null, null, null, 45_000],
-        ['usage', 'Uso de Altos de la Luna, 11/2026', 2, 39_998, 300, 1_200],
-        ['usage', 'Uso de Torres del Sol, 11/2026', 4, 140_000, 300, 4_200],
+        ['usage', 'Recaudado de Altos de la Luna, 11/2026', 2, 39_998, 300, 1_200],
+        ['usage', 'Recaudado de Torres del Sol, 11/2026', 4, 140_000, 300, 4_200],
     ])
         ->and($charge->amount)->toBe(50_400)
         ->and($lines->last()->usage_period?->toDateString())->toBe('2026-11-01')
@@ -117,6 +139,31 @@ it('el cobro del mes lleva el plan y el uso del mes anterior por condominio, y s
 
     // Repetir no duplica.
     expect(($this->generate)())->toMatchArray(['created' => 0, 'existing' => 1]);
+});
+
+it('SP2: suma las viviendas de cada condominio por el precio por vivienda', function () {
+    $this->plan->update(['unit_price' => 500]);
+    $this->tenant->run($this->sol->id, fn () => Unit::factory()->create(['is_active' => false]));
+    ($this->generate)();
+
+    $charge = SubscriptionCharge::query()->with('lines')->sole();
+    expect($charge->lines->map(fn (SubscriptionChargeLine $line) => [$line->kind, $line->description, $line->units, $line->base, $line->amount])->all())->toBe([
+        ['plan', 'Plan Hasta 100', null, null, 45_000],
+        ['units', 'Viviendas de Altos de la Luna', 2, 500, 1_000],
+        ['usage', 'Recaudado de Altos de la Luna, 11/2026', 2, 39_998, 1_200],
+        ['units', 'Viviendas de Torres del Sol', 4, 500, 2_000],
+        ['usage', 'Recaudado de Torres del Sol, 11/2026', 4, 140_000, 4_200],
+    ])->and($charge->amount)->toBe(53_400);
+
+    $this->actingAs($this->superadmin)->get("/plataforma/facturacion/{$this->andina->id}")
+        ->assertInertia(fn (Assert $page) => $page->where('charges.0.lines.1.detail', '2 viviendas × Bs. 5,00'));
+});
+
+it('SP2: el plan Demo no se cobra', function () {
+    $this->andina->update(['plan_id' => Plan::query()->where('is_demo', true)->value('id')]);
+
+    expect(($this->generate)())->toMatchArray(['created' => 0, 'demo' => 1, 'without_price' => []])
+        ->and(SubscriptionCharge::query()->count())->toBe(0);
 });
 
 it('el porcentaje propio de la administradora reemplaza al del plan', function () {
@@ -147,7 +194,7 @@ it('sin precio en el plan se cobra solo el uso; sin precio ni uso, no se cobra',
     ($this->generate)();
     expect(SubscriptionCharge::query()->sole()->amount)->toBe(5_400);
 
-    // Enero cobra el uso de diciembre, que no tiene cuota emitida.
+    // Enero cobra el uso de diciembre, en el que no se recaudó nada.
     expect(($this->generate)('2027-01'))->toMatchArray(['created' => 0, 'without_price' => ['Gestora Andina']]);
 });
 
@@ -158,7 +205,7 @@ it('el superadmin y la administradora ven el detalle del cobro', function () {
     $this->actingAs($this->superadmin)->get("/plataforma/facturacion/{$this->andina->id}")
         ->assertInertia(fn (Assert $page) => $page
             ->where('charges.0.lines.0', ['description' => 'Plan Hasta 100', 'detail' => null, 'amount' => 'Bs. 450,00'])
-            ->where('charges.0.lines.2.detail', '4 viviendas · 3 % de Bs. 1.400,00')
+            ->where('charges.0.lines.2.detail', '3 % de Bs. 1.400,00 recaudado por 4 viviendas')
             ->where('charges.0.lines.2.amount', 'Bs. 42,00'));
 
     $manager = User::factory()->create();
@@ -167,7 +214,7 @@ it('el superadmin y la administradora ven el detalle del cobro', function () {
         ->assertInertia(fn (Assert $page) => $page
             ->where('organization.usage_rate', '3 %')
             ->where('charges.0.id', $charge->id)
-            ->where('charges.0.lines.1.description', 'Uso de Altos de la Luna, 11/2026'));
+            ->where('charges.0.lines.1.description', 'Recaudado de Altos de la Luna, 11/2026'));
 });
 
 it('el superadmin define el porcentaje en el plan y en la administradora', function () {
@@ -192,7 +239,7 @@ it('el superadmin define el porcentaje en el plan y en la administradora', funct
         ->assertInertia(fn (Assert $page) => $page->where('organization.usage_rate_input', '')->where('organization.plan_usage_rate', '3 %'));
 });
 
-it('EXPEN nace como cuota ordinaria; la marca se cambia en la cuenta y una de egreso no la lleva', function () {
+it('EXPEN nace como cuota ordinaria; una de egreso no la lleva y editar sin la marca no la cambia', function () {
     $condominium = $this->sol;
     $this->tenant->run($condominium->id, function () {
         expect(Account::query()->where('code', 'EXPEN')->value('is_ordinary'))->toBeTrue();
@@ -210,7 +257,7 @@ it('EXPEN nace como cuota ordinaria; la marca se cambia en la cuenta y una de eg
     $this->tenant->run($condominium->id, function () {
         expect(Account::query()->where('code', 'MANT')->value('is_ordinary'))->toBeTrue()
             ->and(Account::query()->where('code', 'LUZ')->where('type', AccountType::Expense)->value('is_ordinary'))->toBeFalse()
-            ->and(Account::query()->where('code', 'EXPEN')->value('is_ordinary'))->toBeFalse();
+            ->and(Account::query()->where('code', 'EXPEN')->value('is_ordinary'))->toBeTrue();
     });
 });
 

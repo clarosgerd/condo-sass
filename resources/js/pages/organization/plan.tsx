@@ -228,9 +228,9 @@ export default function OrganizationPlan({
                         </p>
                         {organization.usage_rate && (
                             <p className="mt-1 text-xs text-muted-foreground">
-                                Más el {organization.usage_rate} de la cuota
-                                ordinaria que emite cada condominio, que se
-                                cobra al mes siguiente.
+                                Más el {organization.usage_rate} de lo que
+                                recauda cada condominio, que se cobra al mes
+                                siguiente.
                             </p>
                         )}
                         {exceeded && (

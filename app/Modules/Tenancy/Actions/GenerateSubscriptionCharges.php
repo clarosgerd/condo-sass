@@ -16,6 +16,9 @@ use Carbon\CarbonImmutable;
  * PL2: cada cobro lleva el plan del mes y el uso del mes anterior por condominio
  * (BuildSubscriptionLines). Si no suma nada (plan sin precio y sin uso), no se cobra y la
  * administradora queda en `without_price`.
+ *
+ * SP2: también lleva las viviendas por el precio por vivienda, y el uso es sobre lo recaudado. La
+ * administradora con plan Demo no se cobra y se cuenta aparte, en `demo`.
  */
 final class GenerateSubscriptionCharges
 {
@@ -26,7 +29,7 @@ final class GenerateSubscriptionCharges
     ) {}
 
     /**
-     * @return array{created: int, existing: int, without_price: list<string>}
+     * @return array{created: int, existing: int, without_price: list<string>, demo: int}
      */
     public function handle(CarbonImmutable $period, ?int $createdBy = null, bool $dryRun = false): array
     {
@@ -38,7 +41,7 @@ final class GenerateSubscriptionCharges
         }
 
         $billed = SubscriptionCharge::query()->current()->whereDate('period', $period)->pluck('organization_id')->all();
-        $result = ['created' => 0, 'existing' => 0, 'without_price' => []];
+        $result = ['created' => 0, 'existing' => 0, 'without_price' => [], 'demo' => 0];
 
         $organizations = Organization::query()->with(['plan', 'nextPlan'])
             ->where('status', OrganizationStatus::Active)->orderBy('name')->get();
@@ -46,6 +49,12 @@ final class GenerateSubscriptionCharges
         foreach ($organizations as $organization) {
             if (in_array($organization->id, $billed, true)) {
                 $result['existing']++;
+
+                continue;
+            }
+
+            if ($organization->planFor($period)?->is_demo) {
+                $result['demo']++;
 
                 continue;
             }
