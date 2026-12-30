@@ -228,6 +228,16 @@ php artisan plataforma:reiniciar-demo --force     # la crea (o la reinicia) ahor
 
 Sus cuentas son `admin@`, `directorio@`, `contador@`, `mantenimiento@`, `guardia@`, `propietario@` e `inquilino@prueba.test`, con la contraseña de `DEMO_PASSWORD` (sin superadmin). A las direcciones `.test` no les sale ningún correo. El comando se niega si hay más de una administradora en el plan Demo o si la que está tiene pagos del plan.
 
+### Planes y servicios (doc 22)
+
+La primera actualización con los planes nuevos (SP1–SP6) trae las migraciones 100103 a 100108. `actualizar.sh` hace el respaldo de la base, pero antes conviene también una **Snapshot** del droplet. Antes de actualizar:
+
+1. **Revisá el porcentaje de uso.** El rango pasa a ser de 1 % a 3 %, y la migración 100103 sube a 1 % a la administradora que tenga 0 % (exenta). Para ver si hay alguna, corré en la base: `SELECT name, usage_rate FROM organizations WHERE usage_rate = 0;`. Si aparece una, avisale antes del próximo cobro.
+2. **Completá el `.env`:** `DEMO_PASSWORD`, y `ANTHROPIC_API_KEY` para que las facturas de servicios se lean solas. Sin la clave, se cargan a mano. `UTILITY_EXTRACTOR_MODEL` cambia el modelo.
+3. **La cola tiene que estar corriendo:** las facturas se leen en la cola (`ProcessUtilityBill`, hasta 10 minutos cada una).
+
+Después de actualizar, creá la Demo con `php artisan plataforma:reiniciar-demo --force` y entrá con `admin@prueba.test` para revisarla. El cron ya trae el reinicio del 1.º a las 03:00. La Demo usa fechas relativas al mes actual, así que nunca queda vieja.
+
 ## 10. Actualizar
 
 ```bash
