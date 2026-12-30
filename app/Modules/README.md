@@ -403,6 +403,12 @@ Modelo de referencia: `Tenancy` (administradoras).
   sin clave queda la carga a mano. El suministro busca el medidor de SP5. Nada se cobra hasta
   confirmar en la vista dividida: `VerifyUtilityBill` pasa por `ImportConsumption`. En los tests la
   IA es un transporte de Guzzle simulado, sin red.
+- **Cierre de planes y servicios (SP7, doc 22):** las fechas de la demo salen de
+  `Tenancy\Support\DemoDates`: son relativas al mes actual de La Paz, y un día que todavía no llegó
+  queda en hoy, así el reinicio del 1.º no deja nada en el futuro. `UtilitiesDemoSeeder` siembra los
+  servicios solo donde el plan los tiene (la Demo): medidores de LUZ y AGUA, las lecturas de luz del
+  mes pasado y una factura por verificar. El recorrido está en `docs/demo-planes-y-servicios.md` y
+  en `PlansServicesJourneyTest`.
 - **Demo (SP3, doc 22):** la administradora del plan Demo ("Administradora Demo") se carga con los
   mismos seeders de la demo dentro de `Tenancy\Support\DemoSeeding::run()`: cuentas `@prueba.test`,
   sin superadmin, contraseña `platform.demo.password`, y `RunForEachCondominium` acotado a ella, así

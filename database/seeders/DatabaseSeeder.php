@@ -13,6 +13,7 @@ use App\Modules\Billing\Database\Seeders\FundsDemoSeeder;
 use App\Modules\Billing\Database\Seeders\QrPaymentsDemoSeeder;
 use App\Modules\Billing\Database\Seeders\StatementsDemoSeeder;
 use App\Modules\Billing\Database\Seeders\TreasuriesDemoSeeder;
+use App\Modules\Billing\Database\Seeders\UtilitiesDemoSeeder;
 use App\Modules\Community\Database\Seeders\CommunityDemoSeeder;
 use App\Modules\Community\Database\Seeders\MeetingsDemoSeeder;
 use App\Modules\Community\Database\Seeders\PollsDemoSeeder;
@@ -55,6 +56,7 @@ class DatabaseSeeder extends Seeder
             HouseholdDemoSeeder::class,
             PollsDemoSeeder::class,
             MeetingsDemoSeeder::class,
+            UtilitiesDemoSeeder::class,
             SupportDemoSeeder::class,
         ]);
     }

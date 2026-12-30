@@ -50,6 +50,7 @@ use App\Modules\Tenancy\Models\SubscriptionPayment;
 use App\Modules\Tenancy\Models\Unit;
 use App\Modules\Tenancy\Models\UnitResident;
 use App\Modules\Tenancy\Models\UserInvitation;
+use App\Modules\Tenancy\Support\DemoDates;
 use App\Modules\Tenancy\Support\SubscriptionAccount;
 use App\Shared\Tenancy\TenantContext;
 use Carbon\CarbonImmutable;
@@ -69,6 +70,9 @@ use Illuminate\Support\Facades\Storage;
 it('deja una demo completa', function () {
     Notification::fake();
     Storage::fake('local');
+    // SP7: las fechas de la demo son relativas al mes actual (DemoDates); a mitad de mes, como un
+    // día cualquiera de uso, y a una hora fija (la asistencia del personal depende de la hora).
+    $this->travelTo(CarbonImmutable::now('America/La_Paz')->startOfMonth()->setDay(16)->setTime(10, 0));
     $this->seed(DatabaseSeeder::class);
     $this->tenant = app(TenantContext::class);
 
@@ -173,7 +177,7 @@ it('deja una demo completa', function () {
             // F2: EXPEN y EXTRA de octubre a diciembre (y el agua de diciembre, F4), cada cargo con su
             // débito en el libro.
             expect(ChargeBatch::query()->orderBy('period')->get()->map(fn (ChargeBatch $batch) => $batch->period->format('Y-m').' '.$batch->account->code)->all())
-                ->toEqualCanonicalizing(['2026-10 EXPEN', '2026-10 EXTRA', '2026-11 EXPEN', '2026-11 EXTRA', '2026-12 EXPEN', '2026-12 EXTRA', '2026-12 AGUA'])
+                ->toEqualCanonicalizing([...collect([-2, -1, 0])->flatMap(fn (int $month) => [DemoDates::ym($month).' EXPEN', DemoDates::ym($month).' EXTRA'])->all(), DemoDates::ym().' AGUA'])
                 ->and(Charge::query()->count())->toBeGreaterThan(0)
                 ->and(LedgerEntry::query()->where('source_type', 'charge')->count())->toBe(Charge::query()->count());
 
@@ -262,8 +266,8 @@ it('deja una demo completa', function () {
     // J4: planes con precio de ejemplo y la cuenta de la administradora con la plataforma: noviembre
     // vencido, diciembre por vencer.
     expect(Plan::query()->orderBy('name')->pluck('monthly_price', 'name')->all())->toBe(['Básico' => 30_000, 'Demo' => null, 'Premium' => 60_000, 'Profesional' => 90_000])
-        ->and(SubscriptionAccount::of([$organization->id], CarbonImmutable::parse('2026-12-18'))[$organization->id])
-        ->toBe(['billed' => 180_000, 'paid' => 60_000, 'balance' => 120_000, 'overdue' => 60_000, 'overdue_since' => '2026-12-10']);
+        ->and(SubscriptionAccount::of([$organization->id], DemoDates::month()->setDay(18))[$organization->id])
+        ->toBe(['billed' => 180_000, 'paid' => 60_000, 'balance' => 120_000, 'overdue' => 60_000, 'overdue_since' => DemoDates::month()->setDay(10)->toDateString()]);
 
     // Deja una invitación pendiente y el historial de auditoría.
     $this->tenant->run($torres->id, fn () => expect(UserInvitation::query()->pluck('email')->all())->toBe(['nuevo.guardia@demo.test']));

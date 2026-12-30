@@ -37,6 +37,7 @@ use App\Modules\Billing\Models\Supplier;
 use App\Modules\Tenancy\Actions\ListBillableUnits;
 use App\Modules\Tenancy\Actions\ListResidentUnits;
 use App\Modules\Tenancy\Actions\RunForEachCondominium;
+use App\Modules\Tenancy\Support\DemoDates;
 use App\Modules\Tenancy\Support\DemoSeeding;
 use App\Shared\Tenancy\TenantContext;
 use BaconQrCode\Renderer\GDLibRenderer;
@@ -51,10 +52,10 @@ use SplFileInfo;
  * Datos de ejemplo de cobranza (03-modelo-de-datos.md §10). Corre después de TenancyDemoSeeder.
  *
  * - E1: además de EXPEN (de sistema, la crea el alta del condominio), las cuentas EXTRA y AGUA.
- * - E3: EXPEN reparte Bs. 4.000 por alícuota desde junio de 2026 y Bs. 4.400 desde diciembre;
+ * - E3: EXPEN reparte Bs. 4.000 por alícuota desde hace seis meses y Bs. 4.400 desde el mes actual;
  *   EXTRA cobra Bs. 150 fijos desde octubre, con un ajuste a Bs. 75 en la primera vivienda. AGUA
  *   no tiene tarifa: se carga por consumo (F4).
- * - F2: cargos de EXPEN y EXTRA de octubre a diciembre de 2026, con su débito en el libro.
+ * - F2: cargos de EXPEN y EXTRA de los dos meses anteriores y el actual (SP7: fechas de DemoDates), con su débito en el libro.
  * - G1: abonos variados, de a cuatro viviendas: una paga todo y le queda Bs. 100 a favor, otra paga
  *   octubre y noviembre, otra solo octubre y otra no paga nada.
  * - G4: de la primera vivienda que pagó de más se devuelven Bs. 50 de sus Bs. 100 a favor.
@@ -86,11 +87,11 @@ final class BillingDemoSeeder extends Seeder
     /** Precio del m³ de agua de la demo, en centavos. */
     private const int WATER_PRICE = 650;
 
-    /** Día en que corre el proceso de mora de la demo. */
-    private const string LATE_FEES_ON = '2026-12-18';
+    /** Día del mes actual en que corre el proceso de mora de la demo (SP7: o hoy, si es antes). */
+    private const int LATE_FEES_DAY = 18;
 
-    /** @var list<string> */
-    private const array CHARGE_MONTHS = ['2026-10', '2026-11', '2026-12'];
+    /** Los meses con cargos: dos atrás y el actual (SP7: relativos, DemoDates). */
+    private const array CHARGE_MONTHS = [-2, -1, 0];
 
     public function run(
         RunForEachCondominium $forEach,
@@ -126,7 +127,7 @@ final class BillingDemoSeeder extends Seeder
                 foreach (self::CHARGE_MONTHS as $month) {
                     foreach ([$expen, $extra] as $account) {
                         try {
-                            $generate->handle($account, CarbonImmutable::parse($month.'-01'));
+                            $generate->handle($account, DemoDates::month($month));
                         } catch (ValidationException) {
                             // Sin tarifa en ese mes, o sin unidades que cobren: no hay cargos de ejemplo.
                         }
@@ -167,7 +168,7 @@ final class BillingDemoSeeder extends Seeder
                     'fee_account_id' => Account::query()->where('code', 'MORA')->sole()->id,
                     'grace_days' => 5, 'type' => LateFeeType::Fixed, 'value' => 2_000, 'is_active' => true,
                 ]);
-                $lateFees->handle(CarbonImmutable::parse(self::LATE_FEES_ON));
+                $lateFees->handle(DemoDates::day(0, self::LATE_FEES_DAY));
             }
 
             foreach (self::EXPENSE_ACCOUNTS as $code => $name) {
@@ -216,13 +217,13 @@ final class BillingDemoSeeder extends Seeder
         }
 
         $account = fn (string $code): int => Account::query()->where('code', $code)->sole()->id;
-        $add = fn (string $code, ?string $supplier, string $on, string $description, int $amount, ExpenseMethod $method, ?string $invoice = null, ?ExpenseTemplate $template = null) => $register->handle([
+        $add = fn (string $code, ?string $supplier, CarbonImmutable $on, string $description, int $amount, ExpenseMethod $method, ?string $invoice = null, ?ExpenseTemplate $template = null) => $register->handle([
             'account_id' => $account($code), 'supplier_id' => $supplier === null ? null : $suppliers[$supplier]->id,
-            'spent_on' => CarbonImmutable::parse($on), 'description' => $description, 'amount' => $amount, 'method' => $method,
+            'spent_on' => $on, 'description' => $description, 'amount' => $amount, 'method' => $method,
             'invoice_number' => $invoice, 'invoice_nit' => $supplier === null || $invoice === null ? null : $suppliers[$supplier]->nit,
             // RE7: con factura, una autorización (un CUF de ejemplo) para que el libro salga listo para el SIAT.
             'invoice_authorization' => $invoice === null ? null : strtoupper(substr(hash('sha256', $supplier.$invoice), 0, 40)),
-            'template_id' => $template?->id, 'period' => $template === null ? null : CarbonImmutable::parse($on)->startOfMonth(),
+            'template_id' => $template?->id, 'period' => $template === null ? null : $on->startOfMonth(),
         ]);
 
         // EG2: los tres gastos que se repiten son gastos fijos; sus egresos de cada mes salen de ahí.
@@ -236,15 +237,17 @@ final class BillingDemoSeeder extends Seeder
             'SEGU' => $template('SEGU', 'Seguridad Andina', 'Servicio de portería', 320_000, 5),
         ];
 
-        foreach (['2026-10' => 'octubre', '2026-11' => 'noviembre', '2026-12' => 'diciembre'] as $month => $name) {
-            $add('SERV', 'Electricidad del Valle', $month.'-08', 'Luz de áreas comunes, '.$name, 38_500, ExpenseMethod::Transfer, substr($month, 5).'01', $fixed['SERV']);
-            $add('LIMP', 'Limpiezas Illimani', $month.'-05', 'Servicio de limpieza, '.$name, 150_000, ExpenseMethod::Transfer, substr($month, 5).'02', $fixed['LIMP']);
-            $add('SEGU', 'Seguridad Andina', $month.'-05', 'Servicio de portería, '.$name, 320_000, ExpenseMethod::Transfer, substr($month, 5).'03', $fixed['SEGU']);
+        foreach (self::CHARGE_MONTHS as $offset) {
+            $name = DemoDates::monthName($offset);
+            $number = DemoDates::month($offset)->format('m');
+            $add('SERV', 'Electricidad del Valle', DemoDates::day($offset, 8), 'Luz de áreas comunes, '.$name, 38_500, ExpenseMethod::Transfer, $number.'01', $fixed['SERV']);
+            $add('LIMP', 'Limpiezas Illimani', DemoDates::day($offset, 5), 'Servicio de limpieza, '.$name, 150_000, ExpenseMethod::Transfer, $number.'02', $fixed['LIMP']);
+            $add('SEGU', 'Seguridad Andina', DemoDates::day($offset, 5), 'Servicio de portería, '.$name, 320_000, ExpenseMethod::Transfer, $number.'03', $fixed['SEGU']);
         }
 
-        $add('MANT', null, '2026-11-17', 'Cambio de foco del pasillo del 2.º piso', 4_500, ExpenseMethod::Cash);
-        $twice = $add('MANT', null, '2026-12-03', 'Repuesto de la bomba de agua', 52_000, ExpenseMethod::Cash);
-        $add('MANT', null, '2026-12-03', 'Repuesto de la bomba de agua', 52_000, ExpenseMethod::Cash);
+        $add('MANT', null, DemoDates::day(-1, 17), 'Cambio de foco del pasillo del 2.º piso', 4_500, ExpenseMethod::Cash);
+        $twice = $add('MANT', null, DemoDates::day(0, 3), 'Repuesto de la bomba de agua', 52_000, ExpenseMethod::Cash);
+        $add('MANT', null, DemoDates::day(0, 3), 'Repuesto de la bomba de agua', 52_000, ExpenseMethod::Cash);
         $void->handle($twice, 'Cargado dos veces');
     }
 
@@ -253,22 +256,22 @@ final class BillingDemoSeeder extends Seeder
         foreach ($units->handle() as $i => $unit) {
             $owed = fn (array $months): int => (int) Charge::query()
                 ->where('unit_id', $unit['id'])
-                ->whereIn('period', array_map(fn (string $month) => $month.'-01', $months))
+                ->whereIn('period', array_map(fn (int $month) => DemoDates::month($month)->toDateString(), $months))
                 ->where('status', '!=', 'void')
                 ->sum('amount');
 
             [$amount, $paidOn, $method] = match ($i % 4) {
                 // CO3: por QR, así el extracto de la demo los trae juntos en una acreditación del día.
-                0 => [$owed(self::CHARGE_MONTHS) + 10_000, '2026-12-05', PaymentMethod::Qr],
-                1 => [$owed(['2026-10', '2026-11']), '2026-11-28', PaymentMethod::Cash],
-                2 => [$owed(['2026-10']), '2026-10-20', PaymentMethod::Deposit],
-                default => [0, '', PaymentMethod::Cash],
+                0 => [$owed(self::CHARGE_MONTHS) + 10_000, DemoDates::day(0, 5), PaymentMethod::Qr],
+                1 => [$owed([-2, -1]), DemoDates::day(-1, 28), PaymentMethod::Cash],
+                2 => [$owed([-2]), DemoDates::day(-2, 20), PaymentMethod::Deposit],
+                default => [0, null, PaymentMethod::Cash],
             };
 
-            if ($amount > 0) {
+            if ($amount > 0 && $paidOn !== null) {
                 $pay->handle([
                     'unit_id' => $unit['id'], 'method' => $method, 'amount' => $amount,
-                    'paid_on' => CarbonImmutable::parse($paidOn), 'reference' => $method === PaymentMethod::Cash ? null : 'DEMO-'.($i + 1),
+                    'paid_on' => $paidOn, 'reference' => $method === PaymentMethod::Cash ? null : 'DEMO-'.($i + 1),
                 ]);
             }
         }
@@ -285,7 +288,7 @@ final class BillingDemoSeeder extends Seeder
             ]];
         }
 
-        $consumption->handle($water, CarbonImmutable::parse('2026-12-01'), self::WATER_PRICE, $rows);
+        $consumption->handle($water, DemoDates::month(), self::WATER_PRICE, $rows);
     }
 
     private function seedRefund(RegisterRefund $refund): void
@@ -295,7 +298,7 @@ final class BillingDemoSeeder extends Seeder
 
         if ($payment !== null) {
             $refund->handle($payment, [
-                'method' => PaymentMethod::Transfer, 'amount' => 5_000, 'refunded_on' => CarbonImmutable::parse('2026-12-12'),
+                'method' => PaymentMethod::Transfer, 'amount' => 5_000, 'refunded_on' => DemoDates::day(0, 12),
                 'reason' => 'Devolución parcial del saldo a favor', 'reference' => 'DEMO-DEV-1',
             ]);
         }
@@ -322,7 +325,7 @@ final class BillingDemoSeeder extends Seeder
 
                 $request = $submit->handle($user->id, [
                     'unit_id' => $unit['id'], 'method' => PaymentMethod::Transfer, 'amount' => 45_000,
-                    'paid_on' => CarbonImmutable::parse('2026-12-14'), 'reference' => 'DEMO-SOL-'.$unit['code'],
+                    'paid_on' => DemoDates::day(0, 14), 'reference' => 'DEMO-SOL-'.$unit['code'],
                     'receipt' => new SplFileInfo($receipt), 'receipt_name' => 'comprobante-'.$unit['code'].'.pdf',
                 ]);
 
@@ -355,15 +358,15 @@ final class BillingDemoSeeder extends Seeder
 
     private function seedRates(SaveAccountRate $saveRate, ListBillableUnits $units, Account $expen, Account $extra): void
     {
-        $rate = fn (string $month, RateMethod $method, int $amount, array $overrides = []) => [
-            'effective_from' => CarbonImmutable::parse($month.'-01'),
+        $rate = fn (int $month, RateMethod $method, int $amount, array $overrides = []) => [
+            'effective_from' => DemoDates::month($month),
             'method' => $method, 'amount' => $amount, 'amounts_by_type' => null, 'overrides' => $overrides,
         ];
 
-        $saveRate->handle($expen, $rate('2026-06', RateMethod::Aliquot, 400_000));
-        $saveRate->handle($expen, $rate('2026-12', RateMethod::Aliquot, 440_000));
+        $saveRate->handle($expen, $rate(-6, RateMethod::Aliquot, 400_000));
+        $saveRate->handle($expen, $rate(0, RateMethod::Aliquot, 440_000));
 
         $first = $units->handle()[0]['id'] ?? null;
-        $saveRate->handle($extra, $rate('2026-10', RateMethod::Fixed, 15_000, $first === null ? [] : [$first => 7_500]));
+        $saveRate->handle($extra, $rate(-2, RateMethod::Fixed, 15_000, $first === null ? [] : [$first => 7_500]));
     }
 }

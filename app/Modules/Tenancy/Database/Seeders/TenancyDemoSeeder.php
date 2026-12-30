@@ -21,9 +21,9 @@ use App\Modules\Tenancy\Models\Organization;
 use App\Modules\Tenancy\Models\Plan;
 use App\Modules\Tenancy\Models\SubscriptionCharge;
 use App\Modules\Tenancy\Models\Unit;
+use App\Modules\Tenancy\Support\DemoDates;
 use App\Modules\Tenancy\Support\DemoSeeding;
 use App\Shared\Tenancy\TenantContext;
-use Carbon\CarbonImmutable;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Str;
 
@@ -119,12 +119,12 @@ final class TenancyDemoSeeder extends Seeder
 
         $price = $organization->plan->monthly_price ?? self::PLAN_PRICES['Premium'];
 
-        foreach (['2026-10', '2026-11', '2026-12'] as $month) {
-            app(CreateSubscriptionCharge::class)->handle($organization, ['period' => CarbonImmutable::parse($month.'-01'), 'amount' => $price]);
+        foreach ([-2, -1, 0] as $month) {
+            app(CreateSubscriptionCharge::class)->handle($organization, ['period' => DemoDates::month($month), 'amount' => $price]);
         }
 
         app(RegisterSubscriptionPayment::class)->handle($organization, [
-            'amount' => $price, 'paid_on' => CarbonImmutable::parse('2026-11-08'),
+            'amount' => $price, 'paid_on' => DemoDates::day(-1, 8),
             'method' => SubscriptionPaymentMethod::Transfer, 'reference' => 'DEMO-PLAT-1',
         ]);
     }

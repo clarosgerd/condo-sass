@@ -6,8 +6,14 @@ use App\Models\User;
 use App\Modules\Billing\Actions\EnsureSystemAccounts;
 use App\Modules\Billing\Actions\RegisterPayment;
 use App\Modules\Billing\Enums\PaymentMethod;
+use App\Modules\Billing\Enums\UtilityBillStatus;
+use App\Modules\Billing\Models\ChargeBatch;
+use App\Modules\Billing\Models\Expense;
 use App\Modules\Billing\Models\LedgerEntry;
+use App\Modules\Billing\Models\MeterReading;
 use App\Modules\Billing\Models\Payment;
+use App\Modules\Billing\Models\UtilityBill;
+use App\Modules\Billing\Models\UtilityMeter;
 use App\Modules\Tenancy\Actions\AddMember;
 use App\Modules\Tenancy\Actions\AddOrganizationManager;
 use App\Modules\Tenancy\Actions\SchedulePlanChange;
@@ -80,7 +86,7 @@ it('crea la Demo, borra lo que se le agregó y vuelve a sus datos sin tocar a ot
         ->and(User::query()->where('email', 'like', '%@prueba.test')->where('is_superadmin', true)->exists())->toBeFalse()
         ->and(User::query()->where('email', 'like', '%@demo.test')->exists())->toBeFalse()
         ->and(Auth::validate(['email' => 'admin@prueba.test', 'password' => DemoSeeding::PASSWORD]))->toBeTrue()
-        ->and($first['tables'])->toHaveKeys(['payments', 'ledger_entries', 'visits', 'tasks', 'staff_members'])
+        ->and($first['tables'])->toHaveKeys(['payments', 'ledger_entries', 'visits', 'tasks', 'staff_members', 'utility_meters', 'utility_bills'])
         ->and($first['users'])->toBeGreaterThan(8);
 
     // Lo que agrega quien prueba la demo: una persona invitada, un abono, un archivo, otra contraseña, otro nombre.
@@ -123,6 +129,30 @@ it('crea la Demo, borra lo que se le agregó y vuelve a sus datos sin tocar a ot
     // El libro sigue siendo de solo inserción fuera del reinicio.
     expect(fn () => DB::transaction(fn () => LedgerEntry::query()->withoutGlobalScopes()->where('condominium_id', $controlCondominium->id)->delete()))
         ->toThrow(QueryException::class);
+});
+
+it('el 1.º del mes, al reiniciar, siembra con las fechas del mes y nada en el futuro; trae los servicios', function () {
+    // SP7: a la hora de la tarea programada, el primer día de un mes cualquiera.
+    $this->travelTo(CarbonImmutable::parse('2027-03-01 03:00', 'America/La_Paz'));
+    app()->detectEnvironment(fn () => 'production');
+
+    $this->artisan('plataforma:reiniciar-demo', ['--force' => true])->assertSuccessful();
+
+    $torres = Organization::query()->where('plan_id', $this->demoPlan->id)->sole()->condominiums()->where('name', 'Torres del Sur')->sole();
+
+    app(TenantContext::class)->run($torres->id, function () {
+        $bill = UtilityBill::query()->sole();
+
+        expect(ChargeBatch::query()->max('period'))->toStartWith('2027-03-01')
+            ->and(Payment::query()->where('paid_on', '>', '2027-03-01')->exists())->toBeFalse()
+            ->and(Expense::query()->where('spent_on', '>', '2027-03-01')->exists())->toBeFalse()
+            ->and(MeterReading::query()->whereHas('account', fn ($query) => $query->where('code', 'LUZ'))->pluck('period')->unique()->map(fn ($period) => $period->toDateString())->all())->toBe(['2027-02-01'])
+            ->and(UtilityMeter::query()->count())->toBe(16)
+            ->and($bill->status)->toBe(UtilityBillStatus::Extracted)
+            ->and($bill->period?->toDateString())->toBe('2027-03-01')
+            ->and($bill->amount)->toBe(17_040);
+        Storage::disk('local')->assertExists($bill->path);
+    });
 });
 
 it('la tarea programada no crea la Demo si no está', function () {
