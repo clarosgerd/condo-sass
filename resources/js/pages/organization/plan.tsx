@@ -77,6 +77,7 @@ type PlanChange = {
         name: string;
         max_units: number | null;
         monthly_price: string;
+        unit_price: string | null;
         current: boolean;
     }[];
 };
@@ -103,6 +104,7 @@ export default function OrganizationPlan({
         reject_reason: string | null;
         plan: string | null;
         monthly_price: string | null;
+        unit_price: string | null;
         units: number;
         max_units: number | null;
         usage_rate: string | null;
@@ -217,6 +219,8 @@ export default function OrganizationPlan({
                         <p className="mt-1 text-sm">
                             {organization.monthly_price &&
                                 `${organization.monthly_price} por mes · `}
+                            {organization.unit_price &&
+                                `${organization.unit_price} por vivienda · `}
                             {formatNumber(organization.units)}
                             {organization.max_units === null
                                 ? ' viviendas'
@@ -553,6 +557,8 @@ function ChangePlan({
                         {options.map((plan) => (
                             <option key={plan.id} value={plan.id}>
                                 {plan.name} · {plan.monthly_price} por mes
+                                {plan.unit_price &&
+                                    ` + ${plan.unit_price} por vivienda`}
                                 {plan.max_units === null
                                     ? ''
                                     : ` · hasta ${formatNumber(plan.max_units)} viviendas`}

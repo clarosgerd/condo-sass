@@ -28,6 +28,8 @@ use App\Modules\Tenancy\Support\UsageRate;
 use App\Shared\Platform\UsageBase;
 use App\Shared\Tenancy\TenantContext;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\QueryException;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Inertia\Testing\AssertableInertia as Assert;
 
@@ -117,16 +119,27 @@ it('el cobro del mes lleva el plan y el uso del mes anterior por condominio, y s
     expect(($this->generate)())->toMatchArray(['created' => 0, 'existing' => 1]);
 });
 
-it('el porcentaje propio de la administradora reemplaza al del plan; 0 deja solo el plan', function () {
+it('el porcentaje propio de la administradora reemplaza al del plan', function () {
     $this->andina->update(['usage_rate' => 250]);
     ($this->generate)();
     expect(SubscriptionChargeLine::query()->where('kind', 'usage')->orderBy('id')->pluck('amount')->all())->toBe([1_000, 3_500]);
 
     SubscriptionCharge::query()->delete();
-    $this->andina->update(['usage_rate' => 0]);
+    $this->andina->update(['usage_rate' => 100]);
     ($this->generate)();
-    expect(SubscriptionCharge::query()->sole()->amount)->toBe(45_000)
-        ->and(SubscriptionChargeLine::query()->pluck('kind')->all())->toBe(['plan']);
+    expect(SubscriptionChargeLine::query()->where('kind', 'usage')->orderBy('id')->pluck('amount')->all())->toBe([400, 1_400]);
+});
+
+it('SP1: el porcentaje va de 1 % a 3 %, también en la base', function () {
+    // Dentro de una transacción propia: un error de Postgres anula la del test.
+    expect(fn () => DB::transaction(fn () => $this->andina->update(['usage_rate' => 0])))->toThrow(QueryException::class);
+    expect(fn () => DB::transaction(fn () => $this->plan->update(['usage_rate' => 301])))->toThrow(QueryException::class);
+
+    foreach (['0', '0,5', '3,01', '4', '10'] as $rate) {
+        $this->actingAs($this->superadmin)->post('/plataforma/planes', ['name' => "Malo {$rate}", 'usage_rate' => $rate])
+            ->assertSessionHasErrors('usage_rate');
+    }
+    expect(UsageRate::fromInput('3'))->toBe(UsageRate::MAX)->and(UsageRate::fromInput('1'))->toBe(UsageRate::MIN);
 });
 
 it('sin precio en el plan se cobra solo el uso; sin precio ni uso, no se cobra', function () {
@@ -134,9 +147,8 @@ it('sin precio en el plan se cobra solo el uso; sin precio ni uso, no se cobra',
     ($this->generate)();
     expect(SubscriptionCharge::query()->sole()->amount)->toBe(5_400);
 
-    SubscriptionCharge::query()->delete();
-    $this->plan->update(['usage_rate' => 0]);
-    expect(($this->generate)())->toMatchArray(['created' => 0, 'without_price' => ['Gestora Andina']]);
+    // Enero cobra el uso de diciembre, que no tiene cuota emitida.
+    expect(($this->generate)('2027-01'))->toMatchArray(['created' => 0, 'without_price' => ['Gestora Andina']]);
 });
 
 it('el superadmin y la administradora ven el detalle del cobro', function () {

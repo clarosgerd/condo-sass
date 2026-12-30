@@ -12,8 +12,13 @@ namespace App\Modules\Tenancy\Support;
  */
 final class UsageRate
 {
-    /** Lo que acepta el formulario: de 0 a 100, con hasta dos decimales, con punto o coma. */
-    public const string INPUT_PATTERN = '/^(100([.,]0{1,2})?|\d{1,2}([.,]\d{1,2})?)$/';
+    /** SP1 (doc 22): el porcentaje va de 1 % a 3 %. */
+    public const int MIN = 100;
+
+    public const int MAX = 300;
+
+    /** Lo que acepta el formulario: de 1 a 3, con hasta dos decimales, con punto o coma. */
+    public const string INPUT_PATTERN = '/^(3([.,]0{1,2})?|[12]([.,]\d{1,2})?)$/';
 
     /** "2,5" → 250. */
     public static function fromInput(string $value): int

@@ -64,8 +64,11 @@ final class TenancyDemoSeeder extends Seeder
         ],
     ];
 
-    /** J5: precios de ejemplo por plan, en centavos. */
-    public const array PLAN_PRICES = ['Hasta 50' => 30_000, 'Hasta 150' => 60_000];
+    /** J5/SP1: suscripción de ejemplo por plan, en centavos (los planes los crea la migración 100103). */
+    public const array PLAN_PRICES = ['Básico' => 30_000, 'Premium' => 60_000, 'Profesional' => 90_000];
+
+    /** SP1: precio de ejemplo por vivienda, en centavos. */
+    public const array UNIT_PRICES = ['Básico' => 500, 'Premium' => 400, 'Profesional' => 300];
 
     public function __construct(private readonly TenantContext $tenant) {}
 
@@ -93,6 +96,7 @@ final class TenancyDemoSeeder extends Seeder
     {
         foreach (self::PLAN_PRICES as $name => $price) {
             Plan::query()->where('name', $name)->whereNull('monthly_price')->update(['monthly_price' => $price]);
+            Plan::query()->where('name', $name)->whereNull('unit_price')->update(['unit_price' => self::UNIT_PRICES[$name]]);
         }
 
         $organization = Organization::query()->with('plan')->where('name', 'Gestora Andina')->first();
@@ -106,7 +110,7 @@ final class TenancyDemoSeeder extends Seeder
             return;
         }
 
-        $price = $organization->plan->monthly_price ?? self::PLAN_PRICES['Hasta 150'];
+        $price = $organization->plan->monthly_price ?? self::PLAN_PRICES['Premium'];
 
         foreach (['2026-10', '2026-11', '2026-12'] as $month) {
             app(CreateSubscriptionCharge::class)->handle($organization, ['period' => CarbonImmutable::parse($month.'-01'), 'amount' => $price]);
@@ -122,9 +126,8 @@ final class TenancyDemoSeeder extends Seeder
     {
         $accounts = $this->accounts();
 
-        Plan::query()->create(['name' => 'Hasta 50', 'max_units' => 50]);
-        $plan = Plan::query()->create(['name' => 'Hasta 150', 'max_units' => 150]);
-        Plan::query()->create(['name' => 'Sin tope', 'max_units' => null]);
+        // SP1: Básico, Premium, Profesional y Demo ya vienen de la migración 100103.
+        $plan = Plan::query()->firstOrCreate(['name' => 'Premium'], ['min_units' => 51, 'max_units' => 150]);
 
         $organization = app(CreateOrganization::class)->handle([
             'name' => 'Gestora Andina',

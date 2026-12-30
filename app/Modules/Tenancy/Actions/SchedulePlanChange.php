@@ -30,7 +30,7 @@ final class SchedulePlanChange
                 throw ValidationException::withMessages(['plan_id' => __('Podés cambiar de plan cuando la administradora esté activa.')]);
             }
 
-            $plan = Plan::query()->where('is_active', true)->where('monthly_price', '>', 0)->find($planId)
+            $plan = Plan::query()->offered()->find($planId)
                 ?? throw ValidationException::withMessages(['plan_id' => __('Elegí uno de los planes.')]);
 
             if ($plan->id === $locked->plan_id) {
