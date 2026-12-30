@@ -85,7 +85,7 @@ final class PlanController extends Controller
             // SP1: precio por vivienda facturable al mes.
             'unit_price' => $plan->unit_price === null ? null : ['amount' => $plan->unit_price, 'currency' => $plan->currency],
             'unit_price_input' => self::input($plan->unit_price),
-            // PL2: el porcentaje por uso de la cuota ordinaria.
+            // PL2/SP2: el porcentaje por uso, sobre lo recaudado.
             'usage_rate' => UsageRate::label($plan->usage_rate),
             'usage_rate_input' => UsageRate::toInput($plan->usage_rate),
             'features' => $plan->features,

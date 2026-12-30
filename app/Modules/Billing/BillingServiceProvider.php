@@ -76,10 +76,10 @@ use App\Modules\Billing\Policies\TreasuryPolicy;
 use App\Modules\Billing\Policies\TreasuryTransferPolicy;
 use App\Modules\Billing\Support\BillingIndicators;
 use App\Modules\Billing\Support\BudgetIndicators;
+use App\Modules\Billing\Support\CollectedBase;
 use App\Modules\Billing\Support\CondominiumResidentDebt;
 use App\Modules\Billing\Support\FixedExpenseIndicators;
 use App\Modules\Billing\Support\MonthlyReportIndicators;
-use App\Modules\Billing\Support\OrdinaryChargeBase;
 use App\Modules\Payments\Events\PaymentConfirmed;
 use App\Modules\Payments\Events\PaymentNeedsReview;
 use App\Modules\Payments\Models\PaymentIntent;
@@ -107,7 +107,7 @@ final class BillingServiceProvider extends ServiceProvider
     public function register(): void
     {
         // PL2: la base del cobro por uso de la plataforma.
-        $this->app->bind(UsageBase::class, OrdinaryChargeBase::class);
+        $this->app->bind(UsageBase::class, CollectedBase::class);
         // PL3: la morosidad de los residentes, para el tablero de la plataforma.
         $this->app->bind(ResidentDebt::class, CondominiumResidentDebt::class);
     }

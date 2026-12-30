@@ -5,7 +5,9 @@ declare(strict_types=1);
 use App\Models\User;
 use App\Modules\Billing\Actions\EnsureSystemAccounts;
 use App\Modules\Billing\Actions\GenerateCharges;
+use App\Modules\Billing\Actions\RegisterPayment;
 use App\Modules\Billing\Actions\SaveAccountRate;
+use App\Modules\Billing\Enums\PaymentMethod;
 use App\Modules\Billing\Enums\RateMethod;
 use App\Modules\Billing\Models\Account;
 use App\Modules\Tenancy\Actions\AddMember;
@@ -41,7 +43,8 @@ beforeEach(function () {
     Organization::factory()->create(['name' => 'Solicitud nueva'])->forceFill(['status' => OrganizationStatus::Pending])->save();
     $tenant = app(TenantContext::class);
 
-    // Torres del Sol: 4 viviendas con las expensas de noviembre y diciembre, las dos vencidas (el 10).
+    // Torres del Sol: 4 viviendas con las expensas de noviembre (pagadas el 15/11: es lo recaudado que
+    // cobra el uso de diciembre, SP2) y diciembre, vencida el 10.
     $this->sol = Condominium::factory()->create(['organization_id' => $this->andina->id, 'name' => 'Torres del Sol', 'timezone' => 'America/La_Paz']);
     app(EnsureSystemAccounts::class)->handle($this->sol->id);
     $tenant->run($this->sol->id, function () {
@@ -52,6 +55,9 @@ beforeEach(function () {
             'amount' => 35_000, 'amounts_by_type' => null, 'overrides' => [],
         ]);
         app(GenerateCharges::class)->handle($expen, CarbonImmutable::parse('2026-11-01'));
+        foreach (Unit::query()->orderBy('id')->get() as $unit) {
+            app(RegisterPayment::class)->handle(['unit_id' => $unit->id, 'method' => PaymentMethod::Cash, 'amount' => 35_000, 'paid_on' => CarbonImmutable::parse('2026-11-15')]);
+        }
         app(GenerateCharges::class)->handle($expen, CarbonImmutable::parse('2026-12-01'));
     });
     // Altos de la Luna: 2 viviendas, sin cargos.
@@ -101,7 +107,7 @@ it('por condominio: viviendas, último uso facturado y la morosidad de los resid
     expect($andina['condominiums'])->toBe([
         ['id' => $this->luna->id, 'name' => 'Altos de la Luna', 'units' => 2, 'last_usage' => null, 'residents' => null],
         ['id' => $this->sol->id, 'name' => 'Torres del Sol', 'units' => 4, 'last_usage' => ['month' => '2026-11', 'amount' => 4_200],
-            'residents' => ['overdue' => 280_000, 'units_overdue' => 4, 'issued' => 140_000, 'collected' => 0]],
+            'residents' => ['overdue' => 140_000, 'units_overdue' => 4, 'issued' => 140_000, 'collected' => 0]],
     ]);
 });
 

@@ -26,7 +26,7 @@ use Illuminate\Support\Carbon;
  * @property bool $is_system
  * @property bool $is_active
  * @property int $due_day día del mes en que vencen sus cargos (F2)
- * @property bool $is_ordinary PL2: su generación mensual es la base del cobro por uso de la plataforma
+ * @property bool $is_ordinary PL2: cuenta de cuota ordinaria (las expensas); desde SP2 el cobro de la plataforma toma lo recaudado
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */

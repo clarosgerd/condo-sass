@@ -10,13 +10,14 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
 
 /**
- * PL2: una línea del cobro mensual de una administradora: el plan, o el uso de un condominio en un
- * mes (unidades, base emitida, porcentaje y monto). Guarda los datos con que se calculó: cambiar el
+ * PL2/SP2: una línea del cobro mensual de una administradora: el plan; las viviendas de un condominio
+ * (units = viviendas facturables, base = precio por vivienda); o el uso de un condominio en un mes
+ * (viviendas que pagaron, lo recaudado, porcentaje y monto). Guarda los datos con que se calculó: cambiar el
  * plan o el porcentaje después no cambia lo cobrado.
  *
  * @property int $id
  * @property int $subscription_charge_id
- * @property string $kind plan | usage
+ * @property string $kind plan | units | usage
  * @property string $description
  * @property int|null $source_condominium_id
  * @property CarbonImmutable|null $usage_period
@@ -31,6 +32,8 @@ use Illuminate\Support\Carbon;
 final class SubscriptionChargeLine extends Model
 {
     public const string PLAN = 'plan';
+
+    public const string UNITS = 'units';
 
     public const string USAGE = 'usage';
 

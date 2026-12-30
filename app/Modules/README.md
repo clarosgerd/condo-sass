@@ -366,12 +366,14 @@ Modelo de referencia: `Tenancy` (administradoras).
   borra: se anula con motivo. `SubscriptionAccount` reparte lo pagado del cobro más viejo al más
   nuevo; lo impago con vencimiento pasado es la deuda vencida. En bolivianos y con días de La Paz.
 - **Cobro por uso (PL2):** el cobro mensual que arma `GenerateSubscriptionCharges` lleva líneas
-  (`subscription_charge_lines`, de `BuildSubscriptionLines`): el plan del mes y, por condominio, un
-  porcentaje (`organizations.usage_rate` o, si es null, `plans.usage_rate`; puntos básicos, 300 =
-  3 %) de la cuota ordinaria que emitió el mes **anterior**. La base la da el contrato
-  `App\Shared\Platform\UsageBase`, que implementa `Billing\Support\OrdinaryChargeBase`: los cargos
-  de la generación mensual (con lote, no extraordinarios, no anulados) de las cuentas con
-  `accounts.is_ordinary`. Así Tenancy no lee tablas de Billing ni depende de ese módulo. Los cobros
+  (`subscription_charge_lines`, de `BuildSubscriptionLines`): el plan del mes y, por condominio, sus
+  viviendas facturables por `plans.unit_price` (SP2, línea `units`) y un porcentaje
+  (`organizations.usage_rate` o, si es null, `plans.usage_rate`; puntos básicos de 100 a 300) de lo
+  que **recaudó** el mes **anterior**. La base la da el contrato `App\Shared\Platform\UsageBase`,
+  que implementa `Billing\Support\CollectedBase` (SP2): los abonos con fecha de pago en el mes, en
+  todas las cuentas, menos lo aplicado a garantías y los reintegros del mes. Hasta SP2 era la cuota
+  ordinaria emitida. La Demo no se cobra. Así Tenancy no lee tablas de Billing ni depende de ese
+  módulo. Los cobros
   sin líneas (los anteriores y los cargados a mano) se muestran como una sola línea.
 - **Planes (SP1, doc 22):** Básico (hasta 50 viviendas), Premium (51 a 150), Profesional (más de 150) y Demo. Los crea la migración 100103: renombra los planes de ejemplo para que cada
   administradora conserve el suyo. Cada plan tiene suscripción (`monthly_price`), precio por vivienda

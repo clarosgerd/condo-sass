@@ -7,18 +7,22 @@ namespace App\Modules\Tenancy\Actions;
 use App\Modules\Tenancy\Models\Condominium;
 use App\Modules\Tenancy\Models\Organization;
 use App\Modules\Tenancy\Models\SubscriptionChargeLine;
+use App\Modules\Tenancy\Support\OrganizationUsage;
 use App\Modules\Tenancy\Support\UsageRate;
 use App\Shared\Platform\UsageBase;
 use Carbon\CarbonImmutable;
 
 /**
- * PL2 (doc 21): las líneas del cobro mensual de una administradora.
+ * PL2 (doc 21) y SP2 (doc 22): las líneas del cobro mensual de una administradora.
  *
- * - El plan del mes, si tiene precio.
- * - El uso: por cada condominio suyo, un porcentaje de la cuota ordinaria que emitió el mes anterior
- *   (mes vencido: el 1.º del mes la cuota del mes todavía puede no estar emitida). El porcentaje es el
- *   de la administradora o, si no tiene uno propio, el de su plan. Un condominio sin cuota emitida, o
- *   cuyo uso da 0, no lleva línea.
+ * - La suscripción del plan del mes, si tiene precio.
+ * - Por cada condominio suyo:
+ *   - sus viviendas facturables de hoy por el precio por vivienda del plan, si tiene;
+ *   - el uso: un porcentaje (1 % a 3 %) de lo que recaudó el mes anterior (mes vencido: el 1.º del mes
+ *     todavía no se cobró nada del mes). El porcentaje es el de la administradora o, si no tiene uno
+ *     propio, el de su plan.
+ * - Un condominio sin viviendas o sin nada recaudado no lleva esa línea.
+ * - El plan Demo no se cobra: no lleva líneas.
  *
  * Solo calcula: no guarda nada.
  */
@@ -33,6 +37,11 @@ final class BuildSubscriptionLines
     {
         $period = $period->startOfMonth();
         $plan = $organization->planFor($period);
+
+        if ($plan?->is_demo) {
+            return [];
+        }
+
         $lines = [];
 
         if ($plan !== null && (int) $plan->monthly_price > 0) {
@@ -48,17 +57,29 @@ final class BuildSubscriptionLines
             ];
         }
 
+        $unitPrice = (int) ($plan->unit_price ?? 0);
         $rate = $organization->usage_rate ?? $plan->usage_rate ?? 0;
-
-        if ($rate === 0) {
-            return $lines;
-        }
-
         $usagePeriod = $period->subMonth();
         $condominiums = Condominium::query()->where('organization_id', $organization->id)->orderBy('name')->get(['id', 'name']);
-        $bases = $this->usage->forPeriod(array_values(array_map('intval', $condominiums->modelKeys())), $usagePeriod);
+        $units = $unitPrice > 0 ? OrganizationUsage::billableUnitsByCondominium($organization->id) : [];
+        $bases = $rate > 0 ? $this->usage->forPeriod(array_values(array_map('intval', $condominiums->modelKeys())), $usagePeriod) : [];
 
         foreach ($condominiums as $condominium) {
+            $count = $units[$condominium->id] ?? 0;
+
+            if ($count > 0) {
+                $lines[] = [
+                    'kind' => SubscriptionChargeLine::UNITS,
+                    'description' => __('Viviendas de :condominium', ['condominium' => $condominium->name]),
+                    'source_condominium_id' => $condominium->id,
+                    'usage_period' => null,
+                    'units' => $count,
+                    'base' => $unitPrice,
+                    'rate' => null,
+                    'amount' => $count * $unitPrice,
+                ];
+            }
+
             $base = $bases[$condominium->id] ?? null;
             $amount = $base === null ? 0 : UsageRate::apply($base['base'], $rate);
 
@@ -68,7 +89,7 @@ final class BuildSubscriptionLines
 
             $lines[] = [
                 'kind' => SubscriptionChargeLine::USAGE,
-                'description' => __('Uso de :condominium, :month', ['condominium' => $condominium->name, 'month' => $usagePeriod->format('m/Y')]),
+                'description' => __('Recaudado de :condominium, :month', ['condominium' => $condominium->name, 'month' => $usagePeriod->format('m/Y')]),
                 'source_condominium_id' => $condominium->id,
                 'usage_period' => $usagePeriod->toDateString(),
                 'units' => $base['units'],

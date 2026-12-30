@@ -112,7 +112,7 @@ it('generar los cobros del mes salta las que ya lo tienen, las suspendidas y las
     ($this->charge)($this->cusi, '2026-12', 40_000);
 
     $preview = app(GenerateSubscriptionCharges::class)->handle(CarbonImmutable::parse('2026-12-01'), dryRun: true);
-    expect($preview)->toBe(['created' => 1, 'existing' => 1, 'without_price' => ['Bolívar Piloto']])
+    expect($preview)->toBe(['created' => 1, 'existing' => 1, 'without_price' => ['Bolívar Piloto'], 'demo' => 0])
         ->and(SubscriptionCharge::query()->count())->toBe(1);
 
     $this->actingAs($this->superadmin)->post('/plataforma/facturacion/generar', ['period' => '2026-12'])

@@ -93,13 +93,18 @@ final class SubscriptionCharge extends Model
 
         return array_values($this->lines->map(fn (SubscriptionChargeLine $line): array => [
             'description' => $line->description,
-            'detail' => $line->kind === SubscriptionChargeLine::USAGE
-                ? trans_choice(':count vivienda · :rate de :base|:count viviendas · :rate de :base', (int) $line->units, [
+            'detail' => match ($line->kind) {
+                SubscriptionChargeLine::USAGE => trans_choice(':rate de :base recaudado por :count vivienda|:rate de :base recaudado por :count viviendas', (int) $line->units, [
                     'count' => $line->units,
                     'rate' => UsageRate::label((int) $line->rate),
                     'base' => Money::format((int) $line->base, $this->currency),
-                ])
-                : null,
+                ]),
+                SubscriptionChargeLine::UNITS => trans_choice(':count vivienda × :price|:count viviendas × :price', (int) $line->units, [
+                    'count' => $line->units,
+                    'price' => Money::format((int) $line->base, $this->currency),
+                ]),
+                default => null,
+            },
             'amount' => Money::format($line->amount, $this->currency),
         ])->all());
     }
