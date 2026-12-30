@@ -100,7 +100,7 @@ it('crea, edita y borra planes; el precio se guarda en centavos', function () {
         'name' => ' Hasta 150 ', 'max_units' => '150', 'monthly_price' => '1250.5', 'is_active' => '1',
     ])->assertRedirect('/plataforma/planes');
 
-    $plan = Plan::query()->sole();
+    $plan = Plan::query()->where('name', 'Hasta 150')->sole();
     expect($plan->name)->toBe('Hasta 150')
         ->and($plan->max_units)->toBe(150)
         ->and($plan->monthly_price)->toBe(125050)
@@ -116,14 +116,14 @@ it('crea, edita y borra planes; el precio se guarda en centavos', function () {
     expect($plan->max_units)->toBeNull()->and($plan->monthly_price)->toBeNull()->and($plan->is_active)->toBeFalse();
 
     $this->actingAs($this->superadmin)->delete("/plataforma/planes/{$plan->id}")->assertRedirect('/plataforma/planes');
-    expect(Plan::query()->count())->toBe(0);
+    expect(Plan::query()->whereKey($plan->id)->exists())->toBeFalse();
 });
 
 it('valida el plan', function () {
-    Plan::factory()->create(['name' => 'Básico']);
+    Plan::factory()->create(['name' => 'Grande']);
 
     $this->actingAs($this->superadmin)
-        ->post('/plataforma/planes', ['name' => 'Básico', 'max_units' => '0', 'monthly_price' => '12,50'])
+        ->post('/plataforma/planes', ['name' => 'Grande', 'max_units' => '0', 'monthly_price' => '12,50'])
         ->assertSessionHasErrors(['name', 'max_units', 'monthly_price']);
 });
 
@@ -133,10 +133,43 @@ it('no borra un plan en uso', function () {
 
     $this->actingAs($this->superadmin)->delete("/plataforma/planes/{$plan->id}")->assertForbidden();
 
-    expect(Plan::query()->count())->toBe(1);
+    expect(Plan::query()->whereKey($plan->id)->exists())->toBeTrue();
+});
+
+it('SP1: la migración deja Básico, Premium, Profesional y una sola Demo, que no se borra', function () {
+    $plans = Plan::query()->whereIn('name', ['Básico', 'Premium', 'Profesional', 'Demo'])->get()->keyBy('name');
+
+    expect($plans->map(fn (Plan $plan) => [$plan->min_units, $plan->max_units, $plan->features, $plan->is_demo])->all())->toBe([
+        'Básico' => [1, 50, [], false],
+        'Premium' => [51, 150, [], false],
+        'Profesional' => [151, null, ['utilities'], false],
+        'Demo' => [null, null, ['utilities'], true],
+    ])
+        ->and($plans['Profesional']->hasFeature(Plan::UTILITIES))->toBeTrue()
+        ->and($plans['Premium']->hasFeature(Plan::UTILITIES))->toBeFalse()
+        ->and(Plan::query()->offered()->whereKey($plans['Demo']->id)->exists())->toBeFalse();
+
+    $this->actingAs($this->superadmin)->delete("/plataforma/planes/{$plans['Demo']->id}")->assertForbidden();
+});
+
+it('SP1: guarda el precio por vivienda, el rango de viviendas y las funciones', function () {
+    $this->actingAs($this->superadmin)->post('/plataforma/planes', [
+        'name' => 'Grande', 'min_units' => '151', 'max_units' => '', 'monthly_price' => '900', 'unit_price' => '3.5',
+        'usage_rate' => '2,5', 'features' => ['utilities'], 'is_active' => '1',
+    ])->assertRedirect('/plataforma/planes');
+
+    $plan = Plan::query()->where('name', 'Grande')->sole();
+    expect([$plan->min_units, $plan->unit_price, $plan->usage_rate, $plan->features])->toBe([151, 350, 250, ['utilities']]);
+
+    $this->actingAs($this->superadmin)->get("/plataforma/planes/{$plan->id}/editar")
+        ->assertInertia(fn (Assert $page) => $page->where('plan.unit_price_input', '3.50')->where('plan.features', ['utilities']));
+
+    $this->actingAs($this->superadmin)->post('/plataforma/planes', ['name' => 'Malo', 'unit_price' => '1,5', 'features' => ['otra']])
+        ->assertSessionHasErrors(['unit_price', 'features.0']);
 });
 
 it('el selector de plan ofrece los activos y el que ya tiene', function () {
+    Plan::query()->update(['is_active' => false]);
     Plan::factory()->create(['name' => 'Activo']);
     $viejo = Plan::factory()->create(['name' => 'Viejo', 'is_active' => false]);
     Plan::factory()->create(['name' => 'Otro viejo', 'is_active' => false]);

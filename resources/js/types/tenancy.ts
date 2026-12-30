@@ -25,11 +25,20 @@ export type Plan = {
     id: number;
     name: string;
     max_units: number | null;
+    /** SP1: desde cuántas viviendas corresponde; solo informa. */
+    min_units: number | null;
     monthly_price: { amount: number; currency: string } | null;
     monthly_price_input: string;
-    /** PL2: porcentaje de la cuota ordinaria emitida, como "3 %". */
+    /** SP1: precio por vivienda facturable al mes. */
+    unit_price: { amount: number; currency: string } | null;
+    unit_price_input: string;
+    /** PL2/SP1: porcentaje del cobro por uso (1 % a 3 %), como "3 %". */
     usage_rate: string;
     usage_rate_input: string;
+    /** SP1: funciones del plan, por ejemplo "utilities". */
+    features: string[];
+    /** SP1: el plan de la administradora Demo, sin cobro. */
+    is_demo: boolean;
     is_active: boolean;
 };
 

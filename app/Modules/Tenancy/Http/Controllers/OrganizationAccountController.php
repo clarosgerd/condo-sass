@@ -64,6 +64,8 @@ final class OrganizationAccountController extends Controller
                 'reject_reason' => $organization->reject_reason,
                 'plan' => $plan?->name,
                 'monthly_price' => $plan?->monthly_price === null ? null : Money::format($plan->monthly_price, SubscriptionAccount::CURRENCY),
+                // SP1: precio por vivienda facturable.
+                'unit_price' => $plan?->unit_price ? Money::format($plan->unit_price, SubscriptionAccount::CURRENCY) : null,
                 'units' => OrganizationUsage::billableUnits($organization->id),
                 'max_units' => $plan?->max_units,
                 // PL2: el porcentaje por uso que rige (el propio o el del plan); null si no hay.
@@ -77,13 +79,14 @@ final class OrganizationAccountController extends Controller
                     'monthly_price' => $organization->nextPlan->monthly_price === null ? null : Money::format($organization->nextPlan->monthly_price, SubscriptionAccount::CURRENCY),
                     'from' => $organization->next_plan_from?->toDateString(),
                 ],
-                'plans' => $organization->isActive() ? Plan::query()->where('is_active', true)->where('monthly_price', '>', 0)
+                'plans' => $organization->isActive() ? Plan::query()->offered()
                     ->orderByRaw('max_units is null')->orderBy('max_units')->orderBy('name')->get()
                     ->map(fn (Plan $option): array => [
                         'id' => $option->id,
                         'name' => $option->name,
                         'max_units' => $option->max_units,
                         'monthly_price' => Money::format((int) $option->monthly_price, SubscriptionAccount::CURRENCY),
+                        'unit_price' => $option->unit_price ? Money::format($option->unit_price, SubscriptionAccount::CURRENCY) : null,
                         'current' => $option->id === $organization->plan_id,
                     ])->values() : [],
             ],

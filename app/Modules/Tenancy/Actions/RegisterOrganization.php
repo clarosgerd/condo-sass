@@ -32,7 +32,7 @@ final class RegisterOrganization
      */
     public function handle(array $data): array
     {
-        $plan = Plan::query()->where('is_active', true)->where('monthly_price', '>', 0)->find($data['plan_id'])
+        $plan = Plan::query()->offered()->find($data['plan_id'])
             ?? throw ValidationException::withMessages(['plan_id' => __('Elegí uno de los planes.')]);
 
         $result = DB::transaction(function () use ($data, $plan): array {

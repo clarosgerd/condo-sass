@@ -373,6 +373,11 @@ Modelo de referencia: `Tenancy` (administradoras).
   de la generación mensual (con lote, no extraordinarios, no anulados) de las cuentas con
   `accounts.is_ordinary`. Así Tenancy no lee tablas de Billing ni depende de ese módulo. Los cobros
   sin líneas (los anteriores y los cargados a mano) se muestran como una sola línea.
+- **Planes (SP1, doc 22):** Básico (hasta 50 viviendas), Premium (51 a 150), Profesional (más de 150) y Demo. Los crea la migración 100103: renombra los planes de ejemplo para que cada
+  administradora conserve el suyo. Cada plan tiene suscripción (`monthly_price`), precio por vivienda
+  (`unit_price`, se cobra desde SP2), `min_units` solo para mostrar el rango, `features` (SP4) e
+  `is_demo` (una sola Demo, que no se ofrece ni se borra; `Plan::offered()` es lo que puede elegir
+  una administradora). El porcentaje va de 1 % a 3 % (CHECK 100–300 en plan y administradora).
 - **Tablero de la plataforma (PL3):** `/plataforma` (ability `bill`), armado por
   `Tenancy\Actions\BuildPlatformOverview`: lo facturado y cobrado de 12 meses, la deuda por
   antigüedad (al día, 1–30, 31–60, más de 60 días, con el mismo reparto FIFO que

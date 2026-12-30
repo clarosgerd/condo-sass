@@ -76,7 +76,7 @@ it('deja una demo completa', function () {
     $organization = Organization::query()->with('plan')->sole();
 
     expect($organization->name)->toBe('Gestora Andina')
-        ->and($organization->plan?->name)->toBe('Hasta 150')
+        ->and($organization->plan?->name)->toBe('Premium')
         ->and(Condominium::query()->pluck('name')->sort()->values()->all())->toBe(['Jardines del Valle', 'Torres del Sur']);
 
     foreach (Condominium::all() as $condominium) {
@@ -261,7 +261,7 @@ it('deja una demo completa', function () {
 
     // J4: planes con precio de ejemplo y la cuenta de la administradora con la plataforma: noviembre
     // vencido, diciembre por vencer.
-    expect(Plan::query()->orderBy('name')->pluck('monthly_price', 'name')->all())->toBe(['Hasta 150' => 60_000, 'Hasta 50' => 30_000, 'Sin tope' => null])
+    expect(Plan::query()->orderBy('name')->pluck('monthly_price', 'name')->all())->toBe(['Básico' => 30_000, 'Demo' => null, 'Premium' => 60_000, 'Profesional' => 90_000])
         ->and(SubscriptionAccount::of([$organization->id], CarbonImmutable::parse('2026-12-18'))[$organization->id])
         ->toBe(['billed' => 180_000, 'paid' => 60_000, 'balance' => 120_000, 'overdue' => 60_000, 'overdue_since' => '2026-12-10']);
 

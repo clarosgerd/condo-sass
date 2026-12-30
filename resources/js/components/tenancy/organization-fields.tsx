@@ -68,8 +68,8 @@ export function OrganizationFields({
                     label="Cobro por uso (%)"
                     hint={
                         organization.plan_usage_rate
-                            ? `Vacío toma el de su plan: ${organization.plan_usage_rate}. Poné 0 para no cobrarle uso.`
-                            : 'Vacío toma el de su plan. Poné 0 para no cobrarle uso.'
+                            ? `De 1 a 3. Vacío toma el de su plan: ${organization.plan_usage_rate}.`
+                            : 'De 1 a 3. Vacío toma el de su plan.'
                     }
                     error={errors.usage_rate}
                 >
