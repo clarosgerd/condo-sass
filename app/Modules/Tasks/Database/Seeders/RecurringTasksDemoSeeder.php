@@ -15,9 +15,9 @@ use App\Modules\Tasks\Support\Recurrence;
 use App\Modules\Tenancy\Actions\ListMembersWithPermission;
 use App\Modules\Tenancy\Actions\RunForEachCondominium;
 use App\Modules\Tenancy\Authorization\Permission;
+use App\Modules\Tenancy\Support\DemoSeeding;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Seeder;
-use RuntimeException;
 
 /**
  * RC2 (TAR-12): tareas recurrentes de ejemplo en cada condominio (diaria, semanal cada 2 semanas,
@@ -29,16 +29,14 @@ final class RecurringTasksDemoSeeder extends Seeder
 {
     public function run(RunForEachCondominium $forEach, ListMembersWithPermission $members, SaveRecurringTask $save, GenerateRecurringTasks $generate): void
     {
-        if (app()->isProduction()) {
-            throw new RuntimeException('Los datos de ejemplo no se cargan en producción.');
-        }
+        DemoSeeding::guard();
 
         $forEach->handle(function () use ($members, $save, $generate): void {
             if (RecurringTask::query()->exists()) {
                 return;
             }
 
-            $worker = $members->handle(Permission::TasksWork)->where('users.email', 'mantenimiento@demo.test')->value('users.id');
+            $worker = $members->handle(Permission::TasksWork)->where('users.email', DemoSeeding::email('mantenimiento'))->value('users.id');
             $start = CarbonImmutable::today()->startOfMonth();
 
             foreach ([

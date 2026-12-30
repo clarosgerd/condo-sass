@@ -15,10 +15,10 @@ use App\Modules\Billing\Support\Budgets;
 use App\Modules\Billing\Support\BudgetSuggestions;
 use App\Modules\Tenancy\Actions\RunForEachCondominium;
 use App\Modules\Tenancy\Models\Membership;
+use App\Modules\Tenancy\Support\DemoSeeding;
 use App\Shared\Tenancy\TenantContext;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Seeder;
-use RuntimeException;
 
 /**
  * PR1: en la demo, el presupuesto de este año aprobado y el del próximo esperando al directorio.
@@ -32,9 +32,7 @@ class BudgetsDemoSeeder extends Seeder
 
     public function run(RunForEachCondominium $forEach, SaveBudget $save, SubmitBudget $submit, ApproveBudget $approve, BudgetSuggestions $suggestions): void
     {
-        if (app()->isProduction()) {
-            throw new RuntimeException('Los datos de ejemplo no se cargan en producción.');
-        }
+        DemoSeeding::guard();
 
         $forEach->handle(function () use ($save, $submit, $approve, $suggestions): void {
             if (Budget::query()->exists()) {
@@ -73,10 +71,10 @@ class BudgetsDemoSeeder extends Seeder
 
                 $budget = $save->handle($budgetYear, array_map(fn (int $accountId, array $months): array => ['account_id' => $accountId, 'amounts' => $months], array_keys($lines), array_values($lines)),
                     $budgetYear === $year ? null : 'Expensa y gastos fijos con un 5 % más.');
-                $submit->handle($budget, $member('contador@demo.test'));
+                $submit->handle($budget, $member(DemoSeeding::email('contador')));
 
                 if ($budgetYear === $year) {
-                    $approve->handle($budget, $member('directorio@demo.test'));
+                    $approve->handle($budget, $member(DemoSeeding::email('directorio')));
                 }
             }
         });

@@ -9,10 +9,9 @@ use App\Modules\Support\Enums\TicketKind;
 use App\Modules\Support\Enums\TicketPriority;
 use App\Modules\Support\Enums\TicketStatus;
 use App\Modules\Support\Models\SupportTicket;
-use App\Modules\Tenancy\Models\Organization;
+use App\Modules\Tenancy\Support\DemoSeeding;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Seeder;
-use RuntimeException;
 
 /**
  * SP1 (PLT-08): dos pedidos de ejemplo de Gestora Andina: una consulta ya resuelta y una falla en curso,
@@ -22,13 +21,16 @@ final class SupportDemoSeeder extends Seeder
 {
     public function run(): void
     {
-        if (app()->isProduction()) {
-            throw new RuntimeException('Los datos de ejemplo no se cargan en producción.');
+        DemoSeeding::guard();
+
+        // SP3: la Demo no trae pedidos de soporte (los responde la plataforma, sin cuenta de ejemplo).
+        if (DemoSeeding::active()) {
+            return;
         }
 
-        $admin = User::query()->where('email', 'admin@demo.test')->first();
-        $support = User::query()->where('email', 'superadmin@demo.test')->first();
-        $organization = Organization::query()->where('name', 'Gestora Andina')->first();
+        $admin = User::query()->where('email', DemoSeeding::email('admin'))->first();
+        $support = User::query()->where('email', DemoSeeding::email('superadmin'))->first();
+        $organization = DemoSeeding::organization();
 
         if ($admin === null || $support === null || $organization === null || SupportTicket::query()->exists()) {
             return;

@@ -103,6 +103,7 @@ export default function OrganizationPlan({
         status: OrganizationStatus;
         reject_reason: string | null;
         plan: string | null;
+        is_demo: boolean;
         monthly_price: string | null;
         unit_price: string | null;
         units: number;
@@ -216,6 +217,12 @@ export default function OrganizationPlan({
                         <div className="mt-1 text-xl font-semibold">
                             {organization.plan ?? 'Sin plan'}
                         </div>
+                        {organization.is_demo && (
+                            <p className="mt-1 text-sm" data-demo>
+                                Plan Demo: sin cobro. Los datos se reinician el
+                                1.º de cada mes.
+                            </p>
+                        )}
                         <p className="mt-1 text-sm">
                             {organization.monthly_price &&
                                 `${organization.monthly_price} por mes · `}
@@ -239,7 +246,10 @@ export default function OrganizationPlan({
                             </p>
                         )}
                     </div>
-                    <div className="space-y-3 rounded-xl border p-4">
+                    <div
+                        className="space-y-3 rounded-xl border p-4"
+                        hidden={organization.is_demo}
+                    >
                         <div>
                             <div className="text-sm text-muted-foreground">
                                 {account.balance_minor < 0
@@ -280,7 +290,7 @@ export default function OrganizationPlan({
                     </div>
                 </div>
 
-                {organization.status === 'active' && (
+                {organization.status === 'active' && !organization.is_demo && (
                     <ChangePlan
                         organizationId={organization.id}
                         change={plan_change}

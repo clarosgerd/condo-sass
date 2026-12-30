@@ -14,9 +14,9 @@ use App\Modules\Reservations\Models\Reservation;
 use App\Modules\Tenancy\Actions\DescribeActiveCondominium;
 use App\Modules\Tenancy\Actions\ListBillableUnits;
 use App\Modules\Tenancy\Actions\RunForEachCondominium;
+use App\Modules\Tenancy\Support\DemoSeeding;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Seeder;
-use RuntimeException;
 
 /**
  * RS1 y RS2: áreas de ejemplo en cada condominio, sin foto, con algunas reservas de la semana que viene y
@@ -29,9 +29,7 @@ final class ReservationsDemoSeeder extends Seeder
 {
     public function run(RunForEachCondominium $forEach, SaveAmenity $save, CreateReservation $reserve, CreateAmenityBlock $block, ListBillableUnits $units, DescribeActiveCondominium $condominium): void
     {
-        if (app()->isProduction()) {
-            throw new RuntimeException('Los datos de ejemplo no se cargan en producción.');
-        }
+        DemoSeeding::guard();
 
         $forEach->handle(function () use ($save, $reserve, $block, $units, $condominium): void {
             foreach ($this->amenities() as $data) {

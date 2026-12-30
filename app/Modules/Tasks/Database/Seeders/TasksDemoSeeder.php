@@ -18,9 +18,9 @@ use App\Modules\Tasks\Models\TaskCategory;
 use App\Modules\Tenancy\Actions\ListMembersWithPermission;
 use App\Modules\Tenancy\Actions\RunForEachCondominium;
 use App\Modules\Tenancy\Authorization\Permission;
+use App\Modules\Tenancy\Support\DemoSeeding;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Seeder;
-use RuntimeException;
 
 /**
  * R2: tareas de ejemplo en cada condominio, una por estado y una vencida. Corre después de
@@ -31,9 +31,7 @@ final class TasksDemoSeeder extends Seeder
 {
     public function run(RunForEachCondominium $forEach, ListMembersWithPermission $members, SaveTask $save, ChangeTaskStatus $change, AddComment $comment, SendRequest $send, LinkRequest $link): void
     {
-        if (app()->isProduction()) {
-            throw new RuntimeException('Los datos de ejemplo no se cargan en producción.');
-        }
+        DemoSeeding::guard();
 
         $forEach->handle(function () use ($members, $save, $change, $comment, $send, $link): void {
             $this->tasks($members, $save, $change, $comment);
@@ -47,7 +45,7 @@ final class TasksDemoSeeder extends Seeder
             return;
         }
 
-        $worker = $members->handle(Permission::TasksWork)->where('users.email', 'mantenimiento@demo.test')->value('users.id');
+        $worker = $members->handle(Permission::TasksWork)->where('users.email', DemoSeeding::email('mantenimiento'))->value('users.id');
         $today = CarbonImmutable::today();
 
         foreach ([
@@ -78,7 +76,7 @@ final class TasksDemoSeeder extends Seeder
     /** Dos del propietario de ejemplo: una unida a la tarea del ascensor y otra sin responder. */
     private function requests(ListMembersWithPermission $members, SendRequest $send, LinkRequest $link): void
     {
-        $resident = $members->handle(Permission::TasksRequest)->where('users.email', 'propietario@demo.test')->value('users.id');
+        $resident = $members->handle(Permission::TasksRequest)->where('users.email', DemoSeeding::email('propietario'))->value('users.id');
 
         if ($resident === null || ResidentRequest::query()->exists()) {
             return;

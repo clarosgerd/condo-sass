@@ -60,7 +60,7 @@ class HandleInertiaRequests extends Middleware
     /**
      * Condominio activo y permisos del usuario en él, para el menú. Nulo fuera de un condominio.
      *
-     * @return array{id: int, name: string, unitLabel: string, unitLabelPlural: string, timezone: string, currency: string, permissions: list<string>}|null
+     * @return array{id: int, name: string, unitLabel: string, unitLabelPlural: string, timezone: string, currency: string, isDemo: bool, permissions: list<string>}|null
      */
     private function tenant(Request $request): ?array
     {
@@ -71,7 +71,7 @@ class HandleInertiaRequests extends Middleware
             return null;
         }
 
-        $condominium = Condominium::query()->findOrFail($condominiumId);
+        $condominium = Condominium::query()->with('organization.plan')->findOrFail($condominiumId);
 
         return [
             'id' => $condominium->id,
@@ -82,6 +82,8 @@ class HandleInertiaRequests extends Middleware
             'timezone' => $condominium->timezone,
             // E3: los montos se muestran en la moneda del condominio.
             'currency' => $condominium->currency,
+            // SP3: la administradora Demo se reinicia el 1.º de cada mes (aviso fijo).
+            'isDemo' => (bool) $condominium->organization->plan?->is_demo,
             'permissions' => app(TenantAuthorization::class)->permissionsOf($user),
         ];
     }

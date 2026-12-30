@@ -15,9 +15,9 @@ use App\Modules\Community\Models\Meeting;
 use App\Modules\Community\Models\MeetingAttendance;
 use App\Modules\Community\Support\MeetingRoster;
 use App\Modules\Tenancy\Actions\RunForEachCondominium;
+use App\Modules\Tenancy\Support\DemoSeeding;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Seeder;
-use RuntimeException;
 
 /**
  * MT1 (COM-04): reuniones de ejemplo en cada condominio: una asamblea pasada con su acta (la
@@ -28,11 +28,9 @@ final class MeetingsDemoSeeder extends Seeder
 {
     public function run(RunForEachCondominium $forEach, SaveMeeting $save, CloseMeeting $close, MeetingRoster $roster): void
     {
-        if (app()->isProduction()) {
-            throw new RuntimeException('Los datos de ejemplo no se cargan en producción.');
-        }
+        DemoSeeding::guard();
 
-        $admin = User::query()->where('email', 'admin@demo.test')->value('id');
+        $admin = User::query()->where('email', DemoSeeding::email('admin'))->value('id');
 
         if (! is_int($admin)) {
             return;

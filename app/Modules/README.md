@@ -380,6 +380,14 @@ Modelo de referencia: `Tenancy` (administradoras).
   (`unit_price`, se cobra desde SP2), `min_units` solo para mostrar el rango, `features` (SP4) e
   `is_demo` (una sola Demo, que no se ofrece ni se borra; `Plan::offered()` es lo que puede elegir
   una administradora). El porcentaje va de 1 % a 3 % (CHECK 100–300 en plan y administradora).
+- **Demo (SP3, doc 22):** la administradora del plan Demo ("Administradora Demo") se carga con los
+  mismos seeders de la demo dentro de `Tenancy\Support\DemoSeeding::run()`: cuentas `@prueba.test`,
+  sin superadmin, contraseña `platform.demo.password`, y `RunForEachCondominium` acotado a ella, así
+  corre también en producción. `plataforma:reiniciar-demo` (el 1.º a las 03:00, `--si-existe`) la
+  borra con `Tenancy\Support\DemoPurge`, que lee el esquema: las tablas con `condominium_id` u
+  `organization_id` y las que cuelgan de ellas, de hijas a madres; el libro lo permite solo con
+  `app.purging` en la transacción (migración 100105). Borra también a las personas que solo estaban
+  ahí y sus archivos. No se cobra ni cambia de plan; un correo solo a direcciones `.test` no sale.
 - **Tablero de la plataforma (PL3):** `/plataforma` (ability `bill`), armado por
   `Tenancy\Actions\BuildPlatformOverview`: lo facturado y cobrado de 12 meses, la deuda por
   antigüedad (al día, 1–30, 31–60, más de 60 días, con el mismo reparto FIFO que

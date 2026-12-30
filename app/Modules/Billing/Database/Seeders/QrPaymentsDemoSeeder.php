@@ -13,6 +13,7 @@ use App\Modules\Payments\Actions\SettleIntent;
 use App\Modules\Payments\Providers\SimulatedProvider;
 use App\Modules\Tenancy\Actions\ListResidentUnits;
 use App\Modules\Tenancy\Actions\RunForEachCondominium;
+use App\Modules\Tenancy\Support\DemoSeeding;
 use Illuminate\Database\Seeder;
 
 /**
@@ -23,7 +24,7 @@ final class QrPaymentsDemoSeeder extends Seeder
 {
     public function run(RunForEachCondominium $forEach, FindPaymentAccount $accounts, QueryIntents $intents, ListResidentUnits $units, StartQrPayment $start, SettleIntent $settle): void
     {
-        $user = User::query()->where('email', 'inquilino@demo.test')->first();
+        $user = User::query()->where('email', DemoSeeding::email('inquilino'))->first();
 
         $forEach->handle(function () use ($user, $accounts, $intents, $units, $start, $settle): void {
             $unitId = $user === null ? null : ($units->handle($user->id)[0]['id'] ?? null);
