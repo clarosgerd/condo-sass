@@ -81,6 +81,8 @@ final class MyPaymentsController extends Controller
                     'method_label' => $payment->method->label(),
                     'amount' => $payment->amount,
                 ])->values(),
+            // SP5: sus consumos (lecturas de luz, agua, gas u otro).
+            'readings' => array_map(fn (array $reading): array => [...$reading, 'unit' => $codes[$reading['unit_id']] ?? '—', 'measure' => $reading['unit']], ResidentPortal::readings(array_column($mine, 'id'))),
             'units' => array_map(fn (array $unit) => ['value' => $unit['id'], 'label' => $unit['code'].' · '.$unit['type_label']], $resident),
             'methods' => array_map(fn (PaymentMethod $method) => ['value' => $method->value, 'label' => $method->label()], array_values(array_filter(
                 PaymentMethod::remote(),

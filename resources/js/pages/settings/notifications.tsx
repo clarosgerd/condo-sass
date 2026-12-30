@@ -142,6 +142,24 @@ export default function Notifications({
                                     )}
                                 </tr>
                             ))}
+                            {/* AL1 (ACC-18): no se apagan. */}
+                            <tr className="border-t" data-always="alarms">
+                                <td className="p-3">
+                                    <div className="font-medium">Alarmas</div>
+                                    <div className="text-muted-foreground">
+                                        Si atendés las alarmas (portería o
+                                        administración), las que activan los
+                                        residentes; si activás una, cuando la
+                                        toman y la cierran. No se pueden apagar.
+                                    </div>
+                                </td>
+                                <td className="p-3 text-center text-muted-foreground">
+                                    Siempre
+                                </td>
+                                <td className="p-3 text-center text-muted-foreground">
+                                    Siempre
+                                </td>
+                            </tr>
                         </tbody>
                     </table>
                 </div>

@@ -81,6 +81,13 @@ final class FcmSender implements PushSender
             $payload['webpush'] = ['headers' => ['Topic' => mb_substr(preg_replace('/[^A-Za-z0-9_-]/', '-', $message->collapseKey) ?? 'aviso', 0, 32)]];
         }
 
+        // AL1: la alarma despierta al teléfono en reposo.
+        if ($message->urgent) {
+            $payload['android'] = [...($payload['android'] ?? []), 'priority' => 'HIGH'];
+            $payload['apns'] = ['headers' => [...($payload['apns']['headers'] ?? []), 'apns-priority' => '10']];
+            $payload['webpush'] = ['headers' => [...($payload['webpush']['headers'] ?? []), 'Urgency' => 'high']];
+        }
+
         $response = Http::withToken($this->accessToken())
             ->acceptJson()
             ->timeout(10)

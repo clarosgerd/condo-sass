@@ -44,7 +44,7 @@ final class TaskController extends Controller
         $status = TaskStatus::tryFrom($asked);
 
         return TaskResource::collection(Task::query()->whereNull('archived_at')
-            ->when(! Gate::allows('viewAll', Task::class), fn ($query) => $query->where('assignee_id', $request->user()?->getAuthIdentifier()))
+            ->when(! Gate::allows('viewAll', Task::class), fn ($query) => $query->forWorker((int) $request->user()?->getAuthIdentifier()))
             ->when($status !== null, fn ($query) => $query->where('status', $status))
             ->when($status === null && $asked !== 'all', fn ($query) => $query->where('status', '<>', TaskStatus::Done))
             ->with(['category', 'location', 'assignee', 'attachments', 'comments.user', 'requests.attachments'])->orderByDesc('id')

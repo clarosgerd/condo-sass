@@ -24,6 +24,8 @@ use App\Modules\Tasks\Models\TaskCategory;
 use App\Modules\Tasks\Support\Entries;
 use App\Modules\Tasks\Support\TaskBoard;
 use App\Modules\Tasks\Support\TaskHistory;
+use App\Modules\Tasks\Support\TaskShare;
+use App\Modules\Tasks\Support\TaskViewers;
 use App\Modules\Tenancy\Actions\DescribeActiveCondominium;
 use App\Modules\Tenancy\Actions\ListMembersWithPermission;
 use App\Modules\Tenancy\Authorization\Permission;
@@ -40,7 +42,10 @@ use Inertia\Response;
  */
 final class TaskController extends Controller
 {
-    public function __construct(private readonly ListMembersWithPermission $members) {}
+    public function __construct(
+        private readonly ListMembersWithPermission $members,
+        private readonly TaskViewers $viewers,
+    ) {}
 
     public function index(Request $request): Response
     {
@@ -103,9 +108,10 @@ final class TaskController extends Controller
         return $this->toTask($task, __('Tarea :number creada.', ['number' => $task->label()]));
     }
 
-    public function show(Task $task, DescribeActiveCondominium $condominium, ListTaskExpenses $expenses): Response
+    public function show(Task $task, DescribeActiveCondominium $condominium, ListTaskExpenses $expenses, TaskShare $share): Response
     {
-        $task->load(['category', 'location', 'assignee:id,name', 'creator:id,name', 'attachments.user:id,name', 'comments.user:id,name', 'requests.user:id,name', 'requests.attachments']);
+        $task->load(['category', 'location', 'assignee:id,name', 'creator:id,name', 'attachments.user:id,name', 'comments.user:id,name', 'requests.user:id,name', 'requests.attachments', 'recurringRun.recurringTask']);
+        $recurring = $task->recurringRun?->recurringTask;
         $manages = Gate::allows('update', $task);
         $statuses = match (true) {
             ! Gate::allows('changeStatus', $task) => [],
@@ -123,6 +129,13 @@ final class TaskController extends Controller
                 'creator' => $task->creator?->name,
                 'completed_at' => $task->completed_at?->toIso8601String(),
                 'archived_at' => $task->archived_at?->toIso8601String(),
+                // TV1: con quién más se compartió, para quien ve todas las tareas.
+                'shared_with' => ! $task->is_public && Gate::allows('viewAll', Task::class) ? TaskViewers::describe($task) : null,
+                // RC2: la recurrente de la que salió; el enlace, para quien la puede editar.
+                'recurring' => $recurring === null ? null : [
+                    'label' => $recurring->label().' · '.$recurring->title,
+                    'id' => Gate::allows('update', $recurring) ? $recurring->id : null,
+                ],
             ],
             'statuses' => array_map(fn (TaskStatus $status): array => ['value' => $status->value, 'label' => $status->label()], $statuses),
             'attachments' => Entries::attachments($task),
@@ -139,6 +152,8 @@ final class TaskController extends Controller
             ])->values(),
             'history' => TaskHistory::of($task),
             'limits' => Entries::limits(),
+            // TW2 (TAR-14): compartirla por WhatsApp, solo si es pública y para quien la administra.
+            'share' => $task->is_public && $task->archived_at === null && $manages ? $share->of($task) : null,
             'can' => [
                 'update' => $manages,
                 'manage_archived' => Gate::allows('manageArchived', $task),
@@ -276,6 +291,8 @@ final class TaskController extends Controller
                 ->where(fn ($query) => $query->where('is_active', true)->orWhere('id', $task->location_id ?? $from?->location_id))
                 ->orderBy('name')->get()->map(fn (Location $location): array => self::option($location->id, $location->name))->values(),
             'assignees' => $this->assignees($task),
+            // TV1: quién más la ve si es privada.
+            'viewers' => $this->viewers->form($task),
         ]);
     }
 

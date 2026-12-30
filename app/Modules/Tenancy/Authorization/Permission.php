@@ -25,13 +25,30 @@ enum Permission: string
     case BillingManage = 'billing.manage';
     /** RE4: aprobar la rendición de cuentas del mes (el directorio). */
     case BillingApprove = 'billing.approve';
+    /** SD1 (ACC-21): ver los proveedores que recomienda la administración (residentes). */
+    case SuppliersDirectory = 'suppliers.directory';
     // I2: comunicados (publicar, editar y ver las lecturas). Leerlos depende de la audiencia.
     case CommunityManage = 'community.manage';
+    // VT1 (COM-03): crear, abrir y cerrar votaciones (administración y directorio) y votar (residentes).
+    case PollsManage = 'polls.manage';
+    case PollsVote = 'polls.vote';
     // K1: portería. Registrar ingresos y salidas (guardia), ver la bitácora y configurar los puntos
     // de acceso y las personas restringidas.
     case AccessRegister = 'access.register';
     case AccessView = 'access.view';
     case AccessManage = 'access.manage';
+    // AL1 (ACC-18): activar la alarma (residentes) y atenderla (portería y administración).
+    case AlarmsRaise = 'alarms.raise';
+    case AlarmsRespond = 'alarms.respond';
+    // LF1 (ACC-19): publicar en perdidos y encontrados, y ver el tablón; administrarlo (ver quién
+    // publicó, resolver o sacar cualquiera).
+    case LostFoundPost = 'lost_found.post';
+    case LostFoundManage = 'lost_found.manage';
+    // PV1 (ACC-20): mascotas y vehículos por vivienda. Cargar los de la vivienda propia (residentes),
+    // ver todos y buscar una placa (portería), y cargar o corregir los de cualquiera (administración).
+    case HouseholdRegister = 'household.register';
+    case HouseholdView = 'household.view';
+    case HouseholdManage = 'household.manage';
     // R1: tareas. Ver todas, administrarlas, y trabajar en las que uno tiene asignadas.
     case TasksView = 'tasks.view';
     case TasksManage = 'tasks.manage';

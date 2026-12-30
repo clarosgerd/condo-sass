@@ -75,7 +75,11 @@ use App\Modules\Billing\Policies\SupplierPolicy;
 use App\Modules\Billing\Policies\TreasuryPolicy;
 use App\Modules\Billing\Policies\TreasuryTransferPolicy;
 use App\Modules\Billing\Support\BillingIndicators;
+use App\Modules\Billing\Support\Bills\BillReader;
+use App\Modules\Billing\Support\Bills\ClaudeBillReader;
 use App\Modules\Billing\Support\BudgetIndicators;
+use App\Modules\Billing\Support\CollectedBase;
+use App\Modules\Billing\Support\CondominiumResidentDebt;
 use App\Modules\Billing\Support\FixedExpenseIndicators;
 use App\Modules\Billing\Support\MonthlyReportIndicators;
 use App\Modules\Payments\Events\PaymentConfirmed;
@@ -89,6 +93,8 @@ use App\Shared\Dashboard\Dashboard;
 use App\Shared\Export\ExportRegistry;
 use App\Shared\Navigation\Navigation;
 use App\Shared\Navigation\NavigationItem;
+use App\Shared\Platform\ResidentDebt;
+use App\Shared\Platform\UsageBase;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
@@ -100,6 +106,21 @@ use Illuminate\Support\ServiceProvider;
  */
 final class BillingServiceProvider extends ServiceProvider
 {
+    public function register(): void
+    {
+        // PL2: la base del cobro por uso de la plataforma.
+        $this->app->bind(UsageBase::class, CollectedBase::class);
+        // PL3: la morosidad de los residentes, para el tablero de la plataforma.
+        $this->app->bind(ResidentDebt::class, CondominiumResidentDebt::class);
+        // SP6: la lectura de facturas con IA; sin ANTHROPIC_API_KEY queda la carga a mano.
+        $this->app->bind(BillReader::class, function (): BillReader {
+            $key = config('services.anthropic.key');
+            $model = config('services.anthropic.utility_model');
+
+            return new ClaudeBillReader(is_string($key) && $key !== '' ? $key : null, is_string($model) && $model !== '' ? $model : 'claude-opus-5-6');
+        });
+    }
+
     public function boot(): void
     {
         $this->loadMigrationsFrom(__DIR__.'/Database/Migrations');
@@ -187,9 +208,13 @@ final class BillingServiceProvider extends ServiceProvider
         $navigation->add(new NavigationItem('billing', __('Cuentas'), 'condominium.billing.accounts.index', 'book-open', order: 10));
         $navigation->add(new NavigationItem('billing', __('Tarifas'), 'condominium.billing.rates.index', 'calculator', order: 20));
         $navigation->add(new NavigationItem('billing', __('Cargos'), 'condominium.billing.charges.summary', 'receipt', order: 30));
+        // SP5: solo con el plan que tiene servicios (la ruta pide `plan.utilities`).
+        $navigation->add(new NavigationItem('billing', __('Servicios'), 'condominium.billing.utilities.readings', 'zap', order: 35));
         $navigation->add(new NavigationItem('billing', __('Abonos'), 'condominium.billing.debts.index', 'wallet', order: 40));
         $navigation->add(new NavigationItem('billing', __('Egresos'), 'condominium.billing.expenses.index', 'banknote', order: 50));
         $navigation->add(new NavigationItem('billing', __('Proveedores'), 'condominium.billing.suppliers.index', 'truck', order: 60));
+        // SD1 (ACC-21): los recomendados, en Comunidad (la sección la arma Community).
+        $navigation->add(new NavigationItem('community', __('Proveedores recomendados'), 'condominium.suppliers.directory', 'wrench', order: 25));
         $navigation->add(new NavigationItem('billing', __('Rendiciones'), 'condominium.billing.monthly-reports.index', 'file-check', order: 70));
         $navigation->add(new NavigationItem('billing', __('Presupuesto'), 'condominium.billing.budgets.index', 'piggy-bank', order: 75));
         $navigation->add(new NavigationItem('billing', __('Cajas'), 'condominium.billing.treasuries.index', 'landmark', order: 65));

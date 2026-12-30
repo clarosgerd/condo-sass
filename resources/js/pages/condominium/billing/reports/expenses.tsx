@@ -1,11 +1,15 @@
 import { Head, Link, router } from '@inertiajs/react';
 import { ExportMenu } from '@/components/export-menu';
 import Heading from '@/components/heading';
+import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useTenant } from '@/hooks/use-tenant';
 import { formatMoney, formatNumber } from '@/lib/format';
 import { index as expenseList } from '@/routes/condominium/billing/expenses';
-import { expenses as expensesReport } from '@/routes/condominium/billing/reports';
+import {
+    expenses as expensesReport,
+    purchaseBookSiat,
+} from '@/routes/condominium/billing/reports';
 
 type Line = {
     id: number | null;
@@ -16,16 +20,25 @@ type Line = {
     share: number;
 };
 
+/** RE7: una factura que el SIAT rechazaría, con el porqué. */
+type SiatIssue = {
+    expense: string;
+    invoice: string | null;
+    problems: string[];
+};
+
 export default function ExpensesReport({
     filters,
     suppliers,
     accounts,
     totals,
+    siat,
 }: {
     filters: { from: string; to: string };
     suppliers: Line[];
     accounts: Line[];
     totals: { count: number; amount: number };
+    siat: { invoices: number; issues: SiatIssue[] };
 }) {
     const { tenant } = useTenant();
     const currency = tenant?.currency ?? 'BOB';
@@ -195,6 +208,54 @@ export default function ExpensesReport({
                         SIAT. Los importes que no se cargan van en 0 y el
                         crédito fiscal es el 13 % del total.
                     </p>
+                    <div className="flex flex-wrap items-center gap-3 pt-2">
+                        <Button
+                            asChild
+                            variant="outline"
+                            size="sm"
+                            disabled={siat.invoices === 0}
+                        >
+                            <a
+                                href={purchaseBookSiat({ query: filters }).url}
+                                data-siat
+                            >
+                                Archivo para el SIAT
+                            </a>
+                        </Button>
+                        <span className="text-sm text-muted-foreground">
+                            {siat.invoices === 1
+                                ? '1 factura'
+                                : `${formatNumber(siat.invoices)} facturas`}
+                            . Solo los encabezados de la plantilla y una fila
+                            por factura, para subir por Registro Masivo.
+                        </span>
+                    </div>
+                    {siat.issues.length > 0 && (
+                        <div
+                            className="space-y-2 rounded-md border border-destructive/40 p-3 text-sm"
+                            data-siat-issues
+                        >
+                            <p className="font-medium text-destructive">
+                                {siat.issues.length === 1
+                                    ? '1 factura que el SIAT rechazaría'
+                                    : `${siat.issues.length} facturas que el SIAT rechazaría`}
+                                . Salen igual en el archivo: corregilas ahí o
+                                sacalas antes de subir.
+                            </p>
+                            <ul className="space-y-1">
+                                {siat.issues.map((issue) => (
+                                    <li key={issue.expense}>
+                                        <span className="font-medium">
+                                            {issue.expense}
+                                        </span>
+                                        {issue.invoice &&
+                                            ` · factura ${issue.invoice}`}
+                                        : {issue.problems.join(' ')}
+                                    </li>
+                                ))}
+                            </ul>
+                        </div>
+                    )}
                 </section>
             </div>
         </>

@@ -12,12 +12,12 @@ use App\Modules\Billing\Support\Treasuries;
 use App\Modules\Billing\Support\TreasuryBalances;
 use App\Modules\Tenancy\Actions\DescribeActiveCondominium;
 use App\Modules\Tenancy\Actions\RunForEachCondominium;
+use App\Modules\Tenancy\Support\DemoSeeding;
 use App\Shared\Tenancy\TenantContext;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
-use RuntimeException;
 
 /**
  * CO2: en la demo, el extracto del mes de la cuenta de cobro, importado como desde la pantalla (con
@@ -38,9 +38,7 @@ class StatementsDemoSeeder extends Seeder
 
     public function run(RunForEachCondominium $forEach, ImportStatement $import, DescribeActiveCondominium $condominium, TenantContext $tenant): void
     {
-        if (app()->isProduction()) {
-            throw new RuntimeException('Los datos de ejemplo no se cargan en producción.');
-        }
+        DemoSeeding::guard();
 
         $forEach->handle(function () use ($import, $condominium, $tenant): void {
             $bank = Treasuries::collection();

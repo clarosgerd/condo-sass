@@ -22,6 +22,7 @@ use App\Modules\Tenancy\Actions\ListActiveUnits;
 use App\Modules\Tenancy\Actions\ListResidentUnits;
 use App\Modules\Tenancy\Actions\RunForEachCondominium;
 use App\Modules\Tenancy\Models\Condominium;
+use App\Modules\Tenancy\Support\DemoSeeding;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Str;
@@ -55,9 +56,9 @@ final class AccessDemoSeeder extends Seeder
 
     public function run(RunForEachCondominium $condominiums, EnsureDefaultAccessPoint $default, CreateAccessPoint $create, RegisterVisit $register, ListActiveUnits $units, SaveRestrictedPerson $restrict, CreateVisitInvitation $invite, ListResidentUnits $residentUnits, SaveAuthorizedVisitor $frequent): void
     {
-        $guardId = User::query()->where('email', 'guardia@demo.test')->value('id');
-        $adminId = User::query()->where('email', 'admin@demo.test')->value('id');
-        $hostId = User::query()->where('email', 'propietario@demo.test')->value('id');
+        $guardId = User::query()->where('email', DemoSeeding::email('guardia'))->value('id');
+        $adminId = User::query()->where('email', DemoSeeding::email('admin'))->value('id');
+        $hostId = User::query()->where('email', DemoSeeding::email('propietario'))->value('id');
 
         $condominiums->handle(function (Condominium $condominium) use ($default, $create, $register, $units, $restrict, $invite, $residentUnits, $frequent, $guardId, $adminId, $hostId): void {
             $default->handle($condominium->id);

@@ -39,6 +39,15 @@ final class VisitPolicy extends TenantPolicy
      * M2 (ACC-07): la administración, en cualquier visita; portería, solo en las de su pantalla (las
      * que siguen adentro y las que salieron hoy, en la zona del condominio).
      */
+    /**
+     * FV1 (ACC-16): ver, sacar y borrar las fotos de una visita. Las mismas que las observaciones:
+     * la administración, todas; portería, las de su pantalla. El directorio no las ve.
+     */
+    public function photos(User $user, Visit $visit): bool
+    {
+        return $this->updateNotes($user, $visit);
+    }
+
     public function updateNotes(User $user, Visit $visit): bool
     {
         if ($this->allows($user, Permission::AccessManage, $visit)) {

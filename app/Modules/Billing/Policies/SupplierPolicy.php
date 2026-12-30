@@ -11,13 +11,20 @@ use App\Modules\Tenancy\Policies\TenantPolicy;
 
 /**
  * EG1 (ACC-21): el directorio de proveedores se ve con billing.view y se mantiene con
- * billing.manage. Uno con egresos no se borra: se desactiva.
+ * billing.manage. Uno con egresos no se borra: se desactiva. SD1: los recomendados se ven con
+ * suppliers.directory.
  */
 final class SupplierPolicy extends TenantPolicy
 {
     public function viewAny(User $user): bool
     {
         return $this->allows($user, Permission::BillingView);
+    }
+
+    /** SD1 (ACC-21): la lista de recomendados (residentes; la administración también la ve). */
+    public function viewDirectory(User $user): bool
+    {
+        return $this->allows($user, Permission::SuppliersDirectory);
     }
 
     public function create(User $user): bool

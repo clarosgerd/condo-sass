@@ -1,5 +1,6 @@
 import { Head, Link, router } from '@inertiajs/react';
 import { Download } from 'lucide-react';
+import { DebtReminderButton } from '@/components/billing/debt-reminder-button';
 import Heading from '@/components/heading';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -13,7 +14,7 @@ import {
 } from '@/routes/condominium/billing/my-payments';
 import { pdf as myStatementPdf } from '@/routes/condominium/billing/my-payments/statement';
 import { pdf, show } from '@/routes/condominium/billing/statements';
-import type { AccountStatement } from '@/types';
+import type { AccountStatement, DebtReminder } from '@/types';
 
 type Mode = 'admin' | 'resident';
 
@@ -40,11 +41,14 @@ export default function StatementShow({
     statement,
     filters,
     mode,
+    reminder = null,
 }: {
     unit: Unit;
     statement: AccountStatement;
     filters: { from: string; to: string };
     mode: Mode;
+    /** WP1: solo para la administración, si la vivienda tiene algo vencido. */
+    reminder?: DebtReminder | null;
 }) {
     const routes = ROUTES[mode];
     const { tenant } = useTenant();
@@ -76,7 +80,13 @@ export default function StatementShow({
                         title={`Estado de cuenta · ${unit.code}`}
                         description={`${unit.type_label}${unit.contact ? ` · ${unit.contact}` : ''}${unit.is_active ? '' : ' · ya no recibe cargos'}. Los movimientos salen del libro: saldo positivo, la unidad debe; negativo, tiene saldo a favor.`}
                     />
-                    <div className="flex gap-2">
+                    <div className="flex items-start gap-2">
+                        {reminder && (
+                            <DebtReminderButton
+                                unitId={unit.id}
+                                reminder={reminder}
+                            />
+                        )}
                         <Button variant="outline" asChild>
                             <Link href={routes.back()}>Volver</Link>
                         </Button>

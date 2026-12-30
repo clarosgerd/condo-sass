@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Modules\Tasks\Http\Controllers\CatalogController;
+use App\Modules\Tasks\Http\Controllers\RecurringTaskController;
 use App\Modules\Tasks\Http\Controllers\RequestController;
 use App\Modules\Tasks\Http\Controllers\RequestInboxController;
 use App\Modules\Tasks\Http\Controllers\SignedAttachmentController;
@@ -10,6 +11,7 @@ use App\Modules\Tasks\Http\Controllers\TaskController;
 use App\Modules\Tasks\Http\Controllers\TaskEntryController;
 use App\Modules\Tasks\Http\Controllers\TaskReportController;
 use App\Modules\Tasks\Models\Location;
+use App\Modules\Tasks\Models\RecurringTask;
 use App\Modules\Tasks\Models\ResidentRequest;
 use App\Modules\Tasks\Models\Task;
 use App\Modules\Tasks\Models\TaskCategory;
@@ -41,6 +43,22 @@ Route::middleware(['auth', 'verified', 'condominium'])->prefix('condominio/tarea
         ->name('requests.link')->can('resolve', 'residentRequest')->whereNumber('residentRequest');
     Route::post('solicitudes/{residentRequest}/archivar', [RequestInboxController::class, 'archive'])
         ->name('requests.archive')->can('resolve', 'residentRequest')->whereNumber('residentRequest');
+
+    // RC1 (TAR-12): tareas recurrentes.
+    Route::get('recurrentes', [RecurringTaskController::class, 'index'])
+        ->name('recurring.index')->can('viewAny', RecurringTask::class);
+    Route::get('recurrentes/crear', [RecurringTaskController::class, 'create'])
+        ->name('recurring.create')->can('create', RecurringTask::class);
+    Route::post('recurrentes', [RecurringTaskController::class, 'store'])
+        ->name('recurring.store')->can('create', RecurringTask::class);
+    Route::get('recurrentes/{recurringTask}/editar', [RecurringTaskController::class, 'edit'])
+        ->name('recurring.edit')->can('update', 'recurringTask')->whereNumber('recurringTask');
+    Route::put('recurrentes/{recurringTask}', [RecurringTaskController::class, 'update'])
+        ->name('recurring.update')->can('update', 'recurringTask')->whereNumber('recurringTask');
+    Route::post('recurrentes/{recurringTask}/pausar', [RecurringTaskController::class, 'pause'])
+        ->name('recurring.pause')->can('update', 'recurringTask')->whereNumber('recurringTask');
+    Route::post('recurrentes/{recurringTask}/reactivar', [RecurringTaskController::class, 'resume'])
+        ->name('recurring.resume')->can('update', 'recurringTask')->whereNumber('recurringTask');
 
     // R2: tareas.
     Route::get('/', [TaskController::class, 'index'])

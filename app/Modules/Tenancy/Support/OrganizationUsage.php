@@ -76,6 +76,26 @@ final class OrganizationUsage
         return $plan->isExceededBy($units) ? ['plan' => $plan->name, 'units' => $units, 'max_units' => $plan->max_units] : null;
     }
 
+    /**
+     * SP2: viviendas facturables de cada condominio de una administradora; los que no tienen ninguna
+     * no aparecen.
+     *
+     * @return array<int, int>
+     */
+    public static function billableUnitsByCondominium(int $organizationId): array
+    {
+        return DB::table('units')
+            ->join('condominiums', 'condominiums.id', '=', 'units.condominium_id')
+            ->where('condominiums.organization_id', $organizationId)
+            ->where('units.is_active', true)
+            ->whereIn('units.type', self::BILLABLE_TYPES)
+            ->groupBy('units.condominium_id')
+            ->selectRaw('units.condominium_id, count(*) as units')
+            ->pluck('units', 'units.condominium_id')
+            ->mapWithKeys(fn ($units, $id) => [(int) $id => (int) $units])
+            ->all();
+    }
+
     /** Viviendas facturables de una administradora. */
     public static function billableUnits(int $organizationId): int
     {

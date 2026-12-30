@@ -7,6 +7,7 @@ import { navIcon } from '@/lib/nav-icons';
 import { cn } from '@/lib/utils';
 import { dashboard } from '@/routes';
 import { switchMethod } from '@/routes/condominium';
+import { dashboard as platformDashboard } from '@/routes/platform';
 import type { CondominiumSummary, Indicator, IndicatorGroup } from '@/types';
 
 const TONE: Record<Indicator['tone'], string> = {
@@ -262,6 +263,20 @@ export default function Dashboard({
                 />
 
                 <InstallApp />
+
+                {auth.isSuperadmin && (
+                    <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border p-4">
+                        <p className="text-sm">
+                            Lo que te deben las administradoras, la morosidad de
+                            cada condominio y el crecimiento.
+                        </p>
+                        <Button asChild>
+                            <Link href={platformDashboard()}>
+                                Ver el tablero de la plataforma
+                            </Link>
+                        </Button>
+                    </div>
+                )}
 
                 {indicators.map((group) => (
                     <section

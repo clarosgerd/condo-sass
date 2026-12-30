@@ -14,6 +14,7 @@ use App\Modules\Tenancy\Http\Controllers\OrganizationGuideController;
 use App\Modules\Tenancy\Http\Controllers\OrganizationSignupController;
 use App\Modules\Tenancy\Http\Controllers\PlanChangeController;
 use App\Modules\Tenancy\Http\Controllers\Platform\CondominiumController;
+use App\Modules\Tenancy\Http\Controllers\Platform\DashboardController;
 use App\Modules\Tenancy\Http\Controllers\Platform\OrganizationController;
 use App\Modules\Tenancy\Http\Controllers\Platform\OrganizationManagerController;
 use App\Modules\Tenancy\Http\Controllers\Platform\PlanController;
@@ -56,6 +57,11 @@ Route::middleware('guest')->group(function () {
 
 // Plataforma (superadmin): administradoras y condominios. No usa condominio activo.
 Route::middleware(['auth', 'verified'])->prefix('plataforma')->name('platform.')->group(function () {
+    // PL3: el tablero de consolidación (finanzas, morosidad por condominio, crecimiento).
+    Route::get('/', [DashboardController::class, 'index'])
+        ->name('dashboard')->can('bill', Organization::class);
+    Route::get('tablero/excel', [DashboardController::class, 'export'])
+        ->name('overview-excel')->can('bill', Organization::class);
     Route::get('organizaciones', [OrganizationController::class, 'index'])
         ->name('organizations.index')->can('viewAny', Organization::class);
     Route::get('organizaciones/crear', [OrganizationController::class, 'create'])

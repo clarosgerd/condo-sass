@@ -20,6 +20,7 @@ type NumberOption = { value: number; label: string };
 export default function AccountsEdit({
     account,
     types,
+    services,
     can,
     late_fee_rule,
     fee_accounts,
@@ -28,6 +29,7 @@ export default function AccountsEdit({
 }: {
     account: Account;
     types: Option[];
+    services: Option[];
     can: { delete: boolean; late_fee: boolean };
     late_fee_rule: LateFeeRuleForm | null;
     fee_accounts: NumberOption[];
@@ -58,6 +60,7 @@ export default function AccountsEdit({
                                 <AccountFields
                                     account={account}
                                     types={types}
+                                    services={services}
                                     errors={errors}
                                 />
                                 <Button disabled={processing}>Guardar</Button>

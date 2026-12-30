@@ -30,6 +30,51 @@ También podés cargar una vivienda suelta desde **Viviendas**, con el botón pa
 2. **Tarifas:** cuánto paga cada vivienda por mes en cada cuenta.
 3. **Abonos → Cuenta bancaria:** dónde te pagan, con la cuenta o el QR del condominio. Los residentes la ven al pagar.
 4. **Cargos:** generá los cargos del mes. Los residentes los ven en su portal y les llega el aviso.
+5. **Mora:** en la cuenta, abrí **Editar** y cargá la regla de mora: días de gracia y una multa fija
+   o un porcentaje de lo que falta. La multa sale como un cargo aparte, una vez por cada cargo vencido.
+
+### Un ejemplo: expensa fija con el agua incluida
+
+Un condominio cobra 350 Bs por departamento, con el agua incluida porque tiene pozos propios. La luz
+y el gas los paga cada departamento por su medidor. Si se paga después del 15, la multa es de 50 Bs.
+
+| Qué                        | Cómo se carga                                                                                        |
+| -------------------------- | ---------------------------------------------------------------------------------------------------- |
+| Expensa de 350 Bs          | Cuenta EXPEN, tarifa de **monto fijo** de 350. No hace falta una cuenta de agua                      |
+| Vence el 15                | En EXPEN, día de vencimiento 15                                                                      |
+| Multa de 50 Bs desde el 16 | Regla de mora de EXPEN: monto fijo 50, 0 días de gracia, y una cuenta de multas (por ejemplo, MULTA) |
+| Si la multa sube           | Se cambia el monto en la regla. Rige para las multas que salgan desde ese día                        |
+
+### Cuotas extraordinarias
+
+Para un gasto puntual, como pintar la fachada, usá **Cargos → Cuota extraordinaria**:
+
+1. Elegí la cuenta. Conviene una propia, como EXTRA · Cuotas extraordinarias.
+2. Escribí el concepto, que es lo que ven los residentes, y el mes.
+3. Elegí el cálculo: un **monto fijo por vivienda** o un **total repartido por alícuota**.
+4. Poné la **fecha límite**.
+5. Tocá **Ver vista previa**, revisá lo que le toca a cada unidad y tocá **Emitir**.
+
+La multa por pagar tarde sale de la regla de mora de esa cuenta, desde el día siguiente a la fecha
+límite. Emitirla otra vez con el mismo concepto y el mismo mes no la duplica: solo la reciben las
+unidades nuevas. En el mismo mes puede haber varias cuotas con conceptos distintos.
+
+### Recordar la deuda por WhatsApp
+
+En **Abonos → Estado de deudas**, cada vivienda con algo vencido tiene un botón **WhatsApp**. Abre
+el chat de su responsable de pago con un mensaje privado listo: lo vencido y de qué meses, las multas
+impagas, la deuda total, los datos para pagar y el enlace a Mis pagos. Revisalo y tocá Enviar. El
+mismo botón está en el estado de cuenta de la vivienda.
+
+- Hace falta el **celular** del responsable de pago. Lo carga la persona en su perfil, o vos en su
+  ficha de residente o en la columna **Residente celular** de la importación. Con 8 dígitos se toma
+  de Bolivia (+591); de otro país, con su código.
+- Debajo del botón queda la fecha del **último** recordatorio, para no mandarlo dos veces. El sistema
+  no sabe si lo enviaste: anota cuándo abriste WhatsApp.
+- El texto se cambia en **Mensajes para WhatsApp → Recordatorio de deuda (a una persona)**.
+  [nombre], [vivienda], [vencido], [meses], [multas] y [deuda total] los completa el sistema. Ese
+  mensaje no se borra.
+- Las deudas nunca van al grupo del condominio: para el grupo están los recordatorios generales.
 
 ## 4. Invitá a tu equipo y a los residentes
 
@@ -60,6 +105,59 @@ En **Reservas → Reporte de uso** ves, por área y para el período que elijas,
 
 La demo completa está en [demo de reservas](demo-reservas.md).
 
+## Quién ve una tarea
+
+Una tarea nace privada: la ven la administración, el directorio y el responsable. Marcada **Visible para los residentes**, la ven todos. Si es privada, en **Quién más la ve** podés sumar:
+
+- **Personal de mantenimiento:** la ve entera en su tablero, comenta y sube fotos. El estado lo sigue cambiando el responsable (o vos).
+- **Viviendas:** sus residentes la ven como una visible para todos (título, categoría, ubicación y en qué está), sin saber con qué otras viviendas se compartió. Sirve para una filtración que afecta a dos departamentos sin publicarla a todo el condominio. Hasta 50 viviendas; para más, hacela visible.
+
+En la tarea ves con quién se compartió. Las tareas recurrentes también tienen **Quién más la ve**, y lo copian a cada tarea que crean.
+
+## Avisar una tarea por WhatsApp
+
+En una tarea visible para los residentes, **Compartir por WhatsApp** arma el mensaje para el grupo con los mensajes de «Arreglos» de **Mensajes para WhatsApp**. Propone el que va con el estado: «Fuera de servicio» si es nueva, «Avance» si está en proceso o en revisión, «Solucionado» si está finalizada. Podés elegir otro o el **Texto simple** (título, estado y lugar).
+
+El equipo o lugar sale del título de la tarea; corregilo si queda largo. Lo que falta, como la hora, lo completás antes de abrir WhatsApp. Al final va un enlace a **Lo que se está atendiendo**: el residente entra con su cuenta y ve la tarea resaltada. Las tareas privadas no tienen el botón, aunque estén compartidas con algunas viviendas.
+
+## Tareas recurrentes
+
+Lo que se repite (barrer el ingreso, revisar las bombas, limpiar los tanques, fumigar) se carga una vez en **Mantenimiento → Tareas → Recurrentes → Nueva recurrente**:
+
+- **Frecuencia:** diaria (todos los días o de lunes a viernes), semanal (los días que elijas, cada 1 a 12 semanas) o mensual (un día del mes, cada 1 a 12 meses). Si el mes no tiene ese día, va el último: el 31 en febrero cae el 28.
+- **Desde y hasta:** desde cuándo cuenta y, si querés, hasta cuándo. «Cada 6 meses» se cuenta desde el mes de arranque.
+- **Días de anticipación:** cuántos días antes aparece la tarea. La fecha límite es la del día que toca.
+
+Cada día, a las 6 de la mañana, se crean solas las tareas que tocan, con el título, la categoría, el responsable y lo demás de la recurrente. Al responsable le llega el aviso como con cualquier tarea. Se crean aunque la anterior siga abierta, así queda a la vista lo que no se hizo. En la lista ves la próxima fecha y la última tarea creada; en cada tarea, de qué recurrente salió.
+
+Cambiar una recurrente no toca las tareas que ya se crearon. **Pausar** la frena: al **Reactivar**, sigue desde ese día, sin crear lo que tocaba mientras estuvo pausada. El directorio ve las recurrentes, pero no las cambia.
+
+## Alarmas de los residentes
+
+Los residentes activan la alarma desde **Portería → Alarma** (en la web o en la app). Te llega a vos y a portería por correo y por push, aunque tengan los avisos apagados, y aparece un aviso rojo arriba en todas las pantallas hasta que alguien la toma. En **Portería → Alarmas** están las abiertas, para tomarlas y cerrarlas con lo que pasó, y el historial. El directorio ve el historial pero no las atiende.
+
+El aviso en pantalla se revisa cada 15 segundos: aunque el push no llegue, se ve. Para que llegue al teléfono con la pantalla apagada, cada guardia tiene que activar los avisos en **Mi cuenta → Notificaciones**.
+
+## Perdidos y encontrados
+
+En **Portería → Perdidos y encontrados** publican los residentes, portería y la administración. Los vecinos no ven quién publicó: el contacto es por portería. Vos y portería sí lo ven, y pueden resolver o sacar cualquier aviso (por ejemplo, uno que no corresponde). Un aviso de un **menor** le llega a todo el condominio por correo y push, aunque tengan los avisos apagados; los de mascotas y objetos quedan solo en el tablón.
+
+## Mascotas y vehículos
+
+En la **Bitácora**, las visitas con fotos muestran la cámara: las podés ver y borrar. Portería saca hasta dos por visita (visitante, documento o placa), siempre opcionales. Se borran solas a los **30 días**; el plazo lo cambiás arriba de la bitácora, de 1 a 365 días. El directorio ve la bitácora, pero no las fotos.
+
+### Rondas de los guardias
+
+En **Portería → Rondas → Puntos y horarios**:
+
+1. Cargá los **puntos** por donde pasa el guardia (portón, piscina, parqueo), con una nota de dónde está el cartel.
+2. Tocá **Imprimir QR** y pegá cada cartel en su lugar, a la vista y a resguardo de la lluvia.
+3. Armá las **rondas**: desde, hasta, cada cuántos minutos, qué días y por qué puntos. Si termina antes de empezar (22:00 a 06:00), sigue al día siguiente.
+
+En **Portería → Rondas** elegís un día y ves cada vuelta: **completa**, **incompleta** (con los puntos que faltaron), **no hecha**, en curso o por hacer, y todas las pasadas con hora, guardia y ubicación. Si una vuelta **no se hizo**, te llega un aviso por correo y push (se apaga en Notificaciones → Rondas de portería). Un punto inactivo sale de las rondas; una ronda pausada no se controla. El directorio ve las rondas, pero no las configura.
+
+En **Portería → Mascotas y vehículos** cada residente carga los de su vivienda. Vos ves los de todas, los podés buscar por placa, mascota o vivienda, y cargar o corregir los de cualquiera (por ejemplo, si un residente no usa la plataforma). Una placa no se puede repetir en el condominio. Portería los ve, pero no los edita; el directorio no los ve.
+
 ## Reportes de mantenimiento y portería
 
 - **Tareas → Reporte de mantenimiento:** las tareas creadas en el período, por categoría y por ubicación: cuántas se terminaron, cuántas siguen abiertas o vencidas, cuánto tardaron en promedio y lo gastado en ellas. Para que un gasto sume al costo de una tarea, al registrar el egreso elegí la **Tarea de mantenimiento**, o entrá desde la tarea con **Registrar un gasto**. En la tarea ves sus gastos y el total.
@@ -67,9 +165,48 @@ La demo completa está en [demo de reservas](demo-reservas.md).
 
 Los dos se bajan en Excel. El directorio también los ve.
 
+## Proveedores recomendados a los residentes
+
+En **Cobranza → Proveedores**, editá un proveedor, elegí el **rubro** y marcá **Recomendarlo a los residentes**. Hace falta el teléfono. Los residentes lo ven en **Comunidad → Proveedores recomendados** con el nombre, el contacto, el teléfono y la **nota para los residentes**. Nunca ven el NIT, el correo, las notas internas ni lo que se le pagó. Para sacarlo de la lista, desmarcalo o desactivalo.
+
+## Votaciones
+
+En **Comunidad → Votaciones** armás una votación: la pregunta, el detalle, las opciones (de 2 a 10), cuándo cierra y, si querés, un **quórum** (la participación mínima para que valga). Elegí cómo se cuenta:
+
+- **Una vivienda, un voto:** votan los propietarios, uno por vivienda.
+- **Por alícuota:** votan los propietarios y cada vivienda pesa lo que su alícuota. Hace falta tener las alícuotas cargadas.
+- **Una persona, un voto:** para encuestas; vota cada residente, propietario o inquilino. Sirve para consultar.
+
+Se guarda como borrador. Cuando esté lista, tocá **Abrir y avisar**: les llega un aviso a los que votan y ya no se puede editar. El día antes del cierre se les recuerda a los que todavía no votaron. Se cierra sola a la hora elegida, o antes con **Cerrar ahora**.
+
+El voto es **secreto**: ves qué viviendas o personas votaron, para recordarles, pero nunca qué votó cada una. El resultado lo ven todos recién al cerrar, con la participación y si llegó al quórum. El directorio también arma y abre votaciones.
+
+## Reuniones
+
+En **Comunidad → Reuniones** armás una reunión: el título, el **orden del día** (un punto por línea), la fecha, la duración y la modalidad.
+
+- **Virtual:** pegás el link de la sala de Google Meet, Zoom o Jitsi. Los convocados no lo ven: entran con **Unirme**, y así queda registrada su asistencia.
+- **Presencial:** ponés el lugar y marcás vos la asistencia.
+- **Mixta:** las dos cosas.
+
+Elegí a quién convocás:
+
+- **Asamblea de propietarios:** la asistencia cuenta por vivienda. Podés poner un **quórum**, medido por viviendas o por alícuota.
+- **Reunión informativa:** se convoca a todos los residentes, también a los inquilinos, y cuenta cada persona.
+
+Se guarda como borrador. Cuando esté lista, tocá **Convocar y avisar**: les llega un aviso a los convocados y otro el día antes. Convocada la podés seguir editando, por ejemplo para pegar el link; si cambiás la fecha, se avisa de nuevo. Si la cancelás, también se avisa.
+
+Durante la reunión ves quién entró y si hay quórum. Podés marcar presente a quien vino en persona, anotar un **poder** (a nombre de quién) o sacar a alguien que no estuvo.
+
+Desde la reunión creás sus **votaciones**. Al terminar, cerrá las votaciones y después escribí el **acta**: lo que se trató y lo que se acordó. Al tocar **Cerrar y generar el acta**, se arma un PDF con la convocatoria, la asistencia, el quórum y el resultado de las votaciones. El PDF queda en **Documentos → Actas** y les llega un aviso a los convocados. El directorio también puede convocar reuniones y cerrarlas.
+
 ## Libro de compras
 
 En **Cobranza → Reportes → Gastos**, al pie, está el **libro de compras** del rango: los egresos con número de factura, sin los anulados. El Excel trae las columnas del Registro de Compras del SIAT en su orden, para que el contador las copie al Registro Masivo; al final van el número de egreso y el detalle, que no se copian. Los importes que el egreso no guarda (ICE, IEHD, IPJ, tasas, exentos, tasa cero, descuentos y gift card) van en 0: la base es el total y el crédito fiscal, el 13 %. El PDF trae solo las columnas con datos, para leerlo. Lo baja también el contador.
+
+Para subirlo al SIAT sin copiar nada, tocá **Archivo para el SIAT**. Baja un Excel con solo los encabezados de la plantilla del Registro Masivo y una fila por factura: la fecha como DD/MM/AAAA y los montos con dos decimales. Si alguna factura no tiene código de autorización, o si su NIT o su número de factura llevan letras, la pantalla la lista con el número de egreso. Sale igual en el archivo: corregila ahí o sacala antes de subir.
+
+Al cargar un egreso con factura, el número lleva solo dígitos y el código de autorización (o CUF) es obligatorio. Así el libro sale listo.
 
 ## Presupuesto del año
 
@@ -180,8 +317,38 @@ Te avisamos por correo y en el teléfono (se apaga en Ajustes → Notificaciones
 
 El sueldo de cada persona se carga como **gasto fijo** del condominio (Cobranza → Egresos → Gastos fijos), con un monto por mes: elegí la persona en **Sueldo de**. Cada mes, al cargar los gastos fijos, el egreso queda a su nombre. El sistema no calcula sueldos por horas.
 
+## Servicios: luz, agua y gas
+
+En el plan **Profesional** podés cobrarle a cada vivienda lo que consumió de luz, agua, gas u otro servicio (internet, cable).
+
+1. En **Cobranza → Cuentas**, creá o editá una cuenta de ingreso y elegí el **Servicio** (luz, agua, gas u otro). El nombre lo ponés vos.
+2. En **Cobranza → Servicios → Medidores**, elegí la cuenta y cargá, por vivienda, la empresa (DELAPAZ, ELFEC, CRE, EPSAS, SEMAPA, SAGUAPAC o YPFB) y el número de suministro o de medidor. Si vaciás una fila, esa vivienda deja de tener medidor.
+3. Cada mes, en **Cobranza → Servicios**, elegí la cuenta y el mes. La lectura anterior aparece sola (la actual del mes pasado). Cargá la lectura actual y el precio por unidad, o directamente el monto del aviso, y tocá **Cargar** con el mes. Las viviendas que dejás vacías no se cobran.
+
+Lo que ya se cargó ese mes queda marcado **ya cargado** y no se puede repetir; para corregirlo, anulá el cargo. Los residentes ven su consumo en **Mis pagos** y en la app. Lo que le pagás a la empresa de servicios se carga como egreso, como cualquier otro gasto.
+
+### Facturas leídas solas
+
+En vez de tipear cada lectura, podés subir la factura o el aviso de la empresa: en **Cobranza → Servicios → Facturas**, elegí hasta 10 archivos (PDF o fotos, de hasta 5 MB) y tocá **Subir**. El sistema reconoce la empresa y lee el suministro, el mes, las lecturas y el monto; con el número de suministro encuentra la vivienda, si cargaste sus medidores.
+
+Cada factura queda **Por verificar**: abrila, comparala con el documento que se ve al lado y corregí lo que haga falta. Recién al tocar **Confirmar y cobrar** se crean la lectura y el cargo del mes de esa vivienda. Si una factura no se pudo leer, queda en **Cargar a mano** con el documento a la vista para que completes los datos. Si no corresponde, **Descartala**: no se cobra nada.
+
 ## Tu plan
 
-En **Plan y pagos** ves tu plan, lo que debés y tus pagos. El plan tiene un tope de viviendas: si lo pasás, te avisamos, pero el sistema sigue funcionando.
+En **Plan y pagos** ves tu plan, lo que debés y tus pagos. Hay tres planes según la cantidad de viviendas: **Básico** (hasta 50), **Premium** (hasta 150) y **Profesional** (más de 150, que suma el cobro de servicios: **Servicios** y **Cargar consumos** solo aparecen en este plan; lo que ya cargaste en otro plan se conserva). Si pasás el tope de tu plan, te avisamos, pero el sistema sigue funcionando; el cambio de plan lo hacés vos o la plataforma.
+
+Cada mes la plataforma te cobra tres cosas, con el detalle por condominio:
+
+- la **suscripción** de tu plan;
+- tus **viviendas** por el precio por vivienda del plan;
+- un **cobro por uso**: un porcentaje, de 1 % a 3 %, de **lo que recaudó** cada condominio el mes anterior. Cuenta todo lo que pagaron los residentes (expensas, extraordinarias, multas, reservas y servicios), menos las garantías y los reintegros. Por ejemplo, con el 3 %, un condominio que recaudó 28.000 Bs suma 840 Bs. Si un mes no se cobra nada, ese mes no paga uso. Se le cobra a la administradora, no a los residentes: incluilo en el precio de tu servicio.
 
 Para cambiar de plan, elegí el nuevo en **Cambiar de plan**. Rige desde el 1.º del mes siguiente, porque este mes ya está cobrado. Hasta entonces podés cancelar el cambio. No se puede bajar a un plan con menos viviendas de las que ya cargaste.
+
+## Soporte
+
+Si no sabés cómo hacer algo, si algo falla o si querés pedir un cambio, escribinos desde **Administradora → Soporte → Nuevo pedido**. Elegí de qué se trata y la prioridad, y contanos qué estabas haciendo y qué pasó. Podés sumar hasta 3 capturas o PDF.
+
+Anotamos solos la última página que abriste y tu navegador, para ver lo mismo que vos. Si la página no es la correcta, cambiala.
+
+Te respondemos en el mismo pedido y te llega un correo. Cuando lo resolvemos también te avisamos. Si te vuelve a pasar, respondé en ese pedido y lo volvemos a abrir. Los pedidos de tu administradora los ven quienes responden por ella y los administradores de sus condominios. Los residentes no nos escriben: te consultan a vos.

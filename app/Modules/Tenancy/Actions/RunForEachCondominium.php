@@ -6,6 +6,7 @@ namespace App\Modules\Tenancy\Actions;
 
 use App\Modules\Tenancy\Enums\OrganizationStatus;
 use App\Modules\Tenancy\Models\Condominium;
+use App\Modules\Tenancy\Support\DemoSeeding;
 use App\Shared\Tenancy\TenantContext;
 use Closure;
 
@@ -15,6 +16,8 @@ use Closure;
  * retención de fotos, cargos del mes).
  *
  * Va de a lotes por id para no cargar todos los condominios en memoria.
+ *
+ * SP3: mientras se carga la administradora Demo (`DemoSeeding::run`), recorre solo sus condominios.
  */
 final class RunForEachCondominium
 {
@@ -30,6 +33,7 @@ final class RunForEachCondominium
 
         Condominium::query()
             ->whereHas('organization', fn ($query) => $query->where('status', OrganizationStatus::Active->value))
+            ->when(DemoSeeding::active(), fn ($query) => $query->where('organization_id', DemoSeeding::organizationId() ?? 0))
             ->lazyById(100)
             ->each(function (Condominium $condominium) use ($callback, &$count): void {
                 $this->tenant->run($condominium->id, fn () => $callback($condominium));

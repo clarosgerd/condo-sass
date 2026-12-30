@@ -28,6 +28,22 @@ export type Supplier = {
     email: string | null;
     notes: string | null;
     is_active: boolean;
+    /** SD1 (ACC-21): rubro, si se recomienda a los residentes y la nota que ven ellos. */
+    category: string | null;
+    category_label: string | null;
+    recommended: boolean;
+    public_note: string | null;
+};
+
+/** SD1 (ACC-21): un proveedor recomendado, como lo ve un residente. */
+export type RecommendedSupplier = {
+    id: number;
+    name: string;
+    category: string;
+    category_label: string;
+    contact_name: string | null;
+    phone: string;
+    public_note: string | null;
 };
 
 /** EG2 (EGR-04): un gasto fijo en el listado. */

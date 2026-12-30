@@ -1,14 +1,17 @@
 import { CheckboxField } from '@/components/tenancy/checkbox-field';
 import { Field } from '@/components/tenancy/field';
+import { NativeSelect } from '@/components/tenancy/native-select';
 import { Input } from '@/components/ui/input';
-import type { Supplier } from '@/types';
+import type { Option, Supplier } from '@/types';
 
 /** EG1 (ACC-21): los campos de un proveedor, para el alta y la edición. */
 export function SupplierFields({
     supplier,
+    categories,
     errors,
 }: {
     supplier?: Supplier;
+    categories: Option[];
     errors: Partial<Record<string, string>>;
 }) {
     return (
@@ -74,7 +77,32 @@ export function SupplierFields({
                 </Field>
             </div>
 
-            <Field id="notes" label="Notas" error={errors.notes}>
+            <Field
+                id="category"
+                label="Rubro"
+                hint="Opcional. Hace falta para recomendarlo."
+                error={errors.category}
+            >
+                <NativeSelect
+                    id="category"
+                    name="category"
+                    defaultValue={supplier?.category ?? ''}
+                >
+                    <option value="">Sin rubro</option>
+                    {categories.map((category) => (
+                        <option key={category.value} value={category.value}>
+                            {category.label}
+                        </option>
+                    ))}
+                </NativeSelect>
+            </Field>
+
+            <Field
+                id="notes"
+                label="Notas"
+                hint="Internas: no las ven los residentes."
+                error={errors.notes}
+            >
                 <Input
                     id="notes"
                     name="notes"
@@ -82,6 +110,29 @@ export function SupplierFields({
                     maxLength={500}
                 />
             </Field>
+
+            {/* SD1 (ACC-21): la lista que ven los residentes. */}
+            <div className="space-y-4 rounded-lg border p-4">
+                <CheckboxField
+                    id="recommended"
+                    label="Recomendarlo a los residentes"
+                    hint="Lo ven en Comunidad → Proveedores recomendados, con el nombre, el contacto, el teléfono y la nota de abajo. Nunca el NIT, el correo, las notas internas ni los egresos."
+                    defaultChecked={supplier?.recommended ?? false}
+                />
+                <Field
+                    id="public_note"
+                    label="Nota para los residentes (opcional)"
+                    error={errors.public_note}
+                >
+                    <Input
+                        id="public_note"
+                        name="public_note"
+                        defaultValue={supplier?.public_note ?? ''}
+                        maxLength={300}
+                        placeholder="Atiende fines de semana. Pedir presupuesto antes."
+                    />
+                </Field>
+            </div>
 
             <CheckboxField
                 id="is_active"

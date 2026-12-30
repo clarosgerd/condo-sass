@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Billing\Support;
 
 use App\Modules\Billing\Models\BillingSettings;
+use App\Modules\Billing\Models\MeterReading;
 use App\Modules\Billing\Models\Payment;
 use App\Modules\Tenancy\Actions\DescribeActiveCondominium;
 use App\Modules\Tenancy\Actions\ListResidentUnits;
@@ -67,6 +68,53 @@ final class ResidentPortal
             ->withSum('allocations', 'amount')
             ->withSum('refunds', 'amount')
             ->orderByDesc('paid_on')->orderByDesc('id');
+    }
+
+    /**
+     * SP5: los consumos de sus unidades (lecturas de luz, agua, gas u otro), del más nuevo al más
+     * viejo: lectura anterior y actual, el consumo y lo que se cobró.
+     *
+     * @param  list<int>  $unitIds
+     * @return list<array{id: int, unit_id: int, account: string, service_label: string|null, period: string, previous: string, current: string, consumption: string, unit: string|null, amount: int|null}>
+     */
+    public static function readings(array $unitIds, int $limit = 12): array
+    {
+        return array_values(MeterReading::query()
+            ->with(['account:id,code,name,service_type', 'charge:id,amount'])
+            ->whereIn('unit_id', $unitIds)
+            ->orderByDesc('period')->orderByDesc('id')
+            ->limit($limit)
+            ->get()
+            ->map(fn (MeterReading $reading): array => [
+                'id' => $reading->id,
+                'unit_id' => $reading->unit_id,
+                'account' => $reading->account->name,
+                'service_label' => $reading->account->service_type?->label(),
+                'period' => $reading->period->format('Y-m'),
+                ...self::presentReading($reading),
+                'amount' => $reading->charge?->amount,
+            ])
+            ->all());
+    }
+
+    /**
+     * Las lecturas como se escriben ("1250.5") y el consumo, con la unidad del servicio.
+     *
+     * @return array{previous: string, current: string, consumption: string, unit: string|null}
+     */
+    public static function presentReading(MeterReading $reading): array
+    {
+        $previous = Reading::parse($reading->previous);
+        $current = Reading::parse($reading->current);
+        $consumption = is_int($previous) && is_int($current) ? Reading::format($current - $previous) : '0.000';
+        $short = fn (string $value): string => rtrim(rtrim($value, '0'), '.');
+
+        return [
+            'previous' => $short($reading->previous),
+            'current' => $short($reading->current),
+            'consumption' => $short($consumption) === '' ? '0' : $short($consumption),
+            'unit' => $reading->account->service_type?->unit() ?? ($reading->account->service_type === null ? 'm³' : null),
+        ];
     }
 
     public function today(): CarbonImmutable

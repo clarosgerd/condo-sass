@@ -20,6 +20,7 @@ use App\Modules\Tenancy\Models\SubscriptionReceipt;
 use App\Modules\Tenancy\Support\OrganizationUsage;
 use App\Modules\Tenancy\Support\SubscriptionAccount;
 use App\Modules\Tenancy\Support\SubscriptionReceiptFiles;
+use App\Modules\Tenancy\Support\UsageRate;
 use App\Shared\Money\Money;
 use Illuminate\Container\Attributes\CurrentUser;
 use Illuminate\Database\Eloquent\Builder;
@@ -46,13 +47,14 @@ final class OrganizationAccountController extends Controller
         $organization->load(['plan', 'nextPlan']);
         $today = SubscriptionAccount::today();
         // Lo anulado y las notas internas son de la plataforma.
-        $charges = SubscriptionCharge::query()->current()->where('organization_id', $organization->id)
+        $charges = SubscriptionCharge::query()->current()->where('organization_id', $organization->id)->with('lines')
             ->orderBy('period')->orderBy('id')->get();
         $payments = SubscriptionPayment::query()->current()->where('organization_id', $organization->id)
             ->orderByDesc('paid_on')->orderByDesc('id')->get();
         $pending = SubscriptionAccount::pendingByCharge(array_values($charges->all()), (int) $payments->sum('amount'));
         $account = SubscriptionAccount::of([$organization->id], $today)[$organization->id];
         $plan = $organization->plan;
+        $usageRate = $organization->usage_rate ?? $plan->usage_rate ?? 0;
 
         return Inertia::render('organization/plan', [
             'organization' => [
@@ -61,9 +63,15 @@ final class OrganizationAccountController extends Controller
                 'status' => $organization->status->value,
                 'reject_reason' => $organization->reject_reason,
                 'plan' => $plan?->name,
+                // SP3: la Demo no se cobra ni cambia de plan; se reinicia el 1.º de cada mes.
+                'is_demo' => (bool) $plan?->is_demo,
                 'monthly_price' => $plan?->monthly_price === null ? null : Money::format($plan->monthly_price, SubscriptionAccount::CURRENCY),
+                // SP1: precio por vivienda facturable.
+                'unit_price' => $plan?->unit_price ? Money::format($plan->unit_price, SubscriptionAccount::CURRENCY) : null,
                 'units' => OrganizationUsage::billableUnits($organization->id),
                 'max_units' => $plan?->max_units,
+                // PL2: el porcentaje por uso que rige (el propio o el del plan); null si no hay.
+                'usage_rate' => $usageRate > 0 ? UsageRate::label($usageRate) : null,
             ],
             // X6: otro plan, desde el mes siguiente.
             'plan_change' => [
@@ -73,13 +81,14 @@ final class OrganizationAccountController extends Controller
                     'monthly_price' => $organization->nextPlan->monthly_price === null ? null : Money::format($organization->nextPlan->monthly_price, SubscriptionAccount::CURRENCY),
                     'from' => $organization->next_plan_from?->toDateString(),
                 ],
-                'plans' => $organization->isActive() ? Plan::query()->where('is_active', true)->where('monthly_price', '>', 0)
+                'plans' => $organization->isActive() ? Plan::query()->offered()
                     ->orderByRaw('max_units is null')->orderBy('max_units')->orderBy('name')->get()
                     ->map(fn (Plan $option): array => [
                         'id' => $option->id,
                         'name' => $option->name,
                         'max_units' => $option->max_units,
                         'monthly_price' => Money::format((int) $option->monthly_price, SubscriptionAccount::CURRENCY),
+                        'unit_price' => $option->unit_price ? Money::format($option->unit_price, SubscriptionAccount::CURRENCY) : null,
                         'current' => $option->id === $organization->plan_id,
                     ])->values() : [],
             ],
@@ -107,6 +116,7 @@ final class OrganizationAccountController extends Controller
                 'plan' => $charge->plan_name,
                 'units' => $charge->billable_units,
                 'amount' => Money::format($charge->amount, $charge->currency),
+                'lines' => $charge->presentLines(),
                 'pending' => Money::format($pending[$charge->id] ?? 0, $charge->currency),
                 'due_date' => $charge->due_date->toDateString(),
                 'status' => SubscriptionAccount::chargeStatus($charge, $pending[$charge->id] ?? 0, $today),

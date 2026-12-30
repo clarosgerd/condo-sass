@@ -5,10 +5,14 @@ declare(strict_types=1);
 namespace App\Modules\Tenancy\Models;
 
 use App\Models\User;
+use App\Modules\Tenancy\Support\UsageRate;
 use App\Shared\Audit\Audited;
+use App\Shared\Money\Money;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
 
 /**
@@ -31,6 +35,7 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  * @property-read Organization $organization
+ * @property-read Collection<int, SubscriptionChargeLine> $lines
  */
 final class SubscriptionCharge extends Model
 {
@@ -58,6 +63,50 @@ final class SubscriptionCharge extends Model
     public function organization(): BelongsTo
     {
         return $this->belongsTo(Organization::class);
+    }
+
+    /**
+     * PL2: el detalle del cobro (plan y uso por condominio). Los cobros anteriores y los cargados a
+     * mano no tienen.
+     *
+     * @return HasMany<SubscriptionChargeLine, $this>
+     */
+    public function lines(): HasMany
+    {
+        return $this->hasMany(SubscriptionChargeLine::class)->orderBy('id');
+    }
+
+    /**
+     * PL2: el detalle para mostrar. Sin líneas guardadas, una sola con el plan y el monto.
+     *
+     * @return list<array{description: string, detail: string|null, amount: string}>
+     */
+    public function presentLines(): array
+    {
+        if ($this->lines->isEmpty()) {
+            return [[
+                'description' => $this->plan_name === null ? __('Cobro del mes') : __('Plan :name', ['name' => $this->plan_name]),
+                'detail' => null,
+                'amount' => Money::format($this->amount, $this->currency),
+            ]];
+        }
+
+        return array_values($this->lines->map(fn (SubscriptionChargeLine $line): array => [
+            'description' => $line->description,
+            'detail' => match ($line->kind) {
+                SubscriptionChargeLine::USAGE => trans_choice(':rate de :base recaudado por :count vivienda|:rate de :base recaudado por :count viviendas', (int) $line->units, [
+                    'count' => $line->units,
+                    'rate' => UsageRate::label((int) $line->rate),
+                    'base' => Money::format((int) $line->base, $this->currency),
+                ]),
+                SubscriptionChargeLine::UNITS => trans_choice(':count vivienda × :price|:count viviendas × :price', (int) $line->units, [
+                    'count' => $line->units,
+                    'price' => Money::format((int) $line->base, $this->currency),
+                ]),
+                default => null,
+            },
+            'amount' => Money::format($line->amount, $this->currency),
+        ])->all());
     }
 
     /**

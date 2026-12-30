@@ -1,0 +1,10 @@
+# PR1: respaldo nocturno de producción: la base (como postgres) y la copia cifrada al bucket (como root).
+[Unit]
+Description=Respaldo de la base y los archivos de condo, con copia al bucket
+After=postgresql.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/sbin/runuser -u postgres -- env DB=condominios DIR=/var/backups/condo DIAS=14 /usr/local/lib/condo/respaldar.sh
+ExecStart=/usr/local/lib/condo/subir-respaldo.sh

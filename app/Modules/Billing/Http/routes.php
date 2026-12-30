@@ -15,6 +15,7 @@ use App\Modules\Billing\Http\Controllers\DebtStatusController;
 use App\Modules\Billing\Http\Controllers\ExpenseController;
 use App\Modules\Billing\Http\Controllers\ExpenseImportController;
 use App\Modules\Billing\Http\Controllers\ExpenseTemplateController;
+use App\Modules\Billing\Http\Controllers\ExtraordinaryChargeController;
 use App\Modules\Billing\Http\Controllers\FinanceReportController;
 use App\Modules\Billing\Http\Controllers\FixedExpenseLoadController;
 use App\Modules\Billing\Http\Controllers\FundController;
@@ -26,6 +27,7 @@ use App\Modules\Billing\Http\Controllers\PaymentController;
 use App\Modules\Billing\Http\Controllers\PaymentRequestController;
 use App\Modules\Billing\Http\Controllers\QrPaymentController;
 use App\Modules\Billing\Http\Controllers\QrReviewController;
+use App\Modules\Billing\Http\Controllers\RecommendedSupplierController;
 use App\Modules\Billing\Http\Controllers\RefundController;
 use App\Modules\Billing\Http\Controllers\ReportController;
 use App\Modules\Billing\Http\Controllers\SignedDocumentController;
@@ -34,6 +36,8 @@ use App\Modules\Billing\Http\Controllers\StatementLineController;
 use App\Modules\Billing\Http\Controllers\SupplierController;
 use App\Modules\Billing\Http\Controllers\TreasuryController;
 use App\Modules\Billing\Http\Controllers\UnitChargeController;
+use App\Modules\Billing\Http\Controllers\UtilityBillController;
+use App\Modules\Billing\Http\Controllers\UtilityController;
 use App\Modules\Billing\Models\Account;
 use App\Modules\Billing\Models\BankAccount;
 use App\Modules\Billing\Models\BillingSettings;
@@ -113,18 +117,46 @@ Route::middleware(['auth', 'verified', 'condominium'])->prefix('condominio/cobra
         ->name('charges.create')->can('create', ChargeBatch::class);
     Route::post('cargos/generar', [ChargeController::class, 'store'])
         ->name('charges.store')->can('create', ChargeBatch::class);
+    // PL1: cuota extraordinaria con concepto, monto y fecha límite propios.
+    Route::get('cargos/extraordinaria', [ExtraordinaryChargeController::class, 'create'])
+        ->name('charges.extraordinary.create')->can('create', ChargeBatch::class);
+    Route::post('cargos/extraordinaria', [ExtraordinaryChargeController::class, 'store'])
+        ->name('charges.extraordinary.store')->can('create', ChargeBatch::class);
     Route::get('cargos/lotes/{batch}', [ChargeController::class, 'show'])
         ->name('charges.batches.show')->can('view', 'batch');
 
     // F4: consumos (agua) por plantilla. Generan cargos periódicos: el mismo permiso que generar.
+    // SP4: solo con la función de servicios del plan (Profesional y Demo); lo ya cargado se conserva.
     Route::get('cargos/consumos', [ConsumptionImportController::class, 'show'])
-        ->name('charges.consumption')->can('create', ChargeBatch::class);
+        ->name('charges.consumption')->can('plan.utilities')->can('create', ChargeBatch::class);
     Route::get('cargos/consumos/plantilla', [ConsumptionImportController::class, 'template'])
-        ->name('charges.consumption.template')->can('create', ChargeBatch::class);
+        ->name('charges.consumption.template')->can('plan.utilities')->can('create', ChargeBatch::class);
     Route::post('cargos/consumos', [ConsumptionImportController::class, 'store'])
-        ->name('charges.consumption.store')->can('create', ChargeBatch::class);
+        ->name('charges.consumption.store')->can('plan.utilities')->can('create', ChargeBatch::class);
     Route::get('cargos/consumos/errores/{report}', [ConsumptionImportController::class, 'errors'])
-        ->name('charges.consumption.errors')->can('create', ChargeBatch::class)->whereUuid('report');
+        ->name('charges.consumption.errors')->can('plan.utilities')->can('create', ChargeBatch::class)->whereUuid('report');
+
+    // SP5: servicios (luz, agua, gas u otro) del plan Profesional: lecturas del mes y medidores.
+    Route::get('servicios', [UtilityController::class, 'readings'])
+        ->name('utilities.readings')->can('plan.utilities')->can('create', ChargeBatch::class);
+    Route::post('servicios', [UtilityController::class, 'storeReadings'])
+        ->name('utilities.readings.store')->can('plan.utilities')->can('create', ChargeBatch::class);
+    Route::get('servicios/medidores', [UtilityController::class, 'meters'])
+        ->name('utilities.meters')->can('plan.utilities')->can('create', ChargeBatch::class);
+    Route::put('servicios/medidores', [UtilityController::class, 'saveMeters'])
+        ->name('utilities.meters.save')->can('plan.utilities')->can('create', ChargeBatch::class);
+    Route::get('servicios/facturas', [UtilityBillController::class, 'index'])
+        ->name('utilities.bills')->can('plan.utilities')->can('create', ChargeBatch::class);
+    Route::post('servicios/facturas', [UtilityBillController::class, 'store'])
+        ->name('utilities.bills.store')->can('plan.utilities')->can('create', ChargeBatch::class);
+    Route::get('servicios/facturas/{bill}', [UtilityBillController::class, 'show'])
+        ->name('utilities.bills.show')->can('plan.utilities')->can('create', ChargeBatch::class)->whereNumber('bill');
+    Route::get('servicios/facturas/{bill}/archivo', [UtilityBillController::class, 'file'])
+        ->name('utilities.bills.file')->can('plan.utilities')->can('create', ChargeBatch::class)->whereNumber('bill');
+    Route::post('servicios/facturas/{bill}/confirmar', [UtilityBillController::class, 'verify'])
+        ->name('utilities.bills.verify')->can('plan.utilities')->can('create', ChargeBatch::class)->whereNumber('bill');
+    Route::post('servicios/facturas/{bill}/descartar', [UtilityBillController::class, 'discard'])
+        ->name('utilities.bills.discard')->can('plan.utilities')->can('create', ChargeBatch::class)->whereNumber('bill');
 
     // F5: resumen por período y cuenta, con detalle por vivienda.
     Route::get('cargos/resumen', [ChargeSummaryController::class, 'index'])
@@ -306,6 +338,9 @@ Route::middleware(['auth', 'verified', 'condominium'])->prefix('condominio/cobra
         ->name('reports.income-expenses')->can('viewAny', Payment::class)->can('viewAny', Expense::class);
     Route::get('reportes/gastos', [FinanceReportController::class, 'expenses'])
         ->name('reports.expenses')->can('viewAny', Expense::class);
+    // RE7: el libro de compras para el Registro Masivo del SIAT.
+    Route::get('reportes/gastos/siat', [FinanceReportController::class, 'siat'])
+        ->name('reports.purchase-book-siat')->can('viewAny', Expense::class);
     Route::get('reportes/libro-por-cuenta', [FinanceReportController::class, 'accountBook'])
         ->name('reports.account-book')->can('viewAny', Payment::class)->can('viewAny', Expense::class);
 
@@ -326,6 +361,9 @@ Route::middleware(['auth', 'verified', 'condominium'])->prefix('condominio/cobra
         ->name('debts.index')->can('viewAny', Payment::class);
     Route::put('abonos/estado-de-deudas/tolerancia', [DebtStatusController::class, 'updateTolerance'])
         ->name('debts.tolerance')->can('update', BillingSettings::class);
+    // WP1 (BIL-16): anota el recordatorio de deuda por WhatsApp de una vivienda.
+    Route::post('abonos/estado-de-deudas/{unit}/recordatorio', [DebtStatusController::class, 'remind'])
+        ->name('debts.reminder')->can('viewAny', Payment::class)->whereNumber('unit');
 
     // H4: estado de cuenta de una vivienda, en pantalla y en PDF.
     Route::get('estado-de-cuenta/{unit}', [AccountStatementController::class, 'show'])
@@ -415,3 +453,7 @@ Route::middleware(['auth', 'verified', 'condominium'])->prefix('condominio/cobra
     Route::get('abonos/{payment}/recibo', [PaymentController::class, 'pdf'])
         ->name('payments.pdf')->can('view', 'payment')->whereNumber('payment');
 });
+
+// SD1 (ACC-21): los proveedores que recomienda la administración, para los residentes.
+Route::middleware(['auth', 'verified', 'condominium'])->get('condominio/proveedores-recomendados', [RecommendedSupplierController::class, 'index'])
+    ->name('condominium.suppliers.directory')->can('viewDirectory', Supplier::class);

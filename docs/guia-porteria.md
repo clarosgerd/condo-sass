@@ -13,7 +13,7 @@ Cómo registrar las visitas en el teléfono en lugar del cuaderno.
 1. Escribí el **CI**. Si la persona no lo tiene, escribí el **nombre**. Con uno de los dos alcanza.
 2. Si ya vino antes, aparece en una lista debajo del CI. Tocala y se completan sus datos.
 3. Elegí el **tipo** (persona, delivery o proveedor) y **a qué vivienda va**.
-4. Si viene en vehículo, abrí **Más datos** y anotá la placa. Ahí también se cambia el punto de acceso.
+4. Si viene en vehículo, abrí **Más datos** y anotá la placa. Si es de un residente, abajo dice de qué vivienda es. Ahí también se cambia el punto de acceso.
 5. Tocá **Registrar ingreso**. La hora se pone sola.
 
 Esperá el aviso **«Ingreso de … registrado»** antes de dejar el teléfono. El residente recibe un aviso con el nombre y la hora, así que fijate que la vivienda sea la correcta.
@@ -47,6 +47,26 @@ Es una **persona restringida**. El cuadro dice el motivo.
 2. Si la autorizan, tocá **Registrar igual**. El ingreso queda marcado.
 3. Si no la autorizan, no registres nada.
 
+## Si aparece un aviso rojo arriba: una alarma
+
+Un residente activó la **alarma**. El aviso dice qué pasa (inseguridad, emergencia médica, incendio u otra), en qué vivienda y a qué hora. También te llega al teléfono, aunque tengas los avisos apagados.
+
+1. Tocá el aviso o andá a **Portería → Alarmas**.
+2. Tocá **La tomo**: el residente ve que vas en camino. Si la tomó otro, figura quien la tomó primero.
+3. Cuando se resuelva, tocá **Cerrar** y anotá qué pasó. El residente lo ve.
+
+Si el residente avisa que fue sin querer, te llega «Alarma cancelada» y sale de la lista. Con la alarma en atención, el aviso de arriba pasa a amarillo.
+
+## Perdidos y encontrados
+
+Si alguien deja algo en portería o encontrás algo, publicalo en **Portería → Perdidos y encontrados → Publicar**, con una foto si podés. Los vecinos ven que se pregunta en portería; vos ves quién publicó cada aviso.
+
+Cuando alguien retira lo suyo, tocá **Resuelto** y anotá quién lo retiró. Podés resolver o sacar cualquier aviso. Si es un **menor**, se le avisa a todo el condominio en el momento.
+
+## Buscar una placa o una mascota
+
+En **Portería → Mascotas y vehículos** buscá por placa, por el nombre de la mascota o por la vivienda. Sirve para saber de quién es un auto mal estacionado o una mascota suelta. Ahí solo se consulta: los cargan los residentes y la administración.
+
 ## Cuando sale una visita
 
 - **Una persona:** buscala en **Adentro ahora** y tocá **Salió**.
@@ -59,6 +79,18 @@ Si una visita muestra la fecha en color, entró otro día y nadie anotó su sali
 ## Para anotar o corregir algo
 
 Tocá el **lápiz** de la visita, escribí la observación y guardá. Se puede con las visitas que están adentro y con las que salieron hoy. Para cualquier otra corrección, avisá a la administración.
+
+## Sacar una foto
+
+Si hace falta, tocá la **cámara** de la visita, elegí de qué es (visitante, documento o placa) y sacá la foto. Es opcional y van hasta dos por visita. Se puede con las visitas que están adentro y con las que salieron hoy. Si salió movida, borrala y sacá otra. Sin internet no se puede: sacala cuando vuelva la conexión.
+
+Las fotos las ven portería y la administración, y se borran solas pasado el plazo del condominio (30 días si nadie lo cambió).
+
+## Hacer la ronda
+
+En **Portería → Hacer ronda** está la cámara. En cada punto del recorrido, apuntá al QR del cartel: el punto se marca con un tilde y queda la hora y, si el teléfono lo permite, la ubicación. Si la cámara no lee, escribí el código que está debajo del QR. Arriba ves la vuelta en curso y los puntos que te faltan.
+
+Sin internet también: las pasadas quedan en el teléfono y se mandan solas cuando vuelve la conexión. No cierres la sesión hasta que se manden.
 
 ## Cuando entra o sale alguien del personal
 

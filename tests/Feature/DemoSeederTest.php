@@ -37,6 +37,9 @@ use App\Modules\Billing\Support\ChargeSummary;
 use App\Modules\Billing\Support\DebtStatus;
 use App\Modules\Community\Models\Announcement;
 use App\Modules\Community\Models\Document;
+use App\Modules\Community\Models\Meeting;
+use App\Modules\Support\Models\SupportMessage;
+use App\Modules\Support\Models\SupportTicket;
 use App\Modules\Tenancy\Database\Seeders\TenancyDemoSeeder;
 use App\Modules\Tenancy\Enums\UnitType;
 use App\Modules\Tenancy\Models\Condominium;
@@ -47,6 +50,7 @@ use App\Modules\Tenancy\Models\SubscriptionPayment;
 use App\Modules\Tenancy\Models\Unit;
 use App\Modules\Tenancy\Models\UnitResident;
 use App\Modules\Tenancy\Models\UserInvitation;
+use App\Modules\Tenancy\Support\DemoDates;
 use App\Modules\Tenancy\Support\SubscriptionAccount;
 use App\Shared\Tenancy\TenantContext;
 use Carbon\CarbonImmutable;
@@ -66,6 +70,9 @@ use Illuminate\Support\Facades\Storage;
 it('deja una demo completa', function () {
     Notification::fake();
     Storage::fake('local');
+    // SP7: las fechas de la demo son relativas al mes actual (DemoDates); a mitad de mes, como un
+    // día cualquiera de uso, y a una hora fija (la asistencia del personal depende de la hora).
+    $this->travelTo(CarbonImmutable::now('America/La_Paz')->startOfMonth()->setDay(16)->setTime(10, 0));
     $this->seed(DatabaseSeeder::class);
     $this->tenant = app(TenantContext::class);
 
@@ -73,7 +80,7 @@ it('deja una demo completa', function () {
     $organization = Organization::query()->with('plan')->sole();
 
     expect($organization->name)->toBe('Gestora Andina')
-        ->and($organization->plan?->name)->toBe('Hasta 150')
+        ->and($organization->plan?->name)->toBe('Premium')
         ->and(Condominium::query()->pluck('name')->sort()->values()->all())->toBe(['Jardines del Valle', 'Torres del Sur']);
 
     foreach (Condominium::all() as $condominium) {
@@ -133,7 +140,8 @@ it('deja una demo completa', function () {
                 ->and(Account::query()->where('type', AccountType::Expense)->orderBy('code')->pluck('code')->all())->toBe(['BANC', 'LIMP', 'MANT', 'SEGU', 'SERV'])
                 ->and(Expense::query()->count())->toBe(15 + $salary) // CO3: con la comisión del extracto, que se carga sola
                 ->and(Expense::query()->whereNotNull('voided_at')->count())->toBe(1)
-                ->and(Supplier::query()->count())->toBe(3)
+                ->and(Supplier::query()->count())->toBe(5) // SD1: dos recomendados a los residentes
+                ->and(Supplier::query()->where('recommended', true)->count())->toBe(3)
                 ->and(ExpenseTemplate::query()->count())->toBe(3 + $salary)
                 ->and(Expense::query()->whereNotNull('template_id')->count())->toBe(9 + $salary)
                 ->and(Expense::query()->whereNotNull('task_id')->count())->toBe(3)
@@ -169,7 +177,7 @@ it('deja una demo completa', function () {
             // F2: EXPEN y EXTRA de octubre a diciembre (y el agua de diciembre, F4), cada cargo con su
             // débito en el libro.
             expect(ChargeBatch::query()->orderBy('period')->get()->map(fn (ChargeBatch $batch) => $batch->period->format('Y-m').' '.$batch->account->code)->all())
-                ->toEqualCanonicalizing(['2026-10 EXPEN', '2026-10 EXTRA', '2026-11 EXPEN', '2026-11 EXTRA', '2026-12 EXPEN', '2026-12 EXTRA', '2026-12 AGUA'])
+                ->toEqualCanonicalizing([...collect([-2, -1, 0])->flatMap(fn (int $month) => [DemoDates::ym($month).' EXPEN', DemoDates::ym($month).' EXTRA'])->all(), DemoDates::ym().' AGUA'])
                 ->and(Charge::query()->count())->toBeGreaterThan(0)
                 ->and(LedgerEntry::query()->where('source_type', 'charge')->count())->toBe(Charge::query()->count());
 
@@ -227,8 +235,10 @@ it('deja una demo completa', function () {
                 ->and(Announcement::query()->whereNull('published_at')->count())->toBe(1)
                 ->and(Announcement::query()->where('audience', 'block')->count())->toBe(1);
 
-            // I3: reglamento, acta y balance, con su archivo en el disco privado.
-            expect(Document::query()->orderBy('id')->pluck('category')->map(fn ($category) => $category->value)->all())->toBe(['rules', 'minutes', 'financial']);
+            // I3: reglamento, acta y balance, con su archivo en el disco privado. MT1: el acta de la
+            // asamblea pasada, y una convocada para la semana que viene.
+            expect(Document::query()->orderBy('id')->pluck('category')->map(fn ($category) => $category->value)->all())->toBe(['rules', 'minutes', 'financial', 'minutes'])
+                ->and(Meeting::query()->orderBy('id')->pluck('status')->map(fn ($status) => $status->value)->all())->toBe(['closed', 'called']);
             Storage::disk('local')->assertExists(Document::query()->pluck('file_path')->all());
 
             // K1: General (del alta) y Vehicular.
@@ -255,9 +265,9 @@ it('deja una demo completa', function () {
 
     // J4: planes con precio de ejemplo y la cuenta de la administradora con la plataforma: noviembre
     // vencido, diciembre por vencer.
-    expect(Plan::query()->orderBy('name')->pluck('monthly_price', 'name')->all())->toBe(['Hasta 150' => 60_000, 'Hasta 50' => 30_000, 'Sin tope' => null])
-        ->and(SubscriptionAccount::of([$organization->id], CarbonImmutable::parse('2026-12-18'))[$organization->id])
-        ->toBe(['billed' => 180_000, 'paid' => 60_000, 'balance' => 120_000, 'overdue' => 60_000, 'overdue_since' => '2026-12-10']);
+    expect(Plan::query()->orderBy('name')->pluck('monthly_price', 'name')->all())->toBe(['Básico' => 30_000, 'Demo' => null, 'Premium' => 60_000, 'Profesional' => 90_000])
+        ->and(SubscriptionAccount::of([$organization->id], DemoDates::month()->setDay(18))[$organization->id])
+        ->toBe(['billed' => 180_000, 'paid' => 60_000, 'balance' => 120_000, 'overdue' => 60_000, 'overdue_since' => DemoDates::month()->setDay(10)->toDateString()]);
 
     // Deja una invitación pendiente y el historial de auditoría.
     $this->tenant->run($torres->id, fn () => expect(UserInvitation::query()->pluck('email')->all())->toBe(['nuevo.guardia@demo.test']));
@@ -278,13 +288,16 @@ it('deja una demo completa', function () {
         ->and(Organization::query()->count())->toBe(1)
         ->and(Account::query()->withoutGlobalScopes()->count())->toBe(22) // RP2: RESER y GARAN; EG1: cuatro de egreso; CO3: BANC; en los dos condominios
         ->and(Expense::query()->withoutGlobalScopes()->count())->toBe(31) // CO3: la comisión del extracto en cada condominio
-        ->and(Supplier::query()->withoutGlobalScopes()->count())->toBe(6)
+        ->and(Supplier::query()->withoutGlobalScopes()->count())->toBe(10)
         ->and(ExpenseTemplate::query()->withoutGlobalScopes()->count())->toBe(7)
         ->and(AccountRate::query()->withoutGlobalScopes()->count())->toBe(6)
         ->and(ChargeBatch::query()->withoutGlobalScopes()->count())->toBe(14)
         ->and(LateFeeRule::query()->withoutGlobalScopes()->count())->toBe(2)
         ->and(Announcement::query()->withoutGlobalScopes()->count())->toBe(8)
-        ->and(Document::query()->withoutGlobalScopes()->count())->toBe(6)
+        ->and(Document::query()->withoutGlobalScopes()->count())->toBe(8) // MT1: un acta por condominio
+        ->and(Meeting::query()->withoutGlobalScopes()->count())->toBe(4)
+        ->and(SupportTicket::query()->pluck('status')->map(fn ($status) => $status->value)->sort()->values()->all())->toBe(['in_progress', 'resolved']) // SP1
+        ->and(SupportMessage::query()->count())->toBe(5)
         ->and(AccessPoint::query()->withoutGlobalScopes()->count())->toBe(4)
         ->and(Visit::query()->withoutGlobalScopes()->count())->toBe(12)
         ->and(RestrictedPerson::query()->withoutGlobalScopes()->count())->toBe(2)

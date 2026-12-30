@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useTenant } from '@/hooks/use-tenant';
 import { formatDate, formatDateTime, formatMoney } from '@/lib/format';
+import { monthLabel } from '@/lib/rates';
 import {
     index,
     pay,
@@ -39,6 +40,7 @@ export default function MyPayments({
     intents,
     my_units,
     payments,
+    readings = [],
     units,
     methods,
     today,
@@ -51,6 +53,7 @@ export default function MyPayments({
     intents: OpenIntent[];
     my_units: MyUnit[];
     payments: MyPaymentRow[];
+    readings?: MyReading[];
     units: NumberOption[];
     methods: Option[];
     today: string;
@@ -570,10 +573,64 @@ export default function MyPayments({
                         </ul>
                     )}
                 </section>
+
+                {readings.length > 0 && (
+                    <section className="space-y-3">
+                        <Heading
+                            variant="small"
+                            title="Mis consumos"
+                            description="Las lecturas de los medidores de tus unidades y lo que se cobró por cada una."
+                        />
+                        <ul className="divide-y rounded-lg border text-sm">
+                            {readings.map((reading) => (
+                                <li
+                                    key={reading.id}
+                                    className="flex flex-wrap items-center justify-between gap-3 p-4"
+                                >
+                                    <div>
+                                        <p className="font-medium">
+                                            {reading.unit} · {reading.account}{' '}
+                                            {monthLabel(reading.period)}
+                                        </p>
+                                        <p className="text-muted-foreground">
+                                            De {reading.previous} a{' '}
+                                            {reading.current}: consumiste{' '}
+                                            {reading.consumption}
+                                            {reading.measure
+                                                ? ` ${reading.measure}`
+                                                : ''}
+                                        </p>
+                                    </div>
+                                    {reading.amount !== null && (
+                                        <span className="font-medium">
+                                            {formatMoney(
+                                                reading.amount,
+                                                currency,
+                                            )}
+                                        </span>
+                                    )}
+                                </li>
+                            ))}
+                        </ul>
+                    </section>
+                )}
             </div>
         </>
     );
 }
+
+/** SP5: una lectura del medidor de una de sus unidades. */
+type MyReading = {
+    id: number;
+    unit: string;
+    account: string;
+    period: string;
+    previous: string;
+    current: string;
+    consumption: string;
+    measure: string | null;
+    amount: number | null;
+};
 
 MyPayments.layout = {
     breadcrumbs: [{ title: 'Mis pagos', href: index() }],

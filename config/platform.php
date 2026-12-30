@@ -11,4 +11,12 @@ return [
         'account' => env('PLATFORM_BANK_ACCOUNT', ''),
         'tax_id' => env('PLATFORM_BANK_TAX_ID', ''),
     ],
+
+    /*
+     * SP3 (doc 22): la administradora del plan Demo, que `plataforma:reiniciar-demo` vuelve a sus
+     * datos de ejemplo el 1.º de cada mes. Sus cuentas son <rol>@prueba.test con esta contraseña.
+     */
+    'demo' => [
+        'password' => env('DEMO_PASSWORD', 'password'),
+    ],
 ];

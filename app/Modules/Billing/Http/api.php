@@ -6,8 +6,10 @@ use App\Modules\Billing\Http\Controllers\Api\ChargeController;
 use App\Modules\Billing\Http\Controllers\Api\PaymentController;
 use App\Modules\Billing\Http\Controllers\Api\PaymentRequestController;
 use App\Modules\Billing\Http\Controllers\Api\QrPaymentController;
+use App\Modules\Billing\Http\Controllers\Api\RecommendedSupplierController;
 use App\Modules\Billing\Http\Controllers\Api\UnitStatementController;
 use App\Modules\Billing\Models\PaymentRequest;
+use App\Modules\Billing\Models\Supplier;
 use App\Modules\Billing\Policies\ResidentAccessPolicy;
 use Illuminate\Support\Facades\Route;
 
@@ -40,3 +42,7 @@ Route::post('payment-requests', [PaymentRequestController::class, 'store'])
     ->name('payment-requests.store')->can('submit', PaymentRequest::class);
 Route::get('bank-account', [PaymentRequestController::class, 'bankAccount'])
     ->name('bank-account.show')->can(ResidentAccessPolicy::RESIDENT);
+
+// SD1 (ACC-21): los proveedores recomendados.
+Route::get('suppliers/recommended', [RecommendedSupplierController::class, 'index'])
+    ->name('suppliers.recommended')->can('viewDirectory', Supplier::class);

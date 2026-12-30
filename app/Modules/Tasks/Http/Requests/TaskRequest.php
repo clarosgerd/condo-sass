@@ -40,6 +40,11 @@ final class TaskRequest extends FormRequest
             'due_date' => ['nullable', 'date_format:Y-m-d'],
             'notes' => ['nullable', 'string', 'max:5000'],
             'is_public' => ['boolean'],
+            // TV1 (TAR-13): quién más la ve si es privada.
+            'staff_ids' => ['array'],
+            'staff_ids.*' => ['integer'],
+            'unit_ids' => ['array'],
+            'unit_ids.*' => ['integer'],
             // T2: la solicitud que se convierte; solo al crear.
             'request_id' => ['nullable', 'integer'],
         ];
@@ -63,7 +68,7 @@ final class TaskRequest extends FormRequest
     }
 
     /**
-     * @return array{title: string, description: string|null, priority: TaskPriority, category_id: int, location_id: int|null, assignee_id: int|null, due_date: CarbonImmutable|null, notes: string|null, is_public: bool}
+     * @return array{title: string, description: string|null, priority: TaskPriority, category_id: int, location_id: int|null, assignee_id: int|null, due_date: CarbonImmutable|null, notes: string|null, is_public: bool, staff_ids: list<int>, unit_ids: list<int>}
      */
     public function taskData(): array
     {
@@ -77,6 +82,17 @@ final class TaskRequest extends FormRequest
             'due_date' => $this->filled('due_date') ? CarbonImmutable::parse($this->string('due_date')->toString()) : null,
             'notes' => $this->input('notes'),
             'is_public' => $this->boolean('is_public'),
+            'staff_ids' => self::ids($this->array('staff_ids')),
+            'unit_ids' => self::ids($this->array('unit_ids')),
         ];
+    }
+
+    /**
+     * @param  array<mixed>  $values
+     * @return list<int>
+     */
+    private static function ids(array $values): array
+    {
+        return array_values(array_unique(array_map(fn (mixed $id): int => is_numeric($id) ? (int) $id : 0, $values)));
     }
 }

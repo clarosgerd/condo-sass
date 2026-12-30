@@ -6,7 +6,13 @@ import { Button } from '@/components/ui/button';
 import { create, index } from '@/routes/condominium/billing/accounts';
 import type { Option } from '@/types';
 
-export default function AccountsCreate({ types }: { types: Option[] }) {
+export default function AccountsCreate({
+    types,
+    services,
+}: {
+    types: Option[];
+    services: Option[];
+}) {
     return (
         <>
             <Head title="Nueva cuenta" />
@@ -17,7 +23,11 @@ export default function AccountsCreate({ types }: { types: Option[] }) {
                 <Form {...AccountController.store.form()} className="space-y-6">
                     {({ processing, errors }) => (
                         <>
-                            <AccountFields types={types} errors={errors} />
+                            <AccountFields
+                                types={types}
+                                services={services}
+                                errors={errors}
+                            />
                             <Button disabled={processing}>Crear</Button>
                         </>
                     )}

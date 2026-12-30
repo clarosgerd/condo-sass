@@ -6,6 +6,7 @@ import { TaskAttachments } from '@/components/tasks/task-attachments';
 import { TaskDueDate, TaskStatusBadge } from '@/components/tasks/task-badges';
 import { TaskComments, TaskHistory } from '@/components/tasks/task-comments';
 import { LinkedRequests } from '@/components/tasks/linked-requests';
+import { TaskShareDialog } from '@/components/tasks/task-share-dialog';
 import { Button } from '@/components/ui/button';
 import { useTenant } from '@/hooks/use-tenant';
 import { formatDate, formatDateTime, formatMoney } from '@/lib/format';
@@ -25,6 +26,7 @@ import {
     show as showFile,
     store as storeFile,
 } from '@/routes/condominium/tasks/attachments';
+import { edit as editRecurring } from '@/routes/condominium/tasks/recurring';
 import type {
     FileLimits,
     LinkedRequest,
@@ -33,6 +35,7 @@ import type {
     TaskComment,
     TaskDetail,
     TaskHistoryEntry,
+    TaskShare,
 } from '@/types';
 
 type TaskExpenses = {
@@ -57,6 +60,7 @@ export default function TaskShow({
     history,
     limits,
     expenses,
+    share,
     can,
 }: {
     task: TaskDetail;
@@ -69,6 +73,8 @@ export default function TaskShow({
     limits: FileLimits;
     /** RE5 (EGR-06): lo gastado en la tarea; null si quien mira no ve los egresos. */
     expenses: TaskExpenses | null;
+    /** TW2 (TAR-14): null si no es pública o quien mira no la administra. */
+    share: TaskShare | null;
     can: {
         update: boolean;
         manage_archived: boolean;
@@ -102,7 +108,10 @@ export default function TaskShow({
                         description={`Tarea N.º ${task.number}`}
                     />
                     {can.update && (
-                        <div className="flex gap-2">
+                        <div className="flex flex-wrap gap-2">
+                            {share && (
+                                <TaskShareDialog share={share} task={task} />
+                            )}
                             <Button variant="outline" asChild>
                                 <Link href={edit(task.id)}>Editar</Link>
                             </Button>
@@ -216,9 +225,37 @@ export default function TaskShow({
                         {formatDateTime(task.created_at, tenant?.timezone)}
                         {task.creator && ` · ${task.creator}`}
                     </Item>
+                    {task.recurring && (
+                        <Item label="Recurrente">
+                            {task.recurring.id === null ? (
+                                task.recurring.label
+                            ) : (
+                                <Link
+                                    href={editRecurring(task.recurring.id)}
+                                    className="hover:underline"
+                                >
+                                    {task.recurring.label}
+                                </Link>
+                            )}
+                        </Item>
+                    )}
                     <Item label="Visible para los residentes">
                         {task.is_public ? 'Sí' : 'No'}
                     </Item>
+                    {task.shared_with &&
+                        (task.shared_with.staff.length > 0 ||
+                            task.shared_with.units.length > 0) && (
+                            <Item label="Compartida con">
+                                {[
+                                    ...task.shared_with.staff,
+                                    ...(task.shared_with.units.length > 0
+                                        ? [
+                                              `${task.shared_with.units.length === 1 ? 'la vivienda' : 'las viviendas'} ${task.shared_with.units.join(', ')}`,
+                                          ]
+                                        : []),
+                                ].join(' · ')}
+                            </Item>
+                        )}
                     {task.completed_at && (
                         <Item label="Finalizada">
                             {formatDateTime(

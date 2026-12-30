@@ -10,12 +10,14 @@ use App\Modules\Access\Actions\FindVisitInvitation;
 use App\Modules\Access\Actions\RegisterExits;
 use App\Modules\Access\Actions\RegisterVisit;
 use App\Modules\Access\Actions\SuggestVisitors;
+use App\Modules\Access\Enums\VisitPhotoKind;
 use App\Modules\Access\Enums\VisitType;
 use App\Modules\Access\Http\Requests\ExitsRequest;
 use App\Modules\Access\Http\Requests\VisitRequest;
 use App\Modules\Access\Models\AccessPoint;
 use App\Modules\Access\Models\RestrictedPerson;
 use App\Modules\Access\Models\Visit;
+use App\Modules\Access\Support\HouseholdView;
 use App\Modules\Access\Support\VisitNotices;
 use App\Modules\Tenancy\Actions\DescribeActiveCondominium;
 use App\Modules\Tenancy\Actions\DescribeUnits;
@@ -41,16 +43,16 @@ final class GateController extends Controller
     /** Salidas de hoy que se muestran debajo. */
     private const int EXITED_LIMIT = 30;
 
-    public function index(ListActiveUnits $units, DescribeUnits $describe, DescribeActiveCondominium $condominium): Response
+    public function index(Request $request, ListActiveUnits $units, DescribeUnits $describe, DescribeActiveCondominium $condominium, HouseholdView $household): Response
     {
         // La medianoche del condominio, en UTC: la base guarda y compara en UTC.
         $since = CarbonImmutable::now($condominium->handle()['timezone'])->startOfDay()->utc();
 
         // K3 (ACC-08): quién está adentro ahora, entre de hoy o de antes (alguien que quedó sin salida).
-        $inside = Visit::query()->with('accessPoint:id,name')->inside()
+        $inside = Visit::query()->with(['accessPoint:id,name', 'photos'])->inside()
             ->orderByDesc('entered_at')->orderByDesc('id')
             ->limit(self::INSIDE_LIMIT)->get();
-        $exited = Visit::query()->with('accessPoint:id,name')
+        $exited = Visit::query()->with(['accessPoint:id,name', 'photos'])
             ->where('exited_at', '>=', $since)
             ->orderByDesc('exited_at')->orderByDesc('id')
             ->limit(self::EXITED_LIMIT)->get();
@@ -76,6 +78,8 @@ final class GateController extends Controller
             'invited' => $visit->visit_invitation_id !== null,
             'frequent' => $visit->authorized_visitor_id !== null,
             'off_schedule' => $visit->off_schedule,
+            // FV1 (ACC-16): hasta dos fotos.
+            'photos' => VisitPhotoController::present($visit),
         ];
 
         return Inertia::render('condominium/access/gate', [
@@ -86,6 +90,7 @@ final class GateController extends Controller
             'points' => AccessPoint::query()->where('is_active', true)->orderBy('name')->get()
                 ->map(fn (AccessPoint $point) => ['value' => $point->id, 'label' => $point->name])->values(),
             'types' => VisitType::options(),
+            'photo_kinds' => VisitPhotoKind::options(),
             // L1: las restricciones activas, para avisar mientras se escribe el CI (y sin conexión, en la 2B).
             'restricted' => RestrictedPerson::query()->where('is_active', true)->orderBy('document')->get()
                 ->map(fn (RestrictedPerson $person) => [
@@ -94,6 +99,8 @@ final class GateController extends Controller
                     'reason' => $person->reason,
                     'unit_id' => $person->unit_id,
                 ])->values(),
+            // PV1 (ACC-20): las placas de los residentes, para avisar de qué vivienda es mientras se escribe.
+            'resident_plates' => $request->user() === null ? [] : $household->gatePlates($request->user()),
             'inside' => $inside->map($present)->values(),
             'inside_total' => Visit::query()->inside()->count(),
             'exited_today' => $exited->map($present)->values(),

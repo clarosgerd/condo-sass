@@ -6,6 +6,7 @@ namespace App\Modules\Billing\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Modules\Billing\Actions\SaveSupplier;
+use App\Modules\Billing\Enums\SupplierCategory;
 use App\Modules\Billing\Http\Requests\SupplierRequest;
 use App\Modules\Billing\Listings\SupplierList;
 use App\Modules\Billing\Models\Supplier;
@@ -37,7 +38,7 @@ final class SupplierController extends Controller
 
     public function create(): Response
     {
-        return Inertia::render('condominium/billing/suppliers/create');
+        return Inertia::render('condominium/billing/suppliers/create', ['categories' => SupplierCategory::options()]);
     }
 
     public function store(SupplierRequest $request, SaveSupplier $save): RedirectResponse
@@ -53,6 +54,7 @@ final class SupplierController extends Controller
     {
         return Inertia::render('condominium/billing/suppliers/edit', [
             'supplier' => $this->present($supplier),
+            'categories' => SupplierCategory::options(),
             'can' => ['delete' => Gate::allows('delete', $supplier)],
         ]);
     }
@@ -76,7 +78,7 @@ final class SupplierController extends Controller
     }
 
     /**
-     * @return array{id: int, name: string, nit: string|null, contact_name: string|null, phone: string|null, email: string|null, notes: string|null, is_active: bool}
+     * @return array{id: int, name: string, nit: string|null, contact_name: string|null, phone: string|null, email: string|null, notes: string|null, is_active: bool, category: string|null, category_label: string|null, recommended: bool, public_note: string|null}
      */
     private function present(Supplier $supplier): array
     {
@@ -89,6 +91,10 @@ final class SupplierController extends Controller
             'email' => $supplier->email,
             'notes' => $supplier->notes,
             'is_active' => $supplier->is_active,
+            'category' => $supplier->category?->value,
+            'category_label' => $supplier->category?->label(),
+            'recommended' => $supplier->recommended,
+            'public_note' => $supplier->public_note,
         ];
     }
 }

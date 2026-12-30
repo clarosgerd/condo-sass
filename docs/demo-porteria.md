@@ -42,6 +42,27 @@ Esta guía sirve para mostrar el cierre de la fase 2A-1. Un guardia registra ing
 - **Portería → Restringidos:** se restringe un CI para todo el condominio o para un solo departamento. La lista muestra cuántas veces se presentó. Una restricción se levanta, no se borra.
 - **Portería → Puntos de acceso:** agregar o desactivar puntos.
 
+## 6. Una alarma (residente y guardia)
+
+1. Entrá como `propietario@demo.test` (mejor en el teléfono) y abrí **Portería → Alarma**. Tocá **Emergencia médica**, escribí una nota y confirmá con **Activar alarma**.
+2. En otra ventana, entrá como `guardia@demo.test`: arriba aparece el aviso rojo y la pestaña muestra 🚨. Tocá el aviso y después **La tomo**.
+3. En la pantalla del propietario, a los pocos segundos, dice quién la tomó.
+4. El guardia toca **Cerrar** y anota qué pasó. El aviso desaparece; en el historial queda la alarma, junto a la de ejemplo de hace tres días.
+
+## 7. Perdidos y encontrados (residente y guardia)
+
+1. Como `propietario@demo.test`, abrí **Portería → Perdidos y encontrados**: está Luna, la perra perdida (marcada **Tuyo**), las llaves que encontró portería y un paraguas ya resuelto.
+2. Tocá **Publicar**: «Se encontró», «Objeto», «Billetera marrón», con una foto y **Mostrar mi vivienda**.
+3. Como `inquilino@demo.test` se ve el aviso sin el nombre de quien lo publicó.
+4. Como `guardia@demo.test`, en **Se encontró** se ve quién publicó cada uno. Tocá **Resuelto** en la billetera y anotá quién la retiró.
+
+## 8. Mascotas y vehículos (residente y guardia)
+
+1. Como `propietario@demo.test`, abrí **Portería → Mascotas y vehículos**: están el auto `2345ABC` y Luna. Agregá un vehículo y una foto de Luna.
+2. En Luna tocá **Se perdió**: se abre el aviso de perdidos ya completo, con la foto. Publicalo.
+3. Como `guardia@demo.test`, buscá `2345` en **Mascotas y vehículos**: aparece con su vivienda.
+4. En **Registrar ingreso**, abrí **Más datos** y escribí la placa `2345ABC`: avisa que es un vehículo de esa vivienda.
+
 ## Para el piloto
 
 La fase termina cuando portería trabaja **dos semanas sin el cuaderno de papel**. Antes de empezar:

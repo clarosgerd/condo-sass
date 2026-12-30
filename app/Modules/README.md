@@ -49,8 +49,14 @@ Modelo de referencia: `Tenancy` (administradoras).
   `ReverseLedgerEntry` (contra-asiento); nunca se tocan a mano.
 - **Abonos y saldo a favor:** lo cobrado de un cargo (`charges.paid_amount`) solo lo mueve
   `Billing\Actions\ApplyUnitCredit`, que asigna los abonos a los cargos abiertos más antiguos. Se
-  llama al registrar un abono y al crear cargos (generación, individual, consumos), así un saldo a
-  favor cubre los cargos que llegan después. Un código nuevo que cree cargos tiene que llamarlo.
+  llama al registrar un abono y al crear cargos (generación, individual, consumos, cuotas
+  extraordinarias), así un saldo a favor cubre los cargos que llegan después. Un código nuevo que
+  cree cargos tiene que llamarlo.
+- **Cuotas extraordinarias (PL1):** `IssueExtraordinaryCharges` crea un lote con `concept`,
+  `due_date`, `method` y `amount`, y cargos con `extraordinary = true`. El índice único de los
+  periódicos (`charges_periodic_unique`, vivienda + cuenta + mes) las deja afuera; tienen el suyo,
+  `charges_extraordinary_unique`, que suma el concepto sin distinguir mayúsculas. Lo que busque "el
+  cargo del mes" de una cuenta tiene que filtrar `extraordinary = false`.
 - **Comprobantes:** se guardan con `Billing\Support\ReceiptFiles` en el disco `local` (privado) y
   se bajan por una ruta con permiso, nunca por URL pública. Al aprobar una solicitud de pago (G3)
   el abono recibe su propia copia.
@@ -79,10 +85,93 @@ Modelo de referencia: `Tenancy` (administradoras).
   El historial de la tarea (S2) sale de la auditoría (`Support\TaskHistory`), no tiene tabla propia.
   Las solicitudes (T1, `ResidentRequest`) no se auditan a propósito: quién las envió lo ve solo la
   administración. Tampoco se muestra al directorio ni a quien tiene la tarea, ni lo dicen los avisos (`Support\TaskNotices`).
+- **Tareas recurrentes (RC1, RC2, TAR-12):** `RecurringTask`, con número R (`Sequences::next('recurring_tasks')`).
+  La próxima fecha no se guarda: sale de la regla con `Support\Recurrence`, que trabaja con días de
+  calendario. `tareas:generar-recurrentes` (06:00 La Paz) llama a `Actions\GenerateRecurringTasks`:
+  crea las tareas con la anticipación de cada regla y anota cada ocurrencia en `recurring_task_runs`,
+  única por regla y fecha, para no repetirla aunque la tarea se borre. De lo que no corrió, solo la
+  última; nada de antes de `active_since` (creación o reactivación).
+- **Quién más ve una tarea privada (TV1, TAR-13):** `task_staff` y `task_units` (y sus pares
+  `recurring_task_*`, que se copian a cada tarea generada), vía `Support\TaskViewers`. El personal
+  (`tasks.work`) entra por `Task::forWorker` y `TaskPolicy` (ver, comentar, adjuntar; no el estado);
+  las viviendas, por `Support\PublicTasks` con las unidades de quien mira. Con la tarea pública no
+  cuentan.
+- **Compartir una tarea por WhatsApp (TW2, TAR-14):** `Support\TaskShare`, solo para una tarea pública
+  sin archivar y para quien la administra. Lee los mensajes de «Arreglos» con
+  `Community\Actions\ListMessageTemplates` y los datos con `DescribeMessageData`; propone el del
+  estado. El enlace es `condominium.requests.index?tarea=N`, que resalta la tarea (con sesión).
+- **Alarma (AL1, ACC-18):** `alarms` en Access. `Actions\RaiseAlarm` (una abierta por persona,
+  idempotente por `client_uuid`), `AttendAlarm`, `CloseAlarm` y `CancelAlarm`; los avisos los arma
+  `Support\AlarmNotices` con `Notifications\AlarmNotice`, que no respeta preferencias y manda el push
+  urgente (`PushMessage::$urgent`). Permisos `alarms.raise` (residentes) y `alarms.respond` (guardia y
+  administración; el directorio ve el historial con `access.view`). El aviso en pantalla
+  (`components/access/alarm-banner.tsx`) consulta `condominium.access.alarms.open` cada 15 segundos.
+- **Perdidos y encontrados (LF1, ACC-19):** `lost_found_posts` en Access. `Actions\PostLostFound`
+  (foto en `Support\LostFoundPhotos`; la vivienda solo con `show_unit` y si es propia),
+  `ResolveLostFound` y `RemoveLostFound` (borra la foto). `Support\LostFoundBoard` arma el tablón
+  (abiertos y resueltos de los últimos 7 días) y esconde quién publicó salvo para `lost_found.manage`
+  (portería y administración). Un menor avisa a todo el condominio con `AlarmNotice` vía
+  `Support\LostFoundNotices`. En la app, la foto va por URL firmada.
+- **Mascotas y vehículos (PV1, ACC-20):** `unit_pets` y `unit_vehicles` en Access (la placa, única
+  por condominio). `Actions\SavePet`, `SaveVehicle`, `RemovePet` y `RemoveVehicle`;
+  `Support\HouseholdUnits` dice en qué viviendas puede cargar cada uno y `Support\HouseholdView`
+  qué ve (residente: las suyas; `household.view`/`household.manage`: todas, con buscador). Las fotos
+  de Access van por `Support\PrivatePhotos`. Portería recibe las placas (`resident_plates`) para avisar
+  de qué vivienda es; «Se perdió» abre perdidos y encontrados con `?mascota=` y copia la foto.
+- **Proveedores recomendados (SD1, ACC-21):** sobre el directorio de EG1 (`Billing\Models\Supplier`),
+  `category`, `recommended` y `public_note`. Un recomendado tiene teléfono y rubro (check en la base).
+  `Billing\Support\SupplierDirectory` arma la lista para residentes (`suppliers.directory`) sin NIT,
+  correo, notas internas ni egresos; el ítem de menú va en la sección Comunidad.
+- **Votaciones (VT1, COM-03):** `polls`, `poll_options`, `poll_ballots` (quién votó: vivienda o
+  persona, única por votación) y `poll_votes` (qué se votó y cuánto pesa, sin votante ni hora: el
+  voto es secreto). Modo por vivienda, por alícuota o encuesta (`PollMode`); al abrir (`OpenPoll`) se
+  guarda cuántos votan y cuánto pesan, de `Tenancy\Actions\ListPollElectorate` (unidades del plan,
+  propietarios y residentes vigentes). `CastVote` escribe boleta y voto en una transacción;
+  `ClosePoll` guarda el resultado en `results`. `votaciones:procesar` (cada 15 min) cierra las
+  vencidas y recuerda la víspera, de 8 a 21, a los que faltan. `polls.manage` (administración y
+  directorio) y `polls.vote` (propietarios e inquilinos).
+- **Reuniones (MT1, COM-04):** `meetings` y `meeting_attendances`. Las asambleas convocan a los
+  propietarios y cuentan la asistencia por vivienda, con quórum por viviendas o por alícuota; las
+  informativas convocan a todos los residentes y cuentan a cada persona. `MeetingRoster` usa el padrón
+  de las votaciones (`PollElectorate`). `CallMeeting` guarda cuántos se convocan y avisa. `JoinMeeting`
+  («Unirme») registra la asistencia y devuelve el link, que no se muestra en ninguna respuesta.
+  `MarkAttendance` y `UnmarkAttendance` son la corrección manual, con poder. `CloseMeeting` guarda el
+  acta (`minutes` y `summary`, con las votaciones de `polls.meeting_id`), arma el PDF
+  (`community::meetings.minutes`) y lo deja en Documentos (actas). `reuniones:procesar` (cada 15 min)
+  manda el recordatorio de la víspera, de 8 a 21. Usa los permisos de las votaciones.
+- **Soporte (SP1, PLT-08):** módulo `Support`. `support_tickets` (de la administradora, no del
+  condominio: `source_condominium_id` solo dice desde dónde se abrió), `support_messages` y
+  `support_attachments` (hasta 3 por mensaje, en el disco privado). Escriben quienes responden por la
+  administradora y los administradores de sus condominios (`Tenancy\Actions\ListAdministeredOrganizations`).
+  Responde el superadmin en `/plataforma/soporte`. `OpenTicket` y las respuestas de la administradora
+  avisan al buzón `SUPPORT_EMAIL`. `ReplyToTicket` y `UpdateTicket` le avisan a quienes escribieron, por
+  correo y push, sin pasar por las preferencias. Escribir en uno resuelto lo vuelve a abrir.
 - **Mensajes para WhatsApp:** `message_templates`, los mensajes comunes de cada condominio (arranca con
   `Community\Support\DefaultMessageTemplates`). Lo que va entre corchetes se completa en la pantalla;
   `MessageData` pone lo que el sistema ya sabe, nunca datos de una persona. No usa la API de WhatsApp:
   `lib/whatsapp.ts` arma el enlace y la persona elige el chat y envía. No usar `wa.me`: rompe los emojis.
+- **Fotos de visitas (FV1, ACC-16):** `visit_photos`, hasta dos por visita (`VisitPhotoKind`: visitante,
+  documento o placa) en la carpeta `visits` de `PrivatePhotos`. Las ven y sacan quienes pueden editar las
+  observaciones (`VisitPolicy::photos`): la administración todas, portería las de su pantalla; el
+  directorio no. La app las sube después de sincronizar, con el id de la visita; se sirven por URL
+  firmada. `porteria:borrar-fotos` (03:00) las borra a los `access_settings.visit_photo_days` (30).
+  La ubicación del registro es el punto de acceso: no se guarda GPS.
+- **Rondas (RD1, ACC-17):** `round_checkpoints` (punto con `token`; el QR dice `RONDA:<token>`),
+  `round_schedules` (desde/hasta en hora del condominio, `every_minutes`, `days` ISO y
+  `checkpoint_ids`; si termina antes de empezar cruza la medianoche), `round_scans` (idempotente por
+  `client_uuid`, hora del teléfono si es de las últimas 24 h, GPS opcional) y `round_results`.
+  `Support\RoundSlots` reparte cada ronda en vueltas y mide el avance; `porteria:cerrar-rondas` (cada
+  15 min) cierra las vueltas terminadas desde la creación de la ronda y avisa `RoundMissed`
+  (`NotificationType::Rounds`) a access.manage si no se hizo. La pantalla del guardia guarda las
+  pasadas en el teléfono (localStorage) y las manda en lote.
+- **Recordatorio de deuda por WhatsApp (WP1, BIL-16):** el único mensaje a una persona. Su texto es el
+  mensaje con `key = debt_reminder` (`DefaultMessageTemplates::debtReminder()`; se edita, no se borra,
+  y `ListMessageTemplates` no lo ofrece salvo con `withSystem`). `Billing\Actions\BuildDebtReminders`
+  lo completa por vivienda con algo vencido: responsable de pago (`ListBillingContacts`), su celular
+  (`users.phone`, E.164 con `Shared\Phone\PhoneNumber`; 8 dígitos = +591), lo vencido, los meses, las
+  multas impagas (`late_fees.fee_charge_id`) y la deuda total. El enlace lleva `phone=`; el navegador
+  lo abre y un POST aparte anota `payment_reminders` (cuándo, a qué número y lo que se debía), que el
+  estado de deudas muestra como "Último".
 - **Documentos (I3):** cada uno lo ven los roles elegidos (`documents.roles`, nunca administración,
   que ve todos, ni mantenimiento). El archivo va al disco privado con `Community\Support\DocumentFiles`
   y se baja solo por la ruta con permiso; reemplazarlo o borrar el documento borra el archivo.
@@ -110,6 +199,8 @@ Modelo de referencia: `Tenancy` (administradoras).
   `ExpenseBreakdown` agrupa los egresos por proveedor y por cuenta; `AccountBook` es el libro por
   cuenta (cobros aplicados y egresos) y `PurchaseBookList`, el libro de compras con las
   columnas del Registro de Compras del SIAT (RE6); el PDF deja afuera las columnas `pdf: false`.
+  `Support\SiatPurchaseFile` (RE7) arma el archivo para el Registro Masivo: los 23 encabezados oficiales y
+  una fila por factura, sin título ni totales, y lista las facturas que el SIAT rechazaría.
 - **Rendición de cuentas (RE4):** `Billing\Models\MonthlyReport`, una por mes y en orden.
   `MonthlyReportBuilder` arma los números por caja (sobre `IncomeAndExpenses`): saldo inicial (el
   final de la anterior, o el cargado en la primera), ingresos, lo registrado tarde (abonos y
@@ -274,6 +365,66 @@ Modelo de referencia: `Tenancy` (administradoras).
   momento; uno vigente por mes, índice parcial) y los pagos (`subscription_payments`). Nada se
   borra: se anula con motivo. `SubscriptionAccount` reparte lo pagado del cobro más viejo al más
   nuevo; lo impago con vencimiento pasado es la deuda vencida. En bolivianos y con días de La Paz.
+- **Cobro por uso (PL2):** el cobro mensual que arma `GenerateSubscriptionCharges` lleva líneas
+  (`subscription_charge_lines`, de `BuildSubscriptionLines`): el plan del mes y, por condominio, sus
+  viviendas facturables por `plans.unit_price` (SP2, línea `units`) y un porcentaje
+  (`organizations.usage_rate` o, si es null, `plans.usage_rate`; puntos básicos de 100 a 300) de lo
+  que **recaudó** el mes **anterior**. La base la da el contrato `App\Shared\Platform\UsageBase`,
+  que implementa `Billing\Support\CollectedBase` (SP2): los abonos con fecha de pago en el mes, en
+  todas las cuentas, menos lo aplicado a garantías y los reintegros del mes. Hasta SP2 era la cuota
+  ordinaria emitida. La Demo no se cobra. Así Tenancy no lee tablas de Billing ni depende de ese
+  módulo. Los cobros
+  sin líneas (los anteriores y los cargados a mano) se muestran como una sola línea.
+- **Planes (SP1, doc 22):** Básico (hasta 50 viviendas), Premium (51 a 150), Profesional (más de 150) y Demo. Los crea la migración 100103: renombra los planes de ejemplo para que cada
+  administradora conserve el suyo. Cada plan tiene suscripción (`monthly_price`), precio por vivienda
+  (`unit_price`, se cobra desde SP2), `min_units` solo para mostrar el rango, `features` (SP4) e
+  `is_demo` (una sola Demo, que no se ofrece ni se borra; `Plan::offered()` es lo que puede elegir
+  una administradora). El porcentaje va de 1 % a 3 % (CHECK 100–300 en plan y administradora).
+- **Funciones por plan (SP4, doc 22):** `Tenancy\Support\PlanFeatures` define una habilidad por
+  función de `Plan::FEATURES` (`plan.utilities`), sin argumentos, según el plan de la administradora
+  del condominio activo (la Demo las tiene todas, sin plan ninguna). Una ruta la pide con
+  `->can('plan.utilities')` y el menú la oculta solo; el frente la ve en `tenant.features`
+  (`useTenant().hasFeature`). Hoy la piden los consumos por planilla (F4); los cargos ya emitidos
+  no cambian.
+- **Servicios (SP5, doc 22, solo `plan.utilities`):** una cuenta de ingreso puede ser de un
+  servicio (`accounts.service_type`: luz, agua, gas u otro; `ServiceType` da la unidad). El
+  catálogo de empresas `utility_providers` es de la plataforma (DELAPAZ, ELFEC, CRE, EPSAS,
+  SEMAPA, SAGUAPAC, YPFB; migración 100106) y `utility_meters` guarda el medidor de cada vivienda
+  por cuenta: empresa y número de suministro (100107). Cobranza → **Servicios** carga las lecturas
+  del mes a mano y reusa `ImportConsumption` (la misma validación, cargo y lectura que la planilla
+  F4); **Medidores** los edita con `SaveUtilityMeters` (una fila vacía lo desactiva). El residente
+  ve sus consumos en Mis pagos (`ResidentPortal::readings`) y la API v1 suma `reading` a cada cargo.
+- **Facturas leídas (SP6, doc 22, solo `plan.utilities`):** Servicios → **Facturas** sube PDF o
+  fotos (`UploadUtilityBills`, disco privado) a `utility_bills` (migración 100108) y la cola los lee
+  (`ProcessUtilityBill`, TenantAwareJob). Capa 1: `Support\Bills\PdfText` (smalot/pdfparser) y
+  `ProviderDetector` (NIT o nombre). Capa 2: `BillReader`, hoy `ClaudeBillReader` con el SDK
+  oficial de Anthropic, salida estructurada con el esquema del PRD del extractor, `fallbacks` por
+  si el modelo se niega y `services.anthropic` (`ANTHROPIC_API_KEY`, `UTILITY_EXTRACTOR_MODEL`);
+  sin clave queda la carga a mano. El suministro busca el medidor de SP5. Nada se cobra hasta
+  confirmar en la vista dividida: `VerifyUtilityBill` pasa por `ImportConsumption`. En los tests la
+  IA es un transporte de Guzzle simulado, sin red.
+- **Cierre de planes y servicios (SP7, doc 22):** las fechas de la demo salen de
+  `Tenancy\Support\DemoDates`: son relativas al mes actual de La Paz, y un día que todavía no llegó
+  queda en hoy, así el reinicio del 1.º no deja nada en el futuro. `UtilitiesDemoSeeder` siembra los
+  servicios solo donde el plan los tiene (la Demo): medidores de LUZ y AGUA, las lecturas de luz del
+  mes pasado y una factura por verificar. El recorrido está en `docs/demo-planes-y-servicios.md` y
+  en `PlansServicesJourneyTest`.
+- **Demo (SP3, doc 22):** la administradora del plan Demo ("Administradora Demo") se carga con los
+  mismos seeders de la demo dentro de `Tenancy\Support\DemoSeeding::run()`: cuentas `@prueba.test`,
+  sin superadmin, contraseña `platform.demo.password`, y `RunForEachCondominium` acotado a ella, así
+  corre también en producción. `plataforma:reiniciar-demo` (el 1.º a las 03:00, `--si-existe`) la
+  borra con `Tenancy\Support\DemoPurge`, que lee el esquema: las tablas con `condominium_id` u
+  `organization_id` y las que cuelgan de ellas, de hijas a madres; el libro lo permite solo con
+  `app.purging` en la transacción (migración 100105). Borra también a las personas que solo estaban
+  ahí y sus archivos. No se cobra ni cambia de plan; un correo solo a direcciones `.test` no sale.
+- **Tablero de la plataforma (PL3):** `/plataforma` (ability `bill`), armado por
+  `Tenancy\Actions\BuildPlatformOverview`: lo facturado y cobrado de 12 meses, la deuda por
+  antigüedad (al día, 1–30, 31–60, más de 60 días, con el mismo reparto FIFO que
+  `SubscriptionAccount`), por administradora y condominio, y el crecimiento según
+  `subscription_charges.billable_units`. La morosidad de los residentes la da el contrato
+  `App\Shared\Platform\ResidentDebt` (lo implementa `Billing\Support\CondominiumResidentDebt`, solo
+  totales). El Excel se escribe en el momento con `Exports\Actions\WriteExportWithHeader`, porque
+  las exportaciones en cola son de un condominio.
 - **Cierre de la fase 1A (J5):** cada módulo tiene su seeder de demo (`TenancyDemoSeeder`,
   `BillingDemoSeeder`, `CommunityDemoSeeder`), idempotente: lo que ya existe no se repite. Los
   datos pasan por las acciones del módulo (salvo planes y usuarios), así la demo prueba lo mismo que

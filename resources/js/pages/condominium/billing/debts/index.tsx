@@ -1,6 +1,7 @@
 import { Head, Link, useForm } from '@inertiajs/react';
 import { ChartColumn } from 'lucide-react';
 import type { FormEvent } from 'react';
+import { DebtReminderButton } from '@/components/billing/debt-reminder-button';
 import { PaymentsTabs } from '@/components/billing/payments-tabs';
 import type { Column, ListingFilters } from '@/components/data-table';
 import { DataTable, useListing } from '@/components/data-table';
@@ -143,14 +144,22 @@ export default function DebtsIndex({
             align: 'right',
             render: (row) =>
                 row.debt > 0 && (
-                    <Link
-                        href={registerPayment({
-                            query: { unidad: row.unit_id },
-                        })}
-                        className="text-sm hover:underline"
-                    >
-                        Registrar abono
-                    </Link>
+                    <div className="flex items-start justify-end gap-3">
+                        {row.reminder && (
+                            <DebtReminderButton
+                                unitId={row.unit_id}
+                                reminder={row.reminder}
+                            />
+                        )}
+                        <Link
+                            href={registerPayment({
+                                query: { unidad: row.unit_id },
+                            })}
+                            className="py-1.5 text-sm hover:underline"
+                        >
+                            Registrar abono
+                        </Link>
+                    </div>
                 ),
         },
     ];

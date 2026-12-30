@@ -1,19 +1,20 @@
 import { Head, Link, router } from '@inertiajs/react';
 import { Plus } from 'lucide-react';
-import { Fragment, useState } from 'react';
+import { useState } from 'react';
 import { toast } from 'sonner';
+import {
+    Formatted,
+    PlaceholderField,
+} from '@/components/community/message-fields';
 import { MessageTemplateDialog } from '@/components/community/message-template-dialog';
-import Heading from '@/components/heading';
 import { Field } from '@/components/tenancy/field';
+import Heading from '@/components/heading';
 import { NativeSelect } from '@/components/tenancy/native-select';
 import { Button } from '@/components/ui/button';
-import { Checkbox } from '@/components/ui/checkbox';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { useClipboard } from '@/hooks/use-clipboard';
-import { formatLongDay } from '@/lib/format';
 import { fillIn, placeholders, plainText, whatsappUrl } from '@/lib/whatsapp';
 import { edit as bankAccount } from '@/routes/condominium/billing/bank-account';
+import { index as debts } from '@/routes/condominium/billing/debts';
 import { store as storeAnnouncement } from '@/routes/condominium/community/announcements';
 import { destroy, index } from '@/routes/condominium/community/messages';
 import type { MessageTemplate } from '@/types';
@@ -136,6 +137,9 @@ function Composer({
         (name) => known[name] === undefined || EDITABLE.includes(name),
     );
     const text = fillIn(template.body, { ...known, ...values });
+    // WP1: el recordatorio de deuda se completa con los datos de cada vivienda y se abre desde el
+    // estado de deudas: acá solo se edita.
+    const perUnit = template.key === 'debt_reminder';
     const missing = placeholders(text).filter((name) => asked.includes(name));
 
     const set = (name: string, value: string) =>
@@ -152,7 +156,18 @@ function Composer({
     return (
         <div className="grid items-start gap-6 md:grid-cols-2">
             <section className="space-y-4">
-                {asked.length === 0 ? (
+                {perUnit ? (
+                    <p className="rounded-md border bg-muted/40 p-3 text-sm text-muted-foreground">
+                        Este mensaje va a una persona: se completa con la deuda
+                        de cada vivienda y se abre desde{' '}
+                        <Link href={debts()} className="underline">
+                            Estado de deudas
+                        </Link>
+                        , con el botón WhatsApp de la vivienda. Acá podés
+                        cambiar el texto: [nombre], [vivienda], [vencido],
+                        [meses], [multas] y [deuda total] los pone el sistema.
+                    </p>
+                ) : asked.length === 0 ? (
                     <p className="text-sm text-muted-foreground">
                         Este mensaje no pide datos: ya está listo.
                     </p>
@@ -189,23 +204,25 @@ function Composer({
                             </Button>
                         }
                     />
-                    <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => {
-                            if (
-                                confirm(
-                                    `¿Borrar el mensaje "${template.title}"?`,
-                                )
-                            ) {
-                                router.delete(destroy(template.id).url, {
-                                    preserveScroll: true,
-                                });
-                            }
-                        }}
-                    >
-                        Borrar
-                    </Button>
+                    {!perUnit && (
+                        <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => {
+                                if (
+                                    confirm(
+                                        `¿Borrar el mensaje "${template.title}"?`,
+                                    )
+                                ) {
+                                    router.delete(destroy(template.id).url, {
+                                        preserveScroll: true,
+                                    });
+                                }
+                            }}
+                        >
+                            Borrar
+                        </Button>
+                    )}
                 </div>
             </section>
 
@@ -218,182 +235,61 @@ function Composer({
                     <Formatted text={text} />
                 </div>
 
-                {missing.length > 0 && (
+                {!perUnit && missing.length > 0 && (
                     <p className="text-sm text-muted-foreground">
                         Falta completar: {missing.join(', ')}.
                     </p>
                 )}
 
-                <div className="grid gap-2 sm:grid-cols-2">
-                    {missing.length > 0 ? (
-                        <Button disabled>Abrir WhatsApp</Button>
-                    ) : (
-                        <Button asChild>
-                            <a
-                                href={whatsappUrl(text)}
-                                target="_blank"
-                                rel="noreferrer"
-                            >
-                                Abrir WhatsApp
-                            </a>
+                {!perUnit && (
+                    <div className="grid gap-2 sm:grid-cols-2">
+                        {missing.length > 0 ? (
+                            <Button disabled>Abrir WhatsApp</Button>
+                        ) : (
+                            <Button asChild>
+                                <a
+                                    href={whatsappUrl(text)}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                >
+                                    Abrir WhatsApp
+                                </a>
+                            </Button>
+                        )}
+                        <Button
+                            variant="outline"
+                            disabled={missing.length > 0}
+                            onClick={() => void copyText()}
+                        >
+                            Copiar texto
                         </Button>
-                    )}
-                    <Button
-                        variant="outline"
-                        disabled={missing.length > 0}
-                        onClick={() => void copyText()}
-                    >
-                        Copiar texto
-                    </Button>
-                    <Button
-                        variant="outline"
-                        className="sm:col-span-2"
-                        disabled={missing.length > 0}
-                        onClick={() =>
-                            router.post(storeAnnouncement().url, {
-                                title: `${template.topic}: ${template.title}`,
-                                body: plainText(text),
-                                audience: 'all',
-                                audience_value: '',
-                            })
-                        }
-                    >
-                        Pasar a comunicado
-                    </Button>
-                </div>
-                <p className="text-xs text-muted-foreground">
-                    «Pasar a comunicado» guarda un borrador: lo revisás y, al
-                    publicarlo, avisa a cada residente. En los mensajes para un
-                    grupo no pongas deudas ni datos de una persona.
-                </p>
+                        <Button
+                            variant="outline"
+                            className="sm:col-span-2"
+                            disabled={missing.length > 0}
+                            onClick={() =>
+                                router.post(storeAnnouncement().url, {
+                                    title: `${template.topic}: ${template.title}`,
+                                    body: plainText(text),
+                                    audience: 'all',
+                                    audience_value: '',
+                                })
+                            }
+                        >
+                            Pasar a comunicado
+                        </Button>
+                    </div>
+                )}
+                {!perUnit && (
+                    <p className="text-xs text-muted-foreground">
+                        «Pasar a comunicado» guarda un borrador: lo revisás y,
+                        al publicarlo, avisa a cada residente. En los mensajes
+                        para un grupo no pongas deudas ni datos de una persona.
+                    </p>
+                )}
             </section>
         </div>
     );
-}
-
-/** La fecha y la hora se eligen; los bloques se marcan; lo demás se escribe. */
-function PlaceholderField({
-    name,
-    initial,
-    blocks,
-    onChange,
-}: {
-    name: string;
-    initial?: string;
-    blocks: string[];
-    onChange: (value: string) => void;
-}) {
-    const label = name.charAt(0).toUpperCase() + name.slice(1);
-    const id = `data-${name.replace(/[^a-z0-9]+/g, '-')}`;
-
-    if (name === 'bloques' && blocks.length > 0) {
-        return <BlocksField id={id} blocks={blocks} onChange={onChange} />;
-    }
-
-    const isDate = name.startsWith('fecha');
-    const isTime = name.startsWith('hora');
-
-    return (
-        <Field id={id} label={label}>
-            <Input
-                id={id}
-                type={isDate ? 'date' : isTime ? 'time' : 'text'}
-                defaultValue={initial}
-                maxLength={120}
-                autoComplete="off"
-                onChange={(event) =>
-                    onChange(
-                        isDate
-                            ? formatLongDay(event.target.value)
-                            : event.target.value,
-                    )
-                }
-            />
-        </Field>
-    );
-}
-
-function BlocksField({
-    id,
-    blocks,
-    onChange,
-}: {
-    id: string;
-    blocks: string[];
-    onChange: (value: string) => void;
-}) {
-    const [chosen, setChosen] = useState<string[]>([]);
-
-    const choose = (next: string[]) => {
-        setChosen(next);
-        onChange(describeBlocks(next, blocks));
-    };
-
-    return (
-        <fieldset className="grid gap-2">
-            <legend className="mb-2 text-sm leading-none font-medium">
-                Bloques
-            </legend>
-            <div className="flex flex-wrap gap-x-4 gap-y-3">
-                <div className="flex items-center gap-2">
-                    <Checkbox
-                        id={`${id}-all`}
-                        checked={chosen.length === blocks.length}
-                        onCheckedChange={(checked) =>
-                            choose(checked === true ? blocks : [])
-                        }
-                    />
-                    <Label htmlFor={`${id}-all`}>Todos</Label>
-                </div>
-                {blocks.map((block) => (
-                    <div key={block} className="flex items-center gap-2">
-                        <Checkbox
-                            id={`${id}-${block}`}
-                            checked={chosen.includes(block)}
-                            onCheckedChange={(checked) =>
-                                choose(
-                                    blocks.filter((item) =>
-                                        item === block
-                                            ? checked === true
-                                            : chosen.includes(item),
-                                    ),
-                                )
-                            }
-                        />
-                        <Label htmlFor={`${id}-${block}`}>{block}</Label>
-                    </div>
-                ))}
-            </div>
-        </fieldset>
-    );
-}
-
-/** "todos los bloques", "el bloque A" o "los bloques A, B y C". */
-function describeBlocks(chosen: string[], all: string[]): string {
-    if (chosen.length === 0) {
-        return '';
-    }
-
-    if (chosen.length === 1) {
-        return `el bloque ${chosen[0]}`;
-    }
-
-    return chosen.length === all.length
-        ? 'todos los bloques'
-        : `los bloques ${chosen.slice(0, -1).join(', ')} y ${chosen[chosen.length - 1]}`;
-}
-
-/** La negrita de WhatsApp, como se va a ver. */
-function Formatted({ text }: { text: string }) {
-    return text
-        .split(/(\*[^*\n]+\*)/)
-        .map((part, position) =>
-            /^\*[^*\n]+\*$/.test(part) ? (
-                <strong key={position}>{part.slice(1, -1)}</strong>
-            ) : (
-                <Fragment key={position}>{part}</Fragment>
-            ),
-        );
 }
 
 Messages.layout = {

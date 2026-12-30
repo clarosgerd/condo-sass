@@ -1,0 +1,12 @@
+# PR1: prueba semanal de que el respaldo se restaura (el mismo script que staging).
+[Unit]
+Description=Prueba de restauración de la base de condo
+After=postgresql.service
+
+[Service]
+Type=oneshot
+User=postgres
+Group=postgres
+Environment=DB=condominios DIR=/var/backups/condo DUENO=condominios PRUEBA=condominios_restore_check DIAS=14
+ExecStart=/usr/local/lib/condo/respaldar.sh
+ExecStart=/usr/local/lib/condo/probar-restauracion.sh

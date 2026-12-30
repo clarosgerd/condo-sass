@@ -15,6 +15,7 @@ use App\Modules\Billing\Enums\PaymentMethod;
 use App\Modules\Billing\Models\Account;
 use App\Modules\Billing\Models\Payment;
 use App\Modules\Billing\Models\Supplier;
+use App\Modules\Billing\Support\SiatPurchaseFile;
 use App\Modules\Billing\Support\SystemAccounts;
 use App\Modules\Tenancy\Actions\AddMember;
 use App\Modules\Tenancy\Authorization\CondominiumRole;
@@ -239,6 +240,38 @@ describe('gastos por proveedor y por cuenta', function () {
             ->and(array_slice($book['rows'][1], 21, 2))->toBe([1, '0'])
             // El total suma el importe, el subtotal, la base y el crédito fiscal.
             ->and([$book['rows'][2][8], $book['rows'][2][16], $book['rows'][2][19], $book['rows'][2][20]])->toBe(['=SUM(I6:I7)', '=SUM(Q6:Q7)', '=SUM(T6:T7)', '=SUM(U6:U7)']);
+    });
+
+    it('el archivo para el SIAT lleva solo la plantilla: encabezados oficiales y una fila por factura', function () {
+        $response = ($this->as)(CondominiumRole::Accountant)->get('/condominio/cobranza/reportes/gastos/siat?from=2026-11-01&to=2026-12-31')
+            ->assertOk()->assertDownload('registro-de-compras-siat-2026-11-01-al-2026-12-31.xlsx');
+        $file = $response->baseResponse->getFile()->getPathname();
+        $sheet = IOFactory::load($file)->getActiveSheet();
+        $rows = $sheet->toArray(null, false, false);
+        // En las pruebas la respuesta no se envía: se borra acá.
+        @unlink($file);
+
+        expect($rows)->toHaveCount(3)
+            ->and($rows[0])->toBe(SiatPurchaseFile::HEADERS)
+            ->and($rows[0])->toHaveCount(23)
+            ->and($rows[0][0])->toBe('N°')->and($rows[0][19])->toBe('IMPORTE BASE CF')
+            // Sin columnas propias ni totales: 23 columnas en cada fila.
+            ->and($sheet->getHighestDataColumn())->toBe('W')
+            ->and(array_slice($rows[2], 0, 8))->toBe([2, 1, '1000000017', 'Electricidad del Valle', 'CUF-12', 'F-12', '0', '08/12/2026'])
+            ->and(array_slice($rows[2], 8, 13))->toEqual([385, 0, 0, 0, 0, 0, 0, 0, 385, 0, 0, 385, 50.05])
+            ->and(array_slice($rows[2], 21))->toBe([1, '0'])
+            ->and($sheet->getCell('C2')->getDataType())->toBe('s')
+            ->and($sheet->getStyle('I2')->getNumberFormat()->getFormatCode())->toBe('0.00');
+
+        // Las que el SIAT rechazaría salen igual, y la pantalla dice por qué.
+        $siat = ($this->props)('/condominio/cobranza/reportes/gastos?from=2026-11-01&to=2026-12-31', 'condominium/billing/reports/expenses')['siat'];
+        expect($siat['invoices'])->toBe(2)
+            ->and(array_column($siat['issues'], 'invoice'))->toBe(['F-11', 'F-12'])
+            ->and($siat['issues'][0]['problems'])->toBe(['Falta el código de autorización o CUF.', 'El número de factura lleva solo números, hasta 20.'])
+            ->and($siat['issues'][1]['problems'])->toBe(['El número de factura lleva solo números, hasta 20.']);
+
+        // Es de quien ve los egresos.
+        ($this->as)(CondominiumRole::Guard)->get('/condominio/cobranza/reportes/gastos/siat')->assertForbidden();
     });
 
     it('el libro de compras en PDF lleva solo las columnas con datos', function () {

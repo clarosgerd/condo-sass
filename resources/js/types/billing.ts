@@ -11,6 +11,11 @@ export type Account = {
     is_active: boolean;
     /** F2: día del mes en que vencen sus cargos. */
     due_day: number;
+    /** PL2: su cuota mensual es la base del cobro por uso de la plataforma. */
+    is_ordinary: boolean;
+    /** SP5: el servicio que cobra (luz, agua, gas u otro), o nulo. */
+    service_type: string | null;
+    service_label: string | null;
 };
 
 /** E2: resultado de la carga de cuentas por plantilla. */
@@ -54,6 +59,9 @@ export type ChargeBatch = {
     id: number;
     period: string;
     account: { code: string; name: string };
+    /** PL1: solo en las cuotas extraordinarias. */
+    concept: string | null;
+    due_date: string | null;
     charges_count: number;
     total: number;
     generated_by: string | null;
@@ -70,6 +78,19 @@ export type ChargePlanRow = {
     amount: number | null;
     override: boolean;
     status: ChargePlanStatus;
+};
+
+/** PL1: vista previa de una cuota extraordinaria. */
+export type ExtraordinaryPreview = {
+    rows: {
+        id: number;
+        code: string;
+        type_label: string;
+        aliquot: string | null;
+        amount: number | null;
+        status: ChargePlanStatus;
+    }[];
+    totals: ChargePreview['totals'];
 };
 
 export type ChargePreview = {
@@ -370,6 +391,17 @@ export type DebtRow = {
     /** "2026-10": el período vencido más antiguo. */
     oldest_period: string | null;
     in_arrears: boolean;
+    /** WP1: solo si tiene algo vencido. */
+    reminder: DebtReminder | null;
+};
+
+/** WP1 (BIL-16): el recordatorio de deuda por WhatsApp de una vivienda. url null: falta algo (missing). */
+export type DebtReminder = {
+    url: string | null;
+    phone: string | null;
+    missing: 'contact' | 'phone' | null;
+    /** La última vez que se abrió (ISO). */
+    last_at: string | null;
 };
 
 /** H2: regla de mora de una cuenta, como se edita. value: "50.00" (Bs.) o "2.50" (%). */

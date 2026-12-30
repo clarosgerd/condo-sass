@@ -29,8 +29,9 @@ final class MessageTemplatePolicy extends TenantPolicy
         return $this->allows($user, Permission::CommunityManage, $template);
     }
 
+    /** Los que usa el sistema (con key) se editan, pero no se borran. */
     public function delete(User $user, MessageTemplate $template): bool
     {
-        return $this->update($user, $template);
+        return $template->key === null && $this->update($user, $template);
     }
 }

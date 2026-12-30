@@ -26,11 +26,16 @@ final class SchedulePlanChange
         $changed = DB::transaction(function () use ($organization, $planId): Organization {
             $locked = Organization::query()->lockForUpdate()->findOrFail($organization->id);
 
+            // SP3: la Demo sigue en su plan (si cambiara, el reinicio del 1.º la dejaría de lado).
+            if ($locked->plan()->where('is_demo', true)->exists()) {
+                throw ValidationException::withMessages(['plan_id' => __('La administradora Demo no cambia de plan.')]);
+            }
+
             if (! $locked->isActive()) {
                 throw ValidationException::withMessages(['plan_id' => __('Podés cambiar de plan cuando la administradora esté activa.')]);
             }
 
-            $plan = Plan::query()->where('is_active', true)->where('monthly_price', '>', 0)->find($planId)
+            $plan = Plan::query()->offered()->find($planId)
                 ?? throw ValidationException::withMessages(['plan_id' => __('Elegí uno de los planes.')]);
 
             if ($plan->id === $locked->plan_id) {

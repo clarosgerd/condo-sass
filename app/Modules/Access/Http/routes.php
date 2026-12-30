@@ -5,20 +5,36 @@ declare(strict_types=1);
 use App\Modules\Access\Http\Controllers\AccessPointController;
 use App\Modules\Access\Http\Controllers\AdministrationAuthorizedVisitorController;
 use App\Modules\Access\Http\Controllers\AdministrationInvitationController;
+use App\Modules\Access\Http\Controllers\AlarmController;
+use App\Modules\Access\Http\Controllers\AlarmDeskController;
 use App\Modules\Access\Http\Controllers\Api\GuardOfflineController;
+use App\Modules\Access\Http\Controllers\Api\RoundScanController;
 use App\Modules\Access\Http\Controllers\Api\VisitSyncController;
 use App\Modules\Access\Http\Controllers\AuthorizedVisitorController;
 use App\Modules\Access\Http\Controllers\GateController;
 use App\Modules\Access\Http\Controllers\GateReportController;
+use App\Modules\Access\Http\Controllers\HouseholdController;
+use App\Modules\Access\Http\Controllers\LostFoundController;
 use App\Modules\Access\Http\Controllers\PublicInvitationController;
 use App\Modules\Access\Http\Controllers\ResidentVisitController;
 use App\Modules\Access\Http\Controllers\RestrictedPersonController;
+use App\Modules\Access\Http\Controllers\RoundController;
+use App\Modules\Access\Http\Controllers\SignedLostFoundPhotoController;
+use App\Modules\Access\Http\Controllers\SignedPetPhotoController;
+use App\Modules\Access\Http\Controllers\SignedVisitPhotoController;
 use App\Modules\Access\Http\Controllers\VisitInvitationController;
 use App\Modules\Access\Http\Controllers\VisitLogController;
 use App\Modules\Access\Http\Controllers\VisitNotesController;
+use App\Modules\Access\Http\Controllers\VisitPhotoController;
 use App\Modules\Access\Models\AccessPoint;
+use App\Modules\Access\Models\AccessSettings;
+use App\Modules\Access\Models\Alarm;
 use App\Modules\Access\Models\AuthorizedVisitor;
+use App\Modules\Access\Models\LostFoundPost;
 use App\Modules\Access\Models\RestrictedPerson;
+use App\Modules\Access\Models\RoundCheckpoint;
+use App\Modules\Access\Models\UnitPet;
+use App\Modules\Access\Models\UnitVehicle;
 use App\Modules\Access\Models\Visit;
 use App\Modules\Access\Models\VisitInvitation;
 use Illuminate\Support\Facades\Route;
@@ -79,9 +95,52 @@ Route::middleware(['auth', 'verified', 'condominium'])->prefix('condominio/porte
     Route::post('invitacion', [GateController::class, 'invitation'])
         ->middleware('throttle:60,1')->name('visits.invitation')->can('register', Visit::class);
 
+    // AL1 (ACC-18): las alarmas de los residentes. `abiertas` responde JSON: lo consulta el aviso en
+    // pantalla de portería y de la administración.
+    Route::get('alarmas', [AlarmDeskController::class, 'index'])
+        ->name('alarms.index')->can('viewAny', Alarm::class);
+    Route::get('alarmas/abiertas', [AlarmDeskController::class, 'open'])
+        ->name('alarms.open')->can('respond', Alarm::class);
+    Route::post('alarmas/{alarm}/tomar', [AlarmDeskController::class, 'attend'])
+        ->name('alarms.attend')->can('respond', 'alarm')->whereNumber('alarm');
+    Route::post('alarmas/{alarm}/cerrar', [AlarmDeskController::class, 'close'])
+        ->name('alarms.close')->can('respond', 'alarm')->whereNumber('alarm');
+
     // M2: editar las observaciones, desde portería y desde la bitácora.
     Route::put('visitas/{visit}/observaciones', [VisitNotesController::class, 'update'])
         ->name('visits.notes')->can('updateNotes', 'visit')->whereNumber('visit');
+
+    // FV1 (ACC-16): fotos de una visita (hasta dos) y el plazo en que se borran.
+    Route::post('visitas/{visit}/fotos', [VisitPhotoController::class, 'store'])
+        ->name('visits.photos.store')->can('photos', 'visit')->whereNumber('visit');
+    Route::get('visitas/{visit}/fotos/{photo}', [VisitPhotoController::class, 'show'])
+        ->name('visits.photos.show')->can('photos', 'visit')->whereNumber(['visit', 'photo'])->scopeBindings();
+    Route::delete('visitas/{visit}/fotos/{photo}', [VisitPhotoController::class, 'destroy'])
+        ->name('visits.photos.destroy')->can('photos', 'visit')->whereNumber(['visit', 'photo'])->scopeBindings();
+    Route::put('ajustes/fotos', [VisitPhotoController::class, 'settings'])
+        ->name('settings.photos')->can('update', AccessSettings::class);
+
+    // RD1 (ACC-17): rondas. Supervisión, la del guardia y configurar puntos y horarios.
+    Route::get('rondas', [RoundController::class, 'index'])
+        ->name('rounds.index')->can('viewAny', RoundCheckpoint::class);
+    Route::get('rondas/hacer', [RoundController::class, 'scan'])
+        ->name('rounds.scan')->can('scan', RoundCheckpoint::class);
+    Route::get('rondas/estado', [RoundScanController::class, 'show'])
+        ->name('rounds.desk')->can('scan', RoundCheckpoint::class);
+    Route::post('rondas/marcas', [RoundScanController::class, 'store'])
+        ->name('rounds.scans.store')->can('scan', RoundCheckpoint::class);
+    Route::get('rondas/configurar', [RoundController::class, 'setup'])
+        ->name('rounds.setup')->can('manage', RoundCheckpoint::class);
+    Route::get('rondas/puntos/imprimir', [RoundController::class, 'print'])
+        ->name('rounds.checkpoints.print')->can('manage', RoundCheckpoint::class);
+    Route::post('rondas/puntos', [RoundController::class, 'storeCheckpoint'])
+        ->name('rounds.checkpoints.store')->can('manage', RoundCheckpoint::class);
+    Route::put('rondas/puntos/{roundCheckpoint}', [RoundController::class, 'updateCheckpoint'])
+        ->name('rounds.checkpoints.update')->can('manage', RoundCheckpoint::class)->whereNumber('roundCheckpoint');
+    Route::post('rondas/horarios', [RoundController::class, 'storeSchedule'])
+        ->name('rounds.schedules.store')->can('manage', RoundCheckpoint::class);
+    Route::put('rondas/horarios/{roundSchedule}', [RoundController::class, 'updateSchedule'])
+        ->name('rounds.schedules.update')->can('manage', RoundCheckpoint::class)->whereNumber('roundSchedule');
 
     // M1: la bitácora (administración y directorio).
     Route::get('bitacora', [VisitLogController::class, 'index'])
@@ -124,3 +183,59 @@ Route::middleware(['auth', 'verified', 'condominium'])->prefix('condominio/porte
     Route::put('puntos-de-acceso/{accessPoint}', [AccessPointController::class, 'update'])
         ->name('points.update')->can('update', 'accessPoint')->whereNumber('accessPoint');
 });
+
+// AL1 (ACC-18): la alarma del residente.
+Route::middleware(['auth', 'verified', 'condominium'])->prefix('condominio/alarma')->name('condominium.alarm.')->group(function () {
+    Route::get('/', [AlarmController::class, 'index'])
+        ->name('index')->can('raise', Alarm::class);
+    Route::post('/', [AlarmController::class, 'store'])
+        ->middleware('throttle:10,1')->name('store')->can('raise', Alarm::class);
+    Route::post('{alarm}/cancelar', [AlarmController::class, 'cancel'])
+        ->name('cancel')->can('cancel', 'alarm')->whereNumber('alarm');
+});
+
+// LF1 (ACC-19): perdidos y encontrados.
+Route::middleware(['auth', 'verified', 'condominium'])->prefix('condominio/perdidos-y-encontrados')->name('condominium.lost-found.')->group(function () {
+    Route::get('/', [LostFoundController::class, 'index'])
+        ->name('index')->can('viewAny', LostFoundPost::class);
+    Route::post('/', [LostFoundController::class, 'store'])
+        ->middleware('throttle:20,1')->name('store')->can('create', LostFoundPost::class);
+    Route::post('{lostFoundPost}/resolver', [LostFoundController::class, 'resolve'])
+        ->name('resolve')->can('resolve', 'lostFoundPost')->whereNumber('lostFoundPost');
+    Route::delete('{lostFoundPost}', [LostFoundController::class, 'destroy'])
+        ->name('destroy')->can('remove', 'lostFoundPost')->whereNumber('lostFoundPost');
+    Route::get('{lostFoundPost}/foto', [LostFoundController::class, 'photo'])
+        ->name('photo')->can('view', 'lostFoundPost')->whereNumber('lostFoundPost');
+});
+
+// LF1: la foto para la app, por URL firmada (la firma es la autorización).
+Route::middleware('signed')->get('perdidos-y-encontrados/fotos/{condominium}/{post}', [SignedLostFoundPhotoController::class, 'photo'])
+    ->name('condominium.lost-found.signed.photo')->whereNumber(['condominium', 'post']);
+
+// FV1: la foto de una visita para la app del guardia, por URL firmada.
+Route::middleware('signed')->get('porteria/fotos/{condominium}/{photo}', [SignedVisitPhotoController::class, 'photo'])
+    ->name('condominium.access.signed.photo')->whereNumber(['condominium', 'photo']);
+
+// PV1 (ACC-20): mascotas y vehículos por vivienda.
+Route::middleware(['auth', 'verified', 'condominium'])->prefix('condominio/mascotas-y-vehiculos')->name('condominium.household.')->group(function () {
+    Route::get('/', [HouseholdController::class, 'index'])
+        ->name('index')->can('viewAny', UnitPet::class);
+    Route::post('mascotas', [HouseholdController::class, 'storePet'])
+        ->middleware('throttle:30,1')->name('pets.store')->can('create', UnitPet::class);
+    Route::post('mascotas/{unitPet}', [HouseholdController::class, 'updatePet'])
+        ->middleware('throttle:30,1')->name('pets.update')->can('update', 'unitPet')->whereNumber('unitPet');
+    Route::delete('mascotas/{unitPet}', [HouseholdController::class, 'destroyPet'])
+        ->name('pets.destroy')->can('delete', 'unitPet')->whereNumber('unitPet');
+    Route::get('mascotas/{unitPet}/foto', [HouseholdController::class, 'petPhoto'])
+        ->name('pets.photo')->can('view', 'unitPet')->whereNumber('unitPet');
+    Route::post('vehiculos', [HouseholdController::class, 'storeVehicle'])
+        ->name('vehicles.store')->can('create', UnitVehicle::class);
+    Route::put('vehiculos/{unitVehicle}', [HouseholdController::class, 'updateVehicle'])
+        ->name('vehicles.update')->can('update', 'unitVehicle')->whereNumber('unitVehicle');
+    Route::delete('vehiculos/{unitVehicle}', [HouseholdController::class, 'destroyVehicle'])
+        ->name('vehicles.destroy')->can('delete', 'unitVehicle')->whereNumber('unitVehicle');
+});
+
+// PV1: la foto de la mascota para la app, por URL firmada (la firma es la autorización).
+Route::middleware('signed')->get('mascotas-y-vehiculos/fotos/{condominium}/{pet}', [SignedPetPhotoController::class, 'photo'])
+    ->name('condominium.household.signed.photo')->whereNumber(['condominium', 'pet']);

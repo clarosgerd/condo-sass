@@ -31,7 +31,8 @@ final class PlanPolicy
     /** Solo si ninguna administradora lo usa. */
     public function delete(User $user, Plan $plan): bool
     {
-        return $user->is_superadmin && ! $plan->organizations()->exists()
+        // SP1: la Demo no se borra; la necesita el reinicio mensual (SP3).
+        return $user->is_superadmin && ! $plan->is_demo && ! $plan->organizations()->exists()
             && ! Organization::query()->where('next_plan_id', $plan->id)->exists();
     }
 }

@@ -39,7 +39,8 @@ it('un condominio nuevo nace con los mensajes de arranque, una sola vez', functi
     event(new CondominiumCreated($this->a->id));
     app(EnsureDefaultMessageTemplates::class)->handle($this->a->id);
 
-    $count = count(DefaultMessageTemplates::all());
+    // Los comunes más el recordatorio de deuda (WP1).
+    $count = count(DefaultMessageTemplates::all()) + 1;
     expect(($this->in)(fn () => MessageTemplate::query()->count()))->toBe($count)
         ->and(($this->in)(fn () => MessageTemplate::query()->count(), $this->b))->toBe(0);
 

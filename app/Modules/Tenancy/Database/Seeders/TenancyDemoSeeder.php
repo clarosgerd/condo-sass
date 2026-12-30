@@ -21,11 +21,11 @@ use App\Modules\Tenancy\Models\Organization;
 use App\Modules\Tenancy\Models\Plan;
 use App\Modules\Tenancy\Models\SubscriptionCharge;
 use App\Modules\Tenancy\Models\Unit;
+use App\Modules\Tenancy\Support\DemoDates;
+use App\Modules\Tenancy\Support\DemoSeeding;
 use App\Shared\Tenancy\TenantContext;
-use Carbon\CarbonImmutable;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Str;
-use RuntimeException;
 
 /**
  * D9: datos de ejemplo de Tenancy (03-modelo-de-datos.md §10) para desarrollo y demos.
@@ -39,12 +39,15 @@ use RuntimeException;
  * - J5: precios de ejemplo en los planes y la cuenta de la administradora con la plataforma (J4).
  *   Esto corre también sobre una demo ya cargada.
  *
+ * - SP3: dentro de `DemoSeeding::run()` carga la administradora del plan Demo (Administradora Demo,
+ *   cuentas `@prueba.test`, sin superadmin ni cobros de la plataforma), también en producción.
+ *
  * Todo pasa por las Actions, así que roles, membresías y auditoría quedan como en el uso real.
  * Los datos de cobranza, portería, reservas y tareas los agrega cada módulo cuando exista.
  */
 final class TenancyDemoSeeder extends Seeder
 {
-    public const string PASSWORD = 'password';
+    public const string PASSWORD = DemoSeeding::PASSWORD;
 
     /** Personas para las viviendas sin cuenta demo (nombre, viviendas). */
     private const array RESIDENTS = [
@@ -64,15 +67,22 @@ final class TenancyDemoSeeder extends Seeder
         ],
     ];
 
-    /** J5: precios de ejemplo por plan, en centavos. */
-    public const array PLAN_PRICES = ['Hasta 50' => 30_000, 'Hasta 150' => 60_000];
+    /** J5/SP1: suscripción de ejemplo por plan, en centavos (los planes los crea la migración 100103). */
+    public const array PLAN_PRICES = ['Básico' => 30_000, 'Premium' => 60_000, 'Profesional' => 90_000];
+
+    /** SP1: precio de ejemplo por vivienda, en centavos. */
+    public const array UNIT_PRICES = ['Básico' => 500, 'Premium' => 400, 'Profesional' => 300];
 
     public function __construct(private readonly TenantContext $tenant) {}
 
     public function run(): void
     {
-        if (app()->isProduction()) {
-            throw new RuntimeException('Los datos de ejemplo no se cargan en producción.');
+        DemoSeeding::guard();
+
+        if (DemoSeeding::active()) {
+            $this->seedBase();
+
+            return;
         }
 
         if (User::query()->where('email', 'superadmin@demo.test')->exists()) {
@@ -93,6 +103,7 @@ final class TenancyDemoSeeder extends Seeder
     {
         foreach (self::PLAN_PRICES as $name => $price) {
             Plan::query()->where('name', $name)->whereNull('monthly_price')->update(['monthly_price' => $price]);
+            Plan::query()->where('name', $name)->whereNull('unit_price')->update(['unit_price' => self::UNIT_PRICES[$name]]);
         }
 
         $organization = Organization::query()->with('plan')->where('name', 'Gestora Andina')->first();
@@ -106,14 +117,14 @@ final class TenancyDemoSeeder extends Seeder
             return;
         }
 
-        $price = $organization->plan->monthly_price ?? self::PLAN_PRICES['Hasta 150'];
+        $price = $organization->plan->monthly_price ?? self::PLAN_PRICES['Premium'];
 
-        foreach (['2026-10', '2026-11', '2026-12'] as $month) {
-            app(CreateSubscriptionCharge::class)->handle($organization, ['period' => CarbonImmutable::parse($month.'-01'), 'amount' => $price]);
+        foreach ([-2, -1, 0] as $month) {
+            app(CreateSubscriptionCharge::class)->handle($organization, ['period' => DemoDates::month($month), 'amount' => $price]);
         }
 
         app(RegisterSubscriptionPayment::class)->handle($organization, [
-            'amount' => $price, 'paid_on' => CarbonImmutable::parse('2026-11-08'),
+            'amount' => $price, 'paid_on' => DemoDates::day(-1, 8),
             'method' => SubscriptionPaymentMethod::Transfer, 'reference' => 'DEMO-PLAT-1',
         ]);
     }
@@ -122,16 +133,23 @@ final class TenancyDemoSeeder extends Seeder
     {
         $accounts = $this->accounts();
 
-        Plan::query()->create(['name' => 'Hasta 50', 'max_units' => 50]);
-        $plan = Plan::query()->create(['name' => 'Hasta 150', 'max_units' => 150]);
-        Plan::query()->create(['name' => 'Sin tope', 'max_units' => null]);
+        // SP1: Básico, Premium, Profesional y Demo ya vienen de la migración 100103.
+        $plan = DemoSeeding::active()
+            ? Plan::query()->where('is_demo', true)->sole()
+            : Plan::query()->firstOrCreate(['name' => 'Premium'], ['min_units' => 51, 'max_units' => 150]);
 
         $organization = app(CreateOrganization::class)->handle([
-            'name' => 'Gestora Andina',
+            'name' => DemoSeeding::organizationName(),
             'country' => 'BO',
             'plan_id' => $plan->id,
-            'contact_email' => 'contacto@demo.test',
+            'contact_email' => DemoSeeding::email('contacto'),
         ]);
+        DemoSeeding::bind($organization->id);
+
+        // SP3: en la Demo, admin@ responde por la administradora desde el principio (no hay J5).
+        if (DemoSeeding::active()) {
+            app(AddOrganizationManager::class)->handle($organization, $accounts['admin']->email);
+        }
 
         $torres = app(CreateCondominium::class)->handle($organization, [
             'name' => 'Torres del Sur', 'country' => 'BO', 'currency' => 'BOB',
@@ -166,21 +184,26 @@ final class TenancyDemoSeeder extends Seeder
             foreach ($units as $code => $name) {
                 $this->tenant->run($condominium->id, fn () => app(AddResident::class)->handle(
                     Unit::query()->where('code', $code)->sole(),
-                    ['name' => $name, 'email' => Str::slug($name, '.').'@demo.test', 'relation' => 'owner', 'is_primary' => true, 'is_billing_contact' => true],
+                    ['name' => $name, 'email' => DemoSeeding::email(Str::slug($name, '.')), 'relation' => 'owner', 'is_primary' => true, 'is_billing_contact' => true],
                 ));
             }
         }
 
         // Una invitación pendiente: el correo sale por el mailer configurado (en dev, `log`).
         $this->tenant->run($torres->id, fn () => app(InviteMember::class)->handle(
-            ['email' => 'nuevo.guardia@demo.test', 'role' => CondominiumRole::Guard->value],
+            ['email' => DemoSeeding::email('nuevo.guardia'), 'role' => CondominiumRole::Guard->value],
             $accounts['admin'],
         ));
 
-        $this->command?->info('Datos de ejemplo cargados. Cuentas: superadmin@, admin@, directorio@, contador@, mantenimiento@, guardia@, propietario@ e inquilino@demo.test (contraseña: '.self::PASSWORD.').');
+        $this->command?->info(DemoSeeding::active()
+            ? 'Demo cargada. Cuentas: admin@, directorio@, contador@, mantenimiento@, guardia@, propietario@ e inquilino@'.DemoSeeding::DEMO_DOMAIN.'.'
+            : 'Datos de ejemplo cargados. Cuentas: superadmin@, admin@, directorio@, contador@, mantenimiento@, guardia@, propietario@ e inquilino@demo.test (contraseña: '.self::PASSWORD.').');
     }
 
     /**
+     * Las cuentas de ejemplo. En la Demo no hay superadmin; si una cuenta quedó de un reinicio
+     * anterior, vuelve a su nombre y contraseña, sin doble factor.
+     *
      * @return array<string, User>
      */
     private function accounts(): array
@@ -190,7 +213,7 @@ final class TenancyDemoSeeder extends Seeder
             'admin' => 'Ana Administradora',
             'directorio' => 'Diego Directorio',
             'contador' => 'Carmen Contadora',
-            'mantenimiento' => 'Mario Mantenimiento',
+            'mantenimiento' => 'Marcos Mantenimiento',
             'guardia' => 'Gabriel Guardia',
             'propietario' => 'Patricia Propietaria',
             'inquilino' => 'Iván Inquilino',
@@ -198,15 +221,23 @@ final class TenancyDemoSeeder extends Seeder
 
         $accounts = [];
 
-        foreach ($names as $key => $name) {
-            $accounts[$key] = User::factory()->create([
-                'name' => $name,
-                'email' => "{$key}@demo.test",
-                'password' => self::PASSWORD,
-            ]);
+        if (DemoSeeding::active()) {
+            unset($names['superadmin']);
         }
 
-        $accounts['superadmin']->forceFill(['is_superadmin' => true])->save();
+        foreach ($names as $key => $name) {
+            // Sin factory: en producción no está Faker (require-dev).
+            $user = User::query()->firstOrNew(['email' => DemoSeeding::email($key)]);
+            $user->forceFill([
+                'name' => $name, 'password' => DemoSeeding::password(), 'email_verified_at' => now(), 'is_superadmin' => false,
+                'two_factor_secret' => null, 'two_factor_recovery_codes' => null, 'two_factor_confirmed_at' => null,
+            ])->save();
+            $accounts[$key] = $user;
+        }
+
+        if (isset($accounts['superadmin'])) {
+            $accounts['superadmin']->forceFill(['is_superadmin' => true])->save();
+        }
 
         return $accounts;
     }

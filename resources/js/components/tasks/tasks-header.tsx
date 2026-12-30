@@ -3,15 +3,16 @@ import Heading from '@/components/heading';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { board, create, index } from '@/routes/condominium/tasks';
+import { index as recurring } from '@/routes/condominium/tasks/recurring';
 import { index as requests } from '@/routes/condominium/tasks/requests';
 
-/** Título y pestañas de Tareas: el tablero (R3), la lista (R2) y las solicitudes (T2). */
+/** Título y pestañas de Tareas: el tablero (R3), la lista (R2), las solicitudes (T2) y las recurrentes (RC1). */
 export function TasksHeader({
     active,
     pending,
     can,
 }: {
-    active: 'board' | 'list' | 'requests';
+    active: 'board' | 'list' | 'requests' | 'recurring';
     /** Solicitudes sin responder. */
     pending: number;
     can: { view_all: boolean; create: boolean };
@@ -28,6 +29,11 @@ export function TasksHeader({
                               ? `Solicitudes (${pending})`
                               : 'Solicitudes',
                       href: requests(),
+                  },
+                  {
+                      key: 'recurring',
+                      label: 'Recurrentes',
+                      href: recurring(),
                   },
               ]
             : []),

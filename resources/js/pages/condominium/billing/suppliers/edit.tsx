@@ -4,13 +4,15 @@ import { SupplierFields } from '@/components/billing/supplier-fields';
 import Heading from '@/components/heading';
 import { Button } from '@/components/ui/button';
 import { destroy, edit, index } from '@/routes/condominium/billing/suppliers';
-import type { Supplier } from '@/types';
+import type { Option, Supplier } from '@/types';
 
 export default function SuppliersEdit({
     supplier,
+    categories,
     can,
 }: {
     supplier: Supplier;
+    categories: Option[];
     can: { delete: boolean };
 }) {
     const remove = () => {
@@ -34,6 +36,7 @@ export default function SuppliersEdit({
                         <>
                             <SupplierFields
                                 supplier={supplier}
+                                categories={categories}
                                 errors={errors}
                             />
                             <Button disabled={processing}>Guardar</Button>

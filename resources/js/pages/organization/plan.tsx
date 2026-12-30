@@ -3,6 +3,7 @@ import type { FormEvent } from 'react';
 import { useState } from 'react';
 import AlertError from '@/components/alert-error';
 import Heading from '@/components/heading';
+import { ChargeLines } from '@/components/tenancy/charge-lines';
 import { NativeSelect } from '@/components/tenancy/native-select';
 import { OrganizationStatusBadge } from '@/components/tenancy/organization-status-badge';
 import { Badge } from '@/components/ui/badge';
@@ -14,7 +15,7 @@ import { guide, index, pay, show } from '@/routes/organization';
 import * as planChangeRoutes from '@/routes/organization/plan-change';
 import * as receiptRoutes from '@/routes/organization/receipts';
 import { show as intentShow } from '@/routes/organization/payments';
-import type { OrganizationStatus } from '@/types';
+import type { OrganizationStatus, SubscriptionChargeLine } from '@/types';
 
 type Charge = {
     id: number;
@@ -22,6 +23,7 @@ type Charge = {
     plan: string | null;
     units: number;
     amount: string;
+    lines: SubscriptionChargeLine[];
     pending: string;
     due_date: string;
     status: 'paid' | 'partial' | 'pending' | 'overdue';
@@ -75,6 +77,7 @@ type PlanChange = {
         name: string;
         max_units: number | null;
         monthly_price: string;
+        unit_price: string | null;
         current: boolean;
     }[];
 };
@@ -100,9 +103,12 @@ export default function OrganizationPlan({
         status: OrganizationStatus;
         reject_reason: string | null;
         plan: string | null;
+        is_demo: boolean;
         monthly_price: string | null;
+        unit_price: string | null;
         units: number;
         max_units: number | null;
+        usage_rate: string | null;
     };
     organizations: { value: number; label: string }[];
     plan_change: PlanChange;
@@ -211,21 +217,39 @@ export default function OrganizationPlan({
                         <div className="mt-1 text-xl font-semibold">
                             {organization.plan ?? 'Sin plan'}
                         </div>
+                        {organization.is_demo && (
+                            <p className="mt-1 text-sm" data-demo>
+                                Plan Demo: sin cobro. Los datos se reinician el
+                                1.º de cada mes.
+                            </p>
+                        )}
                         <p className="mt-1 text-sm">
                             {organization.monthly_price &&
                                 `${organization.monthly_price} por mes · `}
+                            {organization.unit_price &&
+                                `${organization.unit_price} por vivienda · `}
                             {formatNumber(organization.units)}
                             {organization.max_units === null
                                 ? ' viviendas'
                                 : ` de ${formatNumber(organization.max_units)} viviendas`}
                         </p>
+                        {organization.usage_rate && (
+                            <p className="mt-1 text-xs text-muted-foreground">
+                                Más el {organization.usage_rate} de lo que
+                                recauda cada condominio, que se cobra al mes
+                                siguiente.
+                            </p>
+                        )}
                         {exceeded && (
                             <p className="mt-1 text-sm font-medium text-destructive">
                                 Superaste el tope de tu plan.
                             </p>
                         )}
                     </div>
-                    <div className="space-y-3 rounded-xl border p-4">
+                    <div
+                        className="space-y-3 rounded-xl border p-4"
+                        hidden={organization.is_demo}
+                    >
                         <div>
                             <div className="text-sm text-muted-foreground">
                                 {account.balance_minor < 0
@@ -266,7 +290,7 @@ export default function OrganizationPlan({
                     </div>
                 </div>
 
-                {organization.status === 'active' && (
+                {organization.status === 'active' && !organization.is_demo && (
                     <ChangePlan
                         organizationId={organization.id}
                         change={plan_change}
@@ -395,6 +419,9 @@ export default function OrganizationPlan({
                                             <td className="px-4 py-2">
                                                 {charge.plan ?? 'Sin plan'} ·{' '}
                                                 {formatNumber(charge.units)}
+                                                <ChargeLines
+                                                    lines={charge.lines}
+                                                />
                                             </td>
                                             <td className="px-4 py-2 text-right">
                                                 {charge.amount}
@@ -540,6 +567,8 @@ function ChangePlan({
                         {options.map((plan) => (
                             <option key={plan.id} value={plan.id}>
                                 {plan.name} · {plan.monthly_price} por mes
+                                {plan.unit_price &&
+                                    ` + ${plan.unit_price} por vivienda`}
                                 {plan.max_units === null
                                     ? ''
                                     : ` · hasta ${formatNumber(plan.max_units)} viviendas`}

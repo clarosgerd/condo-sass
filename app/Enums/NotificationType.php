@@ -20,6 +20,9 @@ enum NotificationType: string
     case Reservations = 'reservations';
     case Exports = 'exports';
     case Staff = 'staff';
+    case Polls = 'polls';
+    case Meetings = 'meetings';
+    case Rounds = 'rounds';
 
     public function label(): string
     {
@@ -34,6 +37,9 @@ enum NotificationType: string
             self::Reservations => __('Reservas'),
             self::Exports => __('Exportaciones listas'),
             self::Staff => __('Personal'),
+            self::Polls => __('Votaciones'),
+            self::Meetings => __('Reuniones'),
+            self::Rounds => __('Rondas de portería'),
         };
     }
 
@@ -50,6 +56,9 @@ enum NotificationType: string
             self::Reservations => __('La respuesta a las reservas que pedís y si la administración cancela una tuya; si administrás, los pedidos nuevos y las cancelaciones de los residentes.'),
             self::Exports => __('Cuando una exportación grande está lista para bajar.'),
             self::Staff => __('Si administrás el personal: documentos por vencer y turnos que quedan sin cubrir.'),
+            self::Polls => __('Cuando se abre una votación en la que podés votar, y un recordatorio el día antes del cierre si todavía no votaste.'),
+            self::Meetings => __('Cuando te convocan a una reunión, un recordatorio el día antes y cuando está el acta.'),
+            self::Rounds => __('Si administrás portería: cuando una ronda programada no se hizo.'),
         };
     }
 

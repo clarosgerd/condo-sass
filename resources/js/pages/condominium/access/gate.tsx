@@ -9,6 +9,8 @@ import {
 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { EditNotes } from '@/components/access/edit-notes';
+import type { VisitPhoto } from '@/components/access/visit-photos';
+import { VisitPhotos } from '@/components/access/visit-photos';
 import { InvitationScanner } from '@/components/access/invitation-scanner';
 import type { PresentedInvitation } from '@/components/access/invitation-scanner';
 import Heading from '@/components/heading';
@@ -68,6 +70,8 @@ type GateVisit = {
     invited: boolean;
     frequent: boolean;
     off_schedule: boolean;
+    // FV1: sin fotos en las registradas sin conexión.
+    photos?: VisitPhoto[] | null;
 };
 
 type Restriction = {
@@ -75,6 +79,14 @@ type Restriction = {
     name: string | null;
     reason: string;
     unit_id: number | null;
+};
+
+/** PV1 (ACC-20): una placa de residente, para decir de qué vivienda es. */
+type ResidentPlate = {
+    plate: string;
+    unit: string | null;
+    kind_label: string;
+    description: string | null;
 };
 
 type Suggestion = {
@@ -179,19 +191,23 @@ export default function Gate({
     units,
     points,
     types,
+    photo_kinds,
     inside,
     inside_total,
     exited_today,
     restricted,
+    resident_plates,
     client_uuid,
 }: {
     units: Option[];
     points: Option[];
     types: Option[];
+    photo_kinds: Option[];
     inside: GateVisit[];
     inside_total: number;
     exited_today: GateVisit[];
     restricted: Restriction[];
+    resident_plates: ResidentPlate[];
     client_uuid: string;
 }) {
     const { tenant, UnitLabel, timezone } = useTenant();
@@ -293,6 +309,15 @@ export default function Gate({
                     String(restriction.unit_id) === form.data.unit_id),
         );
     }, [restrictedNow, form.data.document, form.data.unit_id]);
+
+    // PV1 (ACC-20): si la placa es de un residente, de qué vivienda es.
+    const residentPlate = useMemo(() => {
+        const plate = normalizeDocument(form.data.plate);
+
+        return plate === ''
+            ? undefined
+            : resident_plates.find((item) => item.plate === plate);
+    }, [resident_plates, form.data.plate]);
 
     // L2: sugerencias por CI. Se esconden cuando el guardia ya eligió una para este CI.
     const typedDocument = normalizeDocument(form.data.document);
@@ -759,6 +784,19 @@ export default function Gate({
                                     className="h-12 uppercase"
                                 />
                             </Field>
+                            {residentPlate && (
+                                <p
+                                    data-alert="resident-plate"
+                                    className="rounded-md border bg-muted p-3 text-sm"
+                                >
+                                    Es un vehículo de la vivienda{' '}
+                                    <strong>{residentPlate.unit}</strong>
+                                    {residentPlate.description
+                                        ? ` (${residentPlate.kind_label}, ${residentPlate.description})`
+                                        : ` (${residentPlate.kind_label})`}
+                                    .
+                                </p>
+                            )}
 
                             {points.length > 1 && (
                                 <Field
@@ -830,6 +868,7 @@ export default function Gate({
                     showPoint={points.length > 1}
                     offline={offline}
                     condominiumId={tenant?.id ?? null}
+                    photoKinds={photo_kinds}
                 />
 
                 <section className="space-y-3">
@@ -849,9 +888,14 @@ export default function Gate({
                                         visit={visit}
                                         showPoint={points.length > 1}
                                     />
+                                    <VisitPhotos
+                                        visit={visit}
+                                        kinds={photo_kinds}
+                                        className="ml-auto size-11"
+                                    />
                                     <EditNotes
                                         visit={visit}
-                                        className="ml-auto size-11"
+                                        className="size-11"
                                     />
                                     <div className="shrink-0 text-right text-sm text-muted-foreground tabular-nums">
                                         <div>
@@ -1042,6 +1086,7 @@ function Inside({
     showPoint,
     offline,
     condominiumId,
+    photoKinds,
 }: {
     visits: GateVisit[];
     total: number;
@@ -1049,6 +1094,7 @@ function Inside({
     showPoint: boolean;
     offline: OfflineGate;
     condominiumId: number | null;
+    photoKinds: Option[];
 }) {
     const { unitLabel } = useTenant();
     const [search, setSearch] = useState('');
@@ -1242,10 +1288,17 @@ function Inside({
                                     </div>
                                 </div>
                                 {!visit.pending && offline.online && (
-                                    <EditNotes
-                                        visit={visit}
-                                        className="size-11"
-                                    />
+                                    <>
+                                        <VisitPhotos
+                                            visit={visit}
+                                            kinds={photoKinds}
+                                            className="size-11"
+                                        />
+                                        <EditNotes
+                                            visit={visit}
+                                            className="size-11"
+                                        />
+                                    </>
                                 )}
                                 <Button
                                     variant="outline"

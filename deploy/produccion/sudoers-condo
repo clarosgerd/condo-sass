@@ -1,0 +1,3 @@
+# PR1: lo que actualizar.sh necesita de root, sin pedir contraseña. Copia: /etc/sudoers.d/condo (0440).
+# Validá con: sudo visudo -cf /etc/sudoers.d/condo
+condo ALL=(root) NOPASSWD: /usr/bin/systemctl reload php8.4-fpm, /usr/bin/systemctl start condo-respaldo.service, /usr/bin/chgrp -R www-data storage bootstrap/cache, /usr/bin/chmod -R g+rwX storage bootstrap/cache

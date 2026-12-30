@@ -4,8 +4,13 @@ import { SupplierFields } from '@/components/billing/supplier-fields';
 import Heading from '@/components/heading';
 import { Button } from '@/components/ui/button';
 import { create, index } from '@/routes/condominium/billing/suppliers';
+import type { Option } from '@/types';
 
-export default function SuppliersCreate() {
+export default function SuppliersCreate({
+    categories,
+}: {
+    categories: Option[];
+}) {
     return (
         <>
             <Head title="Nuevo proveedor" />
@@ -19,7 +24,10 @@ export default function SuppliersCreate() {
                 >
                     {({ processing, errors }) => (
                         <>
-                            <SupplierFields errors={errors} />
+                            <SupplierFields
+                                categories={categories}
+                                errors={errors}
+                            />
                             <Button disabled={processing}>Crear</Button>
                         </>
                     )}

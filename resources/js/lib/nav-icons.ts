@@ -2,6 +2,8 @@ import type { LucideIcon } from 'lucide-react';
 import {
     Banknote,
     BarChart3,
+    Route,
+    ScanLine,
     FileCheck,
     IdCard,
     BookOpen,
@@ -20,6 +22,7 @@ import {
     History,
     Inbox,
     Layers,
+    LifeBuoy,
     LayoutGrid,
     ListChecks,
     MessageSquareWarning,
@@ -34,13 +37,20 @@ import {
     MessageCircle,
     ReceiptText,
     Settings2,
+    PawPrint,
+    Search,
+    Video,
+    Vote,
+    Wrench,
     ShieldAlert,
+    Siren,
     Tags,
     Ticket,
     UserCheck,
     Users,
     Truck,
     Wallet,
+    Zap,
 } from 'lucide-react';
 
 /**
@@ -63,6 +73,7 @@ const icons: Record<string, LucideIcon> = {
     'hand-coins': HandCoins,
     history: History,
     inbox: Inbox,
+    'life-buoy': LifeBuoy,
     layers: Layers,
     'layout-grid': LayoutGrid,
     'list-checks': ListChecks,
@@ -79,6 +90,12 @@ const icons: Record<string, LucideIcon> = {
     receipt: ReceiptText,
     settings: Settings2,
     'shield-alert': ShieldAlert,
+    siren: Siren,
+    search: Search,
+    video: Video,
+    vote: Vote,
+    wrench: Wrench,
+    'paw-print': PawPrint,
     tags: Tags,
     ticket: Ticket,
     'user-check': UserCheck,
@@ -88,6 +105,9 @@ const icons: Record<string, LucideIcon> = {
     'file-check': FileCheck,
     'id-card': IdCard,
     truck: Truck,
+    route: Route,
+    'scan-line': ScanLine,
+    zap: Zap,
 };
 
 export function navIcon(name: string): LucideIcon {

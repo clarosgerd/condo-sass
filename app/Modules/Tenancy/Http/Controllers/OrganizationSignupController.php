@@ -24,7 +24,7 @@ final class OrganizationSignupController extends Controller
     public function create(): Response
     {
         return Inertia::render('auth/organization-signup', [
-            'plans' => Plan::query()->where('is_active', true)->where('monthly_price', '>', 0)
+            'plans' => Plan::query()->offered()
                 ->orderByRaw('max_units is null')->orderBy('max_units')->orderBy('name')->get()
                 ->map(fn (Plan $plan): array => [
                     'id' => $plan->id,

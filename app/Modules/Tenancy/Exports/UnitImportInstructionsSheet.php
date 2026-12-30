@@ -31,6 +31,7 @@ final class UnitImportInstructionsSheet implements FromArray, ShouldAutoSize, Wi
             [$c['is_active'], __('No'), __('Sí o No. Vacío: Sí (o lo que ya tenía).')],
             [$c['resident_name'], __('Con correo'), __('Nombre y apellido del residente.')],
             [$c['resident_email'], __('No'), __('Correo del residente. Vacío: la fila solo carga la vivienda.')],
+            [$c['resident_phone'], __('No'), __('Celular para WhatsApp: 8 dígitos para Bolivia, o con el código de país. Vacío: no cambia el que tenga.')],
             [$c['relation'], __('Con correo'), __('Propietario, Inquilino o Familiar.')],
             [$c['is_primary'], __('No'), __('Sí si es el residente principal de la vivienda.')],
             [$c['is_billing_contact'], __('No'), __('Sí si recibe los avisos de cobro.')],
@@ -44,15 +45,15 @@ final class UnitImportInstructionsSheet implements FromArray, ShouldAutoSize, Wi
             [],
             [__('Ejemplo')],
             array_values($c),
-            ['A-101', 'A', '1', __('Vivienda'), '1.25', '85.5', __('Sí'), 'Ana Pérez', 'ana@ejemplo.bo', __('Propietario'), __('Sí'), __('Sí'), '01/03/2024'],
-            ['A-101', '', '', '', '', '', '', 'Luis Pérez', 'luis@ejemplo.bo', __('Familiar'), __('No'), __('No'), ''],
-            ['L-1', '', 'PB', __('Comercial'), '0.8', '40', __('Sí'), '', '', '', '', '', ''],
+            ['A-101', 'A', '1', __('Vivienda'), '1.25', '85.5', __('Sí'), 'Ana Pérez', 'ana@ejemplo.bo', '71234567', __('Propietario'), __('Sí'), __('Sí'), '01/03/2024'],
+            ['A-101', '', '', '', '', '', '', 'Luis Pérez', 'luis@ejemplo.bo', '', __('Familiar'), __('No'), __('No'), ''],
+            ['L-1', '', 'PB', __('Comercial'), '0.8', '40', __('Sí'), '', '', '', '', '', '', ''],
         ];
     }
 
     public function styles(Worksheet $sheet): array
     {
-        return [1 => ['font' => ['bold' => true]], 16 => ['font' => ['bold' => true]], 22 => ['font' => ['bold' => true]]];
+        return [1 => ['font' => ['bold' => true]], 17 => ['font' => ['bold' => true]], 23 => ['font' => ['bold' => true]]];
     }
 
     public function title(): string

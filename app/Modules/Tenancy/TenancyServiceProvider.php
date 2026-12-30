@@ -11,7 +11,9 @@ use App\Modules\Tenancy\Actions\StartSubscriptionPayment;
 use App\Modules\Tenancy\Authorization\TenantAuthorization;
 use App\Modules\Tenancy\Console\ApplyPlanChangesCommand;
 use App\Modules\Tenancy\Console\CondominiumSummaryCommand;
+use App\Modules\Tenancy\Console\CreateSuperadminCommand;
 use App\Modules\Tenancy\Console\ExpireSignupRequestsCommand;
+use App\Modules\Tenancy\Console\ResetDemoCommand;
 use App\Modules\Tenancy\Http\Middleware\ResolveApiCondominium;
 use App\Modules\Tenancy\Http\Middleware\ResolveCondominium;
 use App\Modules\Tenancy\Listeners\NotifySubscriptionPaymentInReview;
@@ -29,6 +31,7 @@ use App\Modules\Tenancy\Policies\PlanPolicy;
 use App\Modules\Tenancy\Policies\UnitPolicy;
 use App\Modules\Tenancy\Policies\UnitResidentPolicy;
 use App\Modules\Tenancy\Policies\UserInvitationPolicy;
+use App\Modules\Tenancy\Support\PlanFeatures;
 use App\Shared\Navigation\Navigation;
 use App\Shared\Navigation\NavigationItem;
 use App\Shared\Tenancy\TenantContext;
@@ -62,6 +65,11 @@ final class TenancyServiceProvider extends ServiceProvider
         Gate::policy(UnitResident::class, UnitResidentPolicy::class);
         Gate::policy(UserInvitation::class, UserInvitationPolicy::class);
 
+        // SP4: una habilidad por función del plan (`plan.utilities`), según el condominio activo.
+        foreach (array_keys(Plan::FEATURES) as $feature) {
+            Gate::define(PlanFeatures::ability($feature), fn (): bool => PlanFeatures::allows($feature));
+        }
+
         // X2: el pago del plan por QR.
         Event::listen(PaymentConfirmed::class, RegisterQrSubscriptionPayment::class);
         Event::listen(PaymentNeedsReview::class, NotifySubscriptionPaymentInReview::class);
@@ -88,7 +96,7 @@ final class TenancyServiceProvider extends ServiceProvider
         }
 
         if ($this->app->runningInConsole()) {
-            $this->commands([ApplyPlanChangesCommand::class, CondominiumSummaryCommand::class, ExpireSignupRequestsCommand::class]);
+            $this->commands([ApplyPlanChangesCommand::class, CondominiumSummaryCommand::class, CreateSuperadminCommand::class, ExpireSignupRequestsCommand::class, ResetDemoCommand::class]);
         }
 
         $this->registerNavigation();
@@ -122,6 +130,7 @@ final class TenancyServiceProvider extends ServiceProvider
         $navigation->section('organization', __('Administradora'), order: 80);
         $navigation->add(new NavigationItem('organization', __('Primeros pasos'), 'organization.guide.index', 'list-checks', order: 5));
         $navigation->add(new NavigationItem('organization', __('Plan y pagos'), 'organization.index', 'credit-card', order: 10));
+        $navigation->add(new NavigationItem('platform', __('Tablero'), 'platform.dashboard', 'bar-chart', order: 1));
         $navigation->add(new NavigationItem('platform', __('Solicitudes'), 'platform.signups.index', 'inbox', order: 5));
         $navigation->add(new NavigationItem('platform', __('Administradoras'), 'platform.organizations.index', 'building', order: 10));
         $navigation->add(new NavigationItem('platform', __('Planes'), 'platform.plans.index', 'layers', order: 20));

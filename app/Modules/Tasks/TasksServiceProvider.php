@@ -5,17 +5,20 @@ declare(strict_types=1);
 namespace App\Modules\Tasks;
 
 use App\Models\User;
+use App\Modules\Tasks\Console\GenerateRecurringTasksCommand;
 use App\Modules\Tasks\Console\NotifyDueTasksCommand;
 use App\Modules\Tasks\Listeners\CreateDefaultCatalogs;
 use App\Modules\Tasks\Listings\TaskList;
 use App\Modules\Tasks\Listings\TaskReportList;
 use App\Modules\Tasks\Models\Location;
+use App\Modules\Tasks\Models\RecurringTask;
 use App\Modules\Tasks\Models\ResidentRequest;
 use App\Modules\Tasks\Models\Task;
 use App\Modules\Tasks\Models\TaskAttachment;
 use App\Modules\Tasks\Models\TaskCategory;
 use App\Modules\Tasks\Models\TaskComment;
 use App\Modules\Tasks\Policies\CatalogPolicy;
+use App\Modules\Tasks\Policies\RecurringTaskPolicy;
 use App\Modules\Tasks\Policies\ResidentRequestPolicy;
 use App\Modules\Tasks\Policies\TaskEntryPolicy;
 use App\Modules\Tasks\Policies\TaskPolicy;
@@ -34,7 +37,8 @@ use Illuminate\Support\ServiceProvider;
 /**
  * Módulo Tasks: tareas y solicitudes (14-tareas-backlog.md). R1: categorías y ubicaciones. R2: tareas
  * con número, lista y exportación. R3: tablero. S1: adjuntos. S2: comentarios e historial. S3:
- * archivar, restaurar y borrar. T1 y T2: solicitudes de los residentes. T3: avisos. T4: API.
+ * archivar, restaurar y borrar. T1 y T2: solicitudes de los residentes. T3: avisos. T4: API. RC1 y RC2:
+ * tareas recurrentes (TAR-12).
  */
 final class TasksServiceProvider extends ServiceProvider
 {
@@ -48,6 +52,7 @@ final class TasksServiceProvider extends ServiceProvider
         Gate::policy(TaskComment::class, TaskEntryPolicy::class);
         Gate::policy(TaskCategory::class, CatalogPolicy::class);
         Gate::policy(Location::class, CatalogPolicy::class);
+        Gate::policy(RecurringTask::class, RecurringTaskPolicy::class);
 
         Event::listen(CondominiumCreated::class, CreateDefaultCatalogs::class);
 
@@ -59,7 +64,7 @@ final class TasksServiceProvider extends ServiceProvider
         }
 
         if ($this->app->runningInConsole()) {
-            $this->commands([NotifyDueTasksCommand::class]);
+            $this->commands([NotifyDueTasksCommand::class, GenerateRecurringTasksCommand::class]);
         }
 
         $navigation = $this->app->make(Navigation::class);

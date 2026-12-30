@@ -14,9 +14,11 @@ use App\Modules\Community\Models\Document;
 use App\Modules\Tenancy\Actions\ListBlocks;
 use App\Modules\Tenancy\Actions\RunForEachCondominium;
 use App\Modules\Tenancy\Authorization\CondominiumRole;
+use App\Modules\Tenancy\Support\DemoDates;
+use App\Modules\Tenancy\Support\DemoSeeding;
 use Barryvdh\DomPDF\Facade\Pdf;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Seeder;
-use RuntimeException;
 use SplFileInfo;
 
 /**
@@ -25,7 +27,7 @@ use SplFileInfo;
  * - I2: en cada condominio, dos comunicados publicados para todos (la asamblea y un corte de agua),
  *   uno para el primer bloque y un borrador sin publicar.
  * - I3: el reglamento interno (lo ven todos los residentes y el directorio), el acta de la última
- *   asamblea (propietarios y directorio) y el balance de noviembre (directorio y contador).
+ *   asamblea (propietarios y directorio) y el balance del mes pasado (directorio y contador).
  *
  * Idempotente: si el condominio ya tiene comunicados o documentos, no los repite.
  */
@@ -33,9 +35,7 @@ final class CommunityDemoSeeder extends Seeder
 {
     public function run(RunForEachCondominium $forEach, SaveAnnouncement $save, PublishAnnouncement $publish, ListBlocks $blocks, SaveDocument $document): void
     {
-        if (app()->isProduction()) {
-            throw new RuntimeException('Los datos de ejemplo no se cargan en producción.');
-        }
+        DemoSeeding::guard();
 
         $forEach->handle(function () use ($save, $publish, $blocks, $document): void {
             if (! Announcement::query()->exists()) {
@@ -52,14 +52,20 @@ final class CommunityDemoSeeder extends Seeder
     {
         $all = ['audience' => AnnouncementAudience::All, 'audience_value' => null];
 
+        // SP7: las fechas, relativas a hoy (DemoDates), así los avisos no envejecen.
+        // "sábado 10 de enero"; al principio de la frase, "El martes 22 de diciembre".
+        $day = fn (CarbonImmutable $date, bool $first = false): string => ($first ? 'El ' : '').$date->settings(['locale' => 'es'])->translatedFormat('l j \\d\\e F');
+        $assembly = DemoDates::month(1)->addDays(8)->next(CarbonImmutable::SATURDAY);
+        $waterCut = DemoDates::today()->addDays(6);
+
         $items = [
-            ['Asamblea ordinaria de fin de año', "Convocamos a la asamblea ordinaria el sábado 10 de enero a las 10:00, en el salón social.\n\nOrden del día: rendición de cuentas de 2026, presupuesto de 2027 y elección del directorio.", $all, true],
-            ['Corte de agua programado', "El martes 22 de diciembre, de 9:00 a 13:00, se corta el agua por la limpieza de tanques.\n\nTe recomendamos guardar agua la noche anterior.", $all, true],
-            ['Borrador: horario de fiestas', 'Horario de la administración entre el 24 de diciembre y el 2 de enero.', $all, false],
+            ['Asamblea ordinaria', 'Convocamos a la asamblea ordinaria el '.$day($assembly)." a las 10:00, en el salón social.\n\nOrden del día: rendición de cuentas, presupuesto del año y elección del directorio.", $all, true],
+            ['Corte de agua programado', $day($waterCut, true).", de 9:00 a 13:00, se corta el agua por la limpieza de tanques.\n\nTe recomendamos guardar agua la noche anterior.", $all, true],
+            ['Borrador: horario de feriados', 'Horario de la administración en los feriados de '.DemoDates::monthName(1).'.', $all, false],
         ];
 
         if ($block !== null) {
-            $items[] = ['Mantenimiento del ascensor', "El jueves 17 se revisa el ascensor del bloque {$block}. Va a estar fuera de servicio de 14:00 a 17:00.", ['audience' => AnnouncementAudience::Block, 'audience_value' => $block], true];
+            $items[] = ['Mantenimiento del ascensor', $day(DemoDates::today()->next(CarbonImmutable::THURSDAY), true)." se revisa el ascensor del bloque {$block}. Va a estar fuera de servicio de 14:00 a 17:00.", ['audience' => AnnouncementAudience::Block, 'audience_value' => $block], true];
         }
 
         foreach ($items as [$title, $body, $audience, $published]) {
@@ -74,11 +80,14 @@ final class CommunityDemoSeeder extends Seeder
     private function documents(SaveDocument $save): void
     {
         $residents = [CondominiumRole::Owner->value, CondominiumRole::Tenant->value, CondominiumRole::Board->value];
+        // SP7: el acta y el balance son del mes pasado.
+        $last = DemoDates::monthName(-1);
+        $year = DemoDates::month(-1)->format('Y');
 
         $items = [
             ['Reglamento interno', DocumentCategory::Rules, $residents, 'reglamento-interno.pdf', 'Reglamento interno del condominio. Uso de áreas comunes, mascotas, ruidos y mudanzas.'],
-            ['Acta de asamblea de noviembre', DocumentCategory::Minutes, [CondominiumRole::Owner->value, CondominiumRole::Board->value], 'acta-asamblea-noviembre.pdf', 'Acta de la asamblea extraordinaria del 15 de noviembre de 2026.'],
-            ['Balance de noviembre', DocumentCategory::Financial, [CondominiumRole::Board->value, CondominiumRole::Accountant->value], 'balance-noviembre.pdf', 'Ingresos y egresos del condominio en noviembre de 2026.'],
+            ['Acta de asamblea de '.$last, DocumentCategory::Minutes, [CondominiumRole::Owner->value, CondominiumRole::Board->value], 'acta-asamblea-'.$last.'.pdf', 'Acta de la asamblea extraordinaria del 15 de '.$last.' de '.$year.'.'],
+            ['Balance de '.$last, DocumentCategory::Financial, [CondominiumRole::Board->value, CondominiumRole::Accountant->value], 'balance-'.$last.'.pdf', 'Ingresos y egresos del condominio en '.$last.' de '.$year.'.'],
         ];
 
         foreach ($items as [$title, $category, $roles, $name, $text]) {

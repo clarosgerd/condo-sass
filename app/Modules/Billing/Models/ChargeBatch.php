@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Billing\Models;
 
 use App\Models\User;
+use App\Modules\Billing\Enums\RateMethod;
 use App\Shared\Tenancy\BelongsToCondominium;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Model;
@@ -25,6 +26,10 @@ use Illuminate\Support\Carbon;
  * @property int $charges_count
  * @property int $total centavos
  * @property int|null $generated_by
+ * @property string|null $concept PL1: solo en las emisiones extraordinarias
+ * @property CarbonImmutable|null $due_date PL1
+ * @property RateMethod|null $method PL1: fijo por vivienda o total por alícuota
+ * @property int|null $amount PL1: centavos (por vivienda, o el total a repartir)
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  * @property-read Account $account
@@ -34,7 +39,7 @@ class ChargeBatch extends Model
 {
     use BelongsToCondominium;
 
-    protected $fillable = ['account_id', 'period', 'charges_count', 'total', 'generated_by'];
+    protected $fillable = ['account_id', 'period', 'charges_count', 'total', 'generated_by', 'concept', 'due_date', 'method', 'amount'];
 
     /**
      * @return array<string, string>
@@ -45,7 +50,16 @@ class ChargeBatch extends Model
             'period' => 'immutable_date',
             'charges_count' => 'integer',
             'total' => 'integer',
+            'due_date' => 'immutable_date',
+            'method' => RateMethod::class,
+            'amount' => 'integer',
         ];
+    }
+
+    /** PL1: salió de "Emitir cuota extraordinaria". */
+    public function isExtraordinary(): bool
+    {
+        return $this->concept !== null;
     }
 
     /**

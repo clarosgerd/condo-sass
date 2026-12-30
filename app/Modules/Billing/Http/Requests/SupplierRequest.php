@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace App\Modules\Billing\Http\Requests;
 
+use App\Modules\Billing\Enums\SupplierCategory;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 /**
  * EG1 (ACC-21): alta y edición de un proveedor. Solo el nombre es obligatorio. Que no se repita lo
@@ -25,6 +27,9 @@ final class SupplierRequest extends FormRequest
             'email' => $text('email'),
             'notes' => $text('notes'),
             'is_active' => $this->boolean('is_active'),
+            'category' => $text('category'),
+            'recommended' => $this->boolean('recommended'),
+            'public_note' => $text('public_note'),
         ]);
     }
 
@@ -37,10 +42,14 @@ final class SupplierRequest extends FormRequest
             'name' => ['required', 'string', 'max:120'],
             'nit' => ['nullable', 'string', 'max:20', 'regex:/^\d+$/'],
             'contact_name' => ['nullable', 'string', 'max:120'],
-            'phone' => ['nullable', 'string', 'max:30'],
+            'phone' => ['nullable', 'required_if_accepted:recommended', 'string', 'max:30'],
             'email' => ['nullable', 'email', 'max:120'],
             'notes' => ['nullable', 'string', 'max:500'],
             'is_active' => ['boolean'],
+            // SD1: un recomendado lo ven los residentes, con rubro y teléfono.
+            'category' => ['nullable', 'required_if_accepted:recommended', Rule::enum(SupplierCategory::class)],
+            'recommended' => ['boolean'],
+            'public_note' => ['nullable', 'string', 'max:300'],
         ];
     }
 
@@ -56,6 +65,8 @@ final class SupplierRequest extends FormRequest
             'phone' => __('teléfono'),
             'email' => __('correo'),
             'notes' => __('notas'),
+            'category' => __('rubro'),
+            'public_note' => __('nota para los residentes'),
         ];
     }
 
@@ -64,11 +75,15 @@ final class SupplierRequest extends FormRequest
      */
     public function messages(): array
     {
-        return ['nit.regex' => __('El NIT lleva solo números.')];
+        return [
+            'nit.regex' => __('El NIT lleva solo números.'),
+            'phone.required_if_accepted' => __('Para recomendarlo hace falta el teléfono.'),
+            'category.required_if_accepted' => __('Para recomendarlo elegí el rubro.'),
+        ];
     }
 
     /**
-     * @return array{name: string, nit: string|null, contact_name: string|null, phone: string|null, email: string|null, notes: string|null, is_active: bool}
+     * @return array{name: string, nit: string|null, contact_name: string|null, phone: string|null, email: string|null, notes: string|null, is_active: bool, category: SupplierCategory|null, recommended: bool, public_note: string|null}
      */
     public function supplierData(): array
     {
@@ -82,6 +97,9 @@ final class SupplierRequest extends FormRequest
             'email' => $text('email'),
             'notes' => $text('notes'),
             'is_active' => $this->boolean('is_active'),
+            'category' => SupplierCategory::tryFrom((string) $this->input('category')),
+            'recommended' => $this->boolean('recommended'),
+            'public_note' => $text('public_note'),
         ];
     }
 }

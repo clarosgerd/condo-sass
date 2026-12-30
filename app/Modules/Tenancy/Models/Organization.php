@@ -34,6 +34,7 @@ use Illuminate\Support\Carbon;
  * @property int|null $next_plan_id
  * @property-read Plan|null $nextPlan
  * @property CarbonImmutable|null $next_plan_from
+ * @property int|null $usage_rate PL2: porcentaje propio del cobro por uso; null toma el del plan
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
@@ -43,7 +44,7 @@ class Organization extends Model
     use Audited, HasFactory;
 
     /** El estado no es asignable en masa: cambia con SuspendOrganization, ActivateOrganization o RejectOrganization. */
-    protected $fillable = ['name', 'country', 'plan_id', 'contact_email', 'phone', 'tax_id'];
+    protected $fillable = ['name', 'country', 'plan_id', 'contact_email', 'phone', 'tax_id', 'usage_rate'];
 
     /** @var array<string, mixed> */
     protected $attributes = ['status' => 'active', 'country' => 'BO'];
@@ -53,7 +54,7 @@ class Organization extends Model
      */
     protected function casts(): array
     {
-        return ['status' => OrganizationStatus::class, 'requested_at' => 'immutable_datetime', 'rejected_at' => 'immutable_datetime', 'next_plan_from' => 'immutable_date'];
+        return ['status' => OrganizationStatus::class, 'requested_at' => 'immutable_datetime', 'rejected_at' => 'immutable_datetime', 'next_plan_from' => 'immutable_date', 'usage_rate' => 'integer'];
     }
 
     /**
