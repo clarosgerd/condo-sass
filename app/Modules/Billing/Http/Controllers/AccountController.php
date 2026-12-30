@@ -10,6 +10,7 @@ use App\Modules\Billing\Actions\DeleteAccount;
 use App\Modules\Billing\Actions\UpdateAccount;
 use App\Modules\Billing\Enums\AccountType;
 use App\Modules\Billing\Enums\LateFeeType;
+use App\Modules\Billing\Enums\ServiceType;
 use App\Modules\Billing\Http\Requests\AccountRequest;
 use App\Modules\Billing\Listings\AccountList;
 use App\Modules\Billing\Models\Account;
@@ -42,7 +43,7 @@ final class AccountController extends Controller
 
     public function create(): Response
     {
-        return Inertia::render('condominium/billing/accounts/create', ['types' => self::types()]);
+        return Inertia::render('condominium/billing/accounts/create', ['types' => self::types(), 'services' => ServiceType::options()]);
     }
 
     public function store(AccountRequest $request, CreateAccount $create): RedirectResponse
@@ -59,6 +60,7 @@ final class AccountController extends Controller
         return Inertia::render('condominium/billing/accounts/edit', [
             'account' => $this->present($account),
             'types' => self::types(),
+            'services' => ServiceType::options(),
             'can' => ['delete' => Gate::allows('delete', $account), 'late_fee' => Gate::allows('update', LateFeeRule::class)],
             // H2: la regla de mora de la cuenta y a qué cuentas puede ir la multa.
             'late_fee_rule' => self::presentRule(LateFeeRule::query()->where('account_id', $account->id)->first()),
@@ -89,7 +91,7 @@ final class AccountController extends Controller
 
     public function update(AccountRequest $request, Account $account, UpdateAccount $update): RedirectResponse
     {
-        /** @var array{code?: string, name: string, type?: string, is_active?: bool, due_day?: int, is_ordinary?: bool} $data */
+        /** @var array{code?: string, name: string, type?: string, is_active?: bool, due_day?: int, is_ordinary?: bool, service_type?: string|null} $data */
         $data = $request->validated();
         $update->handle($account, $data);
 
@@ -108,7 +110,7 @@ final class AccountController extends Controller
     }
 
     /**
-     * @return array{id: int, code: string, name: string, type: string, type_label: string, is_system: bool, is_active: bool, due_day: int, is_ordinary: bool}
+     * @return array{id: int, code: string, name: string, type: string, type_label: string, is_system: bool, is_active: bool, due_day: int, is_ordinary: bool, service_type: string|null, service_label: string|null}
      */
     private function present(Account $account): array
     {
@@ -122,6 +124,8 @@ final class AccountController extends Controller
             'is_active' => $account->is_active,
             'due_day' => $account->due_day,
             'is_ordinary' => $account->is_ordinary,
+            'service_type' => $account->service_type?->value,
+            'service_label' => $account->service_type?->label(),
         ];
     }
 

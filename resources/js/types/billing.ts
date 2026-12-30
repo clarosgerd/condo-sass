@@ -13,6 +13,9 @@ export type Account = {
     due_day: number;
     /** PL2: su cuota mensual es la base del cobro por uso de la plataforma. */
     is_ordinary: boolean;
+    /** SP5: el servicio que cobra (luz, agua, gas u otro), o nulo. */
+    service_type: string | null;
+    service_label: string | null;
 };
 
 /** E2: resultado de la carga de cuentas por plantilla. */

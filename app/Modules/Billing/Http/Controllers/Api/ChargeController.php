@@ -41,7 +41,7 @@ final class ChargeController extends Controller
         };
 
         $charges = Charge::query()
-            ->with('account:id,code,name')
+            ->with(['account:id,code,name,service_type', 'reading'])
             ->whereIn('unit_id', $unitIds)
             ->when($statuses !== null, fn ($query) => $query->whereIn('status', $statuses))
             ->orderByDesc('period')->orderByDesc('id')

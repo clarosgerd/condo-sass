@@ -2,19 +2,26 @@ import { CheckboxField } from '@/components/tenancy/checkbox-field';
 import { Field } from '@/components/tenancy/field';
 import { NativeSelect } from '@/components/tenancy/native-select';
 import { Input } from '@/components/ui/input';
+import { useTenant } from '@/hooks/use-tenant';
 import type { Account, Option } from '@/types';
 
 export function AccountFields({
     account,
     types,
+    services = [],
     errors,
 }: {
     account?: Account;
     types: Option[];
+    services?: Option[];
     errors: Partial<Record<string, string>>;
 }) {
     // En una cuenta de sistema solo se cambia el nombre.
     const system = account?.is_system ?? false;
+    // SP5: el servicio que cobra, solo con el plan que tiene servicios.
+    const { hasFeature } = useTenant();
+    const withServices =
+        !system && hasFeature('utilities') && services.length > 0;
 
     return (
         <>
@@ -92,6 +99,28 @@ export function AccountFields({
                     />
                 </Field>
             </div>
+
+            {withServices && (
+                <Field
+                    id="service_type"
+                    label="Servicio"
+                    hint="Si la cuenta cobra luz, agua, gas u otro servicio por vivienda, se carga en Servicios con sus lecturas o el monto del aviso. Solo para cuentas de ingreso."
+                    error={errors.service_type}
+                >
+                    <NativeSelect
+                        id="service_type"
+                        name="service_type"
+                        defaultValue={account?.service_type ?? ''}
+                    >
+                        <option value="">No es un servicio</option>
+                        {services.map((service) => (
+                            <option key={service.value} value={service.value}>
+                                {service.label}
+                            </option>
+                        ))}
+                    </NativeSelect>
+                </Field>
+            )}
 
             {!system && (
                 <CheckboxField

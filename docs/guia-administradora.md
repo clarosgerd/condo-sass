@@ -317,6 +317,16 @@ Te avisamos por correo y en el teléfono (se apaga en Ajustes → Notificaciones
 
 El sueldo de cada persona se carga como **gasto fijo** del condominio (Cobranza → Egresos → Gastos fijos), con un monto por mes: elegí la persona en **Sueldo de**. Cada mes, al cargar los gastos fijos, el egreso queda a su nombre. El sistema no calcula sueldos por horas.
 
+## Servicios: luz, agua y gas
+
+En el plan **Profesional** podés cobrarle a cada vivienda lo que consumió de luz, agua, gas u otro servicio (internet, cable).
+
+1. En **Cobranza → Cuentas**, creá o editá una cuenta de ingreso y elegí el **Servicio** (luz, agua, gas u otro). El nombre lo ponés vos.
+2. En **Cobranza → Servicios → Medidores**, elegí la cuenta y cargá, por vivienda, la empresa (DELAPAZ, ELFEC, CRE, EPSAS, SEMAPA, SAGUAPAC o YPFB) y el número de suministro o de medidor. Si vaciás una fila, esa vivienda deja de tener medidor.
+3. Cada mes, en **Cobranza → Servicios**, elegí la cuenta y el mes. La lectura anterior aparece sola (la actual del mes pasado). Cargá la lectura actual y el precio por unidad, o directamente el monto del aviso, y tocá **Cargar** con el mes. Las viviendas que dejás vacías no se cobran.
+
+Lo que ya se cargó ese mes queda marcado **ya cargado** y no se puede repetir; para corregirlo, anulá el cargo. Los residentes ven su consumo en **Mis pagos** y en la app. Lo que le pagás a la empresa de servicios se carga como egreso, como cualquier otro gasto.
+
 ## Tu plan
 
 En **Plan y pagos** ves tu plan, lo que debés y tus pagos. Hay tres planes según la cantidad de viviendas: **Básico** (hasta 50), **Premium** (hasta 150) y **Profesional** (más de 150, que suma el cobro de servicios: **Cargar consumos** en Cargos solo aparece en este plan; lo que ya cargaste en otro plan se conserva). Si pasás el tope de tu plan, te avisamos, pero el sistema sigue funcionando; el cambio de plan lo hacés vos o la plataforma.

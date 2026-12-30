@@ -36,6 +36,7 @@ use App\Modules\Billing\Http\Controllers\StatementLineController;
 use App\Modules\Billing\Http\Controllers\SupplierController;
 use App\Modules\Billing\Http\Controllers\TreasuryController;
 use App\Modules\Billing\Http\Controllers\UnitChargeController;
+use App\Modules\Billing\Http\Controllers\UtilityController;
 use App\Modules\Billing\Models\Account;
 use App\Modules\Billing\Models\BankAccount;
 use App\Modules\Billing\Models\BillingSettings;
@@ -133,6 +134,16 @@ Route::middleware(['auth', 'verified', 'condominium'])->prefix('condominio/cobra
         ->name('charges.consumption.store')->can('plan.utilities')->can('create', ChargeBatch::class);
     Route::get('cargos/consumos/errores/{report}', [ConsumptionImportController::class, 'errors'])
         ->name('charges.consumption.errors')->can('plan.utilities')->can('create', ChargeBatch::class)->whereUuid('report');
+
+    // SP5: servicios (luz, agua, gas u otro) del plan Profesional: lecturas del mes y medidores.
+    Route::get('servicios', [UtilityController::class, 'readings'])
+        ->name('utilities.readings')->can('plan.utilities')->can('create', ChargeBatch::class);
+    Route::post('servicios', [UtilityController::class, 'storeReadings'])
+        ->name('utilities.readings.store')->can('plan.utilities')->can('create', ChargeBatch::class);
+    Route::get('servicios/medidores', [UtilityController::class, 'meters'])
+        ->name('utilities.meters')->can('plan.utilities')->can('create', ChargeBatch::class);
+    Route::put('servicios/medidores', [UtilityController::class, 'saveMeters'])
+        ->name('utilities.meters.save')->can('plan.utilities')->can('create', ChargeBatch::class);
 
     // F5: resumen por período y cuenta, con detalle por vivienda.
     Route::get('cargos/resumen', [ChargeSummaryController::class, 'index'])

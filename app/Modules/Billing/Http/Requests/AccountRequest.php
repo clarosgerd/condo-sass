@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Billing\Http\Requests;
 
 use App\Modules\Billing\Enums\AccountType;
+use App\Modules\Billing\Enums\ServiceType;
 use App\Modules\Billing\Models\Account;
 use App\Shared\Tenancy\TenantContext;
 use Illuminate\Contracts\Validation\ValidationRule;
@@ -25,6 +26,11 @@ final class AccountRequest extends FormRequest
             'name' => trim((string) $this->input('name')),
             'is_active' => $this->boolean('is_active'),
         ]);
+
+        // SP5: vacío es "no es un servicio"; si no viene, editar la cuenta no lo cambia.
+        if ($this->has('service_type')) {
+            $this->merge(['service_type' => $this->input('service_type') ?: null]);
+        }
 
         // SP2: la pantalla ya no manda la marca de cuota ordinaria (el cobro de la plataforma toma lo
         // recaudado); si no viene, editar una cuenta no la cambia.
@@ -57,6 +63,8 @@ final class AccountRequest extends FormRequest
             'is_active' => ['boolean'],
             'is_ordinary' => ['boolean'],
             'due_day' => ['sometimes', 'required', 'integer', 'between:1,31'],
+            // SP5: el servicio que cobra (solo una cuenta de ingreso).
+            'service_type' => ['nullable', Rule::enum(ServiceType::class)],
         ];
     }
 
@@ -80,11 +88,11 @@ final class AccountRequest extends FormRequest
     }
 
     /**
-     * @return array{code: string, name: string, type: string, is_active?: bool, due_day?: int, is_ordinary?: bool}
+     * @return array{code: string, name: string, type: string, is_active?: bool, due_day?: int, is_ordinary?: bool, service_type?: string|null}
      */
     public function accountData(): array
     {
-        /** @var array{code: string, name: string, type: string, is_active?: bool, due_day?: int, is_ordinary?: bool} */
+        /** @var array{code: string, name: string, type: string, is_active?: bool, due_day?: int, is_ordinary?: bool, service_type?: string|null} */
         return $this->validated();
     }
 }
