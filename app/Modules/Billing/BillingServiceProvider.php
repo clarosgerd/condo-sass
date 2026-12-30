@@ -75,6 +75,8 @@ use App\Modules\Billing\Policies\SupplierPolicy;
 use App\Modules\Billing\Policies\TreasuryPolicy;
 use App\Modules\Billing\Policies\TreasuryTransferPolicy;
 use App\Modules\Billing\Support\BillingIndicators;
+use App\Modules\Billing\Support\Bills\BillReader;
+use App\Modules\Billing\Support\Bills\ClaudeBillReader;
 use App\Modules\Billing\Support\BudgetIndicators;
 use App\Modules\Billing\Support\CollectedBase;
 use App\Modules\Billing\Support\CondominiumResidentDebt;
@@ -110,6 +112,13 @@ final class BillingServiceProvider extends ServiceProvider
         $this->app->bind(UsageBase::class, CollectedBase::class);
         // PL3: la morosidad de los residentes, para el tablero de la plataforma.
         $this->app->bind(ResidentDebt::class, CondominiumResidentDebt::class);
+        // SP6: la lectura de facturas con IA; sin ANTHROPIC_API_KEY queda la carga a mano.
+        $this->app->bind(BillReader::class, function (): BillReader {
+            $key = config('services.anthropic.key');
+            $model = config('services.anthropic.utility_model');
+
+            return new ClaudeBillReader(is_string($key) && $key !== '' ? $key : null, is_string($model) && $model !== '' ? $model : 'claude-opus-5-6');
+        });
     }
 
     public function boot(): void

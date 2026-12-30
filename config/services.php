@@ -48,4 +48,10 @@ return [
         ],
     ],
 
+    // SP6: lectura de facturas de servicios con Claude. Sin clave solo queda la carga a mano.
+    'anthropic' => [
+        'key' => env('ANTHROPIC_API_KEY'),
+        'utility_model' => env('UTILITY_EXTRACTOR_MODEL', 'claude-opus-5-6'),
+    ],
+
 ];

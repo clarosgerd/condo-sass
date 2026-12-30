@@ -36,6 +36,7 @@ use App\Modules\Billing\Http\Controllers\StatementLineController;
 use App\Modules\Billing\Http\Controllers\SupplierController;
 use App\Modules\Billing\Http\Controllers\TreasuryController;
 use App\Modules\Billing\Http\Controllers\UnitChargeController;
+use App\Modules\Billing\Http\Controllers\UtilityBillController;
 use App\Modules\Billing\Http\Controllers\UtilityController;
 use App\Modules\Billing\Models\Account;
 use App\Modules\Billing\Models\BankAccount;
@@ -144,6 +145,18 @@ Route::middleware(['auth', 'verified', 'condominium'])->prefix('condominio/cobra
         ->name('utilities.meters')->can('plan.utilities')->can('create', ChargeBatch::class);
     Route::put('servicios/medidores', [UtilityController::class, 'saveMeters'])
         ->name('utilities.meters.save')->can('plan.utilities')->can('create', ChargeBatch::class);
+    Route::get('servicios/facturas', [UtilityBillController::class, 'index'])
+        ->name('utilities.bills')->can('plan.utilities')->can('create', ChargeBatch::class);
+    Route::post('servicios/facturas', [UtilityBillController::class, 'store'])
+        ->name('utilities.bills.store')->can('plan.utilities')->can('create', ChargeBatch::class);
+    Route::get('servicios/facturas/{bill}', [UtilityBillController::class, 'show'])
+        ->name('utilities.bills.show')->can('plan.utilities')->can('create', ChargeBatch::class)->whereNumber('bill');
+    Route::get('servicios/facturas/{bill}/archivo', [UtilityBillController::class, 'file'])
+        ->name('utilities.bills.file')->can('plan.utilities')->can('create', ChargeBatch::class)->whereNumber('bill');
+    Route::post('servicios/facturas/{bill}/confirmar', [UtilityBillController::class, 'verify'])
+        ->name('utilities.bills.verify')->can('plan.utilities')->can('create', ChargeBatch::class)->whereNumber('bill');
+    Route::post('servicios/facturas/{bill}/descartar', [UtilityBillController::class, 'discard'])
+        ->name('utilities.bills.discard')->can('plan.utilities')->can('create', ChargeBatch::class)->whereNumber('bill');
 
     // F5: resumen por período y cuenta, con detalle por vivienda.
     Route::get('cargos/resumen', [ChargeSummaryController::class, 'index'])

@@ -394,6 +394,15 @@ Modelo de referencia: `Tenancy` (administradoras).
   del mes a mano y reusa `ImportConsumption` (la misma validación, cargo y lectura que la planilla
   F4); **Medidores** los edita con `SaveUtilityMeters` (una fila vacía lo desactiva). El residente
   ve sus consumos en Mis pagos (`ResidentPortal::readings`) y la API v1 suma `reading` a cada cargo.
+- **Facturas leídas (SP6, doc 22, solo `plan.utilities`):** Servicios → **Facturas** sube PDF o
+  fotos (`UploadUtilityBills`, disco privado) a `utility_bills` (migración 100108) y la cola los lee
+  (`ProcessUtilityBill`, TenantAwareJob). Capa 1: `Support\Bills\PdfText` (smalot/pdfparser) y
+  `ProviderDetector` (NIT o nombre). Capa 2: `BillReader`, hoy `ClaudeBillReader` con el SDK
+  oficial de Anthropic, salida estructurada con el esquema del PRD del extractor, `fallbacks` por
+  si el modelo se niega y `services.anthropic` (`ANTHROPIC_API_KEY`, `UTILITY_EXTRACTOR_MODEL`);
+  sin clave queda la carga a mano. El suministro busca el medidor de SP5. Nada se cobra hasta
+  confirmar en la vista dividida: `VerifyUtilityBill` pasa por `ImportConsumption`. En los tests la
+  IA es un transporte de Guzzle simulado, sin red.
 - **Demo (SP3, doc 22):** la administradora del plan Demo ("Administradora Demo") se carga con los
   mismos seeders de la demo dentro de `Tenancy\Support\DemoSeeding::run()`: cuentas `@prueba.test`,
   sin superadmin, contraseña `platform.demo.password`, y `RunForEachCondominium` acotado a ella, así
