@@ -12,9 +12,9 @@ use App\Modules\Billing\Models\ExpenseTemplate;
 use App\Modules\Staff\Actions\ListCondominiumStaff;
 use App\Modules\Tasks\Actions\ListTaskOptions;
 use App\Modules\Tenancy\Actions\RunForEachCondominium;
+use App\Modules\Tenancy\Support\DemoSeeding;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Seeder;
-use RuntimeException;
 
 /**
  * RE5: en la demo, egresos aplicados a tareas (EGR-06) y el sueldo de Rosa Mamani como gasto fijo
@@ -24,9 +24,7 @@ class ExpenseLinksDemoSeeder extends Seeder
 {
     public function run(RunForEachCondominium $forEach, RegisterExpense $register, ListTaskOptions $tasks, ListCondominiumStaff $staff): void
     {
-        if (app()->isProduction()) {
-            throw new RuntimeException('Los datos de ejemplo no se cargan en producción.');
-        }
+        DemoSeeding::guard();
 
         $forEach->handle(function () use ($register, $tasks, $staff): void {
             $maintenance = Account::query()->where('code', 'MANT')->value('id');

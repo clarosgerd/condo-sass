@@ -25,6 +25,8 @@ export type Tenant = {
     unitLabelPlural: string;
     timezone: string;
     currency: string;
+    /** SP3: la administradora Demo, que se reinicia el 1.º de cada mes. */
+    isDemo: boolean;
     permissions: string[];
 } | null;
 

@@ -13,10 +13,10 @@ use App\Modules\Billing\Models\Payment;
 use App\Modules\Tenancy\Actions\DescribeActiveCondominium;
 use App\Modules\Tenancy\Actions\RunForEachCondominium;
 use App\Modules\Tenancy\Models\Membership;
+use App\Modules\Tenancy\Support\DemoSeeding;
 use App\Shared\Tenancy\TenantContext;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Seeder;
-use RuntimeException;
 
 /**
  * FO1: en la demo, un fondo de reserva que alimentan las cuotas extraordinarias, con saldo inicial
@@ -33,9 +33,7 @@ class FundsDemoSeeder extends Seeder
 
     public function run(RunForEachCondominium $forEach, SaveFund $save, RegisterFundTransfer $transfer, DescribeActiveCondominium $condominium): void
     {
-        if (app()->isProduction()) {
-            throw new RuntimeException('Los datos de ejemplo no se cargan en producción.');
-        }
+        DemoSeeding::guard();
 
         $forEach->handle(function () use ($save, $transfer, $condominium): void {
             if (Fund::query()->exists()) {
@@ -62,7 +60,7 @@ class FundsDemoSeeder extends Seeder
             $today = CarbonImmutable::now($condominium->handle()['timezone'])->startOfDay();
             $on = $today->startOfMonth()->max($start);
             $accountant = Membership::query()->where('condominium_id', app(TenantContext::class)->idOrFail())
-                ->whereHas('user', fn ($query) => $query->where('email', 'contador@demo.test'))->value('user_id');
+                ->whereHas('user', fn ($query) => $query->where('email', DemoSeeding::email('contador')))->value('user_id');
 
             $transfer->handle([
                 'fund_id' => $fund->id, 'direction' => 'in', 'amount' => self::SET_ASIDE, 'transferred_on' => $on,

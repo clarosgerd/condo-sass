@@ -14,9 +14,9 @@ use App\Modules\Community\Models\Document;
 use App\Modules\Tenancy\Actions\ListBlocks;
 use App\Modules\Tenancy\Actions\RunForEachCondominium;
 use App\Modules\Tenancy\Authorization\CondominiumRole;
+use App\Modules\Tenancy\Support\DemoSeeding;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Database\Seeder;
-use RuntimeException;
 use SplFileInfo;
 
 /**
@@ -33,9 +33,7 @@ final class CommunityDemoSeeder extends Seeder
 {
     public function run(RunForEachCondominium $forEach, SaveAnnouncement $save, PublishAnnouncement $publish, ListBlocks $blocks, SaveDocument $document): void
     {
-        if (app()->isProduction()) {
-            throw new RuntimeException('Los datos de ejemplo no se cargan en producción.');
-        }
+        DemoSeeding::guard();
 
         $forEach->handle(function () use ($save, $publish, $blocks, $document): void {
             if (! Announcement::query()->exists()) {

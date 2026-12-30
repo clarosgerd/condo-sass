@@ -217,6 +217,17 @@ php artisan produccion:revisar
 
 `produccion:revisar` sale con error si algo impide abrir: debug prendido, sin HTTPS, cookie de sesión insegura, correo que no sale, cola síncrona, simulador de pagos, base sin conectar o con migraciones pendientes, carpetas sin permiso, cuentas de la demo. Los avisos (sin buzón de soporte, sin push, sin cuenta bancaria del plan) no cortan. Entrá con la cuenta nueva y activá la verificación en dos pasos en tu perfil.
 
+### La Demo
+
+La administradora del plan Demo es para quien quiere probar el sistema. Se crea una vez a mano y después el scheduler la vuelve a sus datos de ejemplo el 1.º de cada mes a las 03:00:
+
+```bash
+php artisan plataforma:reiniciar-demo --dry-run   # qué se borraría
+php artisan plataforma:reiniciar-demo --force     # la crea (o la reinicia) ahora
+```
+
+Sus cuentas son `admin@`, `directorio@`, `contador@`, `mantenimiento@`, `guardia@`, `propietario@` e `inquilino@prueba.test`, con la contraseña de `DEMO_PASSWORD` (sin superadmin). A las direcciones `.test` no les sale ningún correo. El comando se niega si hay más de una administradora en el plan Demo o si la que está tiene pagos del plan.
+
 ## 10. Actualizar
 
 ```bash

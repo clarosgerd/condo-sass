@@ -29,6 +29,7 @@ use App\Modules\Staff\Support\AttendanceDay;
 use App\Modules\Staff\Support\StaffCalendar;
 use App\Modules\Tenancy\Actions\ListOrganizationCondominiums;
 use App\Modules\Tenancy\Models\Organization;
+use App\Modules\Tenancy\Support\DemoSeeding;
 use App\Shared\Tenancy\CondominiumScope;
 use App\Shared\Tenancy\TenantContext;
 use Carbon\CarbonImmutable;
@@ -47,7 +48,7 @@ final class StaffDemoSeeder extends Seeder
 
     public function run(SaveStaffMember $save, SaveStaffAssignment $assign, AddStaffDocument $documents, ListOrganizationCondominiums $condominiums): void
     {
-        $organization = Organization::query()->where('name', 'Gestora Andina')->first();
+        $organization = DemoSeeding::organization();
 
         if ($organization === null) {
             return;
@@ -92,7 +93,8 @@ final class StaffDemoSeeder extends Seeder
 
                     foreach (AttendanceDay::build($day)['rows'] as $row) {
                         $memberId = (int) $row['member_id'];
-                        $roll = crc32($memberId.'|'.$day->toDateString()) % 20;
+                        // Por nombre y no por id: la Demo reiniciada (SP3) tiene otros ids y tiene que quedar igual.
+                        $roll = crc32($row['name'].'|'.$day->toDateString()) % 20;
                         [$start, $end] = [StaffShift::minutes($row['starts_at']), StaffShift::minutes($row['ends_at'])];
                         $end = $end <= $start ? $end + 1440 : $end;
                         $already = StaffAttendance::query()->where('staff_member_id', $memberId)
@@ -131,8 +133,8 @@ final class StaffDemoSeeder extends Seeder
         // Juan Quispe es el guardia de la demo: marca su propia asistencia con guardia@demo.test.
         $juan = $people->firstWhere('document_number', '5632187');
 
-        if ($juan !== null && User::query()->where('email', 'guardia@demo.test')->exists()) {
-            app(LinkStaffAccount::class)->handle($juan, 'guardia@demo.test');
+        if ($juan !== null && User::query()->where('email', DemoSeeding::email('guardia'))->exists()) {
+            app(LinkStaffAccount::class)->handle($juan, DemoSeeding::email('guardia'));
         }
 
         $today = StaffCalendar::today();

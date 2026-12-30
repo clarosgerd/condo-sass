@@ -40,6 +40,9 @@ Schedule::command('porteria:cerrar-rondas')->everyFifteenMinutes()->withoutOverl
 // X6: los cambios de plan pedidos rigen el 1.º del mes.
 Schedule::command('plataforma:aplicar-cambios-de-plan')->dailyAt('00:10')->timezone('America/La_Paz')->withoutOverlapping();
 
+// SP3 (doc 22): el 1.º de cada mes la administradora Demo vuelve a sus datos de ejemplo.
+Schedule::command('plataforma:reiniciar-demo --si-existe --force')->monthlyOn(1, '03:00')->timezone('America/La_Paz')->withoutOverlapping();
+
 // X4: rechaza las solicitudes de registro que no pagaron el primer mes en 7 días.
 Schedule::command('plataforma:vencer-solicitudes')->dailyAt('07:00')->timezone('America/La_Paz')->withoutOverlapping();
 

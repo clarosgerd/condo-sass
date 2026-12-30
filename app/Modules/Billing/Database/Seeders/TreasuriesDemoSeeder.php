@@ -19,10 +19,10 @@ use App\Modules\Billing\Support\TreasuryBalances;
 use App\Modules\Tenancy\Actions\DescribeActiveCondominium;
 use App\Modules\Tenancy\Actions\RunForEachCondominium;
 use App\Modules\Tenancy\Models\Membership;
+use App\Modules\Tenancy\Support\DemoSeeding;
 use App\Shared\Tenancy\TenantContext;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Seeder;
-use RuntimeException;
 
 /**
  * CJ1: en la demo, cada caja con su saldo inicial desde el primer mes con movimientos (así la
@@ -37,9 +37,7 @@ class TreasuriesDemoSeeder extends Seeder
 
     public function run(RunForEachCondominium $forEach, SaveTreasury $save, RegisterTreasuryTransfer $transfer, SaveMonthlyReport $report, DescribeActiveCondominium $condominium): void
     {
-        if (app()->isProduction()) {
-            throw new RuntimeException('Los datos de ejemplo no se cargan en producción.');
-        }
+        DemoSeeding::guard();
 
         $forEach->handle(function () use ($save, $transfer, $report, $condominium): void {
             $treasuries = Treasuries::all(activeOnly: true);
@@ -92,7 +90,7 @@ class TreasuriesDemoSeeder extends Seeder
             }
 
             $admin = Membership::query()->where('condominium_id', app(TenantContext::class)->idOrFail())
-                ->whereHas('user', fn ($query) => $query->where('email', 'contador@demo.test'))->value('user_id');
+                ->whereHas('user', fn ($query) => $query->where('email', DemoSeeding::email('contador')))->value('user_id');
 
             $transfer->handle([
                 'from_treasury_id' => $cash->id, 'to_treasury_id' => $bank->id, 'amount' => $amount, 'transferred_on' => $on,

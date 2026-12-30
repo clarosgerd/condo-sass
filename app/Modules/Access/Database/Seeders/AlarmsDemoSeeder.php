@@ -11,9 +11,9 @@ use App\Modules\Access\Models\Alarm;
 use App\Modules\Tenancy\Actions\ListResidentUnits;
 use App\Modules\Tenancy\Actions\RunForEachCondominium;
 use App\Modules\Tenancy\Models\Condominium;
+use App\Modules\Tenancy\Support\DemoSeeding;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Seeder;
-use RuntimeException;
 
 /**
  * AL1 (ACC-18): una alarma ya cerrada en cada condominio, para que el historial no arranque vacío.
@@ -24,12 +24,10 @@ final class AlarmsDemoSeeder extends Seeder
 {
     public function run(RunForEachCondominium $forEach, ListResidentUnits $units): void
     {
-        if (app()->isProduction()) {
-            throw new RuntimeException('Los datos de ejemplo no se cargan en producción.');
-        }
+        DemoSeeding::guard();
 
-        $owner = User::query()->where('email', 'propietario@demo.test')->value('id');
-        $guard = User::query()->where('email', 'guardia@demo.test')->value('id');
+        $owner = User::query()->where('email', DemoSeeding::email('propietario'))->value('id');
+        $guard = User::query()->where('email', DemoSeeding::email('guardia'))->value('id');
 
         if (! is_int($owner) || ! is_int($guard)) {
             return;

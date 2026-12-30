@@ -37,6 +37,7 @@ use App\Modules\Billing\Models\Supplier;
 use App\Modules\Tenancy\Actions\ListBillableUnits;
 use App\Modules\Tenancy\Actions\ListResidentUnits;
 use App\Modules\Tenancy\Actions\RunForEachCondominium;
+use App\Modules\Tenancy\Support\DemoSeeding;
 use App\Shared\Tenancy\TenantContext;
 use BaconQrCode\Renderer\GDLibRenderer;
 use BaconQrCode\Writer;
@@ -44,7 +45,6 @@ use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Seeder;
 use Illuminate\Validation\ValidationException;
-use RuntimeException;
 use SplFileInfo;
 
 /**
@@ -108,9 +108,7 @@ final class BillingDemoSeeder extends Seeder
         RegisterExpense $expense,
         VoidExpense $voidExpense,
     ): void {
-        if (app()->isProduction()) {
-            throw new RuntimeException('Los datos de ejemplo no se cargan en producción.');
-        }
+        DemoSeeding::guard();
 
         $forEach->handle(function () use ($saveRate, $units, $generate, $pay, $submit, $reject, $residentUnits, $refund, $consumption, $lateFeeRule, $lateFees, $expense, $voidExpense): void {
             foreach (self::ACCOUNTS as $code => $name) {
@@ -314,7 +312,7 @@ final class BillingDemoSeeder extends Seeder
         file_put_contents($receipt, Pdf::loadHTML('<p>Comprobante de transferencia de ejemplo.</p>')->output());
 
         try {
-            foreach (['propietario@demo.test' => null, 'inquilino@demo.test' => 'El monto no coincide con el comprobante.'] as $email => $rejection) {
+            foreach ([DemoSeeding::email('propietario') => null, DemoSeeding::email('inquilino') => 'El monto no coincide con el comprobante.'] as $email => $rejection) {
                 $user = User::query()->where('email', $email)->first();
                 $unit = $user === null ? null : ($residentUnits->handle($user->id)[0] ?? null);
 

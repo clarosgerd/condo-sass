@@ -12,8 +12,10 @@ use App\Shared\Navigation\NavigationItem;
 use Carbon\CarbonImmutable;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
+use Illuminate\Mail\Events\MessageSending;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
@@ -46,7 +48,27 @@ class AppServiceProvider extends ServiceProvider
         $this->configureDefaults();
         $this->configureNavigation();
         $this->configureRateLimiting();
+        $this->configureMail();
         ApiDocumentation::register();
+    }
+
+    /**
+     * SP3: las cuentas de ejemplo son del dominio reservado `.test` (la Demo corre también en
+     * producción). Un correo que solo va a direcciones `.test` no sale; con el mailer `log` o
+     * `array` de desarrollo sí, para poder verlo.
+     */
+    protected function configureMail(): void
+    {
+        Event::listen(MessageSending::class, function (MessageSending $event): ?bool {
+            if (in_array(config('mail.default'), ['log', 'array'], true)) {
+                return null;
+            }
+
+            $recipients = [...$event->message->getTo(), ...$event->message->getCc(), ...$event->message->getBcc()];
+            $reserved = array_filter($recipients, fn ($address): bool => str_ends_with(mb_strtolower($address->getAddress()), '.test'));
+
+            return $recipients !== [] && count($reserved) === count($recipients) ? false : null;
+        });
     }
 
     /**

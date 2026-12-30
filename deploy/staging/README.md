@@ -19,6 +19,8 @@ Staging corre en la Raspberry del homelab. Sirve para probar la rama `dev` con l
 
 Todas usan la contraseña `password`: `superadmin@`, `admin@`, `directorio@`, `contador@`, `mantenimiento@`, `guardia@`, `propietario@` e `inquilino@demo.test`. El detalle está en `TenancyDemoSeeder`.
 
+La administradora del plan Demo (SP3) es aparte, igual que en producción: se crea con `php artisan plataforma:reiniciar-demo --force` y el scheduler la reinicia el 1.º de cada mes. Sus cuentas son las mismas con `@prueba.test` (sin superadmin) y la contraseña de `DEMO_PASSWORD`.
+
 ## Actualizar
 
 Para llevar staging a lo último de `dev`:

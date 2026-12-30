@@ -14,9 +14,9 @@ use App\Modules\Community\Models\Poll;
 use App\Modules\Community\Support\PollElectorate;
 use App\Modules\Tenancy\Actions\ListPollElectorate;
 use App\Modules\Tenancy\Actions\RunForEachCondominium;
+use App\Modules\Tenancy\Support\DemoSeeding;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Seeder;
-use RuntimeException;
 
 /**
  * VT1 (COM-03): votaciones de ejemplo en cada condominio: una abierta por vivienda (con algunas
@@ -34,12 +34,10 @@ final class PollsDemoSeeder extends Seeder
         PollElectorate $electorate,
         ListPollElectorate $units,
     ): void {
-        if (app()->isProduction()) {
-            throw new RuntimeException('Los datos de ejemplo no se cargan en producción.');
-        }
+        DemoSeeding::guard();
 
-        $admin = User::query()->where('email', 'admin@demo.test')->value('id');
-        $owner = User::query()->where('email', 'propietario@demo.test')->value('id');
+        $admin = User::query()->where('email', DemoSeeding::email('admin'))->value('id');
+        $owner = User::query()->where('email', DemoSeeding::email('propietario'))->value('id');
 
         if (! is_int($admin)) {
             return;

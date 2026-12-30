@@ -11,8 +11,8 @@ use App\Modules\Access\Models\UnitPet;
 use App\Modules\Access\Models\UnitVehicle;
 use App\Modules\Tenancy\Actions\ListResidentUnits;
 use App\Modules\Tenancy\Actions\RunForEachCondominium;
+use App\Modules\Tenancy\Support\DemoSeeding;
 use Illuminate\Database\Seeder;
-use RuntimeException;
 
 /**
  * PV1 (ACC-20): mascotas y vehículos de ejemplo en cada condominio: Luna (la perra de perdidos y
@@ -23,12 +23,10 @@ final class HouseholdDemoSeeder extends Seeder
 {
     public function run(RunForEachCondominium $forEach, ListResidentUnits $units): void
     {
-        if (app()->isProduction()) {
-            throw new RuntimeException('Los datos de ejemplo no se cargan en producción.');
-        }
+        DemoSeeding::guard();
 
-        $owner = User::query()->where('email', 'propietario@demo.test')->value('id');
-        $tenant = User::query()->where('email', 'inquilino@demo.test')->value('id');
+        $owner = User::query()->where('email', DemoSeeding::email('propietario'))->value('id');
+        $tenant = User::query()->where('email', DemoSeeding::email('inquilino'))->value('id');
 
         if (! is_int($owner) || ! is_int($tenant)) {
             return;
