@@ -14,7 +14,7 @@ use App\Modules\Billing\Models\Account;
 final class UpdateAccount
 {
     /**
-     * @param  array{code?: string, name: string, type?: string, is_active?: bool, due_day?: int, is_ordinary?: bool}  $data
+     * @param  array{code?: string, name: string, type?: string, is_active?: bool, due_day?: int, is_ordinary?: bool, service_type?: string|null}  $data
      */
     public function handle(Account $account, array $data): Account
     {
@@ -25,6 +25,8 @@ final class UpdateAccount
         // PL2: solo una cuenta de ingreso es de cuota ordinaria.
         if (($data['type'] ?? $account->type->value) !== AccountType::Income->value) {
             $data['is_ordinary'] = false;
+            // SP5: solo una de ingreso cobra un servicio.
+            $data['service_type'] = null;
         }
 
         $account->update($data);

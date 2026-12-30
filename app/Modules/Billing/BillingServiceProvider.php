@@ -199,6 +199,8 @@ final class BillingServiceProvider extends ServiceProvider
         $navigation->add(new NavigationItem('billing', __('Cuentas'), 'condominium.billing.accounts.index', 'book-open', order: 10));
         $navigation->add(new NavigationItem('billing', __('Tarifas'), 'condominium.billing.rates.index', 'calculator', order: 20));
         $navigation->add(new NavigationItem('billing', __('Cargos'), 'condominium.billing.charges.summary', 'receipt', order: 30));
+        // SP5: solo con el plan que tiene servicios (la ruta pide `plan.utilities`).
+        $navigation->add(new NavigationItem('billing', __('Servicios'), 'condominium.billing.utilities.readings', 'zap', order: 35));
         $navigation->add(new NavigationItem('billing', __('Abonos'), 'condominium.billing.debts.index', 'wallet', order: 40));
         $navigation->add(new NavigationItem('billing', __('Egresos'), 'condominium.billing.expenses.index', 'banknote', order: 50));
         $navigation->add(new NavigationItem('billing', __('Proveedores'), 'condominium.billing.suppliers.index', 'truck', order: 60));

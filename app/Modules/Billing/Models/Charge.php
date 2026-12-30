@@ -13,6 +13,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Carbon;
 
 /**
@@ -42,6 +43,7 @@ use Illuminate\Support\Carbon;
  * @property-read Account $account
  * @property-read ChargeBatch|null $batch
  * @property-read User|null $voider
+ * @property-read MeterReading|null $reading SP5: la lectura que lo generó, si es de consumo
  */
 class Charge extends Model
 {
@@ -66,6 +68,16 @@ class Charge extends Model
             'status' => ChargeStatus::class,
             'voided_at' => 'immutable_datetime',
         ];
+    }
+
+    /**
+     * SP5: la lectura de medidor que generó el cargo (consumos y servicios).
+     *
+     * @return HasOne<MeterReading, $this>
+     */
+    public function reading(): HasOne
+    {
+        return $this->hasOne(MeterReading::class);
     }
 
     /**

@@ -386,6 +386,14 @@ Modelo de referencia: `Tenancy` (administradoras).
   `->can('plan.utilities')` y el menú la oculta solo; el frente la ve en `tenant.features`
   (`useTenant().hasFeature`). Hoy la piden los consumos por planilla (F4); los cargos ya emitidos
   no cambian.
+- **Servicios (SP5, doc 22, solo `plan.utilities`):** una cuenta de ingreso puede ser de un
+  servicio (`accounts.service_type`: luz, agua, gas u otro; `ServiceType` da la unidad). El
+  catálogo de empresas `utility_providers` es de la plataforma (DELAPAZ, ELFEC, CRE, EPSAS,
+  SEMAPA, SAGUAPAC, YPFB; migración 100106) y `utility_meters` guarda el medidor de cada vivienda
+  por cuenta: empresa y número de suministro (100107). Cobranza → **Servicios** carga las lecturas
+  del mes a mano y reusa `ImportConsumption` (la misma validación, cargo y lectura que la planilla
+  F4); **Medidores** los edita con `SaveUtilityMeters` (una fila vacía lo desactiva). El residente
+  ve sus consumos en Mis pagos (`ResidentPortal::readings`) y la API v1 suma `reading` a cada cargo.
 - **Demo (SP3, doc 22):** la administradora del plan Demo ("Administradora Demo") se carga con los
   mismos seeders de la demo dentro de `Tenancy\Support\DemoSeeding::run()`: cuentas `@prueba.test`,
   sin superadmin, contraseña `platform.demo.password`, y `RunForEachCondominium` acotado a ella, así

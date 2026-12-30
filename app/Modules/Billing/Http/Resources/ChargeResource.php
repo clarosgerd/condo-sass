@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Billing\Http\Resources;
 
 use App\Modules\Billing\Models\Charge;
+use App\Modules\Billing\Support\ResidentPortal;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -32,6 +33,8 @@ final class ChargeResource extends JsonResource
             'due_date' => $this->due_date->toDateString(),
             'status' => $this->status->value,
             'status_label' => $this->status->label(),
+            // SP5: la lectura que generó el cargo (consumos y servicios), o null.
+            'reading' => $this->whenLoaded('reading', fn () => $this->reading === null ? null : ResidentPortal::presentReading($this->reading->setRelation('account', $this->account))),
         ];
     }
 }

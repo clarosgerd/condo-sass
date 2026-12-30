@@ -50,6 +50,7 @@ import {
     Users,
     Truck,
     Wallet,
+    Zap,
 } from 'lucide-react';
 
 /**
@@ -106,6 +107,7 @@ const icons: Record<string, LucideIcon> = {
     truck: Truck,
     route: Route,
     'scan-line': ScanLine,
+    zap: Zap,
 };
 
 export function navIcon(name: string): LucideIcon {
