@@ -9,6 +9,7 @@ use App\Modules\Community\Enums\PollStatus;
 use App\Modules\Community\Models\Poll;
 use App\Modules\Community\Support\PollElectorate;
 use App\Modules\Community\Support\PollNotices;
+use App\Shared\Tenancy\TenantContext;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -24,6 +25,7 @@ final class OpenPoll
     public function __construct(
         private readonly PollElectorate $electorate,
         private readonly PollNotices $notices,
+        private readonly TenantContext $tenant,
     ) {}
 
     public function handle(Poll $poll, int $userId): Poll
@@ -55,7 +57,7 @@ final class OpenPoll
                 'eligible_weight' => $size['weight'],
             ])->save();
 
-            DB::afterCommit(fn () => $this->notices->opened($poll));
+            $this->tenant->afterCommit(fn () => $this->notices->opened($poll));
 
             return $poll;
         });

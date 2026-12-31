@@ -10,6 +10,7 @@ use App\Modules\Community\Enums\MeetingQuorumBasis;
 use App\Modules\Community\Enums\MeetingStatus;
 use App\Modules\Community\Models\Meeting;
 use App\Modules\Community\Support\MeetingNotices;
+use App\Shared\Tenancy\TenantContext;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -21,7 +22,7 @@ use Illuminate\Validation\ValidationException;
  */
 final class SaveMeeting
 {
-    public function __construct(private readonly MeetingNotices $notices) {}
+    public function __construct(private readonly MeetingNotices $notices, private readonly TenantContext $tenant) {}
 
     /**
      * @param  array{title: string, agenda: string|null, audience: MeetingAudience, modality: MeetingModality, starts_at: CarbonImmutable|null, duration_minutes: int, location: string|null, link: string|null, quorum_basis: MeetingQuorumBasis, quorum_percent: int|null}  $data
@@ -67,7 +68,7 @@ final class SaveMeeting
             $meeting->save();
 
             if ($moved) {
-                DB::afterCommit(fn () => $this->notices->called($meeting));
+                $this->tenant->afterCommit(fn () => $this->notices->called($meeting));
             }
 
             return $meeting;

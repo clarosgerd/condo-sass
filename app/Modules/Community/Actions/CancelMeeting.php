@@ -7,6 +7,7 @@ namespace App\Modules\Community\Actions;
 use App\Modules\Community\Enums\MeetingStatus;
 use App\Modules\Community\Models\Meeting;
 use App\Modules\Community\Support\MeetingNotices;
+use App\Shared\Tenancy\TenantContext;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -16,7 +17,7 @@ use Illuminate\Validation\ValidationException;
  */
 final class CancelMeeting
 {
-    public function __construct(private readonly MeetingNotices $notices) {}
+    public function __construct(private readonly MeetingNotices $notices, private readonly TenantContext $tenant) {}
 
     public function handle(Meeting $meeting): Meeting
     {
@@ -30,7 +31,7 @@ final class CancelMeeting
             $meeting->forceFill(['status' => MeetingStatus::Cancelled, 'cancelled_at' => now()])->save();
 
             if ($wasCalled) {
-                DB::afterCommit(fn () => $this->notices->cancelled($meeting));
+                $this->tenant->afterCommit(fn () => $this->notices->cancelled($meeting));
             }
 
             return $meeting;

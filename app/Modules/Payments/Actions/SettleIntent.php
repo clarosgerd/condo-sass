@@ -14,6 +14,7 @@ use App\Modules\Payments\Models\PaymentIntent;
 use App\Modules\Payments\Support\OwnerContext;
 use App\Modules\Payments\Support\Providers;
 use App\Modules\Payments\Support\RemoteStatus;
+use App\Shared\Tenancy\TenantContext;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 
@@ -26,7 +27,7 @@ use Illuminate\Support\Facades\Event;
  */
 final class SettleIntent
 {
-    public function __construct(private readonly Providers $providers, private readonly OwnerContext $owner) {}
+    public function __construct(private readonly Providers $providers, private readonly OwnerContext $owner, private readonly TenantContext $tenant) {}
 
     public function handle(int $intentId): IntentStatus
     {
@@ -98,7 +99,7 @@ final class SettleIntent
         $intent->paid_at = $remote->paidAt ?? now()->toImmutable();
 
         if ($reason !== null) {
-            DB::afterCommit(fn () => Event::dispatch(new PaymentNeedsReview($intent->id, $intent->purpose, $intent->subject, $remote->paidAmount, $reason->label())));
+            $this->tenant->afterCommit(fn () => Event::dispatch(new PaymentNeedsReview($intent->id, $intent->purpose, $intent->subject, $remote->paidAmount, $reason->label())));
         }
     }
 }

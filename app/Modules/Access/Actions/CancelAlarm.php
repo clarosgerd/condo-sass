@@ -7,6 +7,7 @@ namespace App\Modules\Access\Actions;
 use App\Modules\Access\Enums\AlarmStatus;
 use App\Modules\Access\Models\Alarm;
 use App\Modules\Access\Support\AlarmNotices;
+use App\Shared\Tenancy\TenantContext;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -16,7 +17,7 @@ use Illuminate\Validation\ValidationException;
  */
 final class CancelAlarm
 {
-    public function __construct(private readonly AlarmNotices $notices) {}
+    public function __construct(private readonly AlarmNotices $notices, private readonly TenantContext $tenant) {}
 
     public function handle(Alarm $alarm): Alarm
     {
@@ -28,7 +29,7 @@ final class CancelAlarm
             }
 
             $locked->forceFill(['status' => AlarmStatus::Cancelled, 'cancelled_at' => now()])->save();
-            DB::afterCommit(fn () => $this->notices->cancelled($locked->load('user')));
+            $this->tenant->afterCommit(fn () => $this->notices->cancelled($locked->load('user')));
 
             return $locked;
         });
