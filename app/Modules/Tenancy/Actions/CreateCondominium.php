@@ -25,7 +25,7 @@ final class CreateCondominium
     ) {}
 
     /**
-     * @param  array{name: string, country: string, currency: string, timezone: string, unit_label: string, address?: string|null}  $data
+     * @param  array{name: string, country: string, currency: string, timezone: string, unit_label: string, address?: string|null, city?: string|null}  $data
      */
     public function handle(Organization $organization, array $data, ?User $admin = null): Condominium
     {

@@ -14,7 +14,7 @@ use App\Modules\Tenancy\Support\CondominiumData;
 final class UpdateCondominium
 {
     /**
-     * @param  array{name: string, country: string, currency: string, timezone: string, unit_label: string, address?: string|null}  $data
+     * @param  array{name: string, country: string, currency: string, timezone: string, unit_label: string, address?: string|null, city?: string|null}  $data
      */
     public function handle(Condominium $condominium, array $data): Condominium
     {

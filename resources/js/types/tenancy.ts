@@ -68,12 +68,14 @@ export type Condominium = {
     timezone: string;
     unit_label: string;
     address: string | null;
+    city: string | null;
 };
 
 export type CondominiumOptions = {
     currencies: string[];
     unit_labels: string[];
     timezones: string[];
+    departments: { value: string; label: string }[];
 };
 
 export type Paginated<T> = {

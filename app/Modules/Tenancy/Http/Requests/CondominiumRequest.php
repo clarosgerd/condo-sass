@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace App\Modules\Tenancy\Http\Requests;
 
 use App\Modules\Tenancy\Models\Condominium;
+use App\Shared\Geography\Department;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Rules\Enum;
 use Illuminate\Validation\Rules\In;
 
 /**
@@ -16,7 +18,7 @@ use Illuminate\Validation\Rules\In;
 final class CondominiumRequest extends FormRequest
 {
     /**
-     * @return array<string, list<string|In>>
+     * @return array<string, list<string|In|Enum>>
      */
     public function rules(): array
     {
@@ -27,6 +29,7 @@ final class CondominiumRequest extends FormRequest
             'timezone' => ['required', 'string', 'timezone:all'],
             'unit_label' => ['required', 'string', Rule::in(Condominium::UNIT_LABELS)],
             'address' => ['nullable', 'string', 'max:255'],
+            'city' => ['nullable', 'string', Rule::enum(Department::class)],
         ];
 
         if ($this->isMethod('POST')) {
@@ -45,11 +48,11 @@ final class CondominiumRequest extends FormRequest
     }
 
     /**
-     * @return array{name: string, country: string, currency: string, timezone: string, unit_label: string, address?: string|null}
+     * @return array{name: string, country: string, currency: string, timezone: string, unit_label: string, address?: string|null, city?: string|null}
      */
     public function condominiumData(): array
     {
-        /** @var array{name: string, country: string, currency: string, timezone: string, unit_label: string, address?: string|null} */
+        /** @var array{name: string, country: string, currency: string, timezone: string, unit_label: string, address?: string|null, city?: string|null} */
         return $this->safe()->except('admin_email');
     }
 }

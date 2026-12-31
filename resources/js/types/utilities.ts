@@ -32,6 +32,8 @@ export type UtilityProviderOption = {
     value: number;
     label: string;
     supply_label: string;
+    /** SC1: `here` = de la ciudad del condominio o nacional; null si el condominio no tiene ciudad. */
+    group: 'here' | 'other' | null;
 };
 
 /** SP5: resultado de guardar las lecturas del mes. */

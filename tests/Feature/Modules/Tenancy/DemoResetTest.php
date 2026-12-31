@@ -155,6 +155,17 @@ it('el 1.º del mes, al reiniciar, siembra con las fechas del mes y nada en el f
             ->and($bill->amount)->toBe(17_040);
         Storage::disk('local')->assertExists($bill->path);
     });
+
+    // SC1: cada condominio de ejemplo tiene su ciudad y medidores de las empresas de ahí.
+    $jardines = Organization::query()->where('plan_id', $this->demoPlan->id)->sole()->condominiums()->where('name', 'Jardines del Valle')->sole();
+    $providers = fn (Condominium $condominium) => app(TenantContext::class)->run($condominium->id, fn () => UtilityMeter::query()
+        ->join('utility_providers', 'utility_providers.id', '=', 'utility_meters.utility_provider_id')
+        ->distinct()->orderBy('utility_providers.slug')->pluck('utility_providers.slug')->all());
+
+    expect([$torres->city, $jardines->city])->toBe(['LPZ', 'CBBA'])
+        ->and($providers($torres))->toBe(['delapaz', 'epsas'])
+        ->and($providers($jardines))->toBe(['elfec', 'semapa'])
+        ->and(app(TenantContext::class)->run($jardines->id, fn () => UtilityBill::query()->sole()->extracted['provider'] ?? null))->toBe('ELFEC');
 });
 
 it('con el simulador de pagos, el pago por QR en revisión avisa en su condominio aunque todo se siembre en una transacción', function () {

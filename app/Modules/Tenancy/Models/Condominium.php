@@ -23,6 +23,7 @@ use Illuminate\Support\Carbon;
  * @property string $timezone
  * @property string $unit_label
  * @property string|null $address
+ * @property string|null $city SC1: el departamento (App\Shared\Geography\Department), o null si no se eligió
  * @property array<string, mixed>|null $settings
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
@@ -48,7 +49,7 @@ class Condominium extends Model
     ];
 
     protected $fillable = [
-        'organization_id', 'name', 'country', 'currency', 'timezone', 'unit_label', 'address', 'settings',
+        'organization_id', 'name', 'country', 'currency', 'timezone', 'unit_label', 'address', 'city', 'settings',
     ];
 
     /**
