@@ -15,6 +15,8 @@ Producción corre en un droplet propio de DigitalOcean, armado a mano con los mi
 | Correo    | Resend, con el dominio verificado                                                                         |
 | Respaldos | timers `condo-respaldo` (base y archivos, con copia cifrada a un bucket) y `condo-restauracion`           |
 
+Para el día de la primera instalación, seguí la [lista del primer despliegue](primer-despliegue.md): recorre estas secciones en orden, con una comprobación en cada paso.
+
 El dominio todavía no está decidido: en los archivos figura `condominios.ejemplo.com`. Se reemplaza en tres lugares: [nginx-condo.conf](nginx-condo.conf), el `.env` (`APP_URL`, `SANCTUM_STATEFUL_DOMAINS`, `MAIL_FROM_ADDRESS`) y el comando de `certbot`.
 
 ## Antes de empezar
@@ -229,6 +231,8 @@ php artisan plataforma:reiniciar-demo --force     # la crea (o la reinicia) ahor
 Sus cuentas son `admin@`, `directorio@`, `contador@`, `mantenimiento@`, `guardia@`, `propietario@` e `inquilino@prueba.test`, con la contraseña de `DEMO_PASSWORD` (sin superadmin). A las direcciones `.test` no les sale ningún correo. El comando se niega si hay más de una administradora en el plan Demo o si la que está tiene pagos del plan.
 
 ### Planes y servicios (doc 22)
+
+En una instalación nueva, las migraciones crean los cuatro planes sin precio y con 3 %: cargalos en `/plataforma/planes` antes de abrir el registro. Lo que sigue es solo para un servidor que ya tenía datos.
 
 La primera actualización con los planes nuevos (SP1–SP6) trae las migraciones 100103 a 100108. `actualizar.sh` hace el respaldo de la base, pero antes conviene también una **Snapshot** del droplet. Antes de actualizar:
 
