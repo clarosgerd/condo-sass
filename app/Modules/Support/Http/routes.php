@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Modules\Support\Http\Controllers\Platform\SupportTicketController as PlatformSupportTicketController;
 use App\Modules\Support\Http\Controllers\SupportTicketController;
+use App\Modules\Support\Http\Controllers\UserGuideController;
 use App\Modules\Support\Models\SupportTicket;
 use Illuminate\Support\Facades\Route;
 
@@ -38,3 +39,10 @@ Route::middleware(['auth', 'verified'])->prefix('plataforma/soporte')->name('pla
     Route::get('{ticket}/adjuntos/{attachment}', [PlatformSupportTicketController::class, 'attachment'])
         ->name('attachments.show')->can('platform', SupportTicket::class)->whereNumber(['ticket', 'attachment']);
 });
+
+/*
+ * GU1: las guías de uso (docs/guia-*.md) para el panel de ayuda. Cualquier usuario con sesión: la clase elige
+ * qué guías le tocan según su rol en el condominio activo.
+ */
+Route::middleware(['auth', 'verified', 'condominium:optional'])->get('ayuda/guias', UserGuideController::class)
+    ->name('help.guides');
