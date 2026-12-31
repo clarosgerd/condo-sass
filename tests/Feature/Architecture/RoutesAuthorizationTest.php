@@ -35,6 +35,8 @@ const PUBLIC_MODULE_ROUTES = [
     // RE1: el panel lo ve todo usuario con sesión; cada indicador verifica su habilidad en
     // App\Shared\Dashboard y el resumen solo recorre los condominios del usuario.
     'dashboard',
+    // GU1: las guías las lee todo usuario con sesión; Support\Support\UserGuides elige cuáles según su rol.
+    'help.guides',
 ];
 
 it('toda ruta de un módulo lleva can:', function () {

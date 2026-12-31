@@ -150,6 +150,12 @@ Modelo de referencia: `Tenancy` (administradoras).
   Responde el superadmin en `/plataforma/soporte`. `OpenTicket` y las respuestas de la administradora
   avisan al buzón `SUPPORT_EMAIL`. `ReplyToTicket` y `UpdateTicket` le avisan a quienes escribieron, por
   correo y push, sin pasar por las preferencias. Escribir en uno resuelto lo vuelve a abrir.
+- **Guías en el panel de ayuda (GU1):** el botón **Ayuda** de la barra de arriba abre un panel a la derecha
+  con `docs/guia-administradora.md`, `guia-residentes.md` y `guia-porteria.md`. `Support\Support\UserGuides`
+  elige según el rol en el condominio activo (administrador: las tres; directorio, contador y mantenimiento:
+  la de la administradora; guardia: portería; propietario e inquilino: residentes; sin condominio activo:
+  las tres) y pasa el Markdown a HTML con el HTML crudo escapado. Los links a otra guía cambian de pestaña;
+  los links a otros documentos quedan como texto. Corregir una guía no pide tocar código.
 - **Mensajes para WhatsApp:** `message_templates`, los mensajes comunes de cada condominio (arranca con
   `Community\Support\DefaultMessageTemplates`). Lo que va entre corchetes se completa en la pantalla;
   `MessageData` pone lo que el sistema ya sabe, nunca datos de una persona. No usa la API de WhatsApp:
