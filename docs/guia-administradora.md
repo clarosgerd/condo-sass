@@ -341,7 +341,7 @@ Cada mes la plataforma te cobra tres cosas, con el detalle por condominio:
 
 - la **suscripción** de tu plan;
 - tus **viviendas** por el precio por vivienda del plan;
-- un **cobro por uso**: un porcentaje, de 1 % a 3 %, de **lo que recaudó** cada condominio el mes anterior. Cuenta todo lo que pagaron los residentes (expensas, extraordinarias, multas, reservas y servicios), menos las garantías y los reintegros. Por ejemplo, con el 3 %, un condominio que recaudó 28.000 Bs suma 840 Bs. Si un mes no se cobra nada, ese mes no paga uso. Se le cobra a la administradora, no a los residentes: incluilo en el precio de tu servicio.
+- un **cobro por uso**: un porcentaje, de 1 % a 3 %, de **lo que recaudó** cada condominio el mes anterior. Cuenta lo que pagaron los residentes (expensas, multas, reservas y servicios), menos las garantías y los reintegros. Las cuotas extraordinarias no cuentan: el mes en que se paga una obra, como la pintura, el cobro no sube. Por ejemplo, con el 3 %, un condominio que recaudó 28.000 Bs suma 840 Bs. Si un mes no se cobra nada, ese mes no paga uso. Se le cobra a la administradora, no a los residentes: incluilo en el precio de tu servicio.
 
 Para cambiar de plan, elegí el nuevo en **Cambiar de plan**. Rige desde el 1.º del mes siguiente, porque este mes ya está cobrado. Hasta entonces podés cancelar el cambio. No se puede bajar a un plan con menos viviendas de las que ya cargaste.
 
