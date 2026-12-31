@@ -95,7 +95,9 @@ final class UtilityController extends Controller
             'account_id' => $account?->id,
             // SC1: con la ciudad del condominio, sus empresas van primero; sin ella, la pantalla pide elegirla.
             'city' => $city === null ? null : UtilityProvider::cityLabel($city),
-            'providers' => $account === null ? [] : UtilityProvider::options($account->service_type, $city),
+            'providers' => $account === null ? [] : UtilityProvider::options(
+                $account->service_type, $city, array_values(array_filter($meters->pluck('utility_provider_id')->map(fn (mixed $id): int => (int) $id)->all())),
+            ),
             'rows' => $account === null ? [] : array_map(function (array $unit) use ($meters): array {
                 $meter = $meters->get($unit['id']);
                 $active = $meter instanceof UtilityMeter && $meter->is_active;

@@ -39,13 +39,16 @@ final class SaveUtilityMeters
                     throw ValidationException::withMessages(["meters.{$index}.unit_id" => __('La unidad no recibe cargos.')]);
                 }
 
-                if ($data['utility_provider_id'] !== null && ! in_array($data['utility_provider_id'], $providers, true)) {
+                $meter = UtilityMeter::query()->where('account_id', $account->id)->where('unit_id', $data['unit_id'])->first();
+
+                // SC2: una empresa desactivada no se elige de nuevo, pero el medidor que ya la tenía la conserva.
+                if ($data['utility_provider_id'] !== null && ! in_array($data['utility_provider_id'], $providers, true)
+                    && $data['utility_provider_id'] !== $meter?->utility_provider_id) {
                     throw ValidationException::withMessages(["meters.{$index}.utility_provider_id" => __('Esa empresa no da este servicio.')]);
                 }
 
                 $supply = $data['supply_number'] === null ? null : trim($data['supply_number']);
                 $empty = ($supply === null || $supply === '') && $data['utility_provider_id'] === null;
-                $meter = UtilityMeter::query()->where('account_id', $account->id)->where('unit_id', $data['unit_id'])->first();
 
                 if ($empty && $meter === null) {
                     continue;

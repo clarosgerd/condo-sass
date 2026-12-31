@@ -399,7 +399,12 @@ Modelo de referencia: `Tenancy` (administradoras).
   (`condominiums.city`, uno de los 9 departamentos de `App\Shared\Geography\Department`, opcional, 100109) y las empresas pueden ser de cualquiera o `NATIONAL` (100110). Billing la lee con
   `DescribeActiveCondominium`; `UtilityProvider::options($service, $city)` pone primero las de esa
   ciudad y las nacionales (`group: here`) y después las demás (`other`), sin ocultarlas. La lectura con
-  IA recibe la lista en ese orden. Cobranza → **Servicios** carga las lecturas
+  IA recibe la lista en ese orden. SC2: el catálogo lo mantiene el superadmin en
+  `/plataforma/empresas-de-servicios` (`Platform\UtilityProviderController` en Billing,
+  `UtilityProviderPolicy`, `SaveUtilityProvider`/`DeleteUtilityProvider`). El slug no cambia al
+  editar; una empresa en uso (`inUse()`, cruza condominios con el query builder) no se borra, se
+  desactiva, y `options(..., $keep)` la sigue mostrando en los medidores que la tienen. Cobranza →
+  **Servicios** carga las lecturas
   del mes a mano y reusa `ImportConsumption` (la misma validación, cargo y lectura que la planilla
   F4); **Medidores** los edita con `SaveUtilityMeters` (una fila vacía lo desactiva). El residente
   ve sus consumos en Mis pagos (`ResidentPortal::readings`) y la API v1 suma `reading` a cada cargo.
