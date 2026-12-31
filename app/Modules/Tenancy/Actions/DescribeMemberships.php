@@ -19,7 +19,7 @@ final class DescribeMemberships
     public function __construct(private readonly TenantContext $tenant) {}
 
     /**
-     * @return list<array{condominium: array{id: int, name: string, organization: string, country: string, currency: string, timezone: string, unit_label: string}, roles: list<CondominiumRole>, units: list<UnitResident>}>
+     * @return list<array{condominium: array{id: int, name: string, organization: string, country: string, currency: string, timezone: string, unit_label: string, city: string|null}, roles: list<CondominiumRole>, units: list<UnitResident>}>
      */
     public function handle(User $user): array
     {
@@ -50,6 +50,7 @@ final class DescribeMemberships
                         'currency' => $condominium->currency,
                         'timezone' => $condominium->timezone,
                         'unit_label' => $condominium->unit_label,
+                        'city' => $condominium->city,
                     ],
                     'roles' => $roles,
                     'units' => array_values(UnitResident::query()->with('unit')->where('user_id', $user->id)->orderBy('id')->get()->all()),

@@ -93,6 +93,28 @@ export function CondominiumFields({
                         ))}
                     </NativeSelect>
                 </Field>
+                <Field
+                    id="city"
+                    label="Ciudad (departamento)"
+                    hint="Las empresas de luz, agua y gas de esa ciudad se ofrecen primero."
+                    error={errors.city}
+                >
+                    <NativeSelect
+                        id="city"
+                        name="city"
+                        defaultValue={condominium?.city ?? ''}
+                    >
+                        <option value="">Sin elegir</option>
+                        {options.departments.map((department) => (
+                            <option
+                                key={department.value}
+                                value={department.value}
+                            >
+                                {department.label}
+                            </option>
+                        ))}
+                    </NativeSelect>
+                </Field>
             </div>
 
             <Field id="address" label="Dirección" error={errors.address}>

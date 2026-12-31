@@ -16,6 +16,7 @@ use App\Modules\Billing\Support\Bills\ProviderDetector;
 use App\Modules\Billing\Support\Bills\UnreadableBill;
 use App\Modules\Billing\Support\Reading;
 use App\Modules\Billing\Support\ReceiptFiles;
+use App\Modules\Tenancy\Actions\DescribeActiveCondominium;
 use App\Shared\Money\Money;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Storage;
@@ -31,7 +32,7 @@ use Illuminate\Support\Facades\Storage;
  */
 final class ExtractUtilityBill
 {
-    public function __construct(private readonly BillReader $reader) {}
+    public function __construct(private readonly BillReader $reader, private readonly DescribeActiveCondominium $condominium) {}
 
     public function handle(UtilityBill $bill): UtilityBill
     {
@@ -44,7 +45,11 @@ final class ExtractUtilityBill
             return $this->finish($bill, $fields, UtilityBillStatus::Failed, __('La lectura con IA no está configurada: completá los datos.'));
         }
 
-        $providers = UtilityProvider::query()->where('is_active', true)->orderBy('name')->pluck('name')->all();
+        // SC1: primero las de la ciudad del condominio y las nacionales, como pista para la lectura.
+        $city = $this->condominium->handle()['city'];
+        $providers = UtilityProvider::query()->where('is_active', true)->orderBy('name')->get()
+            ->sortBy(fn (UtilityProvider $provider): int => $city === null || $provider->servesCity($city) ? 0 : 1)
+            ->pluck('name')->all();
 
         try {
             $data = $this->reader->read($absolute, $bill->mime, $text, array_values($providers), $detected?->name);

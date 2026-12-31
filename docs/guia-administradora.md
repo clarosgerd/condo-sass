@@ -11,7 +11,7 @@ Cómo dejar un condominio listo para cobrar: crearlo, cargar las viviendas, arma
 ## 1. Creá el condominio
 
 1. En **Primeros pasos**, tocá **Crear el condominio**.
-2. Completá el nombre, el país, la moneda, la zona horaria y cómo le dicen a cada vivienda (departamento, casa, lote…).
+2. Completá el nombre, el país, la moneda, la zona horaria, la **ciudad** (su departamento) y cómo le dicen a cada vivienda (departamento, casa, lote…). La ciudad sirve para ofrecerte primero las empresas de luz, agua y gas de ahí; si no la elegiste, la cambiás después en **Ajustes del condominio**.
 3. Tocá **Crear condominio**. Quedás como su administrador y el sistema te deja adentro.
 
 Si administrás varios, repetí el paso por cada uno. Para pasar de uno a otro, usá **Entrar** en **Primeros pasos** o el selector de condominio del menú.
@@ -322,7 +322,7 @@ El sueldo de cada persona se carga como **gasto fijo** del condominio (Cobranza 
 En el plan **Profesional** podés cobrarle a cada vivienda lo que consumió de luz, agua, gas u otro servicio (internet, cable).
 
 1. En **Cobranza → Cuentas**, creá o editá una cuenta de ingreso y elegí el **Servicio** (luz, agua, gas u otro). El nombre lo ponés vos.
-2. En **Cobranza → Servicios → Medidores**, elegí la cuenta y cargá, por vivienda, la empresa (DELAPAZ, ELFEC, CRE, EPSAS, SEMAPA, SAGUAPAC o YPFB) y el número de suministro o de medidor. Si vaciás una fila, esa vivienda deja de tener medidor.
+2. En **Cobranza → Servicios → Medidores**, elegí la cuenta y cargá, por vivienda, la empresa y el número de suministro o de medidor. Primero aparecen las empresas de la ciudad del condominio y las nacionales (en Santa Cruz, CRE, SAGUAPAC e YPFB); las de otras ciudades quedan abajo, en **Otras ciudades**. Si el condominio no tiene ciudad, la pantalla te pide elegirla. Si vaciás una fila, esa vivienda deja de tener medidor.
 3. Cada mes, en **Cobranza → Servicios**, elegí la cuenta y el mes. La lectura anterior aparece sola (la actual del mes pasado). Cargá la lectura actual y el precio por unidad, o directamente el monto del aviso, y tocá **Cargar** con el mes. Las viviendas que dejás vacías no se cobran.
 
 Lo que ya se cargó ese mes queda marcado **ya cargado** y no se puede repetir; para corregirlo, anulá el cargo. Los residentes ven su consumo en **Mis pagos** y en la app. Lo que le pagás a la empresa de servicios se carga como egreso, como cualquier otro gasto.

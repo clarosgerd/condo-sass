@@ -88,11 +88,14 @@ final class UtilityController extends Controller
         $accounts = self::serviceAccounts();
         $account = self::accountFrom($request, $accounts);
         $meters = $account === null ? collect() : UtilityMeter::query()->where('account_id', $account->id)->get()->keyBy('unit_id');
+        $city = $this->condominium->handle()['city'];
 
         return Inertia::render('condominium/billing/utilities/meters', [
             'accounts' => array_map(fn (Account $item): array => self::presentAccount($item), $accounts),
             'account_id' => $account?->id,
-            'providers' => $account === null ? [] : UtilityProvider::options($account->service_type),
+            // SC1: con la ciudad del condominio, sus empresas van primero; sin ella, la pantalla pide elegirla.
+            'city' => $city === null ? null : UtilityProvider::cityLabel($city),
+            'providers' => $account === null ? [] : UtilityProvider::options($account->service_type, $city),
             'rows' => $account === null ? [] : array_map(function (array $unit) use ($meters): array {
                 $meter = $meters->get($unit['id']);
                 $active = $meter instanceof UtilityMeter && $meter->is_active;
