@@ -19,7 +19,7 @@ use Illuminate\Http\Resources\Json\JsonResource;
 final class MeResource extends JsonResource
 {
     /**
-     * @param  list<array{condominium: array{id: int, name: string, organization: string, country: string, currency: string, timezone: string, unit_label: string}, roles: list<CondominiumRole>, units: list<UnitResident>}>  $memberships
+     * @param  list<array{condominium: array{id: int, name: string, organization: string, country: string, currency: string, timezone: string, unit_label: string, city: string|null}, roles: list<CondominiumRole>, units: list<UnitResident>}>  $memberships
      */
     public function __construct(User $user, private readonly array $memberships)
     {
@@ -30,7 +30,7 @@ final class MeResource extends JsonResource
      * @return array{
      *     id: int, name: string, email: string, email_verified: bool,
      *     memberships: list<array{
-     *         condominium: array{id: int, name: string, organization: string, country: string, currency: string, timezone: string, unit_label: string},
+     *         condominium: array{id: int, name: string, organization: string, country: string, currency: string, timezone: string, unit_label: string, city: string|null},
      *         roles: list<array{value: string, label: string}>,
      *         units: list<array{id: int, code: string, relation: string, relation_label: string, is_primary: bool, is_billing_contact: bool}>,
      *     }>,
@@ -44,7 +44,7 @@ final class MeResource extends JsonResource
         return [
             ...(new UserResource($user))->toArray($request),
             // Para Scramble (D6): no deduce tipos a través de array_map.
-            /** @var list<array{condominium: array{id: int, name: string, organization: string, country: string, currency: string, timezone: string, unit_label: string}, roles: list<array{value: string, label: string}>, units: list<array{id: int, code: string, relation: string, relation_label: string, is_primary: bool, is_billing_contact: bool}>}> */
+            /** @var list<array{condominium: array{id: int, name: string, organization: string, country: string, currency: string, timezone: string, unit_label: string, city: string|null}, roles: list<array{value: string, label: string}>, units: list<array{id: int, code: string, relation: string, relation_label: string, is_primary: bool, is_billing_contact: bool}>}> */
             'memberships' => array_map(fn (array $membership) => [
                 'condominium' => $membership['condominium'],
                 'roles' => array_map(fn (CondominiumRole $role) => ['value' => $role->value, 'label' => $role->label()], $membership['roles']),

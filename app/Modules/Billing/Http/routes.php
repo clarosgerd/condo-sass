@@ -25,6 +25,7 @@ use App\Modules\Billing\Http\Controllers\MonthlyReportController;
 use App\Modules\Billing\Http\Controllers\MyPaymentsController;
 use App\Modules\Billing\Http\Controllers\PaymentController;
 use App\Modules\Billing\Http\Controllers\PaymentRequestController;
+use App\Modules\Billing\Http\Controllers\Platform\UtilityProviderController;
 use App\Modules\Billing\Http\Controllers\QrPaymentController;
 use App\Modules\Billing\Http\Controllers\QrReviewController;
 use App\Modules\Billing\Http\Controllers\RecommendedSupplierController;
@@ -54,6 +55,7 @@ use App\Modules\Billing\Models\PaymentRequest;
 use App\Modules\Billing\Models\Refund;
 use App\Modules\Billing\Models\Supplier;
 use App\Modules\Billing\Models\Treasury;
+use App\Modules\Billing\Models\UtilityProvider;
 use App\Modules\Billing\Policies\ResidentAccessPolicy;
 use App\Modules\Payments\Models\PaymentIntent;
 use Illuminate\Support\Facades\Route;
@@ -457,3 +459,19 @@ Route::middleware(['auth', 'verified', 'condominium'])->prefix('condominio/cobra
 // SD1 (ACC-21): los proveedores que recomienda la administración, para los residentes.
 Route::middleware(['auth', 'verified', 'condominium'])->get('condominio/proveedores-recomendados', [RecommendedSupplierController::class, 'index'])
     ->name('condominium.suppliers.directory')->can('viewDirectory', Supplier::class);
+
+// SC2 (doc 23): el catálogo de empresas de servicios, de la plataforma.
+Route::middleware(['auth', 'verified'])->prefix('plataforma/empresas-de-servicios')->name('platform.utility-providers.')->group(function () {
+    Route::get('/', [UtilityProviderController::class, 'index'])
+        ->name('index')->can('viewAny', UtilityProvider::class);
+    Route::get('crear', [UtilityProviderController::class, 'create'])
+        ->name('create')->can('create', UtilityProvider::class);
+    Route::post('/', [UtilityProviderController::class, 'store'])
+        ->name('store')->can('create', UtilityProvider::class);
+    Route::get('{provider}/editar', [UtilityProviderController::class, 'edit'])
+        ->name('edit')->can('update', 'provider')->whereNumber('provider');
+    Route::put('{provider}', [UtilityProviderController::class, 'update'])
+        ->name('update')->can('update', 'provider')->whereNumber('provider');
+    Route::delete('{provider}', [UtilityProviderController::class, 'destroy'])
+        ->name('destroy')->can('delete', 'provider')->whereNumber('provider');
+});

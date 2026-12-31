@@ -54,6 +54,7 @@ use App\Modules\Billing\Models\Refund;
 use App\Modules\Billing\Models\Supplier;
 use App\Modules\Billing\Models\Treasury;
 use App\Modules\Billing\Models\TreasuryTransfer;
+use App\Modules\Billing\Models\UtilityProvider;
 use App\Modules\Billing\Policies\AccountPolicy;
 use App\Modules\Billing\Policies\BankAccountPolicy;
 use App\Modules\Billing\Policies\BankStatementPolicy;
@@ -74,6 +75,7 @@ use App\Modules\Billing\Policies\ResidentAccessPolicy;
 use App\Modules\Billing\Policies\SupplierPolicy;
 use App\Modules\Billing\Policies\TreasuryPolicy;
 use App\Modules\Billing\Policies\TreasuryTransferPolicy;
+use App\Modules\Billing\Policies\UtilityProviderPolicy;
 use App\Modules\Billing\Support\BillingIndicators;
 use App\Modules\Billing\Support\Bills\BillReader;
 use App\Modules\Billing\Support\Bills\ClaudeBillReader;
@@ -143,6 +145,7 @@ final class BillingServiceProvider extends ServiceProvider
         Gate::policy(Fund::class, FundPolicy::class);
         Gate::policy(BankStatement::class, BankStatementPolicy::class);
         Gate::policy(FundTransfer::class, FundTransferPolicy::class);
+        Gate::policy(UtilityProvider::class, UtilityProviderPolicy::class);
         Gate::policy(BillingSettings::class, BillingSettingsPolicy::class);
         Gate::policy(LateFeeRule::class, LateFeeRulePolicy::class);
         Gate::define(ResidentAccessPolicy::RESIDENT, [ResidentAccessPolicy::class, 'resident']);
@@ -215,6 +218,8 @@ final class BillingServiceProvider extends ServiceProvider
         $navigation->add(new NavigationItem('billing', __('Proveedores'), 'condominium.billing.suppliers.index', 'truck', order: 60));
         // SD1 (ACC-21): los recomendados, en Comunidad (la sección la arma Community).
         $navigation->add(new NavigationItem('community', __('Proveedores recomendados'), 'condominium.suppliers.directory', 'wrench', order: 25));
+        // SC2: en el menú de la plataforma, junto a Planes (20).
+        $navigation->add(new NavigationItem('platform', __('Empresas de servicios'), 'platform.utility-providers.index', 'zap', order: 25));
         $navigation->add(new NavigationItem('billing', __('Rendiciones'), 'condominium.billing.monthly-reports.index', 'file-check', order: 70));
         $navigation->add(new NavigationItem('billing', __('Presupuesto'), 'condominium.billing.budgets.index', 'piggy-bank', order: 75));
         $navigation->add(new NavigationItem('billing', __('Cajas'), 'condominium.billing.treasuries.index', 'landmark', order: 65));

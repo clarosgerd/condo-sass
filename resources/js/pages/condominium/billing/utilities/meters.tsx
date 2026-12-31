@@ -16,15 +16,48 @@ import type {
 /**
  * SP5 (doc 22): los medidores de una cuenta de servicio: por vivienda, la empresa y el número de
  * suministro de su aviso. Dejar los dos vacíos saca el medidor (sus lecturas quedan).
+ *
+ * SC1 (doc 23): con la ciudad del condominio, sus empresas y las nacionales van primero y el resto en
+ * «Otras ciudades».
  */
+function ProviderOptions({
+    providers,
+}: {
+    providers: UtilityProviderOption[];
+}) {
+    const here = providers.filter((item) => item.group !== 'other');
+    const other = providers.filter((item) => item.group === 'other');
+    const list = (items: UtilityProviderOption[]) =>
+        items.map((item) => (
+            <option key={item.value} value={item.value}>
+                {item.label}
+            </option>
+        ));
+
+    if (other.length === 0 || here.length === 0) {
+        return <>{list(providers)}</>;
+    }
+
+    return (
+        <>
+            <optgroup label="De esta ciudad y nacionales">
+                {list(here)}
+            </optgroup>
+            <optgroup label="Otras ciudades">{list(other)}</optgroup>
+        </>
+    );
+}
+
 export default function UtilityMeters({
     accounts,
     account_id,
+    city,
     providers,
     rows,
 }: {
     accounts: ServiceAccountOption[];
     account_id: number | null;
+    city: string | null;
     providers: UtilityProviderOption[];
     rows: UtilityMeterRow[];
 }) {
@@ -66,6 +99,18 @@ export default function UtilityMeters({
                     title="Medidores"
                     description="Por vivienda, la empresa y el número de suministro que figura en su aviso. Sirven para ubicar la lectura de cada una."
                 />
+
+                {city === null ? (
+                    <p className="rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-200">
+                        Elegí la ciudad del condominio en Ajustes del condominio
+                        para ver primero sus empresas.
+                    </p>
+                ) : (
+                    <p className="text-sm text-muted-foreground">
+                        Ciudad del condominio: {city}. Sus empresas y las
+                        nacionales van primero.
+                    </p>
+                )}
 
                 <div className="w-full sm:w-80">
                     <Field id="account" label="Cuenta">
@@ -142,20 +187,11 @@ export default function UtilityMeters({
                                                         <option value="">
                                                             —
                                                         </option>
-                                                        {providers.map(
-                                                            (item) => (
-                                                                <option
-                                                                    key={
-                                                                        item.value
-                                                                    }
-                                                                    value={
-                                                                        item.value
-                                                                    }
-                                                                >
-                                                                    {item.label}
-                                                                </option>
-                                                            ),
-                                                        )}
+                                                        <ProviderOptions
+                                                            providers={
+                                                                providers
+                                                            }
+                                                        />
                                                     </NativeSelect>
                                                 </td>
                                                 <td className="px-3 py-1">

@@ -32,6 +32,8 @@ export type UtilityProviderOption = {
     value: number;
     label: string;
     supply_label: string;
+    /** SC1: `here` = de la ciudad del condominio o nacional; null si el condominio no tiene ciudad. */
+    group: 'here' | 'other' | null;
 };
 
 /** SP5: resultado de guardar las lecturas del mes. */
@@ -72,4 +74,26 @@ export type UtilityBillDetail = UtilityBillSummary & {
     amount_input: string | null;
     due_date: string | null;
     charge_id: number | null;
+};
+
+/** SC2: una empresa del catálogo de la plataforma. */
+export type UtilityProviderRow = {
+    id: number;
+    name: string;
+    legal_name: string;
+    nit: string | null;
+    city: string;
+    city_label: string;
+    service_type: string;
+    service_label: string;
+    unit: string;
+    supply_label: string;
+    keywords: string[];
+    is_active: boolean;
+};
+
+/** SC2: las ciudades (9 departamentos y Nacional) y los servicios del catálogo. */
+export type UtilityProviderOptions = {
+    cities: { value: string; label: string }[];
+    services: { value: string; label: string }[];
 };

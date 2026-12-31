@@ -153,12 +153,12 @@ final class TenancyDemoSeeder extends Seeder
 
         $torres = app(CreateCondominium::class)->handle($organization, [
             'name' => 'Torres del Sur', 'country' => 'BO', 'currency' => 'BOB',
-            'timezone' => 'America/La_Paz', 'unit_label' => 'departamento', 'address' => 'Av. Ballivián 1234, Calacoto, La Paz',
+            'timezone' => 'America/La_Paz', 'unit_label' => 'departamento', 'address' => 'Av. Ballivián 1234, Calacoto, La Paz', 'city' => 'LPZ',
         ], $accounts['admin']);
 
         $jardines = app(CreateCondominium::class)->handle($organization, [
             'name' => 'Jardines del Valle', 'country' => 'BO', 'currency' => 'BOB',
-            'timezone' => 'America/La_Paz', 'unit_label' => 'vivienda', 'address' => 'Calle Los Pinos 45, Cochabamba',
+            'timezone' => 'America/La_Paz', 'unit_label' => 'vivienda', 'address' => 'Calle Los Pinos 45, Cochabamba', 'city' => 'CBBA',
         ], $accounts['admin']);
 
         $this->units($torres, ['A', 'B']);

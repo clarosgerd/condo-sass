@@ -12,8 +12,8 @@ namespace App\Modules\Tenancy\Support;
 final class CondominiumData
 {
     /**
-     * @param  array{name: string, country: string, currency: string, timezone: string, unit_label: string, address?: string|null}  $data
-     * @return array{name: string, country: string, currency: string, timezone: string, unit_label: string, address: string|null}
+     * @param  array{name: string, country: string, currency: string, timezone: string, unit_label: string, address?: string|null, city?: string|null}  $data
+     * @return array{name: string, country: string, currency: string, timezone: string, unit_label: string, address: string|null, city?: string|null}
      */
     public static function from(array $data): array
     {
@@ -26,6 +26,8 @@ final class CondominiumData
             'timezone' => $data['timezone'],
             'unit_label' => $data['unit_label'],
             'address' => $address === '' ? null : $address,
+            // SC1: sin la clave (un llamado que no la conoce) no se toca; vacía, queda sin ciudad.
+            ...(array_key_exists('city', $data) ? ['city' => ($data['city'] ?? '') === '' ? null : $data['city']] : []),
         ];
     }
 }
