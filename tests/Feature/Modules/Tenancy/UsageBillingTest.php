@@ -6,6 +6,7 @@ use App\Models\User;
 use App\Modules\Billing\Actions\CreateCharge;
 use App\Modules\Billing\Actions\EnsureSystemAccounts;
 use App\Modules\Billing\Actions\GenerateCharges;
+use App\Modules\Billing\Actions\IssueExtraordinaryCharges;
 use App\Modules\Billing\Actions\RegisterPayment;
 use App\Modules\Billing\Actions\RegisterRefund;
 use App\Modules\Billing\Actions\SaveAccountRate;
@@ -119,6 +120,32 @@ it('SP2: lo emitido sin cobrar no cuenta', function () {
     });
 
     expect(app(UsageBase::class)->forPeriod([$condominium->id], CarbonImmutable::parse('2026-11-01')))->toBe([]);
+});
+
+it('PL4: lo pagado de una cuota extraordinaria no entra en la base', function () {
+    $this->tenant->run($this->sol->id, function () {
+        $units = Unit::query()->orderBy('id')->get();
+        $pay = fn (Unit $unit, int $amount, string $on) => app(RegisterPayment::class)->handle([
+            'unit_id' => $unit->id, 'method' => PaymentMethod::Cash, 'amount' => $amount, 'paid_on' => CarbonImmutable::parse($on),
+        ]);
+        // Una multa de diciembre, pagada: cuenta.
+        app(CreateCharge::class)->handle(Account::query()->where('code', 'EXPEN')->sole(), [
+            'unit_id' => $units[0]->id, 'concept' => 'Mora', 'amount' => 2_000,
+            'period' => CarbonImmutable::parse('2026-12-01'), 'due_date' => CarbonImmutable::parse('2026-12-31'),
+        ]);
+        $pay($units[0], 2_000, '2026-12-03');
+        // La pintura, pagada por todas: no cuenta.
+        app(IssueExtraordinaryCharges::class)->handle(Account::factory()->create(['code' => 'EXTRA', 'name' => 'Cuotas extraordinarias']), [
+            'concept' => 'Pintura del condominio', 'period' => CarbonImmutable::parse('2026-12-01'),
+            'due_date' => CarbonImmutable::parse('2027-01-10'), 'method' => RateMethod::Fixed, 'amount' => 120_000,
+        ]);
+        foreach ($units as $unit) {
+            $pay($unit, 120_000, '2026-12-10');
+        }
+    });
+
+    expect(app(UsageBase::class)->forPeriod([$this->sol->id], CarbonImmutable::parse('2026-12-01')))
+        ->toBe([$this->sol->id => ['units' => 4, 'base' => 2_000]]);
 });
 
 it('el cobro del mes lleva el plan y el uso del mes anterior por condominio, y suma sus líneas', function () {

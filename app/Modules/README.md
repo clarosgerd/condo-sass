@@ -371,7 +371,8 @@ Modelo de referencia: `Tenancy` (administradoras).
   (`organizations.usage_rate` o, si es null, `plans.usage_rate`; puntos básicos de 100 a 300) de lo
   que **recaudó** el mes **anterior**. La base la da el contrato `App\Shared\Platform\UsageBase`,
   que implementa `Billing\Support\CollectedBase` (SP2): los abonos con fecha de pago en el mes, en
-  todas las cuentas, menos lo aplicado a garantías y los reintegros del mes. Hasta SP2 era la cuota
+  todas las cuentas, menos lo aplicado a garantías y a cuotas extraordinarias (PL4) y los reintegros
+  del mes. Hasta SP2 era la cuota
   ordinaria emitida. La Demo no se cobra. Así Tenancy no lee tablas de Billing ni depende de ese
   módulo. Los cobros
   sin líneas (los anteriores y los cargados a mano) se muestran como una sola línea.
