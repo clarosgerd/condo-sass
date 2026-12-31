@@ -59,6 +59,27 @@ final class TenantAuthorization
         return $user->getAllPermissions()->pluck('name')->sort()->values()->all();
     }
 
+    /**
+     * Roles del usuario en el condominio activo (GU1: qué guía ve). Vacío sin condominio activo.
+     *
+     * @return list<CondominiumRole>
+     */
+    public function rolesOf(User $user): array
+    {
+        $condominiumId = $this->tenant->id();
+
+        if ($condominiumId === null) {
+            return [];
+        }
+
+        $this->freshRolesFor($user, $condominiumId);
+
+        return array_values(array_filter(array_map(
+            fn (string $name) => CondominiumRole::tryFrom($name),
+            $user->getRoleNames()->all(),
+        )));
+    }
+
     private function belongsToActive(?Model $model, int $condominiumId): bool
     {
         if ($model === null || ! array_key_exists('condominium_id', $model->getAttributes())) {
