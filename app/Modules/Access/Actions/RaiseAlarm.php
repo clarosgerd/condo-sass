@@ -8,6 +8,7 @@ use App\Modules\Access\Enums\AlarmType;
 use App\Modules\Access\Models\Alarm;
 use App\Modules\Access\Support\AlarmNotices;
 use App\Modules\Tenancy\Actions\ListResidentUnits;
+use App\Shared\Tenancy\TenantContext;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -25,6 +26,7 @@ final class RaiseAlarm
     public function __construct(
         private readonly ListResidentUnits $units,
         private readonly AlarmNotices $notices,
+        private readonly TenantContext $tenant,
     ) {}
 
     /**
@@ -61,7 +63,7 @@ final class RaiseAlarm
                 'client_uuid' => $uuid,
             ]);
 
-            DB::afterCommit(fn () => $this->notices->raised($alarm->load('user')));
+            $this->tenant->afterCommit(fn () => $this->notices->raised($alarm->load('user')));
 
             return $alarm;
         });

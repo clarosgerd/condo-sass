@@ -58,7 +58,7 @@ final class PostLostFound
                 $post->save();
 
                 if ($post->subject === LostFoundSubject::Child) {
-                    DB::afterCommit(fn () => $this->notices->child($post));
+                    $this->tenant->afterCommit(fn () => $this->notices->child($post));
                 }
 
                 return $post;

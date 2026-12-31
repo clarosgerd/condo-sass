@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Shared\Tenancy;
 
 use Closure;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Guarda el condominio activo durante una petición, un job o un comando.
@@ -63,5 +64,28 @@ final class TenantContext
         } finally {
             $this->condominiumId = $previous;
         }
+    }
+
+    /**
+     * Deja un bloque para después del commit, en el condominio activo de ahora (o sin ninguno).
+     *
+     * DB::afterCommit corre cuando termina la transacción de más afuera, que puede cerrarse ya fuera del
+     * condominio: pasa al reiniciar la Demo, que siembra todo en una sola transacción. Los avisos leen el
+     * condominio activo, así que van por acá.
+     */
+    public function afterCommit(Closure $callback): void
+    {
+        $condominiumId = $this->condominiumId;
+
+        DB::afterCommit(function () use ($condominiumId, $callback): void {
+            $previous = $this->condominiumId;
+            $this->condominiumId = $condominiumId;
+
+            try {
+                $callback();
+            } finally {
+                $this->condominiumId = $previous;
+            }
+        });
     }
 }

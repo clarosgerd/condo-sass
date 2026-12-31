@@ -12,7 +12,7 @@ use App\Modules\Tenancy\Enums\SubscriptionPaymentMethod;
 use App\Modules\Tenancy\Models\Organization;
 use App\Modules\Tenancy\Support\SubscriptionAccount;
 use App\Modules\Tenancy\Support\SubscriptionNotices;
-use Illuminate\Support\Facades\DB;
+use App\Shared\Tenancy\TenantContext;
 
 /**
  * X2: el banco confirmó el QR de un plan: registra el pago. Corre dentro de la transacción que marca el
@@ -21,7 +21,7 @@ use Illuminate\Support\Facades\DB;
  */
 final class RegisterQrSubscriptionPayment
 {
-    public function __construct(private readonly RegisterSubscriptionPayment $register, private readonly SubscriptionNotices $notices) {}
+    public function __construct(private readonly RegisterSubscriptionPayment $register, private readonly SubscriptionNotices $notices, private readonly TenantContext $tenant) {}
 
     public function handle(PaymentConfirmed $event): void
     {
@@ -41,6 +41,6 @@ final class RegisterQrSubscriptionPayment
             'payment_intent_id' => $event->intentId,
         ]);
 
-        DB::afterCommit(fn () => $this->notices->registered($organization, $payment, $event->createdBy));
+        $this->tenant->afterCommit(fn () => $this->notices->registered($organization, $payment, $event->createdBy));
     }
 }

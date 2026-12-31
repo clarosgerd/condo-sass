@@ -11,7 +11,7 @@ use App\Modules\Billing\Support\BillingNotices;
 use App\Modules\Payments\Events\PaymentConfirmed;
 use App\Modules\Payments\Exceptions\CannotApplyPayment;
 use App\Modules\Tenancy\Actions\DescribeActiveCondominium;
-use Illuminate\Support\Facades\DB;
+use App\Shared\Tenancy\TenantContext;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -26,6 +26,7 @@ final class RegisterQrPayment
         private readonly RegisterPayment $register,
         private readonly DescribeActiveCondominium $condominium,
         private readonly BillingNotices $notices,
+        private readonly TenantContext $tenant,
     ) {}
 
     public function handle(PaymentConfirmed $event): void
@@ -49,6 +50,6 @@ final class RegisterQrPayment
             throw new CannotApplyPayment($e->getMessage(), previous: $e);
         }
 
-        DB::afterCommit(fn () => $this->notices->paymentRegistered($payment));
+        $this->tenant->afterCommit(fn () => $this->notices->paymentRegistered($payment));
     }
 }
