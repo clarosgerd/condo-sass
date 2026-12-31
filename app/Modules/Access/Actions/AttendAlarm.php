@@ -7,6 +7,7 @@ namespace App\Modules\Access\Actions;
 use App\Modules\Access\Enums\AlarmStatus;
 use App\Modules\Access\Models\Alarm;
 use App\Modules\Access\Support\AlarmNotices;
+use App\Shared\Tenancy\TenantContext;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -15,7 +16,7 @@ use Illuminate\Support\Facades\DB;
  */
 final class AttendAlarm
 {
-    public function __construct(private readonly AlarmNotices $notices) {}
+    public function __construct(private readonly AlarmNotices $notices, private readonly TenantContext $tenant) {}
 
     public function handle(Alarm $alarm, int $userId): Alarm
     {
@@ -27,7 +28,7 @@ final class AttendAlarm
             }
 
             $locked->forceFill(['status' => AlarmStatus::Attended, 'attended_at' => now(), 'attended_by' => $userId])->save();
-            DB::afterCommit(fn () => $this->notices->attended($locked->load(['user', 'attendant'])));
+            $this->tenant->afterCommit(fn () => $this->notices->attended($locked->load(['user', 'attendant'])));
 
             return $locked;
         });

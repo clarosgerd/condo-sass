@@ -10,6 +10,7 @@ use App\Modules\Community\Enums\MeetingStatus;
 use App\Modules\Community\Models\Meeting;
 use App\Modules\Community\Support\MeetingNotices;
 use App\Modules\Community\Support\MeetingRoster;
+use App\Shared\Tenancy\TenantContext;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -27,6 +28,7 @@ final class CallMeeting
     public function __construct(
         private readonly MeetingRoster $roster,
         private readonly MeetingNotices $notices,
+        private readonly TenantContext $tenant,
     ) {}
 
     public function handle(Meeting $meeting, int $userId): Meeting
@@ -60,7 +62,7 @@ final class CallMeeting
                 'eligible_weight' => $size['weight'],
             ])->save();
 
-            DB::afterCommit(fn () => $this->notices->called($meeting));
+            $this->tenant->afterCommit(fn () => $this->notices->called($meeting));
 
             return $meeting;
         });

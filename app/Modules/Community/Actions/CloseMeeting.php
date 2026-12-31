@@ -13,6 +13,7 @@ use App\Modules\Community\Support\MeetingMinutesPdf;
 use App\Modules\Community\Support\MeetingNotices;
 use App\Modules\Community\Support\MeetingRoster;
 use App\Modules\Tenancy\Authorization\CondominiumRole;
+use App\Shared\Tenancy\TenantContext;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use SplFileInfo;
@@ -31,6 +32,7 @@ final class CloseMeeting
         private readonly MeetingRoster $roster,
         private readonly SaveDocument $documents,
         private readonly MeetingNotices $notices,
+        private readonly TenantContext $tenant,
     ) {}
 
     /** @param  bool  $notify  la demo la cierra sin avisar */
@@ -90,7 +92,7 @@ final class CloseMeeting
                 $meeting->save();
 
                 if ($notify) {
-                    DB::afterCommit(fn () => $this->notices->minutes($meeting));
+                    $this->tenant->afterCommit(fn () => $this->notices->minutes($meeting));
                 }
 
                 return $meeting;

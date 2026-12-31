@@ -14,6 +14,8 @@ use App\Modules\Billing\Models\MeterReading;
 use App\Modules\Billing\Models\Payment;
 use App\Modules\Billing\Models\UtilityBill;
 use App\Modules\Billing\Models\UtilityMeter;
+use App\Modules\Billing\Notifications\QrPaymentInReview;
+use App\Modules\Payments\Models\PaymentIntent;
 use App\Modules\Tenancy\Actions\AddMember;
 use App\Modules\Tenancy\Actions\AddOrganizationManager;
 use App\Modules\Tenancy\Actions\SchedulePlanChange;
@@ -153,6 +155,19 @@ it('el 1.º del mes, al reiniciar, siembra con las fechas del mes y nada en el f
             ->and($bill->amount)->toBe(17_040);
         Storage::disk('local')->assertExists($bill->path);
     });
+});
+
+it('con el simulador de pagos, el pago por QR en revisión avisa en su condominio aunque todo se siembre en una transacción', function () {
+    // Así está staging: la Demo siembra un pago por QR que entró de más, y su aviso corre después del
+    // commit de todo el reinicio, ya fuera del condominio.
+    config(['payments.simulator' => true]);
+
+    $this->artisan('plataforma:reiniciar-demo', ['--force' => true])->assertSuccessful();
+    $this->artisan('plataforma:reiniciar-demo', ['--force' => true])->assertSuccessful();
+
+    $admin = User::query()->where('email', 'admin@'.DemoSeeding::DEMO_DOMAIN)->sole();
+    expect(PaymentIntent::anyOwner()->whereNotNull('review_reason')->count())->toBe(1);
+    Notification::assertSentTo($admin, QrPaymentInReview::class);
 });
 
 it('la tarea programada no crea la Demo si no está', function () {

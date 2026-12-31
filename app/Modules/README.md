@@ -36,6 +36,10 @@ Modelo de referencia: `Tenancy` (administradoras).
   la matriz de `01-producto-y-alcance.md`). Un permiso nuevo se suma al enum y a los roles, y una
   migración llama a `SyncRolesAndPermissions`. Los roles se asignan por condominio con `AddMember`;
   el "team" de spatie es siempre el condominio activo de `TenantContext`.
+- **Después del commit:** un aviso u otro trabajo que lea el condominio activo se deja con
+  `TenantContext::afterCommit`, no con `DB::afterCommit` solo. El commit que cuenta es el de la
+  transacción de más afuera, y puede cerrarse fuera del condominio (el reinicio de la Demo siembra todo
+  en una). Borrar un archivo no lo necesita.
 - **Policies de recursos de un condominio:** extienden `TenantPolicy` y resuelven cada habilidad con
   `$this->allows($user, Permission::X, $model)`: niega sin condominio activo y si el modelo es de
   otro condominio.
