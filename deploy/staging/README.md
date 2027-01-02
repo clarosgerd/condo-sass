@@ -19,7 +19,7 @@ Staging corre en la Raspberry del homelab. Sirve para probar la rama `dev` con l
 
 Todas usan la contraseña `password`: `superadmin@`, `admin@`, `directorio@`, `contador@`, `mantenimiento@`, `guardia@`, `propietario@` e `inquilino@demo.test`. El detalle está en `TenancyDemoSeeder`.
 
-La administradora del plan Demo (SP3) es aparte, igual que en producción: se crea con `php artisan plataforma:reiniciar-demo --force` y el scheduler la reinicia el 1.º de cada mes. Sus cuentas son las mismas con `@prueba.test` (sin superadmin) y la contraseña de `DEMO_PASSWORD`.
+La administradora del plan Demo (SP3) es aparte, igual que en producción: se crea con `php artisan plataforma:reiniciar-demo --force` y el scheduler la reinicia todos los días a las 03:00. Sus cuentas son las mismas con `@prueba.test` (sin superadmin) y la contraseña de `DEMO_PASSWORD`.
 
 La Demo tiene todas las funciones, así que ahí se ven los servicios (SP5–SP6): medidores, lecturas y una factura por verificar. Para que las facturas nuevas se lean con IA, cargá `ANTHROPIC_API_KEY` en el `.env`; sin la clave se cargan a mano. Los pasos de la demo están en [demo-planes-y-servicios.md](../../docs/demo-planes-y-servicios.md).
 

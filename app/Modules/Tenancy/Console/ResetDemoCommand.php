@@ -18,8 +18,8 @@ use Illuminate\Support\Facades\DB;
 /**
  * SP3 (doc 22): vuelve la administradora del plan Demo a sus datos de ejemplo. Borra todo lo que se
  * le agregó (condominios, cobranza, portería, personas que solo estaban ahí, archivos) y la vuelve a
- * sembrar con los mismos seeders de la demo, acotados a ella (DemoSeeding). Corre el 1.º de cada
- * mes, en staging y en producción.
+ * sembrar con los mismos seeders de la demo, acotados a ella (DemoSeeding). Corre todos los días a
+ * las 03:00 (LP2), en staging y en producción.
  *
  * Candados: tiene que haber un solo plan Demo y a lo sumo una administradora en él, y esa
  * administradora no puede tener pagos del plan (sería una real pasada a Demo por error). Todo va en

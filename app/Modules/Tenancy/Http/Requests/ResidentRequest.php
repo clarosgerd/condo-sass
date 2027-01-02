@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Tenancy\Http\Requests;
 
 use App\Modules\Tenancy\Enums\ResidentRelation;
+use App\Modules\Tenancy\Rules\DemoOnlyEmail;
 use App\Shared\Phone\PhoneNumber;
 use App\Shared\Phone\PhoneRule;
 use Illuminate\Contracts\Validation\ValidationRule;
@@ -42,7 +43,7 @@ final class ResidentRequest extends FormRequest
         if ($this->isMethod('POST')) {
             return [
                 'name' => ['required', 'string', 'max:120'],
-                'email' => ['required', 'string', 'email', 'max:255'],
+                'email' => ['required', 'string', 'email', 'max:255', new DemoOnlyEmail],
                 ...$rules,
             ];
         }

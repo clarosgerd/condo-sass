@@ -425,18 +425,25 @@ Modelo de referencia: `Tenancy` (administradoras).
   IA es un transporte de Guzzle simulado, sin red.
 - **Cierre de planes y servicios (SP7, doc 22):** las fechas de la demo salen de
   `Tenancy\Support\DemoDates`: son relativas al mes actual de La Paz, y un día que todavía no llegó
-  queda en hoy, así el reinicio del 1.º no deja nada en el futuro. `UtilitiesDemoSeeder` siembra los
+  queda en hoy, así el reinicio no deja nada en el futuro. `UtilitiesDemoSeeder` siembra los
   servicios solo donde el plan los tiene (la Demo): medidores de LUZ y AGUA, las lecturas de luz del
   mes pasado y una factura por verificar. El recorrido está en `docs/demo-planes-y-servicios.md` y
   en `PlansServicesJourneyTest`.
 - **Demo (SP3, doc 22):** la administradora del plan Demo ("Administradora Demo") se carga con los
   mismos seeders de la demo dentro de `Tenancy\Support\DemoSeeding::run()`: cuentas `@prueba.test`,
   sin superadmin, contraseña `platform.demo.password`, y `RunForEachCondominium` acotado a ella, así
-  corre también en producción. `plataforma:reiniciar-demo` (el 1.º a las 03:00, `--si-existe`) la
+  corre también en producción. `plataforma:reiniciar-demo` (todos los días a las 03:00, `--si-existe`; LP2) la
   borra con `Tenancy\Support\DemoPurge`, que lee el esquema: las tablas con `condominium_id` u
   `organization_id` y las que cuelgan de ellas, de hijas a madres; el libro lo permite solo con
   `app.purging` en la transacción (migración 100105). Borra también a las personas que solo estaban
   ahí y sus archivos. No se cobra ni cambia de plan; un correo solo a direcciones `.test` no sale.
+- **Demo pública (LP2):** con `DEMO_PUBLIC=true`, la página comercial ofrece «Probá la demo»:
+  `POST /demo/{role}` (`demo.login`, limitador `demo-login`: 10 por minuto por IP) entra sin contraseña a `admin@`, `propietario@`
+  o `guardia@prueba.test`. Como las cuentas se comparten, `Http\Middleware\BlockDemoAccountChanges`
+  (en el grupo `web`) no les deja cambiar el perfil, la contraseña, la verificación en dos pasos, las
+  passkeys ni registrar el celular. La Demo no le escribe a nadie de afuera (`Tenancy\Support\PublicDemo`):
+  `Tenancy\Rules\DemoOnlyEmail` en invitaciones, residentes y cuentas del personal; no abre ni
+  responde pedidos de soporte; no paga el plan ni manda comprobantes.
 - **Tablero de la plataforma (PL3):** `/plataforma` (ability `bill`), armado por
   `Tenancy\Actions\BuildPlatformOverview`: lo facturado y cobrado de 12 meses, la deuda por
   antigüedad (al día, 1–30, 31–60, más de 60 días, con el mismo reparto FIFO que

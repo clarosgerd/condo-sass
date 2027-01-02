@@ -10,6 +10,7 @@ use App\Modules\Payments\Exceptions\NoPaymentAccount;
 use App\Modules\Payments\Exceptions\ProviderUnavailable;
 use App\Modules\Payments\Models\PaymentIntent;
 use App\Modules\Tenancy\Models\Organization;
+use App\Modules\Tenancy\Support\PublicDemo;
 use App\Modules\Tenancy\Support\SubscriptionAccount;
 use Carbon\CarbonImmutable;
 use Illuminate\Validation\ValidationException;
@@ -28,6 +29,11 @@ final class StartSubscriptionPayment
 
     public function handle(Organization $organization, int $userId): PaymentIntent
     {
+        // LP2: la Demo no paga el plan (y con un pago, el reinicio diario se negaría a borrarla).
+        if (PublicDemo::isDemoOrganization($organization->id)) {
+            throw ValidationException::withMessages(['payment' => __('La demo no paga el plan.')]);
+        }
+
         $subject = ['organization_id' => $organization->id];
 
         try {

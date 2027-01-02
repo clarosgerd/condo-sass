@@ -35,9 +35,12 @@ use App\Modules\Tenancy\Support\PlanFeatures;
 use App\Shared\Navigation\Navigation;
 use App\Shared\Navigation\NavigationItem;
 use App\Shared\Tenancy\TenantContext;
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Http\Request;
 use Illuminate\Routing\Router;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 
@@ -57,6 +60,9 @@ final class TenancyServiceProvider extends ServiceProvider
     public function boot(Router $router): void
     {
         $this->loadMigrationsFrom(__DIR__.'/Database/Migrations');
+
+        // LP2: «Probá la demo» cuenta por IP: cada clic inicia sesión, así que contar por usuario no frena.
+        RateLimiter::for('demo-login', fn (Request $request) => Limit::perMinute(10)->by($request->ip()));
 
         Gate::policy(Organization::class, OrganizationPolicy::class);
         Gate::policy(Plan::class, PlanPolicy::class);

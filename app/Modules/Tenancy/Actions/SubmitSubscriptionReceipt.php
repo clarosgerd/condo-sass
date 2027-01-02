@@ -9,6 +9,7 @@ use App\Modules\Tenancy\Enums\OrganizationStatus;
 use App\Modules\Tenancy\Models\Organization;
 use App\Modules\Tenancy\Models\SubscriptionReceipt;
 use App\Modules\Tenancy\Notifications\SubscriptionNotice;
+use App\Modules\Tenancy\Support\PublicDemo;
 use App\Modules\Tenancy\Support\SubscriptionAccount;
 use App\Modules\Tenancy\Support\SubscriptionReceiptFiles;
 use App\Shared\Money\Money;
@@ -28,6 +29,11 @@ final class SubmitSubscriptionReceipt
      */
     public function handle(Organization $organization, array $data, int $userId): SubscriptionReceipt
     {
+        // LP2: la Demo no paga el plan ni le escribe a la plataforma.
+        if (PublicDemo::isDemoOrganization($organization->id)) {
+            throw ValidationException::withMessages(['receipt' => __('La demo no paga el plan.')]);
+        }
+
         // X4: una solicitud rechazada ya no recibe pagos.
         if ($organization->status === OrganizationStatus::Rejected) {
             throw ValidationException::withMessages(['receipt' => __('Esta solicitud fue rechazada.')]);

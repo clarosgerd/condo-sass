@@ -27,7 +27,7 @@ Sin estas cosas el día se corta a mitad de camino.
     - `APP_URL=https://<dominio>`, `SANCTUM_STATEFUL_DOMAINS` y `MAIL_FROM_ADDRESS` con el dominio;
     - `DB_PASSWORD`, `RESEND_API_KEY` y `SUPPORT_EMAIL`;
     - `PAYMENTS_SIMULATOR=false`;
-    - `DEMO_PASSWORD`, `ANTHROPIC_API_KEY` y, si corresponde, `PLATFORM_BANK_*` y `FCM_*`.
+    - `DEMO_PASSWORD`, `DEMO_PUBLIC=true` (el botón «Probá la demo» de la página comercial), `ANTHROPIC_API_KEY` y, si corresponde, `PLATFORM_BANK_*` y `FCM_*`.
 
     Comprobación: `php artisan migrate:status --pending` no lista nada y `php artisan tinker --execute="echo App\Modules\Tenancy\Models\Plan::pluck('name');"` muestra Básico, Premium, Profesional y Demo.
 

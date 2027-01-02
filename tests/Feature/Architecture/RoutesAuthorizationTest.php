@@ -37,6 +37,8 @@ const PUBLIC_MODULE_ROUTES = [
     'dashboard',
     // GU1: las guías las lee todo usuario con sesión; Support\Support\UserGuides elige cuáles según su rol.
     'help.guides',
+    // LP2: entrar a la Demo desde la página comercial; solo con DEMO_PUBLIC y a cuentas @prueba.test.
+    'demo.login',
 ];
 
 it('toda ruta de un módulo lleva can:', function () {

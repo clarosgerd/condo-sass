@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers;
 
 use App\Modules\Tenancy\Models\Plan;
+use App\Modules\Tenancy\Support\PublicDemo;
 use App\Shared\Money\Money;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
@@ -23,6 +24,8 @@ final class LandingController extends Controller
             'signedIn' => $request->user() !== null,
             'plans' => $this->plans(),
             'supportEmail' => (string) config('support.email'),
+            // LP2: «Probá la demo», con DEMO_PUBLIC y la Demo creada.
+            'demo' => PublicDemo::enabled(),
         ]);
     }
 

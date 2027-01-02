@@ -221,7 +221,7 @@ php artisan produccion:revisar
 
 ### La Demo
 
-La administradora del plan Demo es para quien quiere probar el sistema. Se crea una vez a mano y después el scheduler la vuelve a sus datos de ejemplo el 1.º de cada mes a las 03:00:
+La administradora del plan Demo es para quien quiere probar el sistema. Se crea una vez a mano y después el scheduler la vuelve a sus datos de ejemplo todos los días a las 03:00:
 
 ```bash
 php artisan plataforma:reiniciar-demo --dry-run   # qué se borraría
@@ -229,6 +229,8 @@ php artisan plataforma:reiniciar-demo --force     # la crea (o la reinicia) ahor
 ```
 
 Sus cuentas son `admin@`, `directorio@`, `contador@`, `mantenimiento@`, `guardia@`, `propietario@` e `inquilino@prueba.test`, con la contraseña de `DEMO_PASSWORD` (sin superadmin). A las direcciones `.test` no les sale ningún correo. El comando se niega si hay más de una administradora en el plan Demo o si la que está tiene pagos del plan.
+
+Con `DEMO_PUBLIC=true`, la página comercial muestra **Probá la demo**: tres botones (administración, residente, portería) que entran a `admin@`, `propietario@` y `guardia@prueba.test` sin contraseña. Esas cuentas no cambian la cuenta (perfil, contraseña, dos pasos, passkeys, avisos al celular) y la Demo solo suma cuentas `@prueba.test`, no escribe al soporte ni paga el plan.
 
 ### Planes y servicios (doc 22)
 
@@ -240,7 +242,7 @@ La primera actualización con los planes nuevos (SP1–SP6) trae las migraciones
 2. **Completá el `.env`:** `DEMO_PASSWORD`, y `ANTHROPIC_API_KEY` para que las facturas de servicios se lean solas. Sin la clave, se cargan a mano. `UTILITY_EXTRACTOR_MODEL` cambia el modelo.
 3. **La cola tiene que estar corriendo:** las facturas se leen en la cola (`ProcessUtilityBill`, hasta 10 minutos cada una).
 
-Después de actualizar, creá la Demo con `php artisan plataforma:reiniciar-demo --force` y entrá con `admin@prueba.test` para revisarla. El cron ya trae el reinicio del 1.º a las 03:00. La Demo usa fechas relativas al mes actual, así que nunca queda vieja.
+Después de actualizar, creá la Demo con `php artisan plataforma:reiniciar-demo --force` y entrá con `admin@prueba.test` para revisarla. El cron ya trae el reinicio diario a las 03:00. La Demo usa fechas relativas al mes actual, así que nunca queda vieja.
 
 ## 10. Actualizar
 

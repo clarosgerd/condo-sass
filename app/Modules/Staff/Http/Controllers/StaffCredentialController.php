@@ -10,6 +10,7 @@ use App\Modules\Staff\Actions\LinkStaffAccount;
 use App\Modules\Staff\Models\StaffMember;
 use App\Modules\Staff\Support\StaffQr;
 use App\Modules\Tenancy\Models\Organization;
+use App\Modules\Tenancy\Rules\DemoOnlyEmail;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -56,7 +57,7 @@ final class StaffCredentialController extends Controller
     public function account(Request $request, Organization $organization, StaffMember $staffMember, LinkStaffAccount $link): RedirectResponse
     {
         $this->ensureOwned($organization, $staffMember);
-        $data = $request->validate(['email' => ['nullable', 'string', 'email', 'max:255']], [], ['email' => __('correo')]);
+        $data = $request->validate(['email' => ['nullable', 'string', 'email', 'max:255', new DemoOnlyEmail($organization->id)]], [], ['email' => __('correo')]);
         $link->handle($staffMember, $data['email'] ?? null);
         Inertia::flash('toast', ['type' => 'success', 'message' => $staffMember->user_id === null ? __('Cuenta desvinculada.') : __('Cuenta vinculada.')]);
 

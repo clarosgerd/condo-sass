@@ -4,7 +4,7 @@ Esta guía sirve para mostrarle el sistema a una administradora que lo está eva
 
 ## Antes de empezar
 
-- **La Demo:** se crea con `php artisan plataforma:reiniciar-demo --force` y vuelve a sus datos de ejemplo el 1.º de cada mes. Las fechas son relativas al mes actual: los cargos, abonos y lecturas siempre son de este mes y de los dos anteriores.
+- **La Demo:** se crea con `php artisan plataforma:reiniciar-demo --force` y vuelve a sus datos de ejemplo todos los días a las 03:00. Las fechas son relativas al mes actual: los cargos, abonos y lecturas siempre son de este mes y de los dos anteriores.
 - **Cuentas:** usan la contraseña de `DEMO_PASSWORD`. En la PC, sin esa variable, es `password`.
 
 | Cuenta                    | Para qué                                |
@@ -17,7 +17,7 @@ Esta guía sirve para mostrarle el sistema a una administradora que lo está eva
 
 ## 1. El plan Demo
 
-1. Entrá con `admin@prueba.test`. Arriba se ve el aviso de que es una demo y se reinicia el 1.º.
+1. Entrá con `admin@prueba.test`. Arriba se ve el aviso de que es una demo y se reinicia cada noche.
 2. **Administradora → Plan y pagos** dice «Plan Demo: sin cobro» y no ofrece pagar. Tiene todas las funciones, así que se puede mostrar lo del plan Profesional.
 
 ## 2. Medidores (administración)

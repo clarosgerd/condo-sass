@@ -6,6 +6,7 @@ namespace App\Modules\Tenancy\Http\Requests;
 
 use App\Modules\Tenancy\Authorization\CondominiumRole;
 use App\Modules\Tenancy\Enums\UnitType;
+use App\Modules\Tenancy\Rules\DemoOnlyEmail;
 use App\Shared\Tenancy\TenantContext;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
@@ -25,7 +26,7 @@ final class InvitationRequest extends FormRequest
         $resident = CondominiumRole::tryFrom((string) $this->input('role'))?->isResident() ?? false;
 
         return [
-            'email' => ['required', 'string', 'email', 'max:255'],
+            'email' => ['required', 'string', 'email', 'max:255', new DemoOnlyEmail],
             'role' => ['required', Rule::enum(CondominiumRole::class)],
             'unit_id' => $resident
                 ? ['required', 'integer', Rule::exists('units', 'id')

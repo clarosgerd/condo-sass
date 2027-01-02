@@ -83,7 +83,7 @@ class HandleInertiaRequests extends Middleware
             'timezone' => $condominium->timezone,
             // E3: los montos se muestran en la moneda del condominio.
             'currency' => $condominium->currency,
-            // SP3: la administradora Demo se reinicia el 1.º de cada mes (aviso fijo).
+            // SP3: la administradora Demo se reinicia todos los días (aviso fijo, LP2).
             'isDemo' => (bool) $condominium->organization->plan?->is_demo,
             // SP4: las funciones del plan (p. ej. `utilities`), para no ofrecer lo que no tiene.
             'features' => PlanFeatures::ofCondominium($condominium->id),

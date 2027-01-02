@@ -7,6 +7,7 @@ namespace App\Modules\Support\Policies;
 use App\Models\User;
 use App\Modules\Support\Models\SupportTicket;
 use App\Modules\Tenancy\Actions\ListAdministeredOrganizations;
+use App\Modules\Tenancy\Support\PublicDemo;
 
 /**
  * SP1 (PLT-08): a la plataforma le escriben quienes responden por una administradora y los
@@ -24,7 +25,8 @@ final class SupportTicketPolicy
 
     public function create(User $user): bool
     {
-        return $this->viewAny($user);
+        // LP2: la Demo no le escribe al soporte: la prueba cualquiera.
+        return $this->viewAny($user) && ! PublicDemo::isDemoUser($user);
     }
 
     public function view(User $user, SupportTicket $ticket): bool
@@ -34,7 +36,8 @@ final class SupportTicketPolicy
 
     public function reply(User $user, SupportTicket $ticket): bool
     {
-        return $this->view($user, $ticket);
+        // LP2: responder también le escribe al buzón de soporte.
+        return $this->view($user, $ticket) && ! PublicDemo::isDemoUser($user);
     }
 
     /** El panel de soporte de la plataforma. */

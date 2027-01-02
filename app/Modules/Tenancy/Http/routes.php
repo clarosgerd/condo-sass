@@ -6,6 +6,7 @@ use App\Modules\Tenancy\Authorization\Permission;
 use App\Modules\Tenancy\Http\Controllers\AuditController;
 use App\Modules\Tenancy\Http\Controllers\CondominiumSettingsController;
 use App\Modules\Tenancy\Http\Controllers\CondominiumSwitchController;
+use App\Modules\Tenancy\Http\Controllers\DemoLoginController;
 use App\Modules\Tenancy\Http\Controllers\InvitationAcceptanceController;
 use App\Modules\Tenancy\Http\Controllers\InvitationController;
 use App\Modules\Tenancy\Http\Controllers\OrganizationAccountController;
@@ -32,6 +33,7 @@ use App\Modules\Tenancy\Models\Plan;
 use App\Modules\Tenancy\Models\Unit;
 use App\Modules\Tenancy\Models\UnitResident;
 use App\Modules\Tenancy\Models\UserInvitation;
+use App\Modules\Tenancy\Support\PublicDemo;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -40,6 +42,10 @@ use Illuminate\Support\Facades\Route;
  */
 
 // C7: la persona invitada abre el enlace.
+// LP2: «Probá la demo» de la página comercial: entra con un clic a la cuenta Demo del rol.
+Route::post('demo/{role}', DemoLoginController::class)
+    ->name('demo.login')->middleware('throttle:demo-login')->whereIn('role', array_keys(PublicDemo::ROLES));
+
 Route::middleware('throttle:30,1')->group(function () {
     Route::get('invitaciones/{invitationToken}', [InvitationAcceptanceController::class, 'show'])
         ->name('invitations.show');

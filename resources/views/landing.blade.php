@@ -63,14 +63,18 @@
                     </p>
                     <div class="flex flex-wrap gap-3">
                         <a href="{{ route('signup.create') }}" class="rounded-md bg-primary px-5 py-3 font-medium text-primary-foreground hover:bg-primary/90">Registrá tu administradora</a>
-                        <a href="#funciones" class="rounded-md border px-5 py-3 font-medium hover:bg-accent">Ver qué hace</a>
+                        @if ($demo)
+                            <a href="#demo" class="rounded-md border px-5 py-3 font-medium hover:bg-accent">Probá la demo</a>
+                        @else
+                            <a href="#funciones" class="rounded-md border px-5 py-3 font-medium hover:bg-accent">Ver qué hace</a>
+                        @endif
                     </div>
                 </div>
                 <img src="{{ asset('landing/panel.jpg') }}" alt="El panel de la administración con la cobranza del mes, los ingresos de hoy y lo pendiente" width="1400" height="900" class="w-full rounded-xl border shadow-lg" fetchpriority="high">
             </section>
 
             {{-- Para quién --}}
-            <section id="funciones" class="border-t bg-muted/40">
+            <section id="funciones" class="scroll-mt-16 border-t bg-muted/40">
                 <div class="mx-auto max-w-6xl px-4 py-16 sm:px-6">
                     <h2 class="text-3xl font-semibold tracking-tight">Cada uno con lo suyo</h2>
                     <p class="mt-2 max-w-2xl text-muted-foreground">La administración, los residentes y la guardia entran con su cuenta y ven solo lo que les toca.</p>
@@ -136,6 +140,30 @@
                 </div>
             </section>
 
+            {{-- LP2: Probá la demo --}}
+            @if ($demo)
+                <section id="demo" class="scroll-mt-16 border-t">
+                    <div class="mx-auto max-w-6xl px-4 py-16 sm:px-6">
+                        <h2 class="text-3xl font-semibold tracking-tight">Probá la demo</h2>
+                        <p class="mt-2 max-w-2xl text-muted-foreground">Entrá sin registrarte a un condominio de ejemplo, con cobranza, portería y reservas cargadas. Elegí cómo querés verlo. Lo que cargues se borra cada noche.</p>
+                        <div class="mt-8 grid gap-4 sm:grid-cols-3">
+                            @foreach ([
+                                'admin' => ['Como administración', 'La cobranza, los egresos, los reportes y todo el condominio.'],
+                                'propietario' => ['Como residente', 'Los pagos con QR, las visitas, las reservas y los avisos.'],
+                                'guardia' => ['Como portería', 'El registro de ingresos en el celular y las alarmas.'],
+                            ] as $role => [$title, $text])
+                                <form method="POST" action="{{ route('demo.login', $role) }}" class="flex flex-col rounded-xl border p-5">
+                                    @csrf
+                                    <h3 class="font-semibold">{{ $title }}</h3>
+                                    <p class="mt-2 flex-1 text-sm text-muted-foreground">{{ $text }}</p>
+                                    <button type="submit" class="mt-4 rounded-md bg-primary px-4 py-2 font-medium text-primary-foreground hover:bg-primary/90">Entrar</button>
+                                </form>
+                            @endforeach
+                        </div>
+                    </div>
+                </section>
+            @endif
+
             {{-- Cómo empezar --}}
             <section class="border-t bg-muted/40">
                 <div class="mx-auto max-w-6xl px-4 py-16 sm:px-6">
@@ -159,7 +187,7 @@
 
             {{-- Precios --}}
             @if ($plans !== [])
-                <section id="precios" class="mx-auto max-w-6xl px-4 py-16 sm:px-6">
+                <section id="precios" class="mx-auto scroll-mt-16 max-w-6xl px-4 py-16 sm:px-6">
                     <h2 class="text-3xl font-semibold tracking-tight">Precios</h2>
                     <p class="mt-2 max-w-2xl text-muted-foreground">Una suscripción mensual según la cantidad de viviendas, más un porcentaje de lo que cobrás por el sistema. Las cuotas extraordinarias no cuentan.</p>
                     <div @class(['mt-8 grid gap-6', 'md:grid-cols-2' => count($plans) === 2, 'md:grid-cols-3' => count($plans) >= 3])>
@@ -185,7 +213,7 @@
             @endif
 
             {{-- Contacto --}}
-            <section id="contacto" class="border-t bg-muted/40">
+            <section id="contacto" class="scroll-mt-16 border-t bg-muted/40">
                 <div class="mx-auto max-w-6xl px-4 py-16 sm:px-6">
                     <h2 class="text-3xl font-semibold tracking-tight">Hablemos</h2>
                     <p class="mt-2 max-w-2xl text-muted-foreground">¿Querés ver si {{ $name }} sirve para tu condominio? Escribinos y te lo mostramos.</p>

@@ -25,7 +25,7 @@ export type Tenant = {
     unitLabelPlural: string;
     timezone: string;
     currency: string;
-    /** SP3: la administradora Demo, que se reinicia el 1.º de cada mes. */
+    /** SP3: la administradora Demo, que se reinicia todos los días (LP2). */
     isDemo: boolean;
     /** SP4: las funciones del plan de la administradora (p. ej. `utilities`). */
     features: string[];

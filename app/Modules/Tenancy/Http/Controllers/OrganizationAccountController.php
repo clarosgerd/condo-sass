@@ -63,7 +63,7 @@ final class OrganizationAccountController extends Controller
                 'status' => $organization->status->value,
                 'reject_reason' => $organization->reject_reason,
                 'plan' => $plan?->name,
-                // SP3: la Demo no se cobra ni cambia de plan; se reinicia el 1.º de cada mes.
+                // SP3: la Demo no se cobra ni cambia de plan; se reinicia todos los días (LP2).
                 'is_demo' => (bool) $plan?->is_demo,
                 'monthly_price' => $plan?->monthly_price === null ? null : Money::format($plan->monthly_price, SubscriptionAccount::CURRENCY),
                 // SP1: precio por vivienda facturable.

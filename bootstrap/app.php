@@ -2,6 +2,7 @@
 
 use App\Http\Api\ApiErrorRenderer;
 use App\Http\Api\AssignRequestId;
+use App\Http\Middleware\BlockDemoAccountChanges;
 use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Modules\Tenancy\Http\Middleware\ResolveApiCondominium;
@@ -35,6 +36,8 @@ return Application::configure(basePath: dirname(__DIR__))
             HandleAppearance::class,
             HandleInertiaRequests::class,
             AddLinkHeadersForPreloadedAssets::class,
+            // LP2: las cuentas de la Demo no cambian la cuenta.
+            BlockDemoAccountChanges::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
