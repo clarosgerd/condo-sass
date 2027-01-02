@@ -1,10 +1,12 @@
 <?php
 
+use App\Http\Controllers\LandingController;
 use App\Http\Controllers\PwaController;
 use App\Modules\Reports\Http\Controllers\DashboardController;
 use Illuminate\Support\Facades\Route;
 
-Route::inertia('/', 'welcome')->name('home');
+// LP1: la página comercial, en Blade (sin JS, para el buscador).
+Route::get('/', LandingController::class)->name('home');
 
 // J3: el manifest de la app instalable (el service worker es public/sw.js).
 Route::get('manifest.webmanifest', [PwaController::class, 'manifest'])->name('pwa.manifest');
